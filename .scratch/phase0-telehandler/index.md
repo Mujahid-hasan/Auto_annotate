@@ -13,11 +13,20 @@ One line per ticket. Update the ticket's own file first, then this board.
 | 07 | Discovery pass, then full run, both arms | resolved | 01, 06 (both resolved) |
 | 08 | Score and curve | resolved | 07 (resolved) |
 | 09 | Open the sealed box, once | resolved | 08 (resolved) |
-| 10 | Report | ready-for-agent | 09 (resolved) |
+| 10 | Report | resolved | 09 (resolved) |
 
 ## Frontier right now
 
-Unblocked and unclaimed: **10**.
+**Phase 0 complete — no open tickets.** Next action is the owner's: review
+`REPORT.md`; a second class with the same definition shape is the confirmation
+(plan §11.1), not scheduled.
+
+- **10** resolved on 2026-11-08. `reports/phase0/telehandler/REPORT.md` in plan §12
+  order: MARGINAL (provisional) verdict first, all 36 curve rows, arms compared,
+  twins-vs-strict interpreted, baselines beaten on the joint bar, FA category =
+  one misidentification cluster (15/15, 3/3, 8/8), limits stated (1% not
+  certifiable), integrity itemized incl. both ticket-09 incidents. Every number
+  backed by committed output. Details in the ticket 10 file.
 
 - **09** resolved on 2026-11-08, human present. Box opened once at 16:58:04 UTC
   (`box_opened.json`); 274/274 arm-B records at the unchanged prompt, temp 0.1.
@@ -44,8 +53,6 @@ Unblocked and unclaimed: **10**.
 - **06** resolved on 2026-11-08. Both arms fit the 4096 context (worst case 3006 incl.
   completion budget); arm B is the larger prompt. Full run estimated ~40 min for 1646
   requests. Details in `reports/phase0/telehandler/dry_run_summary.json`.
-- **10** is next: the one-page report (plan §12). The sealed box is already open
-  and scored; nothing may be re-tuned, and the box is never opened again.
 
 ## Status vocabulary
 
