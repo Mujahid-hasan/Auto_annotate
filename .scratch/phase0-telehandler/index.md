@@ -4,8 +4,8 @@ One line per ticket. Update the ticket's own file first, then this board.
 
 | # | Ticket | Status | Blocked by |
 |---|---|---|---|
-| 01 | Fix the decision bar | ready-for-agent | — |
-| 02 | One crop, end to end | ready-for-agent | — |
+| 01 | Fix the decision bar | resolved | — |
+| 02 | One crop, end to end | resolved | — |
 | 03 | Integrity preflight | resolved | — |
 | 04 | Telehandler definition, checked against 35 crops | resolved | — |
 | 05 | Staged set, split and label-free manifests | resolved | 03, 04 (both resolved) |
