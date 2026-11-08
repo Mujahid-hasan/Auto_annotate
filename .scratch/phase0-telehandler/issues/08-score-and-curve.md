@@ -61,3 +61,16 @@ Outputs: `scores.json`, `curve.csv` (36 rows, full range incl. flag-all sentinel
 contact sheets `inspect/measurement-fa/arm-a|arm-b/` (all 18 FAs) and
 `inspect/uncertain-sample/` (24 of 90, seed 0). All local/gitignored except the
 committed CSV/JSON summaries.
+
+## Owner review addendum (2026-11-08, after resolution)
+
+The owner visually reviewed the 17 human-bad crops whose arm-B `seen_class`
+self-report is `telehandler` (sheets: `inspect/bad-crops/seen-telehandler/`, local):
+**none of the 17 is a telehandler.** The cluster is therefore misidentification —
+the model invents the target class on non-target partial/blurry crops (likely boom
+lifts, crane carriers and similar, all already in the definition's confusable list) —
+not usability write-offs of real telehandlers. `seen_class` is the model's claim,
+never ground truth; do not cluster errors by it as if it were. Ticket 10's
+false-accept category must read accordingly. Verdicts on the 17: 15 `good`
+(conf 0.7–0.85, the false accepts), 2 `bad` (conf 0.6). All ≤ 0.85, so the fixed
+t=0.9 dial defers all 17; rates and the MARGINAL verdict are unaffected.
