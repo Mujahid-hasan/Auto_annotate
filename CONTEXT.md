@@ -1,0 +1,220 @@
+# Dataset: Concrete Mixer Truck Auto-Annotation
+
+## Overview
+
+Each dataset folder contains labeled images of one vehicle class for training an
+auto-annotation model: full-resolution source images, cropped detections, and bounding
+box annotations in both YOLO and XYXY formats.
+
+**Class:** `concrete_mixer_truck` (class ID: 0) in the mixer dataset; `telehandler`
+(class ID: 0) in its own folder. One class per folder — the class ID is always 0.
+
+### Datasets on disk (measured 2026-11-07)
+
+| | `concrete_mixer_truck_all_all_20261103_172908` | `telehandler_all_all_20261107_122637` |
+|---|---|---|
+| Images | 218 (155 inf + 63 dump) | 680 (453 inf + 227 dump) |
+| Boxes | 419 | 1160 |
+| Box status | good **140** / bad **279** | good **855** / bad **295** / **unjudged 10** |
+| Crop files | 418 | 1151 |
+| Crop bytes | 18.7 MB | 13.0 MB |
+| Crop max side p50 / max | 349 px / 2467 px | 201 px / 1335 px |
+| `classes.txt` | `concrete_mixer_truck` | `telehandler` |
+
+Group breakdown (both datasets have the same four groups):
+
+| source | group | mixer images | telehandler images |
+|---|---|---|---|
+| dump | `api/p46_c37_2026-09-07_2026-09-09` | 13 | 115 |
+| dump | `grounded/clustered-data` | 21 | 87 |
+| dump | `grounded/construction-site-detection` | 29 | 25 |
+| inf | `cv2` | 155 | 453 |
+
+**Boxes vs crop files:** the mixer set has 419 boxes but 418 crop files, because
+`20260907_011241__3391834.jpg` exists byte-identically in `dump/api/...` and `inf/cv2`
+(both `good`), so one file serves two boxes. Crop *files* in `crops/good/` are 139, while
+box status `good` is 140. Count boxes from `annotations.json`, files from `crops/`.
+
+**`unjudged`** means no human has decided yet. It appears as its own crop directory
+(`crops/unjudged/<class>/`). The verifier may produce an opinion on those crops, but they
+are **not scored** — there is no ground truth to score against.
+
+---
+
+## Verification System
+
+**vLLM**: Inference server hosting vision-language models with OpenAI-compatible API.
+_Avoid_: server, backend
+
+**Qwen3-VL-30B-A3B-Instruct**: Primary verification model (30B params, vision + language).
+_Avoid_: Qwen, VLM, verifier
+
+**Qwen2.5-Coder-32B**: Coding assistance model (32B params, language only).
+_Avoid_: coder, code model
+
+**Verification prompt**: Input to Qwen3-VL: the crop image bytes plus the class definition
+(display name, must-have, accept, reject, confusable) rendered from `configs/classes.yaml`.
+By default it contains **no** detector claim, no detector confidence and no box
+coordinates — those anchor the answer. A separate "claim" mode adds the detector's claim
+for comparison only.
+_Avoid_: query, input
+
+**Verification result**: Output from Qwen3-VL: a three-way `verdict` (`good` / `bad` /
+`flag`), a `lean` when flagged, a `checklist` of yes/no/unsure answers, `seen_class`,
+`confidence`, `reason`.
+_Avoid_: output, prediction
+
+**Flag**: the model cannot decide from this crop. These are the crops a human reviews;
+everything else is auto-accepted. `flag` is not a third class — it is a deferral.
+_Avoid_: uncertain, maybe
+
+**Contaminated crops**: crops that were already used while developing or comparing the
+prompt (32 of the mixer set). They must be excluded from any honest accuracy figure.
+List: `docs/verification/contaminated-crops.txt`.
+_Avoid_: train set, test set
+
+**Human baseline**: Manually verified crops (existing `good`/`bad` labels) used as ground truth.
+_Avoid_: ground truth, gold standard
+
+## Directory Structure
+
+```
+concrete_mixer_truck_all_all_20261103_172908/
+├── annotations.json          # Master annotation file (all boxes in one place)
+├── classes.txt               # Class names (line 0 = concrete_mixer_truck)
+├── images/                   # Full-resolution source images
+│   ├── inf/                  # Images from "inf" source (155 images)
+│   │   └── cv2/              # Grouped under "cv2"
+│   └── dump/                 # Images from "dump" source (63 images)
+│       └── api/              # Grouped by API batch (e.g., p46_c37_2026-09-07_2026-09-09)
+├── labels/                   # YOLO-format label files (one per image)
+│   ├── inf/                  # Mirrors images/inf structure
+│   │   └── cv2/
+│   └── dump/                 # Mirrors images/dump structure
+│       └── api/
+└── crops/                    # Cropped detections
+    ├── good/                 # Verified correct detections (139 files, mixer)
+    │   └── concrete_mixer_truck/
+    ├── bad/                  # Incorrect / false positive detections (279 files)
+    │   └── concrete_mixer_truck/
+    └── unjudged/             # Not yet reviewed (absent in the mixer export,
+        └── telehandler/      #   present with 10 files in the telehandler export)
+```
+
+---
+
+## File Formats
+
+### `annotations.json`
+
+Master JSON array where each entry represents one image:
+
+```json
+{
+  "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_010840__3391786.jpg",
+  "source": "dump",              // "inf" or "dump"
+  "group": "api/p46_c37_2026-09-07_2026-09-09",
+  "width": 15224,
+  "height": 5583,
+  "boxes": [
+    {
+      "key": "dump|api/p46_c37_2026-09-07_2026-09-09|concrete_mixer_truck|20260907_010840__3391786.jpg|1288.00,3261.00,2450.00,3826.00#0",
+      "class": "concrete_mixer_truck",
+      "label": "Concrete Mixer Truck",
+      "status": "good",           // "good" | "bad" | "unjudged"
+      "drawn": true,              // manually drawn vs model-predicted
+      "box_xyxy": [1288.0, 3261.0, 2450.0, 3826.0],  // [x_min, y_min, x_max, y_max]
+      "box_yolo": [0.122767, 0.634695, 0.076327, 0.1012],  // [x_center, y_center, w, h] (normalized)
+      "score": null               // confidence score (null for manual, float for model)
+    }
+  ]
+}
+```
+
+**Key fields:**
+- `status`: `"good"` = verified correct, `"bad"` = false positive or incorrect,
+  `"unjudged"` = no human decision yet
+- `drawn`: `true` = manually annotated, `false` = model prediction
+- `score`: model confidence (0-1), `null` for manual annotations
+- `box_xyxy`: absolute pixel coordinates
+- `box_yolo`: normalized YOLO format (0-1)
+
+The schema has **no field for what a `bad` crop actually is** (pump truck, person,
+crane…). Any "confused with X" statistic therefore comes from the model's own
+`seen_class`, not from the labels, until a `bad_type` field is added.
+
+### `labels/*.txt` (YOLO format)
+
+One label file per image, matching the image filename:
+
+```
+0 0.122767 0.634695 0.076327 0.101200
+```
+
+Format: `<class_id> <x_center> <y_center> <width> <height>` (all normalized 0-1)
+
+### `classes.txt`
+
+Single line mapping class IDs to names:
+```
+concrete_mixer_truck
+```
+
+### Crop filenames
+
+Crops are named with timestamp and detection index:
+- `2025-12-11T02-08-53Z_1641431__0.jpg` = first detection from that timestamp
+- `2025-12-11T02-13-53Z_1641461__1.jpg` = second detection from that timestamp
+
+---
+
+## Data Sources
+
+### `inf` source (155 images)
+- Images from continuous monitoring/infrastructure cameras
+- Grouped under `cv2`
+- Lower resolution (e.g., 7571×2619)
+- Mix of manual and model-predicted annotations
+
+### `dump` source (63 images)
+- Images from dump truck API batches
+- Grouped by API batch ID (e.g., `p46_c37_2026-09-07_2026-09-09`)
+- Higher resolution (e.g., 15224×5583)
+- Primarily manual annotations
+
+---
+
+## Annotation Workflow
+
+1. **Full images** stored in `images/<source>/<group>/`
+2. **Model predictions** generate bounding boxes with confidence scores
+3. **Human verification** marks boxes as `good`, `bad`, or leaves them `unjudged`
+4. **Crops** are extracted for review:
+   - `crops/good/` = verified correct detections (use for training)
+   - `crops/bad/` = false positives (use for negative mining)
+   - `crops/unjudged/` = no decision yet
+5. **Labels** exported in YOLO format for training
+6. **Qwen3-VL audit** (not training): every crop gets `good` / `bad` / `flag`. Humans review
+   only the `flag` queue; the rest enter the dataset automatically. See
+   `docs/verification/DESIGN.md`.
+
+---
+
+## Training Implications
+
+**Positive samples:**
+- Use `crops/good/` for fine-tuning
+- Use boxes with `status: "good"` and `drawn: true` as ground truth
+
+**Negative mining:**
+- Use `crops/bad/` to reduce false positives
+- Use boxes with `status: "bad"` as hard negatives
+
+**Model verification:**
+- Compare model predictions (`drawn: false`) against manual annotations (`drawn: true`)
+- Filter by `score` threshold to tune precision/recall
+
+**Why the verifier's false accepts matter here:** a crop the verifier calls `good` but
+which is really `bad` lands in the positive set and teaches the detector a wrong object.
+A crop it calls `bad` only gets discarded. So the verifier is tuned for `good` precision,
+not for overall agreement.

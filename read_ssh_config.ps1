@@ -1,0 +1,1 @@
+Get-Content "$env:USERPROFILE\.ssh\config" -Raw

@@ -1,0 +1,244 @@
+# classes.yaml — verification spec per detector class
+#
+# Status: DRAFT for review. Nothing reads this file yet; no script has been run.
+# Scope: concrete_mixer_truck only. The schema is per-class so adding a class is
+# adding an entry + a dataset directory, not editing prompt text in code.
+#
+# How this file is meant to be used (design; see docs/verification/DESIGN.md):
+#   1. scripts/stage.py       reads `classes.<class>` to find the crops and the
+#                             exclusion list; writes an opaque, label-free staging dir.
+#   2. scripts/staged_verify.py renders `templates.verification_prompt` with the class
+#                             fields and sends one crop per request. No labels, no key.
+#   3. scripts/score.py       reads `thresholds`, `box_area_buckets_px2` and
+#                             `templates.flag_rules` to turn verdicts into metrics.
+#
+# Two rules that must not be broken by future edits:
+#   - nothing in this file is ever shown to the model except the rendered prompt and
+#     the crop bytes;
+#   - the human label (`status` in annotations.json) never appears in a prompt, a
+#     filename, a directory name, or a log line on the server.
+
+schema_version: 1
+updated: 2026-11-07
+
+# ---------------------------------------------------------------------------
+# Verdict vocabulary
+# ---------------------------------------------------------------------------
+# "good" = unambiguous target -> may enter the dataset without human review
+# "bad"  = unambiguous non-target -> discard, no human needed
+# "flag" = cannot decide from this crop -> human review queue
+#
+# The asymmetry that matters: a wrong "good" poisons training data, a wrong "bad"
+# only throws away one crop. So "good" is the verdict that needs the strictest bar.
+
+# ---------------------------------------------------------------------------
+# Thresholds (PLACEHOLDERS — not calibrated, tune only after measuring)
+# ---------------------------------------------------------------------------
+# The model's self-reported confidence was observed to be miscalibrated under the old
+# lenient prompt (0.85-confidence false positives). These numbers exist so the rule is
+# in one place, not because they are known to be right.
+thresholds:
+  auto_accept_good_min_confidence: 0.80  # "good" below this -> flag (proposed hardening)
+  defer_below_confidence: 0.60           # any verdict below this -> flag
+  confident_wrong_min_confidence: 0.80   # scoring: wrong + >= this = dangerous
+
+# Box area buckets for the score breakdown, in px^2 of the crop. Telehandler crops are
+# much smaller than mixer crops (p50 201 px vs 349 px wide), so revisit before reuse.
+box_area_buckets_px2:
+  - [0, 10000]
+  - [10000, 50000]
+  - [50000, 200000]
+  - [200000, null]
+
+# ---------------------------------------------------------------------------
+# Runtime (convenience only — this is not really class data)
+# ---------------------------------------------------------------------------
+runtime:
+  server_url: http://192.168.55.23:9013/v1   # from Windows; on the server use 127.0.0.1
+  server_url_local: http://127.0.0.1:9013/v1
+  model: qwen3-vl-verification               # Qwen3-VL-30B-A3B-Instruct-AWQ
+  max_model_len: 4096
+  max_output_tokens: 512
+  temperature: 0.0
+  workers: 4                                 # server runs --max-num-seqs 32
+  send_original_bytes: true                  # never decode/re-encode in the default path
+  log_detector_score_in_key: true             # logged locally only, never in the prompt
+
+# ---------------------------------------------------------------------------
+# Prompt template
+# ---------------------------------------------------------------------------
+# Rendered once per class. The rendered text is hashed (prompt_sha256) and stored with
+# the run, so editing this block visibly invalidates every earlier result.
+#
+# Mode "blind" (default): the model is asked the question only. The detector's claim and
+# its confidence are NOT included — they anchor the answer. Mode "claim" prepends one
+# line and exists only for a one-time comparison, not for production.
+templates:
+  verification_prompt: |
+    You are auditing one crop taken from an automatic construction-site detector.
+    Target class: {display_name}.
+
+    Definition: {must_have}
+
+    Counts as the target:
+    {accept}
+
+    Does NOT count:
+    {reject}
+
+    Common confusions: {confusable}
+
+    Answer the checklist first, then the verdict.
+
+    Checklist (answer each exactly yes / no / unsure):
+    {checklist_block}
+
+    Verdict rules:
+    - "good": the target is clearly and unambiguously visible.
+    - "bad": the crop clearly does not show the target (other vehicle type,
+      non-vehicle, unrecognizable fragment, main object cut off).
+    - "flag": you cannot decide from this crop alone.
+
+    Reply with JSON only, no prose:
+    {{
+      "checklist": {checklist_schema},
+      "verdict": "good" | "bad" | "flag",
+      "lean": "good" | "bad",
+      "seen_class": "<what you actually see, or null>",
+      "confidence": <0.0-1.0>,
+      "reason": "<one short sentence>"
+    }}
+
+    "lean" is required when verdict is "flag" and ignored otherwise.
+
+  claim_prefix: |
+    The detector claimed this crop is a {class} with confidence {score}.
+
+# ---------------------------------------------------------------------------
+# Flag rules (how the three-way verdict is derived from the checklist)
+# ---------------------------------------------------------------------------
+# Marked "proposed" where it goes beyond what was agreed in conversation. All of these
+# are testable against the labeled set; drop any rule that does not correlate with error.
+flag_rules:
+  - id: no_evidence
+    proposed: false
+    when: "verdict == good and target_part == no"
+    why: "contradiction: says good while denying the defining part"
+  - id: unresolved
+    proposed: false
+    when: "target_part == unsure and competing_structure == unsure"
+    why: "no positive evidence either way"
+  - id: unusable_crop
+    proposed: false
+    when: "crop_quality in [unrecognizable]"
+    why: "cannot judge what is not there"
+  - id: low_confidence_good
+    proposed: true
+    when: "verdict == good and confidence < thresholds.auto_accept_good_min_confidence"
+    why: "a wrong good is the expensive error; the user's rule only covered low-confidence bad"
+  - id: low_confidence_any
+    proposed: false
+    when: "confidence < thresholds.defer_below_confidence"
+    why: "below this the model is guessing"
+
+# ---------------------------------------------------------------------------
+# Classes
+# ---------------------------------------------------------------------------
+classes:
+  concrete_mixer_truck:
+    display_name: Concrete Mixer Truck
+    # spellings seen in annotations.json `label`; `class` is always the key above
+    label_aliases: [concrete_mixer_truck, Concrete Mixer Truck]
+    dataset_dir: concrete_mixer_truck_all_all_20261103_172908
+    crop_glob: crops/<status>/<class>/<image-stem>__<box-index>.jpg  # verified 419/419
+    exclusion_file: docs/verification/contaminated-crops.txt
+
+    must_have: >
+      a large rotating mixing drum mounted on the truck chassis, usually behind the cab,
+      carried at an angle and often with a ladder, chute or visible rear opening
+
+    accept: |
+      - the drum is visible from the front, side or rear, including a partial view
+      - a rear view that shows the drum's opening, chute or discharge funnel
+      - the drum is partly occluded (by a wall, another vehicle, the frame edge) but its
+        shape and mounting are still identifiable
+      - the crop is small or slightly blurry but the drum is still recognizable
+
+    reject: |
+      - a concrete pump truck: boom arm and pipeline, no rotating drum
+      - a dump/tipper truck: open box body that tilts
+      - a flatbed, chassis cab, tanker, box van or trailer
+      - a mobile crane, excavator, loader, roller or forklift
+      - a person, an animal, or a structure with no vehicle
+      - an unrecognizable fragment, or a crop that is mostly ground / sky / background
+      - the vehicle is there but the crop cuts off the drum entirely
+
+    confusable: [concrete_pump_truck, dump_truck, flatbed_truck, tanker_truck, mobile_crane, road_roller, excavator]
+
+    notes: |
+      Rear view showing only the drum opening still counts — it is the strongest single
+      cue. A drum covered by a tarp counts only if the drum shape and mount are visible.
+      Nothing in the labels records what a `bad` crop actually is, so any
+      "confused with X" breakdown is the model's self-report (seen_class), not ground
+      truth, until a `bad_type` field exists.
+
+    # Checklist items become prompt lines and JSON keys. Keep keys stable: score.py
+    # relies on `target_part` and `competing_structure` for the flag rules.
+    checklist:
+      - key: target_part
+        question: is a large rotating mixing drum visible on the vehicle?
+      - key: competing_structure
+        question: is a pump boom, tipping body, flat bed or crane jib visible instead?
+      - key: crop_quality
+        question: is the crop clear, partial, or unrecognizable?
+        options: [clear, partial, unrecognizable]
+      - key: target_fully_in_frame
+        question: is the mixing drum fully inside the crop (not cut off)?
+
+    # Map class-specific checklist keys onto the generic keys used by flag_rules.
+    checklist_aliases:
+      target_part: drum_visible
+
+    # Measured 2026-11-07 over all 418 crop files:
+    #   max side min 18 / p50 349 / p90 727 / p99 1927 / max 2467
+    #   18 crops > 1024 px, 2 crops > 2048 px, 0 > 4096 px
+    #   estimated visual tokens ~= area/784 -> p50 area 61,766 ~79, max 2.29 MP ~2920
+    #   (prompt text itself is ~610 tokens, so max_model_len 4096 is tight for the
+    #   largest crops; measure with usage.prompt_tokens before trusting any of this)
+    crop_size_profile:
+      files: 418
+      p50_max_side_px: 349
+      max_max_side_px: 2467
+      files_over_1024_px: 18
+      estimated_max_prompt_tokens: 2920
+
+    # Label counts, for sanity-checking a staging manifest. Human labels only; the
+    # verifier never sees these.
+    label_counts:
+      boxes: 419
+      boxes_good: 140
+      boxes_bad: 279
+      boxes_unjudged: 0
+      crop_files: 418          # one filename serves two boxes (duplicate source frame)
+      crop_files_good: 139
+      crop_files_bad: 279
+      contaminated_crops: 32   # see exclusion_file; leaves 386 clean files
+      clean_files_good: 116
+      clean_files_bad: 270
+      clean_files_dump: 93
+      clean_files_inf: 293
+      # stricter: also drop the 6 sibling crops of frames that appear in the 32
+      frame_clean_files: 380
+      frame_clean_files_good: 115
+      frame_clean_files_bad: 265
+
+# ---------------------------------------------------------------------------
+# TODO before this file is authoritative
+# ---------------------------------------------------------------------------
+# 1. Confirm the `accept` / `reject` wording against a batch of real crops; two of the
+#    reject clauses (tanker, box van) are guesses, not observed classes.
+# 2. Replace the placeholder thresholds with values measured from the labeled run.
+# 3. Decide whether `target_fully_in_frame` is worth asking — it is a second way to
+#    produce a low-confidence flag and may just add tokens.
+# 4. When a second class is added: give it its own checklist aliases and verify that
+#    `box_area_buckets_px2` still makes sense (telehandler p50 is 201 px, not 349).

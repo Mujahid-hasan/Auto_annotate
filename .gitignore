@@ -1,0 +1,21 @@
+# ---- credentials: never commit ----
+ssh.json
+.env
+.env.*
+*.pem
+*.key
+
+# ---- datasets: large, read-only, live outside version control ----
+telehandler_all_all_*/
+concrete_mixer_truck_all_all_*/
+*.zip
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- generated run artifacts ----
+reports/**/raw*.jsonl
+reports/**/inspect/

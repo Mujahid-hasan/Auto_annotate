@@ -1,0 +1,52 @@
+# Crops already used during prompt development - exclude from honest scoring
+#
+# Generated 2026-11-07. Dataset: concrete_mixer_truck_all_all_20261103_172908
+#
+# Two sources, 0 overlap between them:
+#   probe20      = the 20-crop run recorded in verifications_test.json
+#                  (17 good / 3 bad) that produced the 95.00% figure
+#   promptcmp12  = the 6-good + 6-bad prompt comparison; the crop set is
+#                  defined by scripts/probe_batch.py: sorted(glob('*.jpg'))[:6]
+#                  per label directory
+#
+# Total: 32 of 418 crop files
+# Clean remainder: 386 files = 116 good / 270 bad (293 inf / 93 dump)
+#
+# Format: <path relative to dataset root>  <TAB>  <provenance>  <TAB>  <source>
+# The same 419 boxes are listed in annotations.json; labels live there, not here.
+# Consumers: scripts/stage.py --honest uses this file to drop contaminated crops.
+
+crops/good/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__1.jpg	promptcmp12	dump
+crops/good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__0.jpg	promptcmp12	dump
+crops/good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__2.jpg	promptcmp12	dump
+crops/good/concrete_mixer_truck/2025-12-11T03-36-25Z_1641956__1.jpg	promptcmp12	dump
+crops/good/concrete_mixer_truck/2025-12-11T03-46-26Z_1642016__0.jpg	promptcmp12	dump
+crops/good/concrete_mixer_truck/2025-12-11T03-48-56Z_1642031__1.jpg	promptcmp12	dump
+crops/good/concrete_mixer_truck/20260205_235023__2082487__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260206_002024__2082667__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260206_024039__2083507__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260211_044032__2105796__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_010840__3391786__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_010940__3391798__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011040__3391810__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011140__3391822__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011241__3391834__0.jpg	probe20	inf
+crops/good/concrete_mixer_truck/20260907_011341__3391846__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011441__3391858__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011541__3391870__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011641__3391882__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011741__3391894__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011841__3391906__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_011941__3391918__0.jpg	probe20	dump
+crops/good/concrete_mixer_truck/20260907_012041__3391930__0.jpg	probe20	dump
+crops/bad/concrete_mixer_truck/2025-12-11T02-08-53Z_1641431__0.jpg	promptcmp12	dump
+crops/bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__0.jpg	promptcmp12	dump
+crops/bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__1.jpg	promptcmp12	dump
+crops/bad/concrete_mixer_truck/2025-12-11T02-38-54Z_1641611__0.jpg	promptcmp12	dump
+crops/bad/concrete_mixer_truck/2025-12-11T03-03-55Z_1641761__0.jpg	promptcmp12	dump
+crops/bad/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__0.jpg	promptcmp12	dump
+crops/bad/concrete_mixer_truck/20260206_002024__2082667__1.jpg	probe20	dump
+crops/bad/concrete_mixer_truck/20260206_024039__2083507__1.jpg	probe20	dump
+crops/bad/concrete_mixer_truck/20260211_044032__2105796__1.jpg	probe20	dump
+
+# counts: good=23 bad=9 total=32
