@@ -9,7 +9,7 @@ measurement are the same run and nothing is repeated.
 
 **Blocked by:** 01 (Fix the decision bar), 06 (Dry run and token measurement).
 
-**Status:** blocked
+**Status:** ready-for-agent (01 and 06 both resolved 2026-11-08)
 
 - [ ] The discovery pass runs on the working set and renders every false accept with the model's
       own account of what it saw
