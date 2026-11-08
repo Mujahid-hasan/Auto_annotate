@@ -1,12 +1,15 @@
 # HANDOFF — Phase 0 telehandler
 
-**Written:** 2026-11-08, after ticket 09 resolved and committed.
-**Resume point:** ticket 10 (Report). Tickets 01–09 all resolved.
-**Repo:** git, branch `main`. Latest ticket commit `d273c68`. Working tree clean at handoff time.
+**Written:** 2026-11-08, after ticket 10 resolved and committed. **Phase 0 is complete.**
+**Resume point:** none — all ten tickets resolved. Next action is the owner's: review
+`reports/phase0/telehandler/REPORT.md`. A second class with the same definition shape is
+the confirmation (plan §11.1); it is not scheduled.
+**Repo:** git, branch `main`. Latest ticket commit `a642620`. Working tree clean at handoff time.
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
-> `sealed_run.json`. Nothing may be re-tuned. Ticket 10 is writing, not running.
+> `sealed_run.json`. Nothing may be re-tuned. The inference server is STOPPED (GPUs
+> released after ticket 10); restart only if a future run needs it.
 
 ---
 
@@ -16,8 +19,8 @@
 |---|---|---|
 | 1 | `docs/verification/PHASE-0-PLAN.md` | **authoritative.** §12 report structure, §11 bar, §11.1 sealed-box rules |
 | 2 | `.scratch/phase0-telehandler/index.md` | ticket board, dependency graph, status vocabulary |
-| 3 | `.scratch/phase0-telehandler/issues/10-report.md` | the next ticket; eight acceptance boxes |
-| 4 | `.scratch/phase0-telehandler/issues/09-open-the-sealed-box.md` | sealed results, console output, both incident records |
+| 3 | `reports/phase0/telehandler/REPORT.md` | **the deliverable** — verdict, full curve, limits, integrity |
+| 4 | `.scratch/phase0-telehandler/issues/10-report.md` | how the report was assembled |
 | 5 | `reports/phase0/telehandler/sealed_scores.json` | sealed vs working at t=0.9, Wilson both sides, downgrade rules, strict check |
 | 6 | `reports/phase0/telehandler/scores.json` | working-set rates, the curve recommendation, `carry_forward_dial` |
 | 7 | `.scratch/phase0-telehandler/issues/08-score-and-curve.md` | dial derivation, console output, **owner addendum: the FA cluster is misidentification, not usability** |
@@ -42,7 +45,7 @@
 | 07 Discovery + full run, both arms | resolved | `0d6c341` |
 | 08 Score and curve | resolved | `a0c8a2b` (addendum `c9bca31`) |
 | 09 Open the sealed box, once | resolved | `d273c68` |
-| 10 Report | ready-for-agent — **next** | — |
+| 10 Report | resolved | `a642620` |
 
 Ticket 09 in one paragraph: the held-back 274 (166 images) were staged label-free and sent
 arm B only at the unchanged prompt (`adfbc102…`), temp 0.1; labels joined locally afterwards.
@@ -59,6 +62,16 @@ deduplicated keeping the earliest reply per crop, duplicates quarantined in
 t=0.9 differs (c0699, human-good, accept vs flag — no FA either way), verdict unaffected.
 (2) the scorer's image-level example check was wrong (twins are legal in the twins-allowed
 column, plan §6); corrected to FATAL only on same-box overlap, strict column reported alongside.
+
+Ticket 10 in one paragraph: `REPORT.md` written in plan §12 order from committed artifacts
+only — verdict first (MARGINAL, provisional), all 36 curve rows, arms compared (examples
+bought 21.3 touch-points for ~938 tokens/crop), twins-vs-strict gap interpreted as
+negligible, baselines beaten on the joint bar, FA category = one misidentification cluster
+(15/15 working arm-B, 3/3 arm-A, 8/8 sealed raw; per the 08 owner addendum), limits stated
+(1% not certifiable: Wilson ceilings 1.88% working / 5.66% sealed), integrity itemized
+(63 preflight exclusions, strict drops 7+3, both 09 incidents). No new sends. After the
+commit, the vLLM server was stopped via tmux (QUICKSTART §5) and GPU memory verified
+released: GPUs 1,2 at 4 MiB each, port 9013 refused. GPU 5 (2646 MiB) is miraz's — untouched.
 
 **Gitignored run artifacts:** `.gitignore` excludes `reports/**/raw*.jsonl`,
 `reports/**/inspect/`, `reports/**/staged/`, `reports/**/staged_held/`, `reports/**/examples/`.
@@ -93,8 +106,10 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
     seeding measurement; definition not amended. Recorded in run metadata.
 13. **Never add `ssh.json` to git.** Check `git status --ignored` before every commit.
 14. **Do not reuse the contrast heuristic.** Disproved: agreed with a human read on 8 of 18.
-15. **GPUs 1,2 only.** Server launch (ticket 10 should not need it):
+15. **GPUs 1,2 only; 0 and 5 are miraz's — never touch them.** Server is stopped;
+    restart only if a future run needs it:
     `GPUS=1,2 PORT=9013 MAXLEN=4096 bash ~/auto-annotate/launch_vl_only.sh`.
+    Stop procedure: QUICKSTART §5 (tmux C-c, kill-window, verify with nvidia-smi).
 16. **Do not poll SSH.** Port 22 has a connection limiter (~7 then silent timeouts).
 17. **httpx needs `trust_env=False`** on this Windows box. The runner already does this.
 18. **Prompt hashes are over raw bytes**, never `read_text()`.
@@ -106,60 +121,45 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
 
 ---
 
-## 4. What ticket 10 has to produce
+## 4. The deliverable
 
-`REPORT.md`, one page, in plan §12 order — every number backed by pasted output:
-
-1. **Verdict** — MARGINAL (provisional), working-set headline: FA 0/201, touches 389/823 =
-   47.3% at t=0.9; sealed sanity check FA 0/64, touches 43.8%, no downgrade.
-2. **The curve** — all 36 rows of `curve.csv`, no cherry-picking.
-3. **Arm A vs arm B** — did the examples earn their tokens? (A: FAIL, touches 68.5%; B: MARGINAL.)
-4. **Twins vs strict** — working gap negligible (47.27% vs 47.43%); sealed strict drops the
-   3 twin crops, same verdict. Interpret, don't just show.
-5. **Baselines** — always-good / always-bad / always-uncertain (in `scores.json`).
-6. **False accepts by category** — counts, not just rates; the misidentification cluster
-   per the 08 addendum (working: 15 arm-B FAs, all telehandler self-reports at conf ≤0.85;
-   sealed raw: 8, same shape). `false_accepts_by_category.csv` + `sealed_scores.json`.
-7. **What this could not conclude** — 201 bad crops give a 1.88% Wilson ceiling, sealed 64
-   give 5.66%; 1% is not certifiable at this sample size. Single scene, single site.
-8. **Integrity** — every exclusion and dropped box with counts (03 preflight, strict-column
-   drops, the 09 double-send/dedup and twin fix). Sources: `preflight.json`, ticket files,
-   `sealed_run.json → invocation_history`.
-
-No new sends, no GPU work, no re-tuning. The report is assembled from committed artifacts.
+`reports/phase0/telehandler/REPORT.md` — one page, plan §12 order, every number backed by
+committed output (`scores.json`, `curve.csv`, `sealed_scores.json`, the console logs,
+`preflight.json`, the ticket files). Headline: **MARGINAL, provisional** — arm B at t=0.9,
+working FA 0/201, touches 47.27%; sealed sanity check FA 0/64, touches 43.80%, no
+downgrade. The report is final unless the owner's review appends an addendum (the ticket-08
+pattern). Nothing in Phase 0 may be re-run or re-tuned; the sealed box stays closed.
 
 ---
 
 ## 5. Still waiting on the human
 
-Nothing blocking ticket 10. The owner reviews the report when written (definition 04 and
-the 08 addendum show the pattern: resolve, then owner review may append an addendum).
+The owner's review of `REPORT.md`. Beyond that, the owner decides what is next: a second
+class (the plan §11.1 confirmation) or Phase 2 / Experiment 01 work (plan §14, out of
+Phase 0 scope). Nothing is scheduled; do not start a new class or phase unprompted.
 
 ---
 
 ## 6. Paste-ready prompt for the next chat
 
-> Continuing `G:\Project\Insite\Auto_annotate`, Phase 0 telehandler. Ticket 09 resolved
-> (commit `d273c68`): the sealed box opened once at 16:58:04 UTC, arm B at the fixed
-> t=0.9 — sealed FA 0/64, touches 43.8% vs working 47.3%, no §11.1 downgrade.
-> **MARGINAL, provisional** stands; the headline stays the working-set number.
-> Ticket 10 (Report) is ready-for-agent.
+> Continuing `G:\Project\Insite\Auto_annotate`, Phase 0 telehandler. **Phase 0 is
+> complete**: all ten tickets resolved; ticket 10 committed `a642620`. The deliverable
+> is `reports/phase0/telehandler/REPORT.md` — **MARGINAL, provisional** (arm B, t=0.9;
+> working FA 0/201, touches 47.27%; sealed FA 0/64, touches 43.80%, no downgrade).
+> The sealed box is open and never re-opens; nothing may be re-tuned. The inference
+> server is stopped and GPUs 1,2 are released.
 >
-> Read, in this order: `HANDOFF.md`, `docs/verification/PHASE-0-PLAN.md` (§12, §11–§11.1),
-> `.scratch/phase0-telehandler/index.md`, then the ticket 10 file.
+> Read, in this order: `HANDOFF.md`, `reports/phase0/telehandler/REPORT.md`,
+> `docs/verification/PHASE-0-PLAN.md` (§11–§12), `.scratch/phase0-telehandler/index.md`.
 >
-> Do ticket 10 only: write `REPORT.md` (one page, plan §12 order) from the committed
-> artifacts — `scores.json`, `curve.csv` (all rows), `sealed_scores.json`,
-> `false_accepts_by_category.csv`, `preflight.json`, the ticket files. Every number
-> backed by pasted output. The FA category reads per the ticket 08 owner addendum
-> (misidentification, not usability; `seen_class` is the model's claim). State the
-> sample-size limit plainly. Commit with the ticket number, then refresh `HANDOFF.md`
-> and commit the handoff.
+> There is no open ticket. Await the owner's direction (report review, a second-class
+> confirmation run, or Phase 2 / Experiment 01 planning). Do not start a new class or
+> phase unprompted; do not re-send anything from Phase 0.
 >
-> Constraints: one ticket per run; never pool classes; the box is never opened again;
-> no re-tuning; no new sends needed; never add `ssh.json`; quote real output for every
-> claim; the bar (FA ≤ 1%, touches ≤ 30% / 30–50%) is fixed; GPUs 1,2 only if anything
-> ever needs the server; do not poll SSH.
+> Constraints: never pool classes; labels join locally only; never add `ssh.json`;
+> quote real output for every claim; the bar (FA ≤ 1%, touches ≤ 30% / 30–50%) is
+> fixed; GPUs 1,2 only (0 and 5 are miraz's — never touch); do not poll SSH; one
+> runner instance at a time.
 
 ---
 
@@ -172,5 +172,5 @@ the 08 addendum show the pattern: resolve, then owner review may append an adden
 | `max_model_len` / `max_tokens` | 4096 / 512 |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | Up at ticket 09 completion (2026-11-08, `/v1/models` 200); ticket 10 needs no server |
+| Server state | **Stopped** after ticket 10 (2026-11-08): port 9013 refused, GPUs 1,2 at 4 MiB; GPU 5 is miraz's (2646 MiB, untouched) |
 | Measured speed | ~1.25 s/crop serial, ~48 crops/min; latency tracks completion tokens, not pixels |
