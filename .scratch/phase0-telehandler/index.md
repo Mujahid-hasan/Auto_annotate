@@ -6,7 +6,7 @@ One line per ticket. Update the ticket's own file first, then this board.
 |---|---|---|---|
 | 01 | Fix the decision bar | ready-for-agent | — |
 | 02 | One crop, end to end | ready-for-agent | — |
-| 03 | Integrity preflight | ready-for-agent | — |
+| 03 | Integrity preflight | resolved | — |
 | 04 | Telehandler definition, checked against 35 crops | claimed | — |
 | 05 | Staged set, split and label-free manifests | blocked | 03, 04 |
 | 06 | Dry run and token measurement | blocked | 02, 05 |
@@ -17,11 +17,11 @@ One line per ticket. Update the ticket's own file first, then this board.
 
 ## Frontier right now
 
-Unblocked and unclaimed: **01, 02, 03, 04**. Four parallel starts.
+Unblocked and unclaimed: **01, 02**. **04** is claimed but still needs your approval.
 
 - **01** is yours — it needs a decision, not code.
-- **02**, **03** are agent-doable immediately.
-- **04** needs your approval of the drafted definition before it resolves.
+- **02** is agent-doable, but waits for server go-ahead.
+- **04** is in progress; it needs your approval of the drafted definition before it resolves.
 
 ## Status vocabulary
 
