@@ -1,0 +1,28 @@
+{
+  "generated_by": "scripts/stage.py",
+  "dataset": "telehandler_all_all_20261107_122637",
+  "seed": "20261108",
+  "algorithm": "group images by basename stem; sort units by sha256('<seed>|<lexicographically first image path>'); assign a unit to the held-back side when it moves that side's box count closer to 25% of the eligible pool",
+  "target_held_back_fraction": 0.25,
+  "eligible": {
+    "boxes": 1097,
+    "images": 655,
+    "boxes_good": 832,
+    "boxes_bad": 265,
+    "box_ids_sha256": "9f63a620895261f2d38886b6a00ae23a15e06d309126766441fa5a9c19237c25"
+  },
+  "working": {
+    "boxes": 823,
+    "images": 489
+  },
+  "held_back": {
+    "boxes": 274,
+    "images": 166
+  },
+  "basename_grouping": {
+    "units": 671,
+    "units_with_multiple_images": 9,
+    "multi_image_units_in_eligible_pool": 0,
+    "note": "The nine colliding basename pairs are wholly outside the eligible pool after ticket 03; each pair is still one split unit by rule, so it could never be separated."
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "_about": "The ten images shown in arm B (definition plus examples). Five are the five good design-set crops; five are chosen from the thirty spent bad crops so one example lands in each reject category that mattered. This is a pre-registration: fixed 2026-11-08, before any model output existed. Every crop here is already spent by ticket 04 and excluded from scoring by preflight.py. The example -> source mapping is local; the prompt and the staged images carry only the opaque slot id.",
+  "_why_not_ten_bad": "The plan fixes the shape at five good + five bad. Five slots cannot cover all seven observed categories, so the two dominant reject routes are represented (nothing there 20/30, unusable 3/30) plus the three wrong-machine categories that are named in the definition (excavator 5/30, skid steer 2/30, cement mixer 1/30). Water truck and utility vehicle are named in the reject text but not shown.",
+  "selection": {
+    "good": "all five good design-set crops (tiles 1-5), role=example in telehandler-design-set.json",
+    "bad": "five of the thirty spent bad crops, one per reject category, chosen from the human reads in telehandler-crop-reads.json",
+    "fixed": "2026-11-08, before the working-set run"
+  },
+  "examples": [
+    {
+      "slot": "x01",
+      "tile": 1,
+      "status": "good",
+      "category": "telehandler",
+      "why": "easy positive: boom and chassis both visible"
+    },
+    {
+      "slot": "x02",
+      "tile": 2,
+      "status": "good",
+      "category": "telehandler",
+      "why": "easy positive from a different group and time"
+    },
+    {
+      "slot": "x03",
+      "tile": 3,
+      "status": "good",
+      "category": "telehandler",
+      "why": "easy positive with the boom partly cut by the crop edge"
+    },
+    {
+      "slot": "x04",
+      "tile": 4,
+      "status": "good",
+      "category": "telehandler",
+      "why": "easy positive, inf/cv2 source"
+    },
+    {
+      "slot": "x05",
+      "tile": 5,
+      "status": "good",
+      "category": "telehandler",
+      "why": "easy positive, inf/cv2 source"
+    },
+    {
+      "slot": "x06",
+      "tile": 21,
+      "status": "bad",
+      "category": "no_object",
+      "why": "the bulk reject route: ground with no machine"
+    },
+    {
+      "slot": "x07",
+      "tile": 13,
+      "status": "bad",
+      "category": "unusable",
+      "why": "the deferral route: too blurred to identify"
+    },
+    {
+      "slot": "x08",
+      "tile": 9,
+      "status": "bad",
+      "category": "skid_steer",
+      "why": "different machine with a front bucket and no telescopic boom"
+    },
+    {
+      "slot": "x09",
+      "tile": 17,
+      "status": "bad",
+      "category": "excavator",
+      "why": "the most dangerous confusion: a bare excavator boom with no chassis"
+    },
+    {
+      "slot": "x10",
+      "tile": 25,
+      "status": "bad",
+      "category": "cement_mixer_truck",
+      "why": "the overlapping class that already exists in this repository"
+    }
+  ]
+}

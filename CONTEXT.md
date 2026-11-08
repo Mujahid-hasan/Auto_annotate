@@ -60,13 +60,14 @@ for comparison only.
 _Avoid_: query, input
 
 **Verification result**: Output from Qwen3-VL: a three-way `verdict` (`good` / `bad` /
-`flag`), a `lean` when flagged, a `checklist` of yes/no/unsure answers, `seen_class`,
+`uncertain`), a `lean` when deferred, a `checklist` of yes/no/unsure answers, `seen_class`,
 `confidence`, `reason`.
 _Avoid_: output, prediction
 
-**Flag**: the model cannot decide from this crop. These are the crops a human reviews;
-everything else is auto-accepted. `flag` is not a third class — it is a deferral.
-_Avoid_: uncertain, maybe
+**Uncertain**: the model cannot decide from this crop. These are the crops a human
+reviews; everything else is auto-accepted. `uncertain` is not a third class — it is a
+deferral.
+_Avoid_: flag, maybe
 
 **Contaminated crops**: crops that were already used while developing or comparing the
 prompt (32 of the mixer set). They must be excluded from any honest accuracy figure.
@@ -194,9 +195,9 @@ Crops are named with timestamp and detection index:
    - `crops/bad/` = false positives (use for negative mining)
    - `crops/unjudged/` = no decision yet
 5. **Labels** exported in YOLO format for training
-6. **Qwen3-VL audit** (not training): every crop gets `good` / `bad` / `flag`. Humans review
-   only the `flag` queue; the rest enter the dataset automatically. See
-   `docs/verification/DESIGN.md`.
+6. **Qwen3-VL audit** (not training): every crop gets `good` / `bad` / `uncertain`. Humans
+   review only the `uncertain` queue; the rest enter the dataset automatically. See
+   `docs/verification/PHASE-0-PLAN.md`.
 
 ---
 

@@ -1,8 +1,9 @@
 # classes.yaml — verification spec per detector class
 #
-# Status: DRAFT for review. Nothing reads this file yet; no script has been run.
-# Scope: concrete_mixer_truck only. The schema is per-class so adding a class is
-# adding an entry + a dataset directory, not editing prompt text in code.
+# Status: DRAFT for review. scripts/stage.py reads the telehandler entry; no model
+# run has happened. Scope: concrete_mixer_truck and telehandler (approved 2026-11-08).
+# The schema is per-class so adding a class is adding an entry + a dataset directory,
+# not editing prompt text in code.
 #
 # How this file is meant to be used (design; see docs/verification/DESIGN.md):
 #   1. scripts/stage.py       reads `classes.<class>` to find the crops and the
@@ -24,9 +25,10 @@ updated: 2026-11-07
 # ---------------------------------------------------------------------------
 # Verdict vocabulary
 # ---------------------------------------------------------------------------
-# "good" = unambiguous target -> may enter the dataset without human review
-# "bad"  = unambiguous non-target -> discard, no human needed
-# "flag" = cannot decide from this crop -> human review queue
+# "good"      = unambiguous target -> may enter the dataset without human review
+# "bad"       = unambiguous non-target -> discard, no human needed
+# "uncertain" = cannot decide from this crop -> human review queue (a deferral,
+#               never a third class; the model must also supply a `lean`)
 #
 # The asymmetry that matters: a wrong "good" poisons training data, a wrong "bad"
 # only throws away one crop. So "good" is the verdict that needs the strictest bar.
@@ -38,8 +40,8 @@ updated: 2026-11-07
 # lenient prompt (0.85-confidence false positives). These numbers exist so the rule is
 # in one place, not because they are known to be right.
 thresholds:
-  auto_accept_good_min_confidence: 0.80  # "good" below this -> flag (proposed hardening)
-  defer_below_confidence: 0.60           # any verdict below this -> flag
+  auto_accept_good_min_confidence: 0.80  # "good" below this -> uncertain (proposed hardening)
+  defer_below_confidence: 0.60           # any verdict below this -> uncertain
   confident_wrong_min_confidence: 0.80   # scoring: wrong + >= this = dangerous
 
 # Box area buckets for the score breakdown, in px^2 of the crop. Telehandler crops are
@@ -74,6 +76,10 @@ runtime:
 # its confidence are NOT included — they anchor the answer. Mode "claim" prepends one
 # line and exists only for a one-time comparison, not for production.
 templates:
+  # `{examples_section}` is empty for arm A and a block of ten labelled example
+  # slots for arm B. The rendered text is hashed (prompt_sha256). For arm B the
+  # example images' sha256 are recorded beside it, so the payload cannot drift
+  # silently while the text hash still matches.
   verification_prompt: |
     You are auditing one crop taken from an automatic construction-site detector.
     Target class: {display_name}.
@@ -87,38 +93,46 @@ templates:
     {reject}
 
     Common confusions: {confusable}
-
+    {examples_section}
     Answer the checklist first, then the verdict.
 
-    Checklist (answer each exactly yes / no / unsure):
+    Checklist (answer each line with one of its options):
     {checklist_block}
 
     Verdict rules:
     - "good": the target is clearly and unambiguously visible.
     - "bad": the crop clearly does not show the target (other vehicle type,
       non-vehicle, unrecognizable fragment, main object cut off).
-    - "flag": you cannot decide from this crop alone.
+    - "uncertain": you cannot decide from this crop alone.
 
     Reply with JSON only, no prose:
     {{
       "checklist": {checklist_schema},
-      "verdict": "good" | "bad" | "flag",
+      "verdict": "good" | "bad" | "uncertain",
       "lean": "good" | "bad",
       "seen_class": "<what you actually see, or null>",
       "confidence": <0.0-1.0>,
       "reason": "<one short sentence>"
     }}
 
-    "lean" is required when verdict is "flag" and ignored otherwise.
+    "lean" is required when verdict is "uncertain" and ignored otherwise.
+
+  examples_section: |
+    Ten labelled examples were used to check this definition and are not scored.
+    Judge the crop against the definition, not by resemblance to one example.
+
+    {examples_block}
 
   claim_prefix: |
     The detector claimed this crop is a {class} with confidence {score}.
 
 # ---------------------------------------------------------------------------
-# Flag rules (how the three-way verdict is derived from the checklist)
+# Deferral rules (how `uncertain` is derived from the checklist)
 # ---------------------------------------------------------------------------
-# Marked "proposed" where it goes beyond what was agreed in conversation. All of these
-# are testable against the labeled set; drop any rule that does not correlate with error.
+# Key kept as `flag_rules` for compatibility; every rule below yields the verdict
+# `uncertain`, which is a deferral and never a third class. Marked "proposed" where
+# it goes beyond what was agreed in conversation. All of these are testable against
+# the labeled set; drop any rule that does not correlate with error.
 flag_rules:
   - id: no_evidence
     proposed: false
@@ -127,7 +141,7 @@ flag_rules:
   - id: unresolved
     proposed: false
     when: "target_part == unsure and competing_structure == unsure"
-    why: "no positive evidence either way"
+    why: "no positive evidence either way -> uncertain"
   - id: unusable_crop
     proposed: false
     when: "crop_quality in [unrecognizable]"
@@ -232,13 +246,120 @@ classes:
       frame_clean_files_good: 115
       frame_clean_files_bad: 265
 
+  telehandler:
+    display_name: Telehandler
+    # spellings seen in annotations.json `label`; `class` is always the key above
+    label_aliases: [telehandler, Telehandler]
+    dataset_dir: telehandler_all_all_20261107_122637
+    crop_glob: crops/<status>/<class>/<image-stem>__<box-index>.jpg  # 1,097/1,097 eligible boxes resolve
+    exclusion_file: docs/verification/telehandler-design-set.json   # the 35 spent crops
+
+    # Approved 2026-11-08 by the project owner, before any scored run.
+    # Source of truth: docs/verification/telehandler-definition.md
+    must_have: >
+      a telescopic boom — one long arm that slides in and out — pivoted low at the rear of a
+      self-propelled wheeled chassis, normally carrying forks or a lifting attachment at its tip
+
+    accept: |
+      - the boom is visible extended or retracted, from the side, front or a three-quarter view
+      - the machine is lifting a load, with forks, a bucket, a winch or a hook at the boom tip
+      - the boom is partly occluded by a wall, another vehicle or the crop edge, but its
+        telescoping form and the chassis are still identifiable
+      - the boom is fully retracted and the machine reads as a compact telehandler rather than a
+        forklift
+      - the crop is small or slightly soft but the boom and chassis are still recognizable
+
+    # Lines starting with `#` are provenance for a human reader and are stripped
+    # before the prompt is rendered. They are never sent to the model.
+    reject: |
+      # nothing there — 20 of the 30 crops read by a human
+      - the crop is only ground, gravel, sky, water or background texture, with no machine
+      - the crop is too blurred or too small to identify any object at all
+
+      # a machine is there, but not this one — 10 of the 30 crops read
+      - an excavator, or nothing but the boom of one — a boom in frame with no chassis
+        is not enough to accept. This is the single most common confusion here: five
+        crops, three of them a bare boom
+      - a skid steer or bobcat: short wheelbase, a bucket on two arms, no telescopic boom
+      - a cement mixer truck: a truck chassis carrying a rotating drum. This class exists
+        separately in this repository, so the overlap is real, not hypothetical
+      - a water truck or other tanker
+      - a utility vehicle, pickup or van
+      - a counterbalance forklift: a vertical mast directly ahead of the operator, no boom
+      - a wheel loader: a bucket on a short front linkage, not a long telescopic boom
+
+      # kept although not seen in these thirty crops: a false reject is cheap, a false accept is not
+      - a boom lift or cherry picker: a boom carrying a basket or platform for a person
+      - a mobile crane: a lattice or telescopic jib on a truck chassis, usually much larger
+      - a reach stacker or container handler
+      - a person, an animal, or a structure with no machine
+
+      # the right machine, but the crop cannot carry the decision
+      - the machine is there but the crop cuts off both the boom and the chassis
+
+    confusable: [skid_steer, excavator, cement_mixer_truck, water_truck, utility_vehicle,
+                 forklift, wheel_loader, boom_lift, mobile_crane, reach_stacker]
+
+    notes: |
+      A fully retracted boom is the hardest case — it looks like a forklift. The distinguishing cue
+      is the boom pivot low at the rear of the chassis, rather than a mast standing directly ahead
+      of the operator. Forks plus a boom tip with no chassis visible is not enough to accept: any
+      forklift could produce that.
+
+      The same rule catches the most dangerous crops in this set: an excavator boom with no chassis
+      (tiles 7, 12 and 17 — three separate crops). A long arm crossing the frame is not evidence of
+      a telehandler. The chassis and the boom pivot have to be in the crop, or the answer is
+      uncertain, not good.
+
+      Nothing in the labels records what a `bad` crop actually is, so any "confused with X"
+      breakdown is the model's self-report, not ground truth. The list above comes from a human
+      read of the thirty-five design crops, not from the labels.
+
+    checklist:
+      - key: boom_visible
+        question: is a telescopic boom visible — one long arm that slides out, pivoted low at the back of the machine?
+      - key: competing_structure
+        question: is a vertical forklift mast, a front bucket, a crane jib or a person-basket visible instead?
+      - key: chassis_visible
+        question: is the wheeled chassis visible enough to identify a self-propelled machine?
+      - key: crop_quality
+        question: is the crop clear, partial, or unrecognizable?
+        options: [clear, partial, unrecognizable]
+
+    checklist_aliases:
+      target_part: boom_visible
+
+    # Measured 2026-11-08. Box counts from annotations.json; crop files from crops/.
+    # Eligible counts after the 63 exclusions in PHASE-0-PLAN.md §3.1.
+    label_counts:
+      boxes: 1160
+      boxes_good: 855
+      boxes_bad: 295
+      boxes_unjudged: 10
+      crop_files: 1151
+      eligible_boxes: 1097
+      eligible_boxes_good: 832
+      eligible_boxes_bad: 265
+      design_set_boxes: 35
+
+    # Measured 2026-11-07 over all crop files (PHASE-0-PLAN.md §7):
+    #   max side p50 201 px / p99 668 px / max 1335 px, 1 file > 1024 px.
+    #   Native size is safe; no resize and no token cliff for this class.
+    crop_size_profile:
+      p50_max_side_px: 201
+      p99_max_side_px: 668
+      max_max_side_px: 1335
+      files_over_1024_px: 1
+
 # ---------------------------------------------------------------------------
 # TODO before this file is authoritative
 # ---------------------------------------------------------------------------
-# 1. Confirm the `accept` / `reject` wording against a batch of real crops; two of the
-#    reject clauses (tanker, box van) are guesses, not observed classes.
+# 1. Confirm the mixer `accept` / `reject` wording against a batch of real crops; two of
+#    its reject clauses (tanker, box van) are guesses, not observed classes. The
+#    telehandler wording is approved and was checked against 35 crops (ticket 04).
 # 2. Replace the placeholder thresholds with values measured from the labeled run.
-# 3. Decide whether `target_fully_in_frame` is worth asking — it is a second way to
-#    produce a low-confidence flag and may just add tokens.
-# 4. When a second class is added: give it its own checklist aliases and verify that
-#    `box_area_buckets_px2` still makes sense (telehandler p50 is 201 px, not 349).
+# 3. Decide whether the mixer's `target_fully_in_frame` is worth asking — it is a second
+#    way to produce a low-confidence `uncertain` and may just add tokens. The telehandler
+#    entry omits it deliberately (see its definition, "Deliberate omissions").
+# 4. Verify that `box_area_buckets_px2` still makes sense when the telehandler scores are
+#    read: its crop p50 is 201 px, not the mixer's 349 px.

@@ -6,11 +6,11 @@ a runner can consume without ever seeing a human label.
 
 **Blocked by:** 03 (Integrity preflight), 04 (Telehandler definition).
 
-**Status:** blocked
+**Status:** resolved
 
-- [ ] The split is by image; every crop of one image lands on the same side
-- [ ] Images whose basenames collide stay together on one side
-- [ ] No label appears in any staged identifier, filename or directory name
-- [ ] Working and held-back sizes are printed and match expectation
-- [ ] Both prompts render and their hashes are recorded
-- [ ] The held-back set produces no readable manifest yet — only its size is known
+- [x] The split is by image; every crop of one image lands on the same side
+- [x] Images whose basenames collide stay together on one side
+- [x] No label appears in any staged identifier, filename or directory name
+- [x] Working and held-back sizes are printed and match expectation
+- [x] Both prompts render and their hashes are recorded
+- [x] The held-back set produces no readable manifest yet — only its size is known
