@@ -6,7 +6,7 @@ answer.
 
 **Blocked by:** 09 (Open the sealed box, once).
 
-**Status:** blocked
+**Status:** ready-for-agent (09 resolved 2026-11-08)
 
 - [ ] Verdict comes first, with the numbers behind it
 - [ ] The full curve is shown, all rows, nothing cherry-picked

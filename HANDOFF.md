@@ -1,11 +1,12 @@
 # HANDOFF — Phase 0 telehandler
 
-**Written:** 2026-11-08, after ticket 08 resolved and committed.
-**Resume point:** ticket 09 (Open the sealed box, once). Tickets 01–08 all resolved.
-**Repo:** git, branch `main`. Latest ticket commit `a0c8a2b`. Working tree clean at handoff time.
+**Written:** 2026-11-08, after ticket 09 resolved and committed.
+**Resume point:** ticket 10 (Report). Tickets 01–09 all resolved.
+**Repo:** git, branch `main`. Latest ticket commit `d273c68`. Working tree clean at handoff time.
 
-> Ticket 09 needs the human present: the sealed box opens once, at the fixed dial, on
-> arm B only. Do not start it unattended.
+> The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
+> `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
+> `sealed_run.json`. Nothing may be re-tuned. Ticket 10 is writing, not running.
 
 ---
 
@@ -13,15 +14,16 @@
 
 | Order | File | Why |
 |---|---|---|
-| 1 | `docs/verification/PHASE-0-PLAN.md` | **authoritative.** §11 bar, §11.1 sealed-box rules |
+| 1 | `docs/verification/PHASE-0-PLAN.md` | **authoritative.** §12 report structure, §11 bar, §11.1 sealed-box rules |
 | 2 | `.scratch/phase0-telehandler/index.md` | ticket board, dependency graph, status vocabulary |
-| 3 | `.scratch/phase0-telehandler/issues/09-open-the-sealed-box.md` | the next ticket; fixed dial recorded in its header |
-| 4 | `reports/phase0/telehandler/scores.json` | all working-set rates, the curve recommendation, `carry_forward_dial` |
-| 5 | `.scratch/phase0-telehandler/issues/08-score-and-curve.md` | how the dial was derived, console output |
-| 6 | `reports/phase0/telehandler/split.json` | the 75/25 image split; the sealed side's manifest |
-| 7 | `reports/phase0/telehandler/mapping_working.json` | label-join pattern (LOCAL ONLY) — the held-back mapping is built the same way |
-| 8 | `docs/verification/telehandler-decision-bar.md` | the dated bar; downgrade rules live in plan §11.1 |
-| 9 | `scripts/score_phase0.py`, `scripts/scoring.py` | the scoring math (tested); reuse for the sealed side |
+| 3 | `.scratch/phase0-telehandler/issues/10-report.md` | the next ticket; eight acceptance boxes |
+| 4 | `.scratch/phase0-telehandler/issues/09-open-the-sealed-box.md` | sealed results, console output, both incident records |
+| 5 | `reports/phase0/telehandler/sealed_scores.json` | sealed vs working at t=0.9, Wilson both sides, downgrade rules, strict check |
+| 6 | `reports/phase0/telehandler/scores.json` | working-set rates, the curve recommendation, `carry_forward_dial` |
+| 7 | `.scratch/phase0-telehandler/issues/08-score-and-curve.md` | dial derivation, console output, **owner addendum: the FA cluster is misidentification, not usability** |
+| 8 | `reports/phase0/telehandler/curve.csv` | all 36 rows — the report shows the full curve, no cherry-picking |
+| 9 | `reports/phase0/telehandler/sealed_run.json` | run metadata incl. `invocation_history` (the double-send incident and its resolution) |
+| 10 | `docs/verification/telehandler-decision-bar.md` | the dated bar; downgrade rules live in plan §11.1 |
 
 `CONTEXT.md` has the dataset schema. `FINDINGS.md` and `DESIGN.md` are historical; the plan wins.
 
@@ -38,31 +40,33 @@
 | 05 Staged set, split, label-free manifests | resolved | `cfee121` |
 | 06 Dry run and token measurement | resolved | `f922235` |
 | 07 Discovery + full run, both arms | resolved | `0d6c341` |
-| 08 Score and curve | resolved | `a0c8a2b` |
-| 09 Open the sealed box, once | ready-for-agent — **next, needs human present** | — |
-| 10 Report | blocked by 09 | — |
+| 08 Score and curve | resolved | `a0c8a2b` (addendum `c9bca31`) |
+| 09 Open the sealed box, once | resolved | `d273c68` |
+| 10 Report | ready-for-agent — **next** | — |
 
-Ticket 08 in one paragraph: scored all 1646 measurement records per arm in twins-allowed
-and strict columns (strict drops 7 crops from example images → 816). Every rate carries
-numerator/denominator/Wilson 95%; `uncertain` split by cause (arm A: 90/90 unusable crop,
-arm B never defers); trivial baselines included; full dial sweep in `curve.csv` (36 rows).
-The mechanical rule — minimum touches among thresholds with FA ≤ 1% — lands on **t=0.9 in
-all four cells**. Arm B: FA 0/201 (Wilson ceiling 1.88%), touches 389/823 = 47.3% →
-**MARGINAL, provisional**. Arm A: touches 68.5% → FAIL. All 15 arm-B false accepts are
-`telehandler` self-reports on partial/blurry crops at conf ≤ 0.85 (12 at exactly 0.85) —
-the same cluster discovery found; the dial defers every one, so no definition amend.
-Twins-vs-strict gap is negligible (47.27% vs 47.43% touches). Scoring math is TDD'd:
-`scripts/scoring.py` + 24 tests in `tests/test_scoring.py` (43 total pass).
-
-**The fixed dial for ticket 09:** arm B, twins-allowed, confidence threshold **0.9**,
-recorded in `scores.json → carry_forward_dial` and in the ticket 09 header. Apply it
-unchanged; no re-tuning after the box opens.
+Ticket 09 in one paragraph: the held-back 274 (166 images) were staged label-free and sent
+arm B only at the unchanged prompt (`adfbc102…`), temp 0.1; labels joined locally afterwards.
+At the fixed t=0.9: sealed FA **0/64** (Wilson ceiling 5.66%), touches **120/274 = 43.8%** —
+3.5 points *below* working (47.3%). Neither §11.1 downgrade rule triggered (FA rule needs
+>2% since working FA=0; flag rule needs >57.3%). Strict check drops the 3 twin crops
+(c0310, c0311, c0506): same MARGINAL, touches 118/271. Raw t=0 FA was 8/64, all telehandler
+self-reports at conf ≤0.85 — the same misidentification cluster as working; the dial defers
+every one. **Final verdict: MARGINAL, provisional; the headline stays the working-set
+number.** Two incidents are recorded in the ticket and `sealed_run.json → invocation_history`:
+(1) two runner instances overlapped, 138 crops got two identical requests; the log was
+deduplicated keeping the earliest reply per crop, duplicates quarantined in
+`raw_sealed_duplicates.jsonl` (local); 14 crops had differing replies, exactly one action at
+t=0.9 differs (c0699, human-good, accept vs flag — no FA either way), verdict unaffected.
+(2) the scorer's image-level example check was wrong (twins are legal in the twins-allowed
+column, plan §6); corrected to FATAL only on same-box overlap, strict column reported alongside.
 
 **Gitignored run artifacts:** `.gitignore` excludes `reports/**/raw*.jsonl`,
-`reports/**/inspect/`, `reports/**/staged/`, `reports/**/examples/`. They exist on this
-machine's disk; do not force-add them. `scores.json`, `curve.csv`, `review_queue.csv`,
-`false_accepts_by_category.csv` ARE committed. If `raw.jsonl` is ever missing (fresh
-clone), rerun `python scripts/run_phase0.py measurement --seed-discovery` (~20 min).
+`reports/**/inspect/`, `reports/**/staged/`, `reports/**/staged_held/`, `reports/**/examples/`.
+They exist on this machine's disk; do not force-add them. `scores.json`, `curve.csv`,
+`sealed_scores.json`, `sealed_run.json`, `box_opened.json`, the manifests, mappings and
+console logs ARE committed. **Never re-send the sealed set** — on a fresh clone the committed
+`sealed_scores.json` is the record; the box cannot be opened again. If working `raw.jsonl` is
+ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` (~20 min).
 
 ---
 
@@ -70,8 +74,7 @@ clone), rerun `python scripts/run_phase0.py measurement --seed-discovery` (~20 m
 
 1. **One ticket per run.** Commit each ticket separately with its number in the message.
 2. **TDD only at two seams:** exclusion arithmetic (03, done) and scoring math (08, done —
-   `tests/test_scoring.py`). Do not unit-test model behaviour. Reuse `scripts/scoring.py`
-   for the sealed side; extend tests only if new math is added.
+   `tests/test_scoring.py`, 43 pass). Do not unit-test model behaviour. Ticket 10 adds no math.
 3. **Nothing is written inside either dataset folder.** Outputs go to `reports/phase0/telehandler/`.
 4. **Human labels never appear in a prompt, a filename, a directory name, or a server log.**
    The label join happens locally, after the replies exist.
@@ -83,66 +86,80 @@ clone), rerun `python scripts/run_phase0.py measurement --seed-discovery` (~20 m
    wrong, split by cause. `unjudged` never scored.
 10. **The bar is fixed and dated:** FA ≤ 1% decision line; touches ≤ 30% PASS, 30–50%
     MARGINAL, else FAIL. 2%/3% informational only. Do not move it.
-11. **The sealed 274 open ONCE, at t=0.9, on arm B only.** Downgrade rules (plan §11.1):
-    sealed FA > 2× working AND > 2% → downgrade one level; sealed flag rate > working
-    + 10 points → downgrade one level. Working FA at the dial is 0, so any sealed FA
-    above 2% triggers the first rule; working flag rate is 389/823 = 47.3%.
+11. **The sealed box is open and never opens again.** No re-tuning after opening. The
+    reported headline is the working-set number, labelled *provisional*; ~274 crops
+    detect gross overfitting only, they cannot certify 1% (plan §11.1).
 12. **Owner decisions 2026-11-08 (ticket 07):** temperature 0.1; discovery arm A only,
     seeding measurement; definition not amended. Recorded in run metadata.
 13. **Never add `ssh.json` to git.** Check `git status --ignored` before every commit.
 14. **Do not reuse the contrast heuristic.** Disproved: agreed with a human read on 8 of 18.
-15. **GPUs 1,2 only.** Server launch:
+15. **GPUs 1,2 only.** Server launch (ticket 10 should not need it):
     `GPUS=1,2 PORT=9013 MAXLEN=4096 bash ~/auto-annotate/launch_vl_only.sh`.
 16. **Do not poll SSH.** Port 22 has a connection limiter (~7 then silent timeouts).
 17. **httpx needs `trust_env=False`** on this Windows box. The runner already does this.
 18. **Prompt hashes are over raw bytes**, never `read_text()`.
+19. **`seen_class` is the model's claim, never ground truth** (ticket 08 owner addendum).
+    The FA cluster is misidentification on non-target partial/blurry crops, not usability
+    write-offs of real telehandlers. Ticket 10's false-accept category must read accordingly.
+20. **One runner instance at a time** (ticket 09 incident). Check for a live process before
+    resuming any send: `Get-CimInstance Win32_Process -Filter "Name like 'python%'"`.
 
 ---
 
-## 4. What ticket 09 has to produce
+## 4. What ticket 10 has to produce
 
-From the ticket file and plan §11.1, with the human present:
+`REPORT.md`, one page, in plan §12 order — every number backed by pasted output:
 
-- Reveal the held-back quarter for the first time: stage its crops label-free, send
-  **arm B only** at the unchanged prompt (hash `adfbc102…` in `measurement_run.json`),
-  temperature 0.1. ~274 requests ≈ 6 min serial.
-- Apply **exactly t=0.9** from `carry_forward_dial`. Join labels locally afterwards.
-- Report working vs held-back with numerator/denominator/Wilson on both sides.
-- Apply the bar mechanically; apply the downgrade rules if triggered; record the box
-  as opened with a timestamp. Never open it again.
-- The reported headline stays the working-set number, labelled *provisional*;
-  ~274 crops cannot certify 1% — they detect gross overfitting only.
+1. **Verdict** — MARGINAL (provisional), working-set headline: FA 0/201, touches 389/823 =
+   47.3% at t=0.9; sealed sanity check FA 0/64, touches 43.8%, no downgrade.
+2. **The curve** — all 36 rows of `curve.csv`, no cherry-picking.
+3. **Arm A vs arm B** — did the examples earn their tokens? (A: FAIL, touches 68.5%; B: MARGINAL.)
+4. **Twins vs strict** — working gap negligible (47.27% vs 47.43%); sealed strict drops the
+   3 twin crops, same verdict. Interpret, don't just show.
+5. **Baselines** — always-good / always-bad / always-uncertain (in `scores.json`).
+6. **False accepts by category** — counts, not just rates; the misidentification cluster
+   per the 08 addendum (working: 15 arm-B FAs, all telehandler self-reports at conf ≤0.85;
+   sealed raw: 8, same shape). `false_accepts_by_category.csv` + `sealed_scores.json`.
+7. **What this could not conclude** — 201 bad crops give a 1.88% Wilson ceiling, sealed 64
+   give 5.66%; 1% is not certifiable at this sample size. Single scene, single site.
+8. **Integrity** — every exclusion and dropped box with counts (03 preflight, strict-column
+   drops, the 09 double-send/dedup and twin fix). Sources: `preflight.json`, ticket files,
+   `sealed_run.json → invocation_history`.
 
-Ticket 09 needs the server (arm B sends) but no GPU changes; re-check `/v1/models` first.
+No new sends, no GPU work, no re-tuning. The report is assembled from committed artifacts.
 
 ---
 
 ## 5. Still waiting on the human
 
-Ticket 09 itself: the human must be present when the sealed box opens. Everything else
-is settled (bar 01, definition 04, server go-ahead, owner decisions 07, dial 08).
+Nothing blocking ticket 10. The owner reviews the report when written (definition 04 and
+the 08 addendum show the pattern: resolve, then owner review may append an addendum).
 
 ---
 
 ## 6. Paste-ready prompt for the next chat
 
-> Continuing `G:\Project\Insite\Auto_annotate`, Phase 0 telehandler. Ticket 08 resolved
-> (commit `a0c8a2b`); ticket 09 (Open the sealed box, once) is ready-for-agent.
-> **The human is present for this run** — confirm before opening the box.
+> Continuing `G:\Project\Insite\Auto_annotate`, Phase 0 telehandler. Ticket 09 resolved
+> (commit `d273c68`): the sealed box opened once at 16:58:04 UTC, arm B at the fixed
+> t=0.9 — sealed FA 0/64, touches 43.8% vs working 47.3%, no §11.1 downgrade.
+> **MARGINAL, provisional** stands; the headline stays the working-set number.
+> Ticket 10 (Report) is ready-for-agent.
 >
-> Read, in this order: `HANDOFF.md`, `docs/verification/PHASE-0-PLAN.md` (§11–§11.1),
-> `.scratch/phase0-telehandler/index.md`, then the ticket 09 file.
+> Read, in this order: `HANDOFF.md`, `docs/verification/PHASE-0-PLAN.md` (§12, §11–§11.1),
+> `.scratch/phase0-telehandler/index.md`, then the ticket 10 file.
 >
-> Do ticket 09 only: open the sealed 274 once, arm B only, at the fixed dial t=0.9
-> from `scores.json → carry_forward_dial` — unchanged. Stage label-free, send, join
-> labels locally, compare working vs sealed with intervals on both sides, apply the
-> bar and the downgrade rules mechanically, timestamp the opening. Commit with the
-> ticket number, then refresh `HANDOFF.md` and commit the handoff.
+> Do ticket 10 only: write `REPORT.md` (one page, plan §12 order) from the committed
+> artifacts — `scores.json`, `curve.csv` (all rows), `sealed_scores.json`,
+> `false_accepts_by_category.csv`, `preflight.json`, the ticket files. Every number
+> backed by pasted output. The FA category reads per the ticket 08 owner addendum
+> (misidentification, not usability; `seen_class` is the model's claim). State the
+> sample-size limit plainly. Commit with the ticket number, then refresh `HANDOFF.md`
+> and commit the handoff.
 >
-> Constraints: one ticket per run; never pool classes; labels join locally only; crop
-> identity is crop_id/(image, box index); never add `ssh.json`; quote real output for
-> every claim; the bar (FA ≤ 1%, touches ≤ 30% / 30–50%) is fixed; no re-tuning after
-> the box opens; GPUs 1,2 only; do not poll SSH.
+> Constraints: one ticket per run; never pool classes; the box is never opened again;
+> no re-tuning; no new sends needed; never add `ssh.json`; quote real output for every
+> claim; the bar (FA ≤ 1%, touches ≤ 30% / 30–50%) is fixed; GPUs 1,2 only if anything
+> ever needs the server; do not poll SSH.
 
 ---
 
@@ -155,5 +172,5 @@ is settled (bar 01, definition 04, server go-ahead, owner decisions 07, dial 08)
 | `max_model_len` / `max_tokens` | 4096 / 512 |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | Up during ticket 07 (2026-11-08); re-check `/v1/models` before ticket 09 |
+| Server state | Up at ticket 09 completion (2026-11-08, `/v1/models` 200); ticket 10 needs no server |
 | Measured speed | ~1.25 s/crop serial, ~48 crops/min; latency tracks completion tokens, not pixels |
