@@ -7,7 +7,7 @@ allowed, and strict.
 
 **Blocked by:** 07 (Full run, both arms).
 
-**Status:** blocked
+**Status:** ready-for-agent (07 resolved 2026-11-08)
 
 - [ ] Every rate carries a numerator, a denominator and an interval
 - [ ] `uncertain` is never counted as wrong and is split by cause

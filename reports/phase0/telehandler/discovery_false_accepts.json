@@ -1,0 +1,73 @@
+{
+  "source": "discovery.jsonl",
+  "label_source": "mapping_working.json (local only)",
+  "n_records": 823,
+  "n_invalid_json": 0,
+  "invalid_json_crop_ids": [],
+  "n_false_accepts": 3,
+  "clusters": {
+    "telehandler": 3
+  },
+  "definition_confusable": [
+    "skid_steer",
+    "excavator",
+    "cement_mixer_truck",
+    "water_truck",
+    "utility_vehicle",
+    "forklift",
+    "wheel_loader",
+    "boom_lift",
+    "mobile_crane",
+    "reach_stacker"
+  ],
+  "false_accepts": [
+    {
+      "crop_id": "c0469",
+      "file": "staged/c0469.jpg",
+      "seen_class": "Telehandler",
+      "reason": "The image shows a machine with a telescopic boom and a wheeled chassis, consistent with a telehandler, despite some blurriness.",
+      "confidence": 0.85,
+      "checklist": {
+        "boom_visible": "yes",
+        "competing_structure": "no",
+        "chassis_visible": "yes",
+        "crop_quality": "partial"
+      },
+      "prompt_sha256": "32156b3f36dc265c477eecaa9587740fd9b35fe9dfe5424385888d189c2df353",
+      "sheet": "sheet-01.jpg",
+      "tile": 1
+    },
+    {
+      "crop_id": "c0513",
+      "file": "staged/c0513.jpg",
+      "seen_class": "Telehandler",
+      "reason": "The image shows a telescopic boom extended from a wheeled chassis, consistent with a telehandler, despite partial occlusion.",
+      "confidence": 0.85,
+      "checklist": {
+        "boom_visible": "yes",
+        "competing_structure": "no",
+        "chassis_visible": "yes",
+        "crop_quality": "partial"
+      },
+      "prompt_sha256": "32156b3f36dc265c477eecaa9587740fd9b35fe9dfe5424385888d189c2df353",
+      "sheet": "sheet-01.jpg",
+      "tile": 2
+    },
+    {
+      "crop_id": "c0537",
+      "file": "staged/c0537.jpg",
+      "seen_class": "Telehandler",
+      "reason": "The image shows a telescopic boom extended from a wheeled chassis, with a person operating it, consistent with a telehandler.",
+      "confidence": 0.85,
+      "checklist": {
+        "boom_visible": "yes",
+        "competing_structure": "no",
+        "chassis_visible": "yes",
+        "crop_quality": "partial"
+      },
+      "prompt_sha256": "32156b3f36dc265c477eecaa9587740fd9b35fe9dfe5424385888d189c2df353",
+      "sheet": "sheet-01.jpg",
+      "tile": 3
+    }
+  ]
+}
