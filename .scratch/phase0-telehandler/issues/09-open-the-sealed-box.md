@@ -6,7 +6,11 @@ produced mechanically by the decision bar.
 
 **Blocked by:** 08 (Score and curve).
 
-**Status:** blocked
+**Status:** ready-for-agent (08 resolved 2026-11-08)
+
+**Fixed dial from ticket 08:** arm B, twins-allowed, confidence threshold **0.9**
+(`reports/phase0/telehandler/scores.json` → `carry_forward_dial`). Working-set result at
+that dial: FA 0/201, touches 389/823 = 47.3% → MARGINAL (provisional). Apply unchanged.
 
 - [ ] The held-back manifest and its labels exist only after the working-set threshold is fixed
 - [ ] The threshold applied is exactly the one recorded from the working set

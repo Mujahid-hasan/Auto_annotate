@@ -11,13 +11,19 @@ One line per ticket. Update the ticket's own file first, then this board.
 | 05 | Staged set, split and label-free manifests | resolved | 03, 04 (both resolved) |
 | 06 | Dry run and token measurement | resolved | 02, 05 (both resolved) |
 | 07 | Discovery pass, then full run, both arms | resolved | 01, 06 (both resolved) |
-| 08 | Score and curve | ready-for-agent | 07 (resolved) |
-| 09 | Open the sealed box, once | blocked | 08 |
+| 08 | Score and curve | resolved | 07 (resolved) |
+| 09 | Open the sealed box, once | ready-for-agent | 08 (resolved) |
 | 10 | Report | blocked | 09 |
 
 ## Frontier right now
 
-Unblocked and unclaimed: **08**.
+Unblocked and unclaimed: **09**.
+
+- **08** resolved on 2026-11-08. Mechanical dial sweep lands on t=0.9 in all four
+  arm×column cells. Arm B: FA 0/201, touches 47.3% → MARGINAL (provisional); arm A
+  FAIL. All 15 arm-B false accepts are telehandler self-reports on partial crops at
+  conf ≤0.85 — the dial defers every one. Carry-forward dial for 09: arm B,
+  twins-allowed, t=0.9. Details and console output in the ticket 08 file.
 
 - **07** resolved on 2026-11-08. Discovery (arm A, 823 crops) found 3 false accepts in a
   single cluster (`telehandler` self-report on partial crops) — no missing rejection
@@ -27,7 +33,8 @@ Unblocked and unclaimed: **08**.
 - **06** resolved on 2026-11-08. Both arms fit the 4096 context (worst case 3006 incl.
   completion budget); arm B is the larger prompt. Full run estimated ~40 min for 1646
   requests. Details in `reports/phase0/telehandler/dry_run_summary.json`.
-- **08** is next: score `raw.jsonl`, sweep the dial, twins-allowed and strict columns.
+- **09** is next: open the sealed 274 once, on arm B only, at the fixed dial t=0.9.
+  Needs the human present. Nothing may be re-tuned after opening.
 
 ## Status vocabulary
 

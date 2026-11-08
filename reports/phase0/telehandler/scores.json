@@ -1,0 +1,2383 @@
+{
+  "generated_by": "scripts/score_phase0.py",
+  "ticket": "08-score-and-curve",
+  "date": "2026-11-08",
+  "label_source": "mapping_working.json (local join only)",
+  "decision_bar": {
+    "file": "docs/verification/telehandler-decision-bar.md",
+    "date": "2026-11-08",
+    "sha256": "6aaf84ae883ace9619addc26e3f75f5da2a545c14fd8cb264f69387534300e34"
+  },
+  "inputs": {
+    "raw_sha256": "67de76854b723425d2eba82cf7dfd62f73038cb6ce5cd2fd20931941fb58c07b",
+    "manifest_sha256": "082f5583abbe46909bb279d09daa583aeb43b3b5ed94306d4920db88b8f96267",
+    "measurement_run": "measurement_run.json"
+  },
+  "scope": "working set only; the sealed 274 are never read here",
+  "strict_dropped_crop_ids": [
+    "c0238",
+    "c0252",
+    "c0414",
+    "c0415",
+    "c0597",
+    "c0598",
+    "c0599"
+  ],
+  "arms": {
+    "arm-a": {
+      "twins-allowed": {
+        "population": {
+          "n_all": 823,
+          "n_good": 622,
+          "n_bad": 201
+        },
+        "raw_threshold_0": {
+          "threshold": 0.0,
+          "n_all": 823,
+          "n_good": 622,
+          "n_bad": 201,
+          "n_flagged": 90,
+          "n_auto_accept": 169,
+          "n_auto_reject": 564,
+          "false_accept": {
+            "numerator": 3,
+            "denominator": 201,
+            "rate": 0.014925373134328358,
+            "wilson95": [
+              0.005088637553631405,
+              0.042956290820292634
+            ]
+          },
+          "false_reject": {
+            "numerator": 372,
+            "denominator": 622,
+            "rate": 0.5980707395498392,
+            "wilson95": [
+              0.5590513257599045,
+              0.6358861791934255
+            ]
+          },
+          "flag": {
+            "numerator": 90,
+            "denominator": 823,
+            "rate": 0.10935601458080195,
+            "wilson95": [
+              0.08982121455741007,
+              0.1325207672683713
+            ]
+          },
+          "coverage": {
+            "numerator": 733,
+            "denominator": 823,
+            "rate": 0.8906439854191981,
+            "wilson95": [
+              0.8674792327316286,
+              0.9101787854425899
+            ]
+          },
+          "touches": {
+            "numerator": 93,
+            "denominator": 823,
+            "rate": 0.11300121506682867,
+            "wilson95": [
+              0.0931446500910479,
+              0.13645386067570595
+            ]
+          }
+        },
+        "uncertain": {
+          "n_uncertain": 90,
+          "causes": {
+            "unusable_crop": {
+              "count": 90,
+              "of_all_crops": {
+                "numerator": 90,
+                "denominator": 823,
+                "rate": 0.10935601458080195,
+                "wilson95": [
+                  0.08982121455741007,
+                  0.1325207672683713
+                ]
+              },
+              "crop_ids": [
+                "c0063",
+                "c0068",
+                "c0071",
+                "c0106",
+                "c0112",
+                "c0122",
+                "c0128",
+                "c0135",
+                "c0138",
+                "c0140",
+                "c0142",
+                "c0144",
+                "c0149",
+                "c0152",
+                "c0156",
+                "c0158",
+                "c0174",
+                "c0195",
+                "c0220",
+                "c0221",
+                "c0236",
+                "c0256",
+                "c0264",
+                "c0278",
+                "c0282",
+                "c0285",
+                "c0286",
+                "c0312",
+                "c0316",
+                "c0317",
+                "c0372",
+                "c0425",
+                "c0428",
+                "c0514",
+                "c0523",
+                "c0526",
+                "c0533",
+                "c0553",
+                "c0562",
+                "c0569",
+                "c0574",
+                "c0579",
+                "c0586",
+                "c0648",
+                "c0651",
+                "c0653",
+                "c0659",
+                "c0707",
+                "c0740",
+                "c0742",
+                "c0743",
+                "c0744",
+                "c0745",
+                "c0747",
+                "c0748",
+                "c0751",
+                "c0761",
+                "c0762",
+                "c0763",
+                "c0764",
+                "c0766",
+                "c0768",
+                "c0770",
+                "c0771",
+                "c0818",
+                "c0821",
+                "c0824",
+                "c0834",
+                "c0836",
+                "c0863",
+                "c0866",
+                "c0881",
+                "c0898",
+                "c0913",
+                "c0915",
+                "c0920",
+                "c0921",
+                "c0926",
+                "c0929",
+                "c0935",
+                "c0944",
+                "c0957",
+                "c0975",
+                "c0985",
+                "c1024",
+                "c1041",
+                "c1073",
+                "c1091",
+                "c1095",
+                "c1097"
+              ]
+            }
+          }
+        },
+        "baselines": {
+          "always_good": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 0,
+            "n_auto_accept": 823,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 201,
+              "denominator": 201,
+              "rate": 1.0,
+              "wilson95": [
+                0.9812459969068782,
+                0.9999999999999999
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 622,
+              "rate": 0.0,
+              "wilson95": [
+                4.336808689942018e-19,
+                0.006138294418268136
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            },
+            "coverage": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            },
+            "touches": {
+              "numerator": 201,
+              "denominator": 823,
+              "rate": 0.244228432563791,
+              "wilson95": [
+                0.2161081425309464,
+                0.27472541011081714
+              ]
+            }
+          },
+          "always_bad": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 0,
+            "n_auto_accept": 0,
+            "n_auto_reject": 823,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 622,
+              "denominator": 622,
+              "rate": 1.0,
+              "wilson95": [
+                0.9938617055817318,
+                1.0
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            },
+            "coverage": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            },
+            "touches": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            }
+          },
+          "always_uncertain": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 823,
+            "n_auto_accept": 0,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 622,
+              "rate": 0.0,
+              "wilson95": [
+                4.336808689942018e-19,
+                0.006138294418268136
+              ]
+            },
+            "flag": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            },
+            "coverage": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            },
+            "touches": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            }
+          }
+        },
+        "by_source_threshold_0": {
+          "dump": {
+            "threshold": 0.0,
+            "n_all": 192,
+            "n_good": 192,
+            "n_bad": 0,
+            "n_flagged": 21,
+            "n_auto_accept": 41,
+            "n_auto_reject": 130,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null,
+              "wilson95": null
+            },
+            "false_reject": {
+              "numerator": 130,
+              "denominator": 192,
+              "rate": 0.6770833333333334,
+              "wilson95": [
+                0.6080284032857897,
+                0.7391909821767475
+              ]
+            },
+            "flag": {
+              "numerator": 21,
+              "denominator": 192,
+              "rate": 0.109375,
+              "wilson95": [
+                0.07265800329326073,
+                0.16141688171584861
+              ]
+            },
+            "coverage": {
+              "numerator": 171,
+              "denominator": 192,
+              "rate": 0.890625,
+              "wilson95": [
+                0.8385831182841513,
+                0.9273419967067392
+              ]
+            },
+            "touches": {
+              "numerator": 21,
+              "denominator": 192,
+              "rate": 0.109375,
+              "wilson95": [
+                0.07265800329326073,
+                0.16141688171584861
+              ]
+            }
+          },
+          "inf": {
+            "threshold": 0.0,
+            "n_all": 631,
+            "n_good": 430,
+            "n_bad": 201,
+            "n_flagged": 69,
+            "n_auto_accept": 128,
+            "n_auto_reject": 434,
+            "false_accept": {
+              "numerator": 3,
+              "denominator": 201,
+              "rate": 0.014925373134328358,
+              "wilson95": [
+                0.005088637553631405,
+                0.042956290820292634
+              ]
+            },
+            "false_reject": {
+              "numerator": 242,
+              "denominator": 430,
+              "rate": 0.5627906976744186,
+              "wilson95": [
+                0.5155537728018175,
+                0.6089156187917965
+              ]
+            },
+            "flag": {
+              "numerator": 69,
+              "denominator": 631,
+              "rate": 0.10935023771790808,
+              "wilson95": [
+                0.08732280742555691,
+                0.13610552493325512
+              ]
+            },
+            "coverage": {
+              "numerator": 562,
+              "denominator": 631,
+              "rate": 0.8906497622820919,
+              "wilson95": [
+                0.8638944750667449,
+                0.9126771925744431
+              ]
+            },
+            "touches": {
+              "numerator": 72,
+              "denominator": 631,
+              "rate": 0.11410459587955626,
+              "wilson95": [
+                0.0915973645971287,
+                0.14128214424413185
+              ]
+            }
+          }
+        },
+        "dial": {
+          "decision_1pct": {
+            "threshold": 0.9,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 564,
+            "n_auto_accept": 82,
+            "n_auto_reject": 177,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 104,
+              "denominator": 622,
+              "rate": 0.16720257234726688,
+              "wilson95": [
+                0.13993829601627494,
+                0.1985524658634083
+              ]
+            },
+            "flag": {
+              "numerator": 564,
+              "denominator": 823,
+              "rate": 0.6852976913730255,
+              "wilson95": [
+                0.6527706411930407,
+                0.7161029133063943
+              ]
+            },
+            "coverage": {
+              "numerator": 259,
+              "denominator": 823,
+              "rate": 0.31470230862697446,
+              "wilson95": [
+                0.28389708669360575,
+                0.3472293588069592
+              ]
+            },
+            "touches": {
+              "numerator": 564,
+              "denominator": 823,
+              "rate": 0.6852976913730255,
+              "wilson95": [
+                0.6527706411930407,
+                0.7161029133063943
+              ]
+            },
+            "classification": "FAIL",
+            "fa_limit": 0.01
+          },
+          "informational_2pct": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 90,
+            "n_auto_accept": 169,
+            "n_auto_reject": 564,
+            "false_accept": {
+              "numerator": 3,
+              "denominator": 201,
+              "rate": 0.014925373134328358,
+              "wilson95": [
+                0.005088637553631405,
+                0.042956290820292634
+              ]
+            },
+            "false_reject": {
+              "numerator": 372,
+              "denominator": 622,
+              "rate": 0.5980707395498392,
+              "wilson95": [
+                0.5590513257599045,
+                0.6358861791934255
+              ]
+            },
+            "flag": {
+              "numerator": 90,
+              "denominator": 823,
+              "rate": 0.10935601458080195,
+              "wilson95": [
+                0.08982121455741007,
+                0.1325207672683713
+              ]
+            },
+            "coverage": {
+              "numerator": 733,
+              "denominator": 823,
+              "rate": 0.8906439854191981,
+              "wilson95": [
+                0.8674792327316286,
+                0.9101787854425899
+              ]
+            },
+            "touches": {
+              "numerator": 93,
+              "denominator": 823,
+              "rate": 0.11300121506682867,
+              "wilson95": [
+                0.0931446500910479,
+                0.13645386067570595
+              ]
+            },
+            "classification": "PASS",
+            "fa_limit": 0.02
+          },
+          "informational_3pct": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 90,
+            "n_auto_accept": 169,
+            "n_auto_reject": 564,
+            "false_accept": {
+              "numerator": 3,
+              "denominator": 201,
+              "rate": 0.014925373134328358,
+              "wilson95": [
+                0.005088637553631405,
+                0.042956290820292634
+              ]
+            },
+            "false_reject": {
+              "numerator": 372,
+              "denominator": 622,
+              "rate": 0.5980707395498392,
+              "wilson95": [
+                0.5590513257599045,
+                0.6358861791934255
+              ]
+            },
+            "flag": {
+              "numerator": 90,
+              "denominator": 823,
+              "rate": 0.10935601458080195,
+              "wilson95": [
+                0.08982121455741007,
+                0.1325207672683713
+              ]
+            },
+            "coverage": {
+              "numerator": 733,
+              "denominator": 823,
+              "rate": 0.8906439854191981,
+              "wilson95": [
+                0.8674792327316286,
+                0.9101787854425899
+              ]
+            },
+            "touches": {
+              "numerator": 93,
+              "denominator": 823,
+              "rate": 0.11300121506682867,
+              "wilson95": [
+                0.0931446500910479,
+                0.13645386067570595
+              ]
+            },
+            "classification": "PASS",
+            "fa_limit": 0.03
+          }
+        }
+      },
+      "strict": {
+        "population": {
+          "n_all": 816,
+          "n_good": 617,
+          "n_bad": 199
+        },
+        "raw_threshold_0": {
+          "threshold": 0.0,
+          "n_all": 816,
+          "n_good": 617,
+          "n_bad": 199,
+          "n_flagged": 90,
+          "n_auto_accept": 167,
+          "n_auto_reject": 559,
+          "false_accept": {
+            "numerator": 3,
+            "denominator": 199,
+            "rate": 0.01507537688442211,
+            "wilson95": [
+              0.005139909827913118,
+              0.04337873723462238
+            ]
+          },
+          "false_reject": {
+            "numerator": 369,
+            "denominator": 617,
+            "rate": 0.5980551053484603,
+            "wilson95": [
+              0.5588762688190286,
+              0.6360204649050002
+            ]
+          },
+          "flag": {
+            "numerator": 90,
+            "denominator": 816,
+            "rate": 0.11029411764705882,
+            "wilson95": [
+              0.09059933754381892,
+              0.1336410523070986
+            ]
+          },
+          "coverage": {
+            "numerator": 726,
+            "denominator": 816,
+            "rate": 0.8897058823529411,
+            "wilson95": [
+              0.8663589476929012,
+              0.909400662456181
+            ]
+          },
+          "touches": {
+            "numerator": 93,
+            "denominator": 816,
+            "rate": 0.11397058823529412,
+            "wilson95": [
+              0.09395174067269951,
+              0.1376071360664169
+            ]
+          }
+        },
+        "uncertain": {
+          "n_uncertain": 90,
+          "causes": {
+            "unusable_crop": {
+              "count": 90,
+              "of_all_crops": {
+                "numerator": 90,
+                "denominator": 816,
+                "rate": 0.11029411764705882,
+                "wilson95": [
+                  0.09059933754381892,
+                  0.1336410523070986
+                ]
+              },
+              "crop_ids": [
+                "c0063",
+                "c0068",
+                "c0071",
+                "c0106",
+                "c0112",
+                "c0122",
+                "c0128",
+                "c0135",
+                "c0138",
+                "c0140",
+                "c0142",
+                "c0144",
+                "c0149",
+                "c0152",
+                "c0156",
+                "c0158",
+                "c0174",
+                "c0195",
+                "c0220",
+                "c0221",
+                "c0236",
+                "c0256",
+                "c0264",
+                "c0278",
+                "c0282",
+                "c0285",
+                "c0286",
+                "c0312",
+                "c0316",
+                "c0317",
+                "c0372",
+                "c0425",
+                "c0428",
+                "c0514",
+                "c0523",
+                "c0526",
+                "c0533",
+                "c0553",
+                "c0562",
+                "c0569",
+                "c0574",
+                "c0579",
+                "c0586",
+                "c0648",
+                "c0651",
+                "c0653",
+                "c0659",
+                "c0707",
+                "c0740",
+                "c0742",
+                "c0743",
+                "c0744",
+                "c0745",
+                "c0747",
+                "c0748",
+                "c0751",
+                "c0761",
+                "c0762",
+                "c0763",
+                "c0764",
+                "c0766",
+                "c0768",
+                "c0770",
+                "c0771",
+                "c0818",
+                "c0821",
+                "c0824",
+                "c0834",
+                "c0836",
+                "c0863",
+                "c0866",
+                "c0881",
+                "c0898",
+                "c0913",
+                "c0915",
+                "c0920",
+                "c0921",
+                "c0926",
+                "c0929",
+                "c0935",
+                "c0944",
+                "c0957",
+                "c0975",
+                "c0985",
+                "c1024",
+                "c1041",
+                "c1073",
+                "c1091",
+                "c1095",
+                "c1097"
+              ]
+            }
+          }
+        },
+        "baselines": {
+          "always_good": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 0,
+            "n_auto_accept": 816,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 199,
+              "denominator": 199,
+              "rate": 1.0,
+              "wilson95": [
+                0.9810610841168677,
+                1.0
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 617,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0061877296882167695
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            },
+            "coverage": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            },
+            "touches": {
+              "numerator": 199,
+              "denominator": 816,
+              "rate": 0.24387254901960784,
+              "wilson95": [
+                0.2156534469613189,
+                0.2744919664941583
+              ]
+            }
+          },
+          "always_bad": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 0,
+            "n_auto_accept": 0,
+            "n_auto_reject": 816,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 617,
+              "denominator": 617,
+              "rate": 1.0,
+              "wilson95": [
+                0.9938122703117833,
+                1.0
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            },
+            "coverage": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            },
+            "touches": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            }
+          },
+          "always_uncertain": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 816,
+            "n_auto_accept": 0,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 617,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0061877296882167695
+              ]
+            },
+            "flag": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            },
+            "coverage": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            },
+            "touches": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            }
+          }
+        },
+        "by_source_threshold_0": {
+          "dump": {
+            "threshold": 0.0,
+            "n_all": 191,
+            "n_good": 191,
+            "n_bad": 0,
+            "n_flagged": 21,
+            "n_auto_accept": 41,
+            "n_auto_reject": 129,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null,
+              "wilson95": null
+            },
+            "false_reject": {
+              "numerator": 129,
+              "denominator": 191,
+              "rate": 0.675392670157068,
+              "wilson95": [
+                0.6060971646332259,
+                0.7377719064481038
+              ]
+            },
+            "flag": {
+              "numerator": 21,
+              "denominator": 191,
+              "rate": 0.1099476439790576,
+              "wilson95": [
+                0.073044553544939,
+                0.1622316913637458
+              ]
+            },
+            "coverage": {
+              "numerator": 170,
+              "denominator": 191,
+              "rate": 0.8900523560209425,
+              "wilson95": [
+                0.8377683086362543,
+                0.926955446455061
+              ]
+            },
+            "touches": {
+              "numerator": 21,
+              "denominator": 191,
+              "rate": 0.1099476439790576,
+              "wilson95": [
+                0.073044553544939,
+                0.1622316913637458
+              ]
+            }
+          },
+          "inf": {
+            "threshold": 0.0,
+            "n_all": 625,
+            "n_good": 426,
+            "n_bad": 199,
+            "n_flagged": 69,
+            "n_auto_accept": 126,
+            "n_auto_reject": 430,
+            "false_accept": {
+              "numerator": 3,
+              "denominator": 199,
+              "rate": 0.01507537688442211,
+              "wilson95": [
+                0.005139909827913118,
+                0.04337873723462238
+              ]
+            },
+            "false_reject": {
+              "numerator": 240,
+              "denominator": 426,
+              "rate": 0.5633802816901409,
+              "wilson95": [
+                0.5159232102162106,
+                0.6097044628615
+              ]
+            },
+            "flag": {
+              "numerator": 69,
+              "denominator": 625,
+              "rate": 0.1104,
+              "wilson95": [
+                0.088170277614813,
+                0.13738986344455714
+              ]
+            },
+            "coverage": {
+              "numerator": 556,
+              "denominator": 625,
+              "rate": 0.8896,
+              "wilson95": [
+                0.8626101365554428,
+                0.911829722385187
+              ]
+            },
+            "touches": {
+              "numerator": 72,
+              "denominator": 625,
+              "rate": 0.1152,
+              "wilson95": [
+                0.0924866073606643,
+                0.14261488719694768
+              ]
+            }
+          }
+        },
+        "dial": {
+          "decision_1pct": {
+            "threshold": 0.9,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 561,
+            "n_auto_accept": 81,
+            "n_auto_reject": 174,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 103,
+              "denominator": 617,
+              "rate": 0.16693679092382496,
+              "wilson95": [
+                0.13959075665536125,
+                0.1984046354059955
+              ]
+            },
+            "flag": {
+              "numerator": 561,
+              "denominator": 816,
+              "rate": 0.6875,
+              "wilson95": [
+                0.6548805406469496,
+                0.718362290651194
+              ]
+            },
+            "coverage": {
+              "numerator": 255,
+              "denominator": 816,
+              "rate": 0.3125,
+              "wilson95": [
+                0.2816377093488061,
+                0.3451194593530505
+              ]
+            },
+            "touches": {
+              "numerator": 561,
+              "denominator": 816,
+              "rate": 0.6875,
+              "wilson95": [
+                0.6548805406469496,
+                0.718362290651194
+              ]
+            },
+            "classification": "FAIL",
+            "fa_limit": 0.01
+          },
+          "informational_2pct": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 90,
+            "n_auto_accept": 167,
+            "n_auto_reject": 559,
+            "false_accept": {
+              "numerator": 3,
+              "denominator": 199,
+              "rate": 0.01507537688442211,
+              "wilson95": [
+                0.005139909827913118,
+                0.04337873723462238
+              ]
+            },
+            "false_reject": {
+              "numerator": 369,
+              "denominator": 617,
+              "rate": 0.5980551053484603,
+              "wilson95": [
+                0.5588762688190286,
+                0.6360204649050002
+              ]
+            },
+            "flag": {
+              "numerator": 90,
+              "denominator": 816,
+              "rate": 0.11029411764705882,
+              "wilson95": [
+                0.09059933754381892,
+                0.1336410523070986
+              ]
+            },
+            "coverage": {
+              "numerator": 726,
+              "denominator": 816,
+              "rate": 0.8897058823529411,
+              "wilson95": [
+                0.8663589476929012,
+                0.909400662456181
+              ]
+            },
+            "touches": {
+              "numerator": 93,
+              "denominator": 816,
+              "rate": 0.11397058823529412,
+              "wilson95": [
+                0.09395174067269951,
+                0.1376071360664169
+              ]
+            },
+            "classification": "PASS",
+            "fa_limit": 0.02
+          },
+          "informational_3pct": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 90,
+            "n_auto_accept": 167,
+            "n_auto_reject": 559,
+            "false_accept": {
+              "numerator": 3,
+              "denominator": 199,
+              "rate": 0.01507537688442211,
+              "wilson95": [
+                0.005139909827913118,
+                0.04337873723462238
+              ]
+            },
+            "false_reject": {
+              "numerator": 369,
+              "denominator": 617,
+              "rate": 0.5980551053484603,
+              "wilson95": [
+                0.5588762688190286,
+                0.6360204649050002
+              ]
+            },
+            "flag": {
+              "numerator": 90,
+              "denominator": 816,
+              "rate": 0.11029411764705882,
+              "wilson95": [
+                0.09059933754381892,
+                0.1336410523070986
+              ]
+            },
+            "coverage": {
+              "numerator": 726,
+              "denominator": 816,
+              "rate": 0.8897058823529411,
+              "wilson95": [
+                0.8663589476929012,
+                0.909400662456181
+              ]
+            },
+            "touches": {
+              "numerator": 93,
+              "denominator": 816,
+              "rate": 0.11397058823529412,
+              "wilson95": [
+                0.09395174067269951,
+                0.1376071360664169
+              ]
+            },
+            "classification": "PASS",
+            "fa_limit": 0.03
+          }
+        }
+      }
+    },
+    "arm-b": {
+      "twins-allowed": {
+        "population": {
+          "n_all": 823,
+          "n_good": 622,
+          "n_bad": 201
+        },
+        "raw_threshold_0": {
+          "threshold": 0.0,
+          "n_all": 823,
+          "n_good": 622,
+          "n_bad": 201,
+          "n_flagged": 0,
+          "n_auto_accept": 568,
+          "n_auto_reject": 255,
+          "false_accept": {
+            "numerator": 15,
+            "denominator": 201,
+            "rate": 0.07462686567164178,
+            "wilson95": [
+              0.045743116324492857,
+              0.11946551317264051
+            ]
+          },
+          "false_reject": {
+            "numerator": 69,
+            "denominator": 622,
+            "rate": 0.11093247588424437,
+            "wilson95": [
+              0.08860021337590956,
+              0.13804116041579748
+            ]
+          },
+          "flag": {
+            "numerator": 0,
+            "denominator": 823,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.004646113596606653
+            ]
+          },
+          "coverage": {
+            "numerator": 823,
+            "denominator": 823,
+            "rate": 1.0,
+            "wilson95": [
+              0.9953538864033932,
+              0.9999999999999999
+            ]
+          },
+          "touches": {
+            "numerator": 15,
+            "denominator": 823,
+            "rate": 0.018226002430133656,
+            "wilson95": [
+              0.011075714243317228,
+              0.029853044058151874
+            ]
+          }
+        },
+        "uncertain": {
+          "n_uncertain": 0,
+          "causes": {}
+        },
+        "baselines": {
+          "always_good": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 0,
+            "n_auto_accept": 823,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 201,
+              "denominator": 201,
+              "rate": 1.0,
+              "wilson95": [
+                0.9812459969068782,
+                0.9999999999999999
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 622,
+              "rate": 0.0,
+              "wilson95": [
+                4.336808689942018e-19,
+                0.006138294418268136
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            },
+            "coverage": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            },
+            "touches": {
+              "numerator": 201,
+              "denominator": 823,
+              "rate": 0.244228432563791,
+              "wilson95": [
+                0.2161081425309464,
+                0.27472541011081714
+              ]
+            }
+          },
+          "always_bad": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 0,
+            "n_auto_accept": 0,
+            "n_auto_reject": 823,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 622,
+              "denominator": 622,
+              "rate": 1.0,
+              "wilson95": [
+                0.9938617055817318,
+                1.0
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            },
+            "coverage": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            },
+            "touches": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            }
+          },
+          "always_uncertain": {
+            "threshold": 0.0,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 823,
+            "n_auto_accept": 0,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 622,
+              "rate": 0.0,
+              "wilson95": [
+                4.336808689942018e-19,
+                0.006138294418268136
+              ]
+            },
+            "flag": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            },
+            "coverage": {
+              "numerator": 0,
+              "denominator": 823,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.004646113596606653
+              ]
+            },
+            "touches": {
+              "numerator": 823,
+              "denominator": 823,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953538864033932,
+                0.9999999999999999
+              ]
+            }
+          }
+        },
+        "by_source_threshold_0": {
+          "dump": {
+            "threshold": 0.0,
+            "n_all": 192,
+            "n_good": 192,
+            "n_bad": 0,
+            "n_flagged": 0,
+            "n_auto_accept": 155,
+            "n_auto_reject": 37,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null,
+              "wilson95": null
+            },
+            "false_reject": {
+              "numerator": 37,
+              "denominator": 192,
+              "rate": 0.19270833333333334,
+              "wilson95": [
+                0.14316627008140914,
+                0.2543059727924236
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 192,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.019615852811660034
+              ]
+            },
+            "coverage": {
+              "numerator": 192,
+              "denominator": 192,
+              "rate": 1.0,
+              "wilson95": [
+                0.9803841471883398,
+                0.9999999999999999
+              ]
+            },
+            "touches": {
+              "numerator": 0,
+              "denominator": 192,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.019615852811660034
+              ]
+            }
+          },
+          "inf": {
+            "threshold": 0.0,
+            "n_all": 631,
+            "n_good": 430,
+            "n_bad": 201,
+            "n_flagged": 0,
+            "n_auto_accept": 413,
+            "n_auto_reject": 218,
+            "false_accept": {
+              "numerator": 15,
+              "denominator": 201,
+              "rate": 0.07462686567164178,
+              "wilson95": [
+                0.045743116324492857,
+                0.11946551317264051
+              ]
+            },
+            "false_reject": {
+              "numerator": 32,
+              "denominator": 430,
+              "rate": 0.07441860465116279,
+              "wilson95": [
+                0.05320452416229472,
+                0.1031695994809889
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 631,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0060512732624957155
+              ]
+            },
+            "coverage": {
+              "numerator": 631,
+              "denominator": 631,
+              "rate": 1.0,
+              "wilson95": [
+                0.9939487267375043,
+                1.0
+              ]
+            },
+            "touches": {
+              "numerator": 15,
+              "denominator": 631,
+              "rate": 0.02377179080824089,
+              "wilson95": [
+                0.014457892700757681,
+                0.03884926297398071
+              ]
+            }
+          }
+        },
+        "dial": {
+          "decision_1pct": {
+            "threshold": 0.9,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 389,
+            "n_auto_accept": 182,
+            "n_auto_reject": 252,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 68,
+              "denominator": 622,
+              "rate": 0.10932475884244373,
+              "wilson95": [
+                0.08715753686475289,
+                0.13628814012444054
+              ]
+            },
+            "flag": {
+              "numerator": 389,
+              "denominator": 823,
+              "rate": 0.4726609963547995,
+              "wilson95": [
+                0.4387575605556267,
+                0.5068184723870796
+              ]
+            },
+            "coverage": {
+              "numerator": 434,
+              "denominator": 823,
+              "rate": 0.5273390036452005,
+              "wilson95": [
+                0.49318152761292045,
+                0.5612424394443732
+              ]
+            },
+            "touches": {
+              "numerator": 389,
+              "denominator": 823,
+              "rate": 0.4726609963547995,
+              "wilson95": [
+                0.4387575605556267,
+                0.5068184723870796
+              ]
+            },
+            "classification": "MARGINAL",
+            "fa_limit": 0.01
+          },
+          "informational_2pct": {
+            "threshold": 0.9,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 389,
+            "n_auto_accept": 182,
+            "n_auto_reject": 252,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 68,
+              "denominator": 622,
+              "rate": 0.10932475884244373,
+              "wilson95": [
+                0.08715753686475289,
+                0.13628814012444054
+              ]
+            },
+            "flag": {
+              "numerator": 389,
+              "denominator": 823,
+              "rate": 0.4726609963547995,
+              "wilson95": [
+                0.4387575605556267,
+                0.5068184723870796
+              ]
+            },
+            "coverage": {
+              "numerator": 434,
+              "denominator": 823,
+              "rate": 0.5273390036452005,
+              "wilson95": [
+                0.49318152761292045,
+                0.5612424394443732
+              ]
+            },
+            "touches": {
+              "numerator": 389,
+              "denominator": 823,
+              "rate": 0.4726609963547995,
+              "wilson95": [
+                0.4387575605556267,
+                0.5068184723870796
+              ]
+            },
+            "classification": "MARGINAL",
+            "fa_limit": 0.02
+          },
+          "informational_3pct": {
+            "threshold": 0.9,
+            "n_all": 823,
+            "n_good": 622,
+            "n_bad": 201,
+            "n_flagged": 389,
+            "n_auto_accept": 182,
+            "n_auto_reject": 252,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 201,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018754003093121707
+              ]
+            },
+            "false_reject": {
+              "numerator": 68,
+              "denominator": 622,
+              "rate": 0.10932475884244373,
+              "wilson95": [
+                0.08715753686475289,
+                0.13628814012444054
+              ]
+            },
+            "flag": {
+              "numerator": 389,
+              "denominator": 823,
+              "rate": 0.4726609963547995,
+              "wilson95": [
+                0.4387575605556267,
+                0.5068184723870796
+              ]
+            },
+            "coverage": {
+              "numerator": 434,
+              "denominator": 823,
+              "rate": 0.5273390036452005,
+              "wilson95": [
+                0.49318152761292045,
+                0.5612424394443732
+              ]
+            },
+            "touches": {
+              "numerator": 389,
+              "denominator": 823,
+              "rate": 0.4726609963547995,
+              "wilson95": [
+                0.4387575605556267,
+                0.5068184723870796
+              ]
+            },
+            "classification": "MARGINAL",
+            "fa_limit": 0.03
+          }
+        }
+      },
+      "strict": {
+        "population": {
+          "n_all": 816,
+          "n_good": 617,
+          "n_bad": 199
+        },
+        "raw_threshold_0": {
+          "threshold": 0.0,
+          "n_all": 816,
+          "n_good": 617,
+          "n_bad": 199,
+          "n_flagged": 0,
+          "n_auto_accept": 565,
+          "n_auto_reject": 251,
+          "false_accept": {
+            "numerator": 15,
+            "denominator": 199,
+            "rate": 0.07537688442211055,
+            "wilson95": [
+              0.046208251178697084,
+              0.12062932060145057
+            ]
+          },
+          "false_reject": {
+            "numerator": 67,
+            "denominator": 617,
+            "rate": 0.1085899513776337,
+            "wilson95": [
+              0.08641866576386742,
+              0.13560511614765397
+            ]
+          },
+          "flag": {
+            "numerator": 0,
+            "denominator": 816,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.00468578320495081
+            ]
+          },
+          "coverage": {
+            "numerator": 816,
+            "denominator": 816,
+            "rate": 1.0,
+            "wilson95": [
+              0.9953142167950493,
+              1.0
+            ]
+          },
+          "touches": {
+            "numerator": 15,
+            "denominator": 816,
+            "rate": 0.01838235294117647,
+            "wilson95": [
+              0.011170989127336332,
+              0.03010722851860893
+            ]
+          }
+        },
+        "uncertain": {
+          "n_uncertain": 0,
+          "causes": {}
+        },
+        "baselines": {
+          "always_good": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 0,
+            "n_auto_accept": 816,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 199,
+              "denominator": 199,
+              "rate": 1.0,
+              "wilson95": [
+                0.9810610841168677,
+                1.0
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 617,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0061877296882167695
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            },
+            "coverage": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            },
+            "touches": {
+              "numerator": 199,
+              "denominator": 816,
+              "rate": 0.24387254901960784,
+              "wilson95": [
+                0.2156534469613189,
+                0.2744919664941583
+              ]
+            }
+          },
+          "always_bad": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 0,
+            "n_auto_accept": 0,
+            "n_auto_reject": 816,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 617,
+              "denominator": 617,
+              "rate": 1.0,
+              "wilson95": [
+                0.9938122703117833,
+                1.0
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            },
+            "coverage": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            },
+            "touches": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            }
+          },
+          "always_uncertain": {
+            "threshold": 0.0,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 816,
+            "n_auto_accept": 0,
+            "n_auto_reject": 0,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 0,
+              "denominator": 617,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0061877296882167695
+              ]
+            },
+            "flag": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            },
+            "coverage": {
+              "numerator": 0,
+              "denominator": 816,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00468578320495081
+              ]
+            },
+            "touches": {
+              "numerator": 816,
+              "denominator": 816,
+              "rate": 1.0,
+              "wilson95": [
+                0.9953142167950493,
+                1.0
+              ]
+            }
+          }
+        },
+        "by_source_threshold_0": {
+          "dump": {
+            "threshold": 0.0,
+            "n_all": 191,
+            "n_good": 191,
+            "n_bad": 0,
+            "n_flagged": 0,
+            "n_auto_accept": 155,
+            "n_auto_reject": 36,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 0,
+              "rate": null,
+              "wilson95": null
+            },
+            "false_reject": {
+              "numerator": 36,
+              "denominator": 191,
+              "rate": 0.18848167539267016,
+              "wilson95": [
+                0.13936531665596513,
+                0.24988215411003145
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 191,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.019716528708448297
+              ]
+            },
+            "coverage": {
+              "numerator": 191,
+              "denominator": 191,
+              "rate": 1.0,
+              "wilson95": [
+                0.9802834712915516,
+                0.9999999999999998
+              ]
+            },
+            "touches": {
+              "numerator": 0,
+              "denominator": 191,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.019716528708448297
+              ]
+            }
+          },
+          "inf": {
+            "threshold": 0.0,
+            "n_all": 625,
+            "n_good": 426,
+            "n_bad": 199,
+            "n_flagged": 0,
+            "n_auto_accept": 410,
+            "n_auto_reject": 215,
+            "false_accept": {
+              "numerator": 15,
+              "denominator": 199,
+              "rate": 0.07537688442211055,
+              "wilson95": [
+                0.046208251178697084,
+                0.12062932060145057
+              ]
+            },
+            "false_reject": {
+              "numerator": 31,
+              "denominator": 426,
+              "rate": 0.07276995305164319,
+              "wilson95": [
+                0.05173634826647284,
+                0.10144007765414537
+              ]
+            },
+            "flag": {
+              "numerator": 0,
+              "denominator": 625,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.006109010599807647
+              ]
+            },
+            "coverage": {
+              "numerator": 625,
+              "denominator": 625,
+              "rate": 1.0,
+              "wilson95": [
+                0.9938909894001924,
+                1.0
+              ]
+            },
+            "touches": {
+              "numerator": 15,
+              "denominator": 625,
+              "rate": 0.024,
+              "wilson95": [
+                0.014597191137149133,
+                0.039218586953867755
+              ]
+            }
+          }
+        },
+        "dial": {
+          "decision_1pct": {
+            "threshold": 0.9,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 387,
+            "n_auto_accept": 181,
+            "n_auto_reject": 248,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 66,
+              "denominator": 617,
+              "rate": 0.10696920583468396,
+              "wilson95": [
+                0.0849674176969456,
+                0.1338349305993026
+              ]
+            },
+            "flag": {
+              "numerator": 387,
+              "denominator": 816,
+              "rate": 0.4742647058823529,
+              "wilson95": [
+                0.44020405946194163,
+                0.5085665323206661
+              ]
+            },
+            "coverage": {
+              "numerator": 429,
+              "denominator": 816,
+              "rate": 0.5257352941176471,
+              "wilson95": [
+                0.49143346767933394,
+                0.5597959405380584
+              ]
+            },
+            "touches": {
+              "numerator": 387,
+              "denominator": 816,
+              "rate": 0.4742647058823529,
+              "wilson95": [
+                0.44020405946194163,
+                0.5085665323206661
+              ]
+            },
+            "classification": "MARGINAL",
+            "fa_limit": 0.01
+          },
+          "informational_2pct": {
+            "threshold": 0.9,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 387,
+            "n_auto_accept": 181,
+            "n_auto_reject": 248,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 66,
+              "denominator": 617,
+              "rate": 0.10696920583468396,
+              "wilson95": [
+                0.0849674176969456,
+                0.1338349305993026
+              ]
+            },
+            "flag": {
+              "numerator": 387,
+              "denominator": 816,
+              "rate": 0.4742647058823529,
+              "wilson95": [
+                0.44020405946194163,
+                0.5085665323206661
+              ]
+            },
+            "coverage": {
+              "numerator": 429,
+              "denominator": 816,
+              "rate": 0.5257352941176471,
+              "wilson95": [
+                0.49143346767933394,
+                0.5597959405380584
+              ]
+            },
+            "touches": {
+              "numerator": 387,
+              "denominator": 816,
+              "rate": 0.4742647058823529,
+              "wilson95": [
+                0.44020405946194163,
+                0.5085665323206661
+              ]
+            },
+            "classification": "MARGINAL",
+            "fa_limit": 0.02
+          },
+          "informational_3pct": {
+            "threshold": 0.9,
+            "n_all": 816,
+            "n_good": 617,
+            "n_bad": 199,
+            "n_flagged": 387,
+            "n_auto_accept": 181,
+            "n_auto_reject": 248,
+            "false_accept": {
+              "numerator": 0,
+              "denominator": 199,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.018938915883132453
+              ]
+            },
+            "false_reject": {
+              "numerator": 66,
+              "denominator": 617,
+              "rate": 0.10696920583468396,
+              "wilson95": [
+                0.0849674176969456,
+                0.1338349305993026
+              ]
+            },
+            "flag": {
+              "numerator": 387,
+              "denominator": 816,
+              "rate": 0.4742647058823529,
+              "wilson95": [
+                0.44020405946194163,
+                0.5085665323206661
+              ]
+            },
+            "coverage": {
+              "numerator": 429,
+              "denominator": 816,
+              "rate": 0.5257352941176471,
+              "wilson95": [
+                0.49143346767933394,
+                0.5597959405380584
+              ]
+            },
+            "touches": {
+              "numerator": 387,
+              "denominator": 816,
+              "rate": 0.4742647058823529,
+              "wilson95": [
+                0.44020405946194163,
+                0.5085665323206661
+              ]
+            },
+            "classification": "MARGINAL",
+            "fa_limit": 0.03
+          }
+        }
+      }
+    }
+  },
+  "twins_strict_gap_at_recommended_dial": {
+    "arm-a": {
+      "twins_threshold": 0.9,
+      "strict_threshold": 0.9,
+      "twins_touches": 0.6852976913730255,
+      "strict_touches": 0.6875,
+      "twins_fa": 0.0,
+      "strict_fa": 0.0,
+      "twins_classification": "FAIL",
+      "strict_classification": "FAIL"
+    },
+    "arm-b": {
+      "twins_threshold": 0.9,
+      "strict_threshold": 0.9,
+      "twins_touches": 0.4726609963547995,
+      "strict_touches": 0.4742647058823529,
+      "twins_fa": 0.0,
+      "strict_fa": 0.0,
+      "twins_classification": "MARGINAL",
+      "strict_classification": "MARGINAL"
+    }
+  },
+  "carry_forward_dial": {
+    "arm": "arm-b",
+    "column": "twins-allowed",
+    "threshold": 0.9,
+    "classification": "MARGINAL",
+    "rationale": "Plan \u00a76: twins-allowed matches Phase 2 (verified crops and targets share a site); arm B carries into Phase 2. Strict recommendation reported alongside as the pessimistic check.",
+    "strict_check": {
+      "threshold": 0.9,
+      "n_all": 816,
+      "n_good": 617,
+      "n_bad": 199,
+      "n_flagged": 387,
+      "n_auto_accept": 181,
+      "n_auto_reject": 248,
+      "false_accept": {
+        "numerator": 0,
+        "denominator": 199,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.018938915883132453
+        ]
+      },
+      "false_reject": {
+        "numerator": 66,
+        "denominator": 617,
+        "rate": 0.10696920583468396,
+        "wilson95": [
+          0.0849674176969456,
+          0.1338349305993026
+        ]
+      },
+      "flag": {
+        "numerator": 387,
+        "denominator": 816,
+        "rate": 0.4742647058823529,
+        "wilson95": [
+          0.44020405946194163,
+          0.5085665323206661
+        ]
+      },
+      "coverage": {
+        "numerator": 429,
+        "denominator": 816,
+        "rate": 0.5257352941176471,
+        "wilson95": [
+          0.49143346767933394,
+          0.5597959405380584
+        ]
+      },
+      "touches": {
+        "numerator": 387,
+        "denominator": 816,
+        "rate": 0.4742647058823529,
+        "wilson95": [
+          0.44020405946194163,
+          0.5085665323206661
+        ]
+      },
+      "classification": "MARGINAL",
+      "fa_limit": 0.01
+    }
+  },
+  "review_queue": "per arm at its twins-allowed 1% decision dial",
+  "false_accept_categories": "raw verdicts (threshold 0), keyed on normalized seen_class",
+  "uncertain_sample": {
+    "seed": 0,
+    "n": 24,
+    "crop_ids": [
+      "c0122",
+      "c0140",
+      "c0149",
+      "c0195",
+      "c0220",
+      "c0312",
+      "c0428",
+      "c0514",
+      "c0533",
+      "c0562",
+      "c0569",
+      "c0586",
+      "c0653",
+      "c0742",
+      "c0744",
+      "c0747",
+      "c0768",
+      "c0770",
+      "c0818",
+      "c0821",
+      "c0836",
+      "c0913",
+      "c0915",
+      "c0921"
+    ]
+  }
+}
