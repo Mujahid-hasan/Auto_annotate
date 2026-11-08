@@ -1,0 +1,10 @@
+{
+  "ticket": "09-open-the-sealed-box",
+  "opened_at": "2026-11-08T16:58:04+00:00",
+  "opened_by": "scripts/stage_held_back.py",
+  "seed": "20261108",
+  "held_back_boxes": 274,
+  "held_back_images": 166,
+  "manifest_sha256": "1ab20ebc091d41a86a0fe4f47aba28a8caa2a94b575b805ace796bf50804cece",
+  "note": "The sealed box opens once. This record is the timestamp; never re-open."
+}

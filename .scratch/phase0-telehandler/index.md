@@ -12,12 +12,23 @@ One line per ticket. Update the ticket's own file first, then this board.
 | 06 | Dry run and token measurement | resolved | 02, 05 (both resolved) |
 | 07 | Discovery pass, then full run, both arms | resolved | 01, 06 (both resolved) |
 | 08 | Score and curve | resolved | 07 (resolved) |
-| 09 | Open the sealed box, once | ready-for-agent | 08 (resolved) |
-| 10 | Report | blocked | 09 |
+| 09 | Open the sealed box, once | resolved | 08 (resolved) |
+| 10 | Report | ready-for-agent | 09 (resolved) |
 
 ## Frontier right now
 
-Unblocked and unclaimed: **09**.
+Unblocked and unclaimed: **10**.
+
+- **09** resolved on 2026-11-08, human present. Box opened once at 16:58:04 UTC
+  (`box_opened.json`); 274/274 arm-B records at the unchanged prompt, temp 0.1.
+  Incident: two concurrent runner instances double-sent ~138 crops; duplicates
+  quarantined (`raw_sealed_duplicates.jsonl`), one kept row per crop, no effect
+  on rates or verdict (details in ticket 09 / `sealed_run.json`). At the fixed
+  dial t=0.9: sealed FA 0/64, touches 120/274 = 43.8% vs working 47.3% — neither
+  §11.1 downgrade rule triggered. Final: **MARGINAL (provisional)**, headline
+  stays the working-set number. Details and console output in the ticket 09
+  file and `sealed_scores.json`. The box is never opened again; both scripts
+  refuse re-runs.
 
 - **08** resolved on 2026-11-08. Mechanical dial sweep lands on t=0.9 in all four
   arm×column cells. Arm B: FA 0/201, touches 47.3% → MARGINAL (provisional); arm A
@@ -33,8 +44,8 @@ Unblocked and unclaimed: **09**.
 - **06** resolved on 2026-11-08. Both arms fit the 4096 context (worst case 3006 incl.
   completion budget); arm B is the larger prompt. Full run estimated ~40 min for 1646
   requests. Details in `reports/phase0/telehandler/dry_run_summary.json`.
-- **09** is next: open the sealed 274 once, on arm B only, at the fixed dial t=0.9.
-  Needs the human present. Nothing may be re-tuned after opening.
+- **10** is next: the one-page report (plan §12). The sealed box is already open
+  and scored; nothing may be re-tuned, and the box is never opened again.
 
 ## Status vocabulary
 
