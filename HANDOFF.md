@@ -1,10 +1,12 @@
 # HANDOFF — Phase 0 telehandler
 
-**Written:** 2026-11-08, after ticket 10 resolved and committed. **Phase 0 is complete.**
-**Resume point:** none — all ten tickets resolved. Next action is the owner's: review
-`reports/phase0/telehandler/REPORT.md`. A second class with the same definition shape is
-the confirmation (plan §11.1); it is not scheduled.
-**Repo:** git, branch `main`. Latest ticket commit `a642620`. Working tree clean at handoff time.
+**Written:** 2026-11-08, after ticket 10. **Updated:** 2026-11-09, after the owner's
+report review (addendum committed `58606b5`). **Phase 0 is complete and reviewed.**
+**Resume point:** none — all ten tickets resolved; the report review is done. Next
+action is the owner's: a second class with the same definition shape (the
+confirmation, plan §11.1) or Phase 2 / Experiment 01 planning. Neither is scheduled.
+**Repo:** git, branch `main`. Latest ticket commit `a642620`; review addendum `58606b5`.
+Working tree clean at handoff time.
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
@@ -73,6 +75,15 @@ negligible, baselines beaten on the joint bar, FA category = one misidentificati
 commit, the vLLM server was stopped via tmux (QUICKSTART §5) and GPU memory verified
 released: GPUs 1,2 at 4 MiB each, port 9013 refused. GPU 5 (2646 MiB) is miraz's — untouched.
 
+Report review (2026-11-09): the owner reviewed `REPORT.md` with focus on §6; the
+approved addendum was appended and committed `58606b5`. All §6 counts were re-derived
+read-only from the local raw logs (labels joined locally; no sends, no re-tuning):
+15/15 arm-B, 3/3 arm-A, 8/8 sealed raw FAs are telehandler self-reports, all at
+conf ≤ 0.85. The addendum states the evidence boundary (visual confirmation covers
+the 17 working crops only; the sealed 8 match by self-report shape) and the
+carry-forward lesson for the confirmation class. Verdict unchanged: MARGINAL,
+provisional.
+
 **Gitignored run artifacts:** `.gitignore` excludes `reports/**/raw*.jsonl`,
 `reports/**/inspect/`, `reports/**/staged/`, `reports/**/staged_held/`, `reports/**/examples/`.
 They exist on this machine's disk; do not force-add them. `scores.json`, `curve.csv`,
@@ -127,34 +138,39 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
 committed output (`scores.json`, `curve.csv`, `sealed_scores.json`, the console logs,
 `preflight.json`, the ticket files). Headline: **MARGINAL, provisional** — arm B at t=0.9,
 working FA 0/201, touches 47.27%; sealed sanity check FA 0/64, touches 43.80%, no
-downgrade. The report is final unless the owner's review appends an addendum (the ticket-08
-pattern). Nothing in Phase 0 may be re-run or re-tuned; the sealed box stays closed.
+downgrade. The owner's review is done (2026-11-09): the addendum is appended to the
+report itself (commit `58606b5`, the ticket-08 pattern). Nothing in Phase 0 may be
+re-run or re-tuned; the sealed box stays closed.
 
 ---
 
 ## 5. Still waiting on the human
 
-The owner's review of `REPORT.md`. Beyond that, the owner decides what is next: a second
-class (the plan §11.1 confirmation) or Phase 2 / Experiment 01 work (plan §14, out of
-Phase 0 scope). Nothing is scheduled; do not start a new class or phase unprompted.
+The report review is done (2026-11-09, addendum `58606b5`). What remains is the owner's
+decision on what is next: a second class (the plan §11.1 confirmation) or Phase 2 /
+Experiment 01 work (plan §14, out of Phase 0 scope). Nothing is scheduled; do not start
+a new class or phase unprompted.
 
 ---
 
 ## 6. Paste-ready prompt for the next chat
 
 > Continuing `G:\Project\Insite\Auto_annotate`, Phase 0 telehandler. **Phase 0 is
-> complete**: all ten tickets resolved; ticket 10 committed `a642620`. The deliverable
-> is `reports/phase0/telehandler/REPORT.md` — **MARGINAL, provisional** (arm B, t=0.9;
+> complete and reviewed**: all ten tickets resolved (ticket 10 `a642620`); the owner's
+> report review appended an addendum to `reports/phase0/telehandler/REPORT.md`
+> (commit `58606b5`, 2026-11-09) — §6 misidentification counts verified read-only,
+> evidence boundary stated, verdict unchanged **MARGINAL, provisional** (arm B, t=0.9;
 > working FA 0/201, touches 47.27%; sealed FA 0/64, touches 43.80%, no downgrade).
 > The sealed box is open and never re-opens; nothing may be re-tuned. The inference
 > server is stopped and GPUs 1,2 are released.
 >
-> Read, in this order: `HANDOFF.md`, `reports/phase0/telehandler/REPORT.md`,
-> `docs/verification/PHASE-0-PLAN.md` (§11–§12), `.scratch/phase0-telehandler/index.md`.
+> Read, in this order: `HANDOFF.md`, `reports/phase0/telehandler/REPORT.md` (including
+> the owner review addendum), `docs/verification/PHASE-0-PLAN.md` (§11–§12),
+> `.scratch/phase0-telehandler/index.md`.
 >
-> There is no open ticket. Await the owner's direction (report review, a second-class
-> confirmation run, or Phase 2 / Experiment 01 planning). Do not start a new class or
-> phase unprompted; do not re-send anything from Phase 0.
+> There is no open ticket. Await the owner's direction (a second-class confirmation
+> run, or Phase 2 / Experiment 01 planning). Do not start a new class or phase
+> unprompted; do not re-send anything from Phase 0.
 >
 > Constraints: never pool classes; labels join locally only; never add `ssh.json`;
 > quote real output for every claim; the bar (FA ≤ 1%, touches ≤ 30% / 30–50%) is
