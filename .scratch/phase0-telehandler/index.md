@@ -17,16 +17,20 @@ One line per ticket. Update the ticket's own file first, then this board.
 
 ## Frontier right now
 
-**Phase 0 complete — no open tickets.** Next action is the owner's: review
-`REPORT.md`; a second class with the same definition shape is the confirmation
-(plan §11.1), not scheduled.
+**Phase 0 complete — no open tickets.** The owner's report review is done
+(2026-11-09, addendum `58606b5` in `REPORT.md`). Next action is the owner's: a second
+class with the same definition shape is the confirmation (plan §11.1), or Phase 2 /
+Experiment 01 planning; neither is scheduled.
 
 - **10** resolved on 2026-11-08. `reports/phase0/telehandler/REPORT.md` in plan §12
   order: MARGINAL (provisional) verdict first, all 36 curve rows, arms compared,
   twins-vs-strict interpreted, baselines beaten on the joint bar, FA category =
   one misidentification cluster (15/15, 3/3, 8/8), limits stated (1% not
   certifiable), integrity itemized incl. both ticket-09 incidents. Every number
-  backed by committed output. Details in the ticket 10 file.
+  backed by committed output. Details in the ticket 10 file. Owner review addendum
+  appended 2026-11-09 (`58606b5`): §6 counts re-derived read-only from the raw logs,
+  evidence boundary stated (visual confirmation covers the 17 working crops only);
+  verdict unchanged.
 
 - **09** resolved on 2026-11-08, human present. Box opened once at 16:58:04 UTC
   (`box_opened.json`); 274/274 arm-B records at the unchanged prompt, temp 0.1.
