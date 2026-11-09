@@ -123,3 +123,27 @@ arm-b: records=274 prompt_tokens max=2241 avg=1881.4 latency avg=1.42s invalid_j
 Requests this invocation: 22; retries: 0; failed pairs: 0; still missing: 0
 ```
 *(sealed_run_console.log — resume invocation; full history in `sealed_run.json`)*
+
+## Owner review addendum (2026-11-09) — the misidentification cluster
+
+Report reviewed with focus on §6. All counts re-derived read-only from the local raw
+logs (`raw.jsonl`, `raw_sealed.jsonl`; labels joined locally after replies existed; no
+sends, no re-tuning). Output:
+
+```
+arm-a: raw FA=3  seen_class: {'Telehandler': 3}  conf: {0.85: 3}
+arm-b: raw FA=15 seen_class: {'telehandler': 15} conf: {0.85: 12, 0.75: 2, 0.7: 1}
+arm-b human-bad seen telehandler: 17  verdicts: {good: 15, bad: 2}  conf: {0.85: 12, 0.75: 2, 0.7: 1, 0.6: 2}
+sealed: raw FA=8 seen_class: {'Telehandler': 4, 'telehandler': 4} conf: {0.85: 7, 0.7: 1}
+```
+
+Every §6 number reproduces; crop ids match `false_accepts_by_category.csv`. Two
+clarifications: (1) the visual finding "none is a telehandler" covers the 17 working
+crops only (ticket-08 owner review); the sealed 8 match by self-report shape and
+confidence, not visual confirmation — `seen_class` remains the model's claim, never
+ground truth. (2) The cluster is contained by the fixed dial, not the definition: all
+25 raw false accepts sit at conf ≤ 0.85 and t=0.9 defers every one. No definition
+amend was needed; none is permitted after the box opened. Verdict unchanged
+MARGINAL, provisional. Carry-forward for the confirmation class: target-class
+invention on non-target partial/blurry crops is the known failure mode; verify the
+confidence separation holds there before trusting a dial.
