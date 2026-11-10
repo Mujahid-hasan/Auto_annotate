@@ -4,7 +4,7 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Ticket 01 is resolved; ticket 02 may start. In-run human
+(FR ceiling ≤ 10%). Ticket 02 is resolved; ticket 03 may start. In-run human
 gates remain: definition approval (ticket 06) and server go-ahead before the
 first send (ticket 08).**
 
@@ -16,7 +16,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | # | Ticket | Status | Blocked by |
 |---|---|---|---|
 | 01 | Class-agnostic pipeline (prefactor) | resolved | — |
-| 02 | Runner safety: lock, resume, auto GPU release | ready-for-agent | 01 |
+| 02 | Runner safety: lock, resume, auto GPU release | resolved | 01 |
 | 03 | One-command orchestrator (conductor first) | ready-for-agent | 01, 02 |
 | 04 | Mixer integrity preflight | ready-for-agent | 01, 03 |
 | 05 | Design-set screening + owner session | ready-for-agent | 04 |
@@ -37,14 +37,16 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 02 — runner safety: lock, resume, auto GPU release.** Ticket 01 is
-resolved (2026-11-10): every pipeline script is class-agnostic via
-`scripts/pipeline.py`, the Phase 0 re-score is byte-identical (both hash pairs
-in the ticket file), 62 tests pass. The chain continues
-02 → 03 → 04 → … → 15: conductor first, then each stage in order.
-Every stage ticket (04–15) plugs its step into the orchestrator as it lands
-(ORCHESTRATOR PLUG-IN criterion) and keeps its independent fallback command.
-Each ticket runs in its own fresh chat (R9).
+**Ticket 03 — one-command orchestrator (conductor first).** Ticket 02 is
+resolved (2026-11-10): `scripts/run_safety.py` holds a machine-wide OS byte lock
+(second runner FATAL, even into a different out-dir), resumes from the log with
+zero duplicate sends (at most the one in-flight pair) and earliest-reply dedupe,
+and stops the server + proves GPU 1,2 release and a closed port 9013 on
+completion, failure and Ctrl-C (28 new tests, 90 total; evidence in the ticket
+file). The chain continues 03 → 04 → … → 15: every stage ticket (04–15) plugs
+its step into the orchestrator as it lands (ORCHESTRATOR PLUG-IN criterion) and
+keeps its independent fallback command. Each ticket runs in its own fresh chat
+(R9).
 
 ## Status vocabulary
 

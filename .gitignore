@@ -26,3 +26,8 @@ reports/**/inspect/
 reports/**/staged/
 reports/**/staged_held/
 reports/**/examples/
+
+# ---- runner safety (ticket 02): OS-held lock + owner record ----
+.runner.lock
+.runner.lock.owner.json
+
