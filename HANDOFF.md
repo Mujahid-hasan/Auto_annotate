@@ -1,7 +1,9 @@
 # HANDOFF — Phase 0 telehandler
 
 **Written:** 2026-11-08, after ticket 10. **Updated:** 2026-11-09, after the owner's
-report review (addendum committed `58606b5`). **Phase 0 is complete and reviewed.**
+report review (addendum committed `58606b5`); 2026-11-10, context-window ceiling test
+recorded in `docs/verification/CONTEXT-WINDOW-FINDINGS.md` (capacity test only — no
+crops sent, Phase 0 verdict unchanged). **Phase 0 is complete and reviewed.**
 **Resume point:** none — all ten tickets resolved; the report review is done. Next
 action is the owner's: a second class with the same definition shape (the
 confirmation, plan §11.1) or Phase 2 / Experiment 01 planning. Neither is scheduled.
@@ -31,6 +33,8 @@ Working tree clean at handoff time.
 | 10 | `docs/verification/telehandler-decision-bar.md` | the dated bar; downgrade rules live in plan §11.1 |
 
 `CONTEXT.md` has the dataset schema. `FINDINGS.md` and `DESIGN.md` are historical; the plan wins.
+`docs/verification/CONTEXT-WINDOW-FINDINGS.md` (2026-11-10) records the verified window
+ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bundle.
 
 ---
 
@@ -185,8 +189,8 @@ a new class or phase unprompted.
 |---|---|
 | Endpoint | `http://192.168.55.23:9013/v1` (Windows) / `http://127.0.0.1:9013/v1` (server) |
 | Model name | `qwen3-vl-verification` — Qwen3-VL-30B-A3B-Instruct-AWQ, tp=2 on GPUs 1,2 |
-| `max_model_len` / `max_tokens` | 4096 / 512 |
+| `max_model_len` / `max_tokens` | launcher default 4096 / 512; all Phase 0 runs used 4096. Verified 2026-11-10: works up to 131,072 (`MAXLEN` env); 262,144 fails on KV memory — see `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | **Stopped** after ticket 10 (2026-11-08): port 9013 refused, GPUs 1,2 at 4 MiB; GPU 5 is miraz's (2646 MiB, untouched) |
+| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only) and stopped again; port 9013 refused, GPUs 1,2 at 4 MiB; GPU 5 is miraz's (untouched) |
 | Measured speed | ~1.25 s/crop serial, ~48 crops/min; latency tracks completion tokens, not pixels |

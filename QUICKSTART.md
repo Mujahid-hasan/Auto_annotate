@@ -8,8 +8,11 @@
 > correct. It also recommended `pkill -f "vllm.entrypoints.api_server"` — do not run
 > that.
 >
-> Still true: **no verification run has been executed for the new design, and no
-> training has been started.** Read `HANDOFF.md` before acting.
+> Status 2026-11-10: **Phase 0 telehandler is complete and reviewed** (verdict
+> MARGINAL, provisional — `reports/phase0/telehandler/REPORT.md`). The server is
+> currently STOPPED. A 2026-11-10 text-only capacity test verified context windows up
+> to 131,072 tokens on GPUs 1,2 (`docs/verification/CONTEXT-WINDOW-FINDINGS.md`).
+> No training has been started. Read `HANDOFF.md` before acting.
 
 ---
 
@@ -28,9 +31,13 @@ One attempt, then wait. See `FINAL_STATUS.md` for the analysis.
 The launchers live at the **root** of `~/auto-annotate`, not in `scripts/`:
 
 ```bash
-bash ~/auto-annotate/launch_vl_only.sh      # Qwen3-VL-30B-A3B -> GPUs 0,1 -> :9013
+GPUS=1,2 PORT=9013 MAXLEN=8192 bash ~/auto-annotate/launch_vl_only.sh   # Qwen3-VL-30B-A3B -> :9013
 bash ~/auto-annotate/launch_coder_only.sh   # Qwen2.5-Coder-32B -> GPUs 2,3 -> :9412
 ```
+
+Always pass `GPUS=1,2` — the launcher's bare default predates the GPU ownership rule.
+`MAXLEN` sets `--max-model-len` (default 4096); verified working up to 131072, see
+`docs/verification/CONTEXT-WINDOW-FINDINGS.md`.
 
 Each launcher kills a previous instance **by port**, creates a tmux window in session
 `auto-annotate`, and streams to a log. Model load takes several minutes.
