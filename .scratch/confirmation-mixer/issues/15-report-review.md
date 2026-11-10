@@ -1,10 +1,10 @@
-# 14 — Report + owner review
+# 15 — Report + owner review
 
 **What to build:** the one-page confirmation verdict in Phase 0 §12 order, every
 number traceable to a committed artifact, plus the confirmation-specific sections
 (FR at dial, HITL round log, separation check). Then the owner's review addendum.
 
-**Blocked by:** 13
+**Blocked by:** 14
 
 **Status:** ready-for-agent
 
@@ -24,4 +24,8 @@ number traceable to a committed artifact, plus the confirmation-specific section
 - [ ] OWNER REVIEW (HUMAN GATE): review focus and addendum follow the Phase 0
       pattern — approved wording appended, committed separately.
 - [ ] HANDOFF.md refreshed: resume point, ticket table, paste-ready prompt.
-- [ ] One commit per artifact, messages start `14:`.
+- [ ] ORCHESTRATOR PLUG-IN: this step wired into ticket 03's state machine
+      as a named stage invoking this ticket's committed script (no duplicated
+      math); `--dry` exercise covers the stage; the independent fallback
+      command still resolves this ticket's criteria.
+- [ ] One commit per artifact, messages start `15:`.

@@ -201,8 +201,13 @@ prompt bundle was already preserved in git (`67ecc75`, `7a109f1`).
 
 ## 14. Ticket board
 
-Execution breakdown: `.scratch/confirmation-mixer/index.md` — 14 tickets with
-fail-closed acceptance criteria, approved breakdown 2026-11-10. The board's
-global gate mirrors §13: nothing starts before plan approval. Board rules R5
-(sealed hygiene / anti-contamination firewall) and R6 (automatic GPU release)
-implement the owner directions of 2026-11-10.
+Execution breakdown: `.scratch/confirmation-mixer/index.md` — 15 tickets with
+fail-closed acceptance criteria, breakdown approved 2026-11-10. Re-sequenced
+the same day per owner choice **option B (conductor first)**: the one-command
+orchestrator is ticket 03 (built right after prefactor and runner safety),
+and every later stage plugs into it as its ticket lands — the mixer run is
+the first fully orchestrated run ("point at a folder, pause only for humans").
+The agent acts as supervisor: launch, monitor, present gates, record answers.
+The board's global gate mirrors §13: nothing starts before plan approval.
+Board rules R5 (sealed hygiene / anti-contamination firewall) and R6
+(automatic GPU release) implement the owner directions of 2026-11-10.

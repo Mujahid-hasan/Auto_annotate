@@ -1,11 +1,11 @@
-# 05 — Mixer definition, owner-approved and hash-locked
+# 06 — Mixer definition, owner-approved and hash-locked
 
 **What to build:** the mixer class definition in the Phase 0 shape
 (must-have / accept / reject / confusable), drafted from the kept design crops and
 their "because X" reasons, approved by the owner BEFORE any scored run, then
 hash-locked so later edits are visible.
 
-**Blocked by:** 04
+**Blocked by:** 05
 
 **Status:** ready-for-agent
 
@@ -18,8 +18,12 @@ hash-locked so later edits are visible.
       approval file, no run.
 - [ ] Rendered prompt text hashed over RAW BYTES (never read_text normalization);
       hash stored in the definition doc and run metadata schema.
-- [ ] If discovery (ticket 08) later demands an amend: it comes back to this
+- [ ] If discovery (ticket 09) later demands an amend: it comes back to this
       ticket, re-approves, re-hashes — the old hash stays in history. No silent
       edits.
 - [ ] No sends, no server in this ticket.
-- [ ] One commit, message starts `05:`.
+- [ ] ORCHESTRATOR PLUG-IN: this step wired into ticket 03's state machine
+      as a named stage invoking this ticket's committed script (no duplicated
+      math); `--dry` exercise covers the stage; the independent fallback
+      command still resolves this ticket's criteria.
+- [ ] One commit, message starts `06:`.

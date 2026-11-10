@@ -1,11 +1,11 @@
-# 07 — Dry run + token measurement, three arms
+# 08 — Dry run + token measurement, three arms
 
 **What to build:** real token measurements for arms A/B/C on the largest and
 median mixer crops before any full run, with the downscale policy fixed for
 mixer's big crops (max side up to ~2,500 px) — and the GPUs returned afterwards,
 automatically.
 
-**Blocked by:** 02, 06
+**Blocked by:** 02, 03, 07
 
 **Status:** ready-for-agent
 
@@ -21,7 +21,11 @@ automatically.
       truncate.
 - [ ] Example counts for B (~2.5% of pool) and C (~5%) rendered and token-measured;
       the C-arm decision rule (≥5 touch-points at FA ≤1%) restated in the ticket
-      log so ticket 10 applies it verbatim.
+      log so ticket 11 applies it verbatim.
 - [ ] AUTOMATIC GPU RELEASE (ticket 02 wrapper): server stopped, nvidia-smi shows
       GPUs 1,2 at idle baseline; output pasted. Ticket cannot resolve without it.
-- [ ] One commit, message starts `07:`.
+- [ ] ORCHESTRATOR PLUG-IN: this step wired into ticket 03's state machine
+      as a named stage invoking this ticket's committed script (no duplicated
+      math); `--dry` exercise covers the stage; the independent fallback
+      command still resolves this ticket's criteria.
+- [ ] One commit, message starts `08:`.

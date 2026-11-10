@@ -1,11 +1,11 @@
-# 10 — Score, curves, arm selection — the hard gates
+# 11 — Score, curves, arm selection — the hard gates
 
 **What to build:** every rate with numerator/denominator/Wilson 95%, full curves,
 the mechanical dial per arm, the pre-registered arm winner, and the two fail-closed
 gates (confidence separation, FR ceiling) that decide whether the sealed box may
 ever open.
 
-**Blocked by:** 09
+**Blocked by:** 10
 
 **Status:** ready-for-agent
 
@@ -22,8 +22,12 @@ ever open.
       ≤10% of good crops; owner sets/waives it before this ticket runs). Ceiling
       breach → reported to owner, never silently accepted.
 - [ ] Winner arm + dial + prompt hashes written to a carry-forward record — the
-      ONLY configuration ticket 13 may send.
+      ONLY configuration ticket 14 may send.
 - [ ] Labels joined locally from annotations/staged mapping only; every join
       step hash-verified (Phase 0 pattern).
 - [ ] No sends, no server in this ticket.
-- [ ] One commit, message starts `10:`.
+- [ ] ORCHESTRATOR PLUG-IN: this step wired into ticket 03's state machine
+      as a named stage invoking this ticket's committed script (no duplicated
+      math); `--dry` exercise covers the stage; the independent fallback
+      command still resolves this ticket's criteria.
+- [ ] One commit, message starts `11:`.

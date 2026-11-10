@@ -1,10 +1,10 @@
-# 03 — Mixer integrity preflight
+# 04 — Mixer integrity preflight
 
 **What to build:** the measured eligible pool for the mixer class — every exclusion
 itemized, every problem case accounted for, nothing silently dropped. All later
 percentages are computed from this ticket's numbers, never assumed.
 
-**Blocked by:** 01
+**Blocked by:** 01, 03
 
 **Status:** ready-for-agent
 
@@ -23,5 +23,9 @@ percentages are computed from this ticket's numbers, never assumed.
 - [ ] Zero writes inside the dataset folder (prove with before/after hash or
       mtime listing of the dataset root, pasted).
 - [ ] The eligible-pool count and good/bad split are pasted — they feed the
-      percentage arithmetic in tickets 04 and 06.
-- [ ] One commit, message starts `03:`.
+      percentage arithmetic in tickets 05 and 07.
+- [ ] ORCHESTRATOR PLUG-IN: this step wired into ticket 03's state machine
+      as a named stage invoking this ticket's committed script (no duplicated
+      math); `--dry` exercise covers the stage; the independent fallback
+      command still resolves this ticket's criteria.
+- [ ] One commit, message starts `04:`.

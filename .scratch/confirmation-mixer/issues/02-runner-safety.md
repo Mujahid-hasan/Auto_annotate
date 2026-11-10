@@ -21,7 +21,7 @@ server stopped and memory verified released on completion AND on failure.
       baseline (~4 MiB). Demonstrate all three paths; paste the nvidia-smi output
       for each. GPU 5 (miraz's) must be untouched in every output.
 - [ ] A run ticket may not be marked resolved without its pasted GPU-release
-      output — this rule is referenced by tickets 07, 08, 09, 11, 12, 13.
+      output — this rule is referenced by tickets 08, 09, 10, 12, 13, 14.
 - [ ] Lock/resume logic covered by tests where deterministic; process-level demos
       for the rest. Paste test summary.
 - [ ] No sends of dataset crops in this ticket (use a stub or the smallest possible
