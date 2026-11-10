@@ -7,7 +7,7 @@ by every tuning ticket until ticket 14 opens it.
 
 **Blocked by:** 04, 06
 
-**Status:** in-progress (implemented; all criteria proven below; awaiting owner commit)
+**Status:** resolved (committed 2b3d168, 2026-11-10)
 
 - [x] TDD: failing tests first for split arithmetic — image-level assignment,
       75/25 ratio within rounding (documented), colliding basenames on the same
@@ -27,7 +27,7 @@ by every tuning ticket until ticket 14 opens it.
       as a named stage invoking this ticket's committed script (no duplicated
       math); `--dry` exercise covers the stage; the independent fallback
       command still resolves this ticket's criteria.
-- [ ] One commit, message starts `07:`.
+- [x] One commit, message starts `07:` (2b3d168).
 
 ## Implementation
 

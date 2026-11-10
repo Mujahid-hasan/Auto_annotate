@@ -4,7 +4,7 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–06 are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–07 are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). Remaining in-run human
 gates: server go-ahead before the first send (ticket 08), round elections
 (tickets 12–13), and the owner review (ticket 15).**
@@ -22,7 +22,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | 04 | Mixer integrity preflight | resolved (64f54be) | 01, 03 |
 | 05 | Design-set screening + owner session | resolved | 04 |
 | 06 | Mixer definition, approved + hash-locked | resolved | 05 |
-| 07 | Staging + 75/25 image-level split | in-progress (implemented; evidence pasted; awaiting owner commit) | 04, 06 |
+| 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
 | 08 | Dry run + token measurement, 3 arms | ready-for-agent | 02, 03, 07 |
 | 09 | Discovery pass (arm A) | ready-for-agent | 08 |
 | 10 | Measurement: all 3 arms, working set | ready-for-agent | 09 |
@@ -38,18 +38,16 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 07 — staging + 75/25 image-level split.** Status 2026-11-10:
-implemented in `scripts/stage_split.py` (12 new tests, 121 total). The pool is
-the 386 eligible crops minus the 58 spent screening crops = 328, split by
-image with colliding basenames kept on the same side: 246 working / 124
-images and 82 held / 47 images — exactly 75/25 (seed `20261110`). The
-held side is label-free and carries no mapping file; ticket 14 re-derives
-identity from the seed (R5). The independent `--verify` passes 22 checks;
-the orchestrator `--dry` cycle simulates the stage with no sends; re-staging
-an existing split is refused. The spent-set lock hash was re-recorded with
-owner approval (`1dad02b3…`, canonical LF bytes of the committed 58-id file).
-All evidence is pasted in the ticket file. Awaiting the owner's commit word
-(R1). Next: ticket 08 (dry run + token measurement, 3 arms) once 07 commits.
+**Ticket 08 — dry run + token measurement, 3 arms.** Ticket 07 is resolved
+(2b3d168, 2026-11-10): `scripts/stage_split.py` staged the 328-crop pool
+(386 eligible − 58 spent) as 246 working / 124 images and 82 held / 47
+images — exactly 75/25, seed `20261110`, colliding basenames kept on one
+side. The held side is label-free with no mapping file; ticket 14
+re-derives identity from the seed (R5). 12 new tests (121 total), 22-check
+independent verify, orchestrator `--dry` proof, and re-stage refusal are
+pasted in the ticket file. All blockers for 08 are resolved (02, 03, 07).
+Ticket 08 starts in its own fresh chat (R9); the server go-ahead human gate
+is still required before the first send.
 
 ## Status vocabulary
 
