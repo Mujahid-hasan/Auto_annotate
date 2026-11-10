@@ -6,11 +6,11 @@ recorded in `docs/verification/CONTEXT-WINDOW-FINDINGS.md` (capacity test only �
 crops sent, Phase 0 verdict unchanged); 2026-11-10, owner moved all dataset folders
 into `Datasets/` — scripts and `configs/classes.yaml` (`datasets_root`) updated,
 committed run records keep their original paths; 2026-11-10, mixer confirmation
-board re-sequenced to option B (conductor first, 15 tickets, R9 short-task rule)
-— plan still awaiting owner approval, nothing runs. **Phase 0 is complete and reviewed.**
-**Resume point:** none — all ten tickets resolved; the report review is done. Next
-action is the owner's: a second class with the same definition shape (the
-confirmation, plan §11.1) or Phase 2 / Experiment 01 planning. Neither is scheduled.
+board re-sequenced to option B (conductor first, 15 tickets, R9 short-task rule);
+2026-11-10, **owner APPROVED the confirmation plan as drafted, FR ceiling ≤ 10%
+— global gate OPEN, next chat starts ticket 01**. **Phase 0 is complete and reviewed.**
+**Resume point:** mixer confirmation ticket 01 (class-agnostic pipeline prefactor),
+board `.scratch/confirmation-mixer/index.md`. One ticket per fresh chat (R9).
 **Repo:** git, branch `main`. Latest ticket commit `a642620`; review addendum `58606b5`.
 Working tree clean at handoff time.
 
@@ -152,21 +152,22 @@ re-run or re-tuned; the sealed box stays closed.
 
 ---
 
-## 5. Still waiting on the human
+## 5. What the human has decided / what remains
 
 The report review is done (2026-11-09, addendum `58606b5`). Owner direction
 2026-11-10: the decision gate (re-run telehandler only if grouping/process changes
 alter output or speed it up) was evaluated — grouping simulation showed ~zero safe
 savings on this data, speed alone doesn't justify re-running a sealed experiment —
-so the next run is the **mixer confirmation**. Draft:
-`docs/verification/CONFIRMATION-PLAN.md` (percentage-based, awaiting owner
-approval; nothing runs until approved). Execution breakdown:
-`.scratch/confirmation-mixer/index.md` — 15 strict tickets, breakdown approved
-2026-11-10 and re-sequenced the same day to option B (conductor first): the
-one-command orchestrator is ticket 03 and later stages plug into it; the agent
-acts as supervisor. Global gate closed until plan approval. Grouping (Experiment 01) is parked pending
+so the next run is the **mixer confirmation**. Plan:
+`docs/verification/CONFIRMATION-PLAN.md` — **APPROVED as drafted 2026-11-10,
+FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
+`.scratch/confirmation-mixer/index.md` — 15 strict tickets, option B
+(conductor first): orchestrator is ticket 03, later stages plug into it; the
+agent acts as supervisor. **Next: ticket 01, in a fresh chat.** Remaining human
+gates are inside the run: definition approval (ticket 06) and server go-ahead
+before the first send (ticket 08). Grouping (Experiment 01) is parked pending
 a densely-sampled export. The front-end loader dataset is a separate experiment,
-out of scope. Do not start anything unprompted.
+out of scope.
 
 ---
 
@@ -175,21 +176,21 @@ out of scope. Do not start anything unprompted.
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
 > server stopped, GPUs 1,2 released). The next experiment is the **mixer
-> confirmation**: draft plan `docs/verification/CONFIRMATION-PLAN.md`
-> (percentage-based) and a 15-ticket strict board
-> `.scratch/confirmation-mixer/index.md`, re-sequenced to **option B
+> confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md`
+> **APPROVED as drafted 2026-11-10, FR ceiling ≤ 10%** — and the 15-ticket
+> strict board `.scratch/confirmation-mixer/index.md`, **option B
 > (conductor first)**: orchestrator = ticket 03, stages plug in as they land,
-> agent = supervisor, owner decides at the five human gates.
+> agent = supervisor, owner decides at the human gates.
 >
-> **GLOBAL GATE CLOSED: the owner has NOT yet approved the plan itself**
-> (open items in plan §13: percentages, ≤2-round cap, C-arm rule, FR ceiling
-> ≤10% proposed). Planning only until then — no ticket starts, no server, no
-> sends, no experiments. Do not re-send anything from Phase 0.
+> **GLOBAL GATE OPEN. Start ticket 01 (class-agnostic pipeline prefactor) in
+> this chat — one ticket per fresh chat (R9).** Remaining human gates are
+> inside the run: definition approval (ticket 06) and server go-ahead before
+> the first send (ticket 08). Do not re-send anything from Phase 0.
 >
 > Read, in this order: `HANDOFF.md` (§3 rules, §5), the confirmation plan,
-> `.scratch/confirmation-mixer/index.md` (rules R1–R9). Keep each ticket short
-> enough to fit one fresh chat's context window (R9); if it balloons, split it
-> on the board first.
+> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 01's file.
+> Keep the ticket short enough to fit this chat's context window (R9); if it
+> balloons, stop and split it on the board first.
 >
 > Constraints: never pool classes; labels join locally only; never add
 > `ssh.json`; quote real output for every claim; the bar (FA ≤ 1%, touches
