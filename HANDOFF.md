@@ -8,13 +8,17 @@ into `Datasets/` — scripts and `configs/classes.yaml` (`datasets_root`) update
 committed run records keep their original paths; 2026-11-10, mixer confirmation
 board re-sequenced to option B (conductor first, 15 tickets, R9 short-task rule);
 2026-11-10, **owner APPROVED the confirmation plan as drafted, FR ceiling ≤ 10%
-— global gate OPEN, next chat starts ticket 01**; same day, owner direction:
-orchestrator must run agent-free (disk-file gates, fixed naming — ticket 03).
+— global gate OPEN**; same day, owner direction: orchestrator must run agent-free
+(disk-file gates, fixed naming — ticket 03); 2026-11-10, **mixer ticket 01 resolved**
+(class-agnostic pipeline prefactor, commit `6bc44a3`: byte-identical Phase 0
+re-score, 62 tests pass).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket 01 (class-agnostic pipeline prefactor),
-board `.scratch/confirmation-mixer/index.md`. One ticket per fresh chat (R9).
-**Repo:** git, branch `main`. Latest ticket commit `a642620`; review addendum `58606b5`.
-Working tree clean at handoff time.
+**Resume point:** mixer confirmation ticket 02 (runner safety: lock, resume,
+auto GPU release), board `.scratch/confirmation-mixer/index.md`. One ticket per
+fresh chat (R9).
+**Repo:** git, branch `main`. Latest ticket commit `6bc44a3` (mixer 01); Phase 0
+report `a642620`, review addendum `58606b5`. Working tree clean at handoff time
+except untracked `.opencode/` (do not add).
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
@@ -58,6 +62,10 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 08 Score and curve | resolved | `a0c8a2b` (addendum `c9bca31`) |
 | 09 Open the sealed box, once | resolved | `d273c68` |
 | 10 Report | resolved | `a642620` |
+
+Mixer confirmation (new board `.scratch/confirmation-mixer/index.md`): ticket 01
+resolved `6bc44a3` (2026-11-10); frontier is ticket 02. The Phase 0 table above
+is history — nothing in it may be re-run or re-tuned.
 
 Ticket 09 in one paragraph: the held-back 274 (166 images) were staged label-free and sent
 arm B only at the unchanged prompt (`adfbc102…`), temp 0.1; labels joined locally afterwards.
@@ -107,9 +115,13 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
 ## 3. Rules that must survive a context reset
 
 1. **One ticket per run.** Commit each ticket separately with its number in the message.
-2. **TDD only at two seams:** exclusion arithmetic (03, done) and scoring math (08, done —
-   `tests/test_scoring.py`, 43 pass). Do not unit-test model behaviour. Ticket 10 adds no math.
-3. **Nothing is written inside either dataset folder.** Outputs go to `reports/phase0/telehandler/`.
+2. **TDD at deterministic seams:** exclusion arithmetic (Phase 0 ticket 03), scoring math
+   (Phase 0 ticket 08 — `tests/test_scoring.py`), and class parameterization (mixer ticket 01 —
+   `tests/test_pipeline_params.py`, includes the byte-identical Phase 0 regression). 62 pass.
+   Do not unit-test model behaviour. All pipeline scripts now take `--class/--experiment`
+   via `scripts/pipeline.py`; any future change must keep the Phase 0 re-score byte-identical.
+3. **Nothing is written inside any dataset folder.** Phase 0 outputs live in
+   `reports/phase0/telehandler/`; mixer outputs go to `reports/confirmation/<class>/`.
 4. **Human labels never appear in a prompt, a filename, a directory name, or a server log.**
    The label join happens locally, after the replies exist.
 5. **Label source is `annotations.json` / the staged mapping, never a folder name.**
@@ -165,11 +177,13 @@ so the next run is the **mixer confirmation**. Plan:
 FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 `.scratch/confirmation-mixer/index.md` — 15 strict tickets, option B
 (conductor first): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Next: ticket 01, in a fresh chat.** Remaining human
-gates are inside the run: definition approval (ticket 06) and server go-ahead
-before the first send (ticket 08). Grouping (Experiment 01) is parked pending
-a densely-sampled export. The front-end loader dataset is a separate experiment,
-out of scope.
+agent acts as supervisor. **Ticket 01 is resolved (2026-11-10, `6bc44a3`):
+pipeline is class-agnostic, Phase 0 re-score byte-identical. Next: ticket 02
+(runner safety: lock, resume, auto GPU release), in a fresh chat.** Remaining
+human gates are inside the run: definition approval (ticket 06) and server
+go-ahead before the first send (ticket 08). Grouping (Experiment 01) is parked
+pending a densely-sampled export. The front-end loader dataset is a separate
+experiment, out of scope.
 
 ---
 
@@ -184,18 +198,22 @@ out of scope.
 > (conductor first)**: orchestrator = ticket 03, stages plug in as they land,
 > agent = supervisor, owner decides at the human gates.
 >
-> **GLOBAL GATE OPEN. Start ticket 01 (class-agnostic pipeline prefactor) in
-> this chat — one ticket per fresh chat (R9).** Remaining human gates are
-> inside the run: definition approval (ticket 06) and server go-ahead before
-> the first send (ticket 08). Do not re-send anything from Phase 0.
-> Owner direction (2026-11-10, ticket 03 criteria): the orchestrator must run
-> **agent-free** — gates pause to disk (`reports/confirmation/<class>/gates/
-> NN-name/` with `contact_sheet.jpg`, `answers.txt`, `gate.json`), the owner
-> fills answers.txt in plain language, `--resume` ingests it; supervised chat
-> mode records into the same files.
+> **GLOBAL GATE OPEN. Ticket 01 is resolved (`6bc44a3`: class-agnostic pipeline,
+> byte-identical Phase 0 re-score, 62 tests). Start ticket 02 (runner safety:
+> single-instance lock, resume, automatic GPU release) in this chat — one ticket
+> per fresh chat (R9).** Ticket 02 demonstrates the lock with two real processes,
+> resume with zero duplicate sends, and server stop + nvidia-smi release proof on
+> completion, failure, and Ctrl-C — stubs/minimal probes only, **no dataset-crop
+> sends**. Remaining human gates stay inside the run: definition approval
+> (ticket 06) and server go-ahead before the first send (ticket 08). Do not
+> re-send anything from Phase 0. Owner direction (2026-11-10, ticket 03
+> criteria): the orchestrator must run **agent-free** — gates pause to disk
+> (`reports/confirmation/<class>/gates/NN-name/` with `contact_sheet.jpg`,
+> `answers.txt`, `gate.json`), the owner fills answers.txt in plain language,
+> `--resume` ingests it; supervised chat mode records into the same files.
 >
 > Read, in this order: `HANDOFF.md` (§3 rules, §5), the confirmation plan,
-> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 01's file.
+> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 02's file.
 > Keep the ticket short enough to fit this chat's context window (R9); if it
 > balloons, stop and split it on the board first.
 >
