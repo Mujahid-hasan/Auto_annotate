@@ -13,14 +13,16 @@ board re-sequenced to option B (conductor first, 15 tickets, R9 short-task rule)
 (class-agnostic pipeline prefactor, commit `6bc44a3`: byte-identical Phase 0
 re-score, 62 tests pass); 2026-11-10, **mixer ticket 02 resolved** (runner safety:
 OS-held single-instance lock, resume, automatic GPU release — commit `175638a`,
-90 tests).
+90 tests); 2026-11-10, **mixer tickets 03–07 resolved** (orchestrator `610ba08`,
+integrity preflight `64f54be`, design screening `abb5cd2`, definition approved +
+hash-locked `aab987b`, staging + 75/25 split `2b3d168`; 121 tests pass).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket 03 (one-command orchestrator,
-conductor first), board `.scratch/confirmation-mixer/index.md`. One ticket per
+**Resume point:** mixer confirmation ticket 08 (dry run + token measurement,
+three arms), board `.scratch/confirmation-mixer/index.md`. One ticket per
 fresh chat (R9).
-**Repo:** git, branch `main`. Latest ticket commit `175638a` (mixer 02); Phase 0
-report `a642620`, review addendum `58606b5`. Working tree clean at handoff time
-except untracked `.opencode/` (do not add).
+**Repo:** git, branch `main`. Latest ticket commit `2b3d168` (mixer 07; board
+marking `c5c2543`); Phase 0 report `a642620`, review addendum `58606b5`.
+Working tree clean at handoff time except untracked `.opencode/` (do not add).
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
@@ -65,10 +67,18 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 09 Open the sealed box, once | resolved | `d273c68` |
 | 10 Report | resolved | `a642620` |
 
-Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): ticket 01
-resolved `6bc44a3`, ticket 02 resolved `175638a` (2026-11-10); frontier is
-ticket 03 (orchestrator). The Phase 0 table above is history — nothing in it may
-be re-run or re-tuned. Ticket 02 in one line: `scripts/run_safety.py` holds one
+Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
+01–07 resolved (2026-11-10) — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
+04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
+arm A `a7072c81…`), 07 `2b3d168`; frontier is ticket 08 (dry run + token
+measurement, three arms). The Phase 0 table above is history — nothing in it
+may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
+staged the 328-crop pool (386 eligible − 58 spent) as 246 working / 124 images
+and 82 held / 47 images — exactly 75/25 by image, seed `20261110`, colliding
+basenames kept on one side; the held side is label-free with NO mapping file
+(ticket 14 re-derives identity from the seed); spent-set lock re-recorded with
+owner approval (`1dad02b3…`, canonical LF bytes); 22-check independent verify.
+Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
 resumes from the log with zero duplicate sends (at most the one in-flight pair
@@ -125,9 +135,11 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
 
 1. **One ticket per run.** Commit each ticket separately with its number in the message.
 2. **TDD at deterministic seams:** exclusion arithmetic (Phase 0 ticket 03), scoring math
-   (Phase 0 ticket 08 — `tests/test_scoring.py`), and class parameterization (mixer ticket 01 —
-   `tests/test_pipeline_params.py`, includes the byte-identical Phase 0 regression), and
-   runner safety (mixer ticket 02 — `tests/test_run_safety.py`). 90 pass.
+   (Phase 0 ticket 08 — `tests/test_scoring.py`), class parameterization (mixer ticket 01 —
+   `tests/test_pipeline_params.py`, includes the byte-identical Phase 0 regression),
+   runner safety (mixer ticket 02 — `tests/test_run_safety.py`), orchestrator gates
+   (mixer 03), preflight exclusion (mixer 04), and staging/split math (mixer 07 —
+   `tests/test_stage_split.py`). 121 pass.
    Do not unit-test model behaviour. All pipeline scripts now take `--class/--experiment`
    via `scripts/pipeline.py`; any future change must keep the Phase 0 re-score byte-identical.
 3. **Nothing is written inside any dataset folder.** Phase 0 outputs live in
@@ -192,13 +204,15 @@ so the next run is the **mixer confirmation**. Plan:
 FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 `.scratch/confirmation-mixer/index.md` — 15 strict tickets, option B
 (conductor first): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Ticket 01 is resolved (2026-11-10, `6bc44a3`):
-pipeline is class-agnostic, Phase 0 re-score byte-identical. Ticket 02 is
-resolved (`175638a`): runner safety — OS-held lock, resume, automatic GPU
-release. Next:
-ticket 03 (one-command orchestrator), in a fresh chat.** Remaining
-human gates are inside the run: definition approval (ticket 06) and server
-go-ahead before the first send (ticket 08). Grouping (Experiment 01) is parked
+agent acts as supervisor. **Tickets 01–07 are resolved (2026-11-10).**
+01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
+03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
+screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
+`a7072c81…`), 07 staging + 75/25 split (`2b3d168`). **Next: ticket 08 (dry run
++ token measurement, three arms), in a fresh chat.** The definition-approval
+human gate is DONE (ticket 06). Remaining human gates are inside the run:
+server go-ahead before the first send (ticket 08), round elections (tickets
+12–13), and the owner review (ticket 15). Grouping (Experiment 01) is parked
 pending a densely-sampled export. The front-end loader dataset is a separate
 experiment, out of scope.
 
@@ -208,44 +222,48 @@ experiment, out of scope.
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
-> server stopped, GPUs 1,2 released). The next experiment is the **mixer
+> server stopped, GPUs 1,2 released). The current experiment is the **mixer
 > confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md`
 > **APPROVED as drafted 2026-11-10, FR ceiling ≤ 10%** — and the 15-ticket
 > strict board `.scratch/confirmation-mixer/index.md`, **option B
 > (conductor first)**: orchestrator = ticket 03, stages plug in as they land,
 > agent = supervisor, owner decides at the human gates.
 >
-> **GLOBAL GATE OPEN. Ticket 01 is resolved (`6bc44a3`: class-agnostic pipeline,
-> byte-identical Phase 0 re-score). Ticket 02 is resolved (`175638a`: runner
-> safety — machine-wide OS lock, resume, automatic GPU release; 28 new tests,
-> 90 total). Start ticket 03 (one-command orchestrator, conductor first) in this
-> chat — one ticket per fresh chat (R9).** Build the orchestrator so it runs
-> **agent-free**: every stage goes through `scripts/run_safety.py run
-> --out-dir <out> [--manage-server] -- <stage>`, gates pause to disk
-> (`reports/confirmation/<class>/gates/NN-name/` with `contact_sheet.jpg`,
-> `answers.txt`, `gate.json`), and `--resume` ingests the owner's plain-language
-> answers; supervised chat mode records into the same files. Remaining human
-> gates stay inside the run: definition approval (ticket 06) and server go-ahead
-> before the first send (ticket 08). Do not re-send anything from Phase 0.
-> Every run ticket (08–14) resolves only with its pasted GPU-release proof.
+> **GLOBAL GATE OPEN. Tickets 01–07 are resolved.** Latest is ticket 07
+> (staging + 75/25 image-level split, `2b3d168`): the 328-crop pool (386
+> eligible − 58 spent) is staged as 246 working / 124 images and 82 held / 47
+> images — exactly 75/25 by image, seed `20261110`, colliding basenames kept on
+> one side. The held side is label-free with NO mapping file (ticket 14
+> re-derives identity from the seed). The definition is approved + hash-locked
+> (ticket 06, arm A `a7072c81…`). 121 tests pass. **Start ticket 08 (dry run +
+> token measurement, three arms) in this chat — one ticket per fresh chat
+> (R9).** All of 08's blockers (02, 03, 07) are resolved.
 >
-> **Ticket 03's bar is disk-file proof, not sends:** a `--dry` gate pause/resume
-> cycle driven purely from files on disk (write `answers.txt` by hand, run
-> `--resume`, paste the output), missing stages failing with the ticket number
-> named, and no stage logic reimplemented — it invokes the committed scripts.
-> The coherent end-to-end run is the mixer run itself, so no dataset crops are
-> sent in this ticket.
+> **Ticket 08's bar:** record the OWNER SERVER GO-AHEAD (human gate) before
+> launch; launch per QUICKSTART §2 (`GPUS=1,2 PORT=9013 MAXLEN=8192 bash
+> ~/auto-annotate/launch_vl_only.sh`, GPUs 0/5 never touched); send the largest
+> ~2% + a ~2% median sample of staged WORKING crops through all three arms and
+> record real `usage.prompt_tokens`; fix the downscale policy from the
+> measurements (fail-closed FATAL if any arm overflows the window, never silent
+> truncation); render + token-measure the B (~2.5%) and C (~5%) example counts
+> and restate the C-arm decision rule; wire the stage into the orchestrator with
+> a `--dry` proof and keep the independent fallback; end with AUTOMATIC GPU
+> RELEASE (server stopped, nvidia-smi GPUs 1,2 at idle) pasted — the ticket
+> cannot resolve without it.
 >
 > Read, in this order: `HANDOFF.md` (§3 rules, §5), the confirmation plan,
-> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 03's file.
-> Keep the ticket short enough to fit this chat's context window (R9); if it
-> balloons, stop and split it on the board first.
+> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 08's file
+> (`.scratch/confirmation-mixer/issues/08-dry-run.md`). Keep the ticket short
+> enough to fit this chat's context window (R9); if it balloons, stop and split
+> it on the board first.
 >
-> Constraints: never pool classes; labels join locally only; never add
-> `ssh.json`; quote real output for every claim; the bar (FA ≤ 1%, touches
-> ≤ 30% / 30–50%) is fixed; GPUs 1,2 only (0 and 5 are miraz's — never touch);
-> automatic GPU release on every run exit, with pasted nvidia-smi proof; do not
-> poll SSH; one runner instance at a time; commit only on the owner's word.
+> Constraints: never pool classes; labels join locally only after replies
+> exist; the held-back side stays label-free and UNREAD until ticket 14 (R5);
+> never add `ssh.json` or `.opencode/`; quote real output for every claim; the
+> bar (FA ≤ 1%, touches ≤ 30% / 30–50%, FR ≤ 10%) is fixed; GPUs 1,2 only (0 and
+> 5 are miraz's — never touch); automatic GPU release on every run exit with
+> pasted nvidia-smi proof; do not poll SSH; one runner instance at a time;
+> commit only on the owner's word, message starts `08:`.
 
 ---
 
