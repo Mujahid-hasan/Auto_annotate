@@ -1,10 +1,11 @@
 # Ticket board — mixer confirmation
 
-Plan: `docs/verification/CONFIRMATION-PLAN.md` (DRAFT — see global gate).
+Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling ≤ 10%).
 One line per ticket. Update the ticket's own file first, then this board.
 
-**GLOBAL GATE: no ticket starts until the owner approves the confirmation plan
-(open items 1–3 in plan §13). No experiment runs before that.**
+**GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
+(FR ceiling ≤ 10%). Ticket 01 may start. In-run human gates remain: definition
+approval (ticket 06) and server go-ahead before the first send (ticket 08).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -13,7 +14,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 
 | # | Ticket | Status | Blocked by |
 |---|---|---|---|
-| 01 | Class-agnostic pipeline (prefactor) | ready-for-agent | — (global gate) |
+| 01 | Class-agnostic pipeline (prefactor) | ready-for-agent | — |
 | 02 | Runner safety: lock, resume, auto GPU release | ready-for-agent | 01 |
 | 03 | One-command orchestrator (conductor first) | ready-for-agent | 01, 02 |
 | 04 | Mixer integrity preflight | ready-for-agent | 01, 03 |
@@ -35,12 +36,12 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Nothing.** The global gate is closed: the owner has approved the breakdown and
-the option-B ordering (2026-11-10) but not yet the plan itself (FR ceiling,
-percentages, round cap, C-arm rule). When the plan is approved the chain runs
+**Ticket 01 — class-agnostic pipeline (prefactor).** The plan was approved as
+drafted on 2026-11-10 (FR ceiling ≤ 10%), so the chain runs
 01 → 02 → 03 → 04 → … → 15: conductor first, then each stage in order.
 Every stage ticket (04–15) plugs its step into the orchestrator as it lands
 (ORCHESTRATOR PLUG-IN criterion) and keeps its independent fallback command.
+Each ticket runs in its own fresh chat (R9).
 
 ## Status vocabulary
 

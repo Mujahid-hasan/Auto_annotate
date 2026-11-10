@@ -5,8 +5,8 @@ runner, scorer, sealed variants) takes the class, dataset, and output location f
 config/CLI instead of hardcoded telehandler values — so the mixer run uses the exact
 same code path Phase 0 used, with zero math changes.
 
-**Blocked by:** None — but the GLOBAL GATE applies (see index.md): owner must approve
-`docs/verification/CONFIRMATION-PLAN.md` before any ticket starts.
+**Blocked by:** None — can start immediately (global gate OPEN: plan approved
+2026-11-10, FR ceiling ≤ 10%).
 
 **Status:** ready-for-agent
 

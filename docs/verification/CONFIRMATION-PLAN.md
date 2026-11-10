@@ -1,7 +1,9 @@
 # Confirmation Plan — second class (mixer), percentage-based
 
-**Status:** DRAFT for owner approval. Nothing runs, no server starts, no dataset
-writes until approved. **No experiment is scheduled by this document.**
+**Status:** APPROVED by the owner 2026-11-10, as drafted, FR ceiling ≤ 10%.
+The global gate is open: ticket work may start (board: `.scratch/confirmation-mixer/`).
+In-run human gates remain: definition approval (ticket 06) and server go-ahead
+before the first send (ticket 08). No dataset writes at any point.
 **Date:** 2026-11-10
 **Supersedes:** nothing. Phase 0 (`PHASE-0-PLAN.md`, telehandler) is complete,
 sealed and reviewed; its verdict stands and nothing in it may be re-run or re-tuned.
@@ -152,8 +154,8 @@ is a deferral split by cause; every rate with numerator, denominator, Wilson
 PASS, 30–50% MARGINAL, else FAIL. 2%/3% informational only.
 
 New visibility: **false rejects at the dial are reported as a first-class cost**,
-with a proposed ceiling of **≤ 10% of good crops** (Phase 0 paid ~11%). The
-ceiling is the owner's to set or waive before approval; it does not move the bar.
+with a ceiling of **≤ 10% of good crops** (Phase 0 paid ~11%), set by the owner
+at approval (2026-11-10); it does not move the bar.
 
 Problem crops (owner rule, 2026-11-09): unmarked integrity cases are emitted as
 `uncertain` into the human queue with full counts — never silently dropped.
@@ -186,18 +188,19 @@ interval; no claim without pasted output. Plus: one runner instance (lock in
 code); prompt hashes over raw bytes; `seen_class` is the model's claim, never
 ground truth.
 
-## 13. Open items before anything runs
+## 13. Approval record and remaining human gates
 
-| # | item | owner |
+| # | item | state |
 |---|---|---|
-| 1 | Approve this plan (class, percentages, round cap, C-arm rule) | you |
-| 2 | Set or waive the FR ceiling (§9, proposed ≤ 10%) | you |
-| 3 | Confirm the mixer definition once drafted from the screened design set | you |
-| 4 | Server go-ahead when the run is scheduled | you |
+| 1 | Approve this plan (class, percentages, round cap, C-arm rule) | **APPROVED 2026-11-10, as drafted** |
+| 2 | FR ceiling (§9) | **SET ≤ 10% at approval (2026-11-10)** |
+| 3 | Confirm the mixer definition once drafted from the screened design set | in-run human gate, ticket 06 |
+| 4 | Server go-ahead before the first send | in-run human gate, ticket 08 |
 
-Until 1–3 are settled: no code changes beyond planning, no server action, no
-sends. The dataset-move updates are committed (`0a56eaa`); the telehandler
-prompt bundle was already preserved in git (`67ecc75`, `7a109f1`).
+The global gate is open: ticket 01 may start. Items 3–4 are gates *inside* the
+run, not preconditions for building the pipeline. The dataset-move updates are
+committed (`0a56eaa`); the telehandler prompt bundle was already preserved in
+git (`67ecc75`, `7a109f1`).
 
 ## 14. Ticket board
 
@@ -208,6 +211,7 @@ orchestrator is ticket 03 (built right after prefactor and runner safety),
 and every later stage plugs into it as its ticket lands — the mixer run is
 the first fully orchestrated run ("point at a folder, pause only for humans").
 The agent acts as supervisor: launch, monitor, present gates, record answers.
-The board's global gate mirrors §13: nothing starts before plan approval.
+The board's global gate is OPEN — the owner approved this plan on 2026-11-10
+(§13); ticket 01 may start.
 Board rules R5 (sealed hygiene / anti-contamination firewall) and R6
 (automatic GPU release) implement the owner directions of 2026-11-10.
