@@ -79,6 +79,7 @@ class StageSpec:
     ticket: str
     script: str | None
     subcommand: str | None = None
+    extra_args: tuple[str, ...] = ()
     manage_server: bool = False
     wired: bool = False
     produces: tuple[str, ...] = ()
@@ -106,7 +107,8 @@ STAGES = {
         wired=True),
     "design-screening": StageSpec(
         "design-screening", "05", "scripts/design_set.py",
-        produces=("design_set.json",)),
+        extra_args=("--screen",),
+        produces=("design_screen.json",), wired=True),
     "definition": StageSpec("definition", "06", None),
     "staging-split": StageSpec("staging-split", "07", None),
     "dry-run": StageSpec(
@@ -271,6 +273,7 @@ def build_stage_command(spec: StageSpec, class_name: str,
     if spec.subcommand:
         cmd.append(spec.subcommand)
     cmd += ["--class", class_name, "--experiment", experiment]
+    cmd += list(spec.extra_args)
     return cmd
 
 

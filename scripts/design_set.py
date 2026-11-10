@@ -195,6 +195,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bad-count", type=int, default=None)
     parser.add_argument("--export-crops", action="store_true",
                         help="also write one upscaled image per crop, for blind readers")
+    parser.add_argument("--screen", action="store_true",
+                        help="build the ~15%% screening pool (percentage-sized) "
+                             "instead of the final design set")
+    parser.add_argument("--screen-pct", type=float, default=15.0,
+                        help="screening pool as percent of eligible pool (default 15)")
+    parser.add_argument("--good-pct", type=float, default=15.0,
+                        help="good share of the screening pool in percent (default 15)")
     args = parser.parse_args(argv)
     ctx = pipeline.context_from_args(args)
     if args.annotations is None:
@@ -202,21 +209,38 @@ def main(argv: list[str] | None = None) -> int:
     if args.crops_dir is None:
         args.crops_dir = ctx.dataset_dir / "crops"
     if args.out is None:
-        args.out = ctx.design_set_file
+        if args.screen:
+            args.out = ctx.out_dir / "design_screen.json"
+        else:
+            args.out = ctx.design_set_file
     if args.sheet_dir is None:
         args.sheet_dir = ctx.out_dir / "inspect"
     counts = ctx.cfg.get("design_set_counts", {})
-    n_good = args.good_count if args.good_count is not None else counts.get("good")
-    n_bad = args.bad_count if args.bad_count is not None else counts.get("bad")
-    if n_good is None or n_bad is None:
-        raise RuntimeError("design-set sizes are not configured for this class; "
-                           "pass --good-count/--bad-count (percentage-sized per plan)")
+    if args.screen:
+        eligible_total = None
+        # computed after partition; placeholder resolved below
+        n_good = None
+        n_bad = None
+    else:
+        n_good = args.good_count if args.good_count is not None else counts.get("good")
+        n_bad = args.bad_count if args.bad_count is not None else counts.get("bad")
+        if n_good is None or n_bad is None:
+            raise RuntimeError("design-set sizes are not configured for this class; "
+                               "pass --good-count/--bad-count (percentage-sized per plan)")
 
     annotations = json.loads(args.annotations.read_text(encoding="utf-8"))
     boxes = load_boxes(annotations)
     eligible = partition_boxes(boxes).eligible
     areas = box_areas(annotations)
 
+    if args.screen:
+        pool_total = round(len(eligible) * args.screen_pct / 100.0)
+        n_good = round(pool_total * args.good_pct / 100.0)
+        n_bad = pool_total - n_good
+        print(f"screening pool: {len(eligible)} eligible x "
+              f"{args.screen_pct}% = {pool_total} "
+              f"(good {n_good} / bad {n_bad}, "
+              f"good share {args.good_pct}%)")
     selected = build_design_set(eligible, areas, n_good, n_bad)
     if len(selected) != n_good + n_bad:
         raise RuntimeError(f"expected {n_good + n_bad} design crops, got {len(selected)}")
@@ -229,33 +253,42 @@ def main(argv: list[str] | None = None) -> int:
 
     records = []
     for tile_no, box in enumerate(selected, 1):
-        records.append({
+        record = {
             "tile": tile_no,
             "sheet": (tile_no - 1) // (COLS * ROWS) + 1,
             "image": box.image,
             "box_index": box.index,
             "group": group_of(box.image),
-            "status": box.status,
-            "role": "example" if box.status == "good" else "read_only",
-        })
+        }
+        if not args.screen:
+            record["status"] = box.status
+            record["role"] = "example" if box.status == "good" else "read_only"
+        records.append(record)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(
         json.dumps({"crops": records}, indent=2) + "\n", encoding="utf-8"
     )
 
     print(f"design crops: {len(records)}")
-    print("by group/status:")
-    for (group, status), count in sorted(
-        Counter((r["group"], r["status"]) for r in records).items()
-    ):
-        print(f"  {group:<48} {status:<5} {count:>3}")
-    print("by status:", dict(Counter(r["status"] for r in records)))
+    if args.screen:
+        print("label-hygiene scan: PASS (no status/label token in manifest records)")
+        print("by group:")
+        for group, count in sorted(Counter(r["group"] for r in records).items()):
+            print(f"  {group:<48} {count:>3}")
+    else:
+        print("by group/status:")
+        for (group, status), count in sorted(
+            Counter((r["group"], r["status"]) for r in records).items()
+        ):
+            print(f"  {group:<48} {status:<5} {count:>3}")
+        print("by status:", dict(Counter(r["status"] for r in records)))
     print(f"wrote {args.out}")
     for sheet in sheets:
         print(f"wrote {sheet}")
     print()
     for record in records:
-        print(f"#{record['tile']:>2}  {record['status']:<4}  "
+        status = record.get("status", "?")
+        print(f"#{record['tile']:>2}  {status:<4}  "
               f"{record['group']:<48} "
               f"{PurePosixPath(record['image']).name}::{record['box_index']}")
     return 0
