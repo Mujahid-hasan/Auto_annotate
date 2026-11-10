@@ -146,7 +146,12 @@ def test_agent_answer_command_writes_the_same_sheet_format(tmp_path):
 # --------------------------------------------------------------- missing stages
 
 
-def test_real_mode_missing_stage_fails_and_names_the_ticket(tmp_path, capsys):
+def test_real_mode_missing_stage_fails_and_names_the_ticket(tmp_path, capsys, monkeypatch):
+    # Preflight is wired as of ticket 04; exercise the still-unwired path by
+    # unwiring it here so the missing-stage halt stays covered.
+    monkeypatch.setitem(orch.STAGES, "preflight",
+                        __import__("dataclasses").replace(
+                            orch.STAGES["preflight"], wired=False))
     engine = _engine(tmp_path, dry=False)
     assert engine.run() == orch.EXIT_MISSING
 

@@ -102,7 +102,8 @@ class Step:
 
 STAGES = {
     "preflight": StageSpec(
-        "preflight", "04", "scripts/preflight.py", produces=("preflight.json",)),
+        "preflight", "04", "scripts/preflight.py", produces=("preflight.json",),
+        wired=True),
     "design-screening": StageSpec(
         "design-screening", "05", "scripts/design_set.py",
         produces=("design_set.json",)),

@@ -1,0 +1,3149 @@
+{
+  "annotations": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\concrete_mixer_truck_all_all_20261103_172908\\annotations.json",
+  "annotations_sha256": "2c8fbc5d58287f1e99e331a80840c189aaaec6ca28b0fd59894164678724f465",
+  "crops_dir": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\concrete_mixer_truck_all_all_20261103_172908\\crops",
+  "crop_paths_unique": true,
+  "counts": {
+    "total": 419,
+    "eligible": 386,
+    "eligible_good": 116,
+    "eligible_bad": 270,
+    "excluded": 33,
+    "excluded_by_reason": {
+      "contaminated_crop": 33,
+      "crop_path_collision": 2
+    },
+    "distinct_crop_paths_all": 418,
+    "distinct_crop_paths_eligible": 386
+  },
+  "contaminated": {
+    "count": 32,
+    "paths": [
+      "bad/concrete_mixer_truck/2025-12-11T02-08-53Z_1641431__0.jpg",
+      "bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__0.jpg",
+      "bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__1.jpg",
+      "bad/concrete_mixer_truck/2025-12-11T02-38-54Z_1641611__0.jpg",
+      "bad/concrete_mixer_truck/2025-12-11T03-03-55Z_1641761__0.jpg",
+      "bad/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__0.jpg",
+      "bad/concrete_mixer_truck/20260206_002024__2082667__1.jpg",
+      "bad/concrete_mixer_truck/20260206_024039__2083507__1.jpg",
+      "bad/concrete_mixer_truck/20260211_044032__2105796__1.jpg",
+      "good/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__1.jpg",
+      "good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__0.jpg",
+      "good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__2.jpg",
+      "good/concrete_mixer_truck/2025-12-11T03-36-25Z_1641956__1.jpg",
+      "good/concrete_mixer_truck/2025-12-11T03-46-26Z_1642016__0.jpg",
+      "good/concrete_mixer_truck/2025-12-11T03-48-56Z_1642031__1.jpg",
+      "good/concrete_mixer_truck/20260205_235023__2082487__0.jpg",
+      "good/concrete_mixer_truck/20260206_002024__2082667__0.jpg",
+      "good/concrete_mixer_truck/20260206_024039__2083507__0.jpg",
+      "good/concrete_mixer_truck/20260211_044032__2105796__0.jpg",
+      "good/concrete_mixer_truck/20260907_010840__3391786__0.jpg",
+      "good/concrete_mixer_truck/20260907_010940__3391798__0.jpg",
+      "good/concrete_mixer_truck/20260907_011040__3391810__0.jpg",
+      "good/concrete_mixer_truck/20260907_011140__3391822__0.jpg",
+      "good/concrete_mixer_truck/20260907_011241__3391834__0.jpg",
+      "good/concrete_mixer_truck/20260907_011341__3391846__0.jpg",
+      "good/concrete_mixer_truck/20260907_011441__3391858__0.jpg",
+      "good/concrete_mixer_truck/20260907_011541__3391870__0.jpg",
+      "good/concrete_mixer_truck/20260907_011641__3391882__0.jpg",
+      "good/concrete_mixer_truck/20260907_011741__3391894__0.jpg",
+      "good/concrete_mixer_truck/20260907_011841__3391906__0.jpg",
+      "good/concrete_mixer_truck/20260907_011941__3391918__0.jpg",
+      "good/concrete_mixer_truck/20260907_012041__3391930__0.jpg"
+    ],
+    "provenance": {
+      "good/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__1.jpg": "promptcmp12",
+      "good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__0.jpg": "promptcmp12",
+      "good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__2.jpg": "promptcmp12",
+      "good/concrete_mixer_truck/2025-12-11T03-36-25Z_1641956__1.jpg": "promptcmp12",
+      "good/concrete_mixer_truck/2025-12-11T03-46-26Z_1642016__0.jpg": "promptcmp12",
+      "good/concrete_mixer_truck/2025-12-11T03-48-56Z_1642031__1.jpg": "promptcmp12",
+      "good/concrete_mixer_truck/20260205_235023__2082487__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260206_002024__2082667__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260206_024039__2083507__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260211_044032__2105796__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_010840__3391786__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_010940__3391798__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011040__3391810__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011140__3391822__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011241__3391834__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011341__3391846__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011441__3391858__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011541__3391870__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011641__3391882__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011741__3391894__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011841__3391906__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_011941__3391918__0.jpg": "probe20",
+      "good/concrete_mixer_truck/20260907_012041__3391930__0.jpg": "probe20",
+      "bad/concrete_mixer_truck/2025-12-11T02-08-53Z_1641431__0.jpg": "promptcmp12",
+      "bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__0.jpg": "promptcmp12",
+      "bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__1.jpg": "promptcmp12",
+      "bad/concrete_mixer_truck/2025-12-11T02-38-54Z_1641611__0.jpg": "promptcmp12",
+      "bad/concrete_mixer_truck/2025-12-11T03-03-55Z_1641761__0.jpg": "promptcmp12",
+      "bad/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__0.jpg": "promptcmp12",
+      "bad/concrete_mixer_truck/20260206_002024__2082667__1.jpg": "probe20",
+      "bad/concrete_mixer_truck/20260206_024039__2083507__1.jpg": "probe20",
+      "bad/concrete_mixer_truck/20260211_044032__2105796__1.jpg": "probe20"
+    }
+  },
+  "uncertain_queue_count": 2,
+  "collisions": {
+    "paths": 1,
+    "boxes": 2,
+    "detail": [
+      {
+        "crop": "good/concrete_mixer_truck/20260907_011241__3391834__0.jpg",
+        "boxes": [
+          {
+            "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011241__3391834.jpg::0",
+            "status": "good"
+          },
+          {
+            "box_id": "images/inf/cv2/20260907_011241__3391834.jpg::0",
+            "status": "good"
+          }
+        ]
+      }
+    ]
+  },
+  "unclaimed_crop_files": [],
+  "exclusions": [
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_010840__3391786.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_010840__3391786.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_010840__3391786__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_010940__3391798.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_010940__3391798.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_010940__3391798__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011040__3391810.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011040__3391810.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011040__3391810__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011140__3391822.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011140__3391822.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011140__3391822__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011241__3391834.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011241__3391834.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011241__3391834__0.jpg",
+      "reasons": [
+        "crop_path_collision",
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011341__3391846.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011341__3391846.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011341__3391846__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011441__3391858.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011441__3391858.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011441__3391858__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011541__3391870.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011541__3391870.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011541__3391870__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011641__3391882.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011641__3391882.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011641__3391882__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011741__3391894.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011741__3391894.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011741__3391894__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011841__3391906.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011841__3391906.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011841__3391906__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011941__3391918.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_011941__3391918.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011941__3391918__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_012041__3391930.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_012041__3391930.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_012041__3391930__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260205_235023__2082487.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260205_235023__2082487.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260205_235023__2082487__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260206_002024__2082667.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260206_002024__2082667.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_002024__2082667__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260206_002024__2082667.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260206_002024__2082667.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_002024__2082667__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260206_024039__2083507.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260206_024039__2083507.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_024039__2083507__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260206_024039__2083507.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260206_024039__2083507.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_024039__2083507__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260211_044032__2105796__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260211_044032__2105796__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T02-08-53Z_1641431.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T02-08-53Z_1641431.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T02-08-53Z_1641431__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T02-13-53Z_1641461.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T02-13-53Z_1641461.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T02-13-53Z_1641461.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T02-13-53Z_1641461.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T02-13-53Z_1641461__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T02-38-54Z_1641611.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T02-38-54Z_1641611.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T02-38-54Z_1641611__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-03-55Z_1641761.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-03-55Z_1641761.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-03-55Z_1641761__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-16-25Z_1641836.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-16-25Z_1641836.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-16-25Z_1641836.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-16-25Z_1641836.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-16-25Z_1641836__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-28-55Z_1641911.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-28-55Z_1641911.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-28-55Z_1641911.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-28-55Z_1641911.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__2.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-36-25Z_1641956.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-36-25Z_1641956.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-36-25Z_1641956__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-46-26Z_1642016.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-46-26Z_1642016.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-46-26Z_1642016__0.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-48-56Z_1642031.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-48-56Z_1642031.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-48-56Z_1642031__1.jpg",
+      "reasons": [
+        "contaminated_crop"
+      ]
+    },
+    {
+      "box_id": "images/inf/cv2/20260907_011241__3391834.jpg::0",
+      "image": "images/inf/cv2/20260907_011241__3391834.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_011241__3391834__0.jpg",
+      "reasons": [
+        "crop_path_collision",
+        "contaminated_crop"
+      ]
+    }
+  ],
+  "eligible": [
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg::2",
+      "image": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260211_044032__2105796__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg::3",
+      "image": "images/dump/grounded/clustered-data/20260211_044032__2105796.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260211_044032__2105796__3.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260212_074104__2111193.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260212_074104__2111193.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_074104__2111193__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260219_015026__2139288.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260219_015026__2139288.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260219_015026__2139288__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260219_020031__2139348.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260219_020031__2139348.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260219_020031__2139348__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260219_023037__2139528.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260219_023037__2139528.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260219_023037__2139528__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260219_023037__2139528.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260219_023037__2139528.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260219_023037__2139528__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260220_051104__2144799.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260220_051104__2144799.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260220_051104__2144799__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260220_051104__2144799.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260220_051104__2144799.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_051104__2144799__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260220_061112__2145159.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260220_061112__2145159.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260220_061112__2145159__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260220_061112__2145159.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260220_061112__2145159.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_061112__2145159__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260220_061112__2145159.jpg::2",
+      "image": "images/dump/grounded/clustered-data/20260220_061112__2145159.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260220_061112__2145159__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260220_083122__2145999.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260220_083122__2145999.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_083122__2145999__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260223_031020__2157022__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_031020__2157022__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_001024__2168885.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260226_001024__2168885.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_001024__2168885__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_005031__2169125.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260226_005031__2169125.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_005031__2169125__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_035056__2170205__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_035056__2170205__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg::2",
+      "image": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_035056__2170205__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg::3",
+      "image": "images/dump/grounded/clustered-data/20260226_035056__2170205.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_035056__2170205__3.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_223002__2172599.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260226_223002__2172599.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_223002__2172599__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260226_223002__2172599.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260226_223002__2172599.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_223002__2172599__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260227_000005__2173139__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260227_000005__2173139__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg::2",
+      "image": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260227_000005__2173139__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg::3",
+      "image": "images/dump/grounded/clustered-data/20260227_000005__2173139.jpg",
+      "box_index": 3,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260227_000005__2173139__3.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260227_024023__2174099.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260227_024023__2174099.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260227_024023__2174099__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260303_073029__2207176.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260303_073029__2207176.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260303_073029__2207176__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260303_074030__2207296.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260303_074030__2207296.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260303_074030__2207296__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/clustered-data/20260303_075036__2207416.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260303_075036__2207416.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260303_075036__2207416__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-28-55Z_1641911.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-28-55Z_1641911.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-28-55Z_1641911__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-36-25Z_1641956.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-36-25Z_1641956.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-36-25Z_1641956__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-43-56Z_1642001.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-43-56Z_1642001.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-43-56Z_1642001__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-46-26Z_1642016.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-46-26Z_1642016.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-46-26Z_1642016__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-48-56Z_1642031.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-48-56Z_1642031.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-48-56Z_1642031__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-56-26Z_1642076.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-56-26Z_1642076.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-56-26Z_1642076__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-56-26Z_1642076.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-56-26Z_1642076.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-56-26Z_1642076__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-56-26Z_1642076.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-56-26Z_1642076.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-56-26Z_1642076__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-58-56Z_1642091.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-58-56Z_1642091.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-58-56Z_1642091__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-58-56Z_1642091.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-58-56Z_1642091.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T03-58-56Z_1642091__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T03-58-56Z_1642091.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T03-58-56Z_1642091.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T03-58-56Z_1642091__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-01-26Z_1642106.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-01-26Z_1642106.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-01-26Z_1642106__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-01-26Z_1642106.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-01-26Z_1642106.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-01-26Z_1642106__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-01-26Z_1642106.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-01-26Z_1642106.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-01-26Z_1642106__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-03-56Z_1642121.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-03-56Z_1642121.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-03-56Z_1642121__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-03-56Z_1642121.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-03-56Z_1642121.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-03-56Z_1642121__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-06-26Z_1642136.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-06-26Z_1642136.jpeg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-06-26Z_1642136__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-06-26Z_1642136.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-06-26Z_1642136.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-06-26Z_1642136__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-08-56Z_1642151.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-08-56Z_1642151.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-08-56Z_1642151__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-08-56Z_1642151.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-08-56Z_1642151.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-08-56Z_1642151__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-08-56Z_1642151.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-08-56Z_1642151.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-08-56Z_1642151__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-11-26Z_1642166__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-11-26Z_1642166__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-11-26Z_1642166__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg::3",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-11-26Z_1642166.jpeg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-11-26Z_1642166__3.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-18-56Z_1642211__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-18-56Z_1642211__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-18-56Z_1642211__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg::3",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-18-56Z_1642211.jpeg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-18-56Z_1642211__3.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-26-26Z_1642256.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-26-26Z_1642256.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-26-26Z_1642256__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-26-26Z_1642256.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-26-26Z_1642256.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-26-26Z_1642256__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-26-26Z_1642256.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-26-26Z_1642256.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-26-26Z_1642256__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-33-57Z_1642301__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-33-57Z_1642301__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-33-57Z_1642301__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-43-57Z_1642361.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-43-57Z_1642361.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-43-57Z_1642361__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-43-57Z_1642361.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-43-57Z_1642361.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-43-57Z_1642361__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-43-57Z_1642361.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-43-57Z_1642361.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-43-57Z_1642361__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-46-27Z_1642376.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-46-27Z_1642376.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-46-27Z_1642376__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-46-27Z_1642376.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-46-27Z_1642376.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-46-27Z_1642376__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-46-27Z_1642376.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-46-27Z_1642376.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-46-27Z_1642376__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-48-57Z_1642391.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-48-57Z_1642391.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-48-57Z_1642391__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-48-57Z_1642391.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-48-57Z_1642391.jpeg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-48-57Z_1642391__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-48-57Z_1642391.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-48-57Z_1642391.jpeg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-48-57Z_1642391__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-51-27Z_1642406.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-51-27Z_1642406.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-51-27Z_1642406__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-51-27Z_1642406.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-51-27Z_1642406.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T04-51-27Z_1642406__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-51-27Z_1642406.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-51-27Z_1642406.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T04-51-27Z_1642406__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-03-57Z_1642481.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-03-57Z_1642481.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-03-57Z_1642481__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-03-57Z_1642481.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-03-57Z_1642481.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-03-57Z_1642481__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-03-57Z_1642481.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-03-57Z_1642481.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T05-03-57Z_1642481__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-06-27Z_1642496.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-06-27Z_1642496.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-06-27Z_1642496__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-06-27Z_1642496.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-06-27Z_1642496.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-06-27Z_1642496__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-06-27Z_1642496.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-06-27Z_1642496.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T05-06-27Z_1642496__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-08-58Z_1642511.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-08-58Z_1642511.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-08-58Z_1642511__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-08-58Z_1642511.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-08-58Z_1642511.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-08-58Z_1642511__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-08-58Z_1642511.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-08-58Z_1642511.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T05-08-58Z_1642511__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-11-28Z_1642526.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-11-28Z_1642526.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-11-28Z_1642526__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-11-28Z_1642526.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-11-28Z_1642526.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-11-28Z_1642526__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-11-28Z_1642526.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-11-28Z_1642526.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T05-11-28Z_1642526__2.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-13-58Z_1642541__0.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg::1",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/2025-12-11T05-13-58Z_1642541__1.jpg"
+    },
+    {
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg::2",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/2025-12-11T05-13-58Z_1642541__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260807_023829__3169520.jpg::0",
+      "image": "images/inf/cv2/20260807_023829__3169520.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260807_023829__3169520__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260808_084824__3176225.jpg::0",
+      "image": "images/inf/cv2/20260808_084824__3176225.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260808_084824__3176225__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260808_093526__3176507.jpg::0",
+      "image": "images/inf/cv2/20260808_093526__3176507.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260808_093526__3176507__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260808_220509__3176867.jpg::0",
+      "image": "images/inf/cv2/20260808_220509__3176867.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260808_220509__3176867__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260809_003439__3177761.jpg::0",
+      "image": "images/inf/cv2/20260809_003439__3177761.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260809_003439__3177761__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260810_092652__3185435.jpg::0",
+      "image": "images/inf/cv2/20260810_092652__3185435.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260810_092652__3185435__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260811_072106__3189176.jpg::0",
+      "image": "images/inf/cv2/20260811_072106__3189176.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260811_072106__3189176__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260812_020751__3192759.jpg::0",
+      "image": "images/inf/cv2/20260812_020751__3192759.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260812_020751__3192759__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260812_020751__3192759.jpg::1",
+      "image": "images/inf/cv2/20260812_020751__3192759.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260812_020751__3192759__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260812_031437__3193303.jpg::0",
+      "image": "images/inf/cv2/20260812_031437__3193303.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260812_031437__3193303__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260813_062448__3200072.jpg::0",
+      "image": "images/inf/cv2/20260813_062448__3200072.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260813_062448__3200072__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260813_091004__3201062.jpg::0",
+      "image": "images/inf/cv2/20260813_091004__3201062.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260813_091004__3201062__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260814_001812__3202367.jpg::0",
+      "image": "images/inf/cv2/20260814_001812__3202367.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260814_001812__3202367__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260814_081430__3205218.jpg::0",
+      "image": "images/inf/cv2/20260814_081430__3205218.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260814_081430__3205218__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260814_082531__3205285.jpg::0",
+      "image": "images/inf/cv2/20260814_082531__3205285.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260814_082531__3205285__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260906_210802__3389078.jpg::0",
+      "image": "images/inf/cv2/20260906_210802__3389078.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260906_210802__3389078__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260906_233119__3390627.jpg::0",
+      "image": "images/inf/cv2/20260906_233119__3390627.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260906_233119__3390627__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260907_000327__3391012.jpg::0",
+      "image": "images/inf/cv2/20260907_000327__3391012.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260907_000327__3391012__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260907_013741__3392131.jpg::0",
+      "image": "images/inf/cv2/20260907_013741__3392131.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_013741__3392131__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260907_015342__3392320.jpg::0",
+      "image": "images/inf/cv2/20260907_015342__3392320.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260907_015342__3392320__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260907_070644__3394559.jpg::0",
+      "image": "images/inf/cv2/20260907_070644__3394559.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260907_070644__3394559__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260907_092658__3395396.jpg::0",
+      "image": "images/inf/cv2/20260907_092658__3395396.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260907_092658__3395396__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260908_002023__3396612.jpg::0",
+      "image": "images/inf/cv2/20260908_002023__3396612.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260908_002023__3396612__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_005201__2069919.jpg::0",
+      "image": "images/inf/cv2/20260203_005201__2069919.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_005201__2069919__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_014837__2070258.jpg::0",
+      "image": "images/inf/cv2/20260203_014837__2070258.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_014837__2070258__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_014837__2070258.jpg::1",
+      "image": "images/inf/cv2/20260203_014837__2070258.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_014837__2070258__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_053254__2071599.jpg::0",
+      "image": "images/inf/cv2/20260203_053254__2071599.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260203_053254__2071599__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_053254__2071599.jpg::1",
+      "image": "images/inf/cv2/20260203_053254__2071599.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_053254__2071599__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_053254__2071599.jpg::2",
+      "image": "images/inf/cv2/20260203_053254__2071599.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_053254__2071599__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_053254__2071599.jpg::3",
+      "image": "images/inf/cv2/20260203_053254__2071599.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_053254__2071599__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_053254__2071599.jpg::4",
+      "image": "images/inf/cv2/20260203_053254__2071599.jpg",
+      "box_index": 4,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260203_053254__2071599__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260203_081916__2072595.jpg::0",
+      "image": "images/inf/cv2/20260203_081916__2072595.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260203_081916__2072595__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_003016__2074101.jpg::0",
+      "image": "images/inf/cv2/20260204_003016__2074101.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_003016__2074101__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_003016__2074101.jpg::1",
+      "image": "images/inf/cv2/20260204_003016__2074101.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_003016__2074101__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_015224__2074593.jpg::0",
+      "image": "images/inf/cv2/20260204_015224__2074593.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_015224__2074593__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_015224__2074593.jpg::1",
+      "image": "images/inf/cv2/20260204_015224__2074593.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_015224__2074593__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_015224__2074593.jpg::2",
+      "image": "images/inf/cv2/20260204_015224__2074593.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_015224__2074593__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_070410__2076462.jpg::0",
+      "image": "images/inf/cv2/20260204_070410__2076462.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_070410__2076462__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_071011__2076498.jpg::0",
+      "image": "images/inf/cv2/20260204_071011__2076498.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_071011__2076498__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260204_071011__2076498.jpg::1",
+      "image": "images/inf/cv2/20260204_071011__2076498.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260204_071011__2076498__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_003155__2078427.jpg::0",
+      "image": "images/inf/cv2/20260205_003155__2078427.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_003155__2078427__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_003155__2078427.jpg::1",
+      "image": "images/inf/cv2/20260205_003155__2078427.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_003155__2078427__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_003155__2078427.jpg::2",
+      "image": "images/inf/cv2/20260205_003155__2078427.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_003155__2078427__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_003155__2078427.jpg::3",
+      "image": "images/inf/cv2/20260205_003155__2078427.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_003155__2078427__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_021608__2079049.jpg::0",
+      "image": "images/inf/cv2/20260205_021608__2079049.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_021608__2079049__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_021608__2079049.jpg::1",
+      "image": "images/inf/cv2/20260205_021608__2079049.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_021608__2079049__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_043724__2079895.jpg::0",
+      "image": "images/inf/cv2/20260205_043724__2079895.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_043724__2079895__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260205_043724__2079895.jpg::1",
+      "image": "images/inf/cv2/20260205_043724__2079895.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260205_043724__2079895__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003354__2082748.jpg::0",
+      "image": "images/inf/cv2/20260206_003354__2082748.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003354__2082748__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003354__2082748.jpg::1",
+      "image": "images/inf/cv2/20260206_003354__2082748.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003354__2082748__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003354__2082748.jpg::2",
+      "image": "images/inf/cv2/20260206_003354__2082748.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003354__2082748__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003354__2082748.jpg::3",
+      "image": "images/inf/cv2/20260206_003354__2082748.jpg",
+      "box_index": 3,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_003354__2082748__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003354__2082748.jpg::4",
+      "image": "images/inf/cv2/20260206_003354__2082748.jpg",
+      "box_index": 4,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_003354__2082748__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003955__2082784.jpg::0",
+      "image": "images/inf/cv2/20260206_003955__2082784.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003955__2082784__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003955__2082784.jpg::1",
+      "image": "images/inf/cv2/20260206_003955__2082784.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003955__2082784__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003955__2082784.jpg::2",
+      "image": "images/inf/cv2/20260206_003955__2082784.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003955__2082784__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003955__2082784.jpg::3",
+      "image": "images/inf/cv2/20260206_003955__2082784.jpg",
+      "box_index": 3,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_003955__2082784__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003955__2082784.jpg::4",
+      "image": "images/inf/cv2/20260206_003955__2082784.jpg",
+      "box_index": 4,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_003955__2082784__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_003955__2082784.jpg::5",
+      "image": "images/inf/cv2/20260206_003955__2082784.jpg",
+      "box_index": 5,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_003955__2082784__5.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_031745__2083729.jpg::0",
+      "image": "images/inf/cv2/20260206_031745__2083729.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_031745__2083729__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_031745__2083729.jpg::1",
+      "image": "images/inf/cv2/20260206_031745__2083729.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_031745__2083729__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_031745__2083729.jpg::2",
+      "image": "images/inf/cv2/20260206_031745__2083729.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_031745__2083729__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::0",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_063538__2084914__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::1",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_063538__2084914__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::2",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_063538__2084914__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::3",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_063538__2084914__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::4",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 4,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_063538__2084914__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::5",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 5,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_063538__2084914__5.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_063538__2084914.jpg::6",
+      "image": "images/inf/cv2/20260206_063538__2084914.jpg",
+      "box_index": 6,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260206_063538__2084914__6.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260206_235504__2086828.jpg::0",
+      "image": "images/inf/cv2/20260206_235504__2086828.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260206_235504__2086828__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260210_022550__2100672.jpg::0",
+      "image": "images/inf/cv2/20260210_022550__2100672.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260210_022550__2100672__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260210_031927__2100993.jpg::0",
+      "image": "images/inf/cv2/20260210_031927__2100993.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260210_031927__2100993__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260210_071110__2102382.jpg::0",
+      "image": "images/inf/cv2/20260210_071110__2102382.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260210_071110__2102382__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260210_071110__2102382.jpg::1",
+      "image": "images/inf/cv2/20260210_071110__2102382.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260210_071110__2102382__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260210_075116__2102622.jpg::0",
+      "image": "images/inf/cv2/20260210_075116__2102622.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260210_075116__2102622__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260211_045732__2105898.jpg::0",
+      "image": "images/inf/cv2/20260211_045732__2105898.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260211_045732__2105898__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260211_045732__2105898.jpg::1",
+      "image": "images/inf/cv2/20260211_045732__2105898.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260211_045732__2105898__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260211_045732__2105898.jpg::2",
+      "image": "images/inf/cv2/20260211_045732__2105898.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260211_045732__2105898__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260211_081855__2107104.jpg::0",
+      "image": "images/inf/cv2/20260211_081855__2107104.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260211_081855__2107104__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260211_081855__2107104.jpg::1",
+      "image": "images/inf/cv2/20260211_081855__2107104.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260211_081855__2107104__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260211_081855__2107104.jpg::2",
+      "image": "images/inf/cv2/20260211_081855__2107104.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260211_081855__2107104__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_024915__2109444.jpg::0",
+      "image": "images/inf/cv2/20260212_024915__2109444.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_024915__2109444__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_024915__2109444.jpg::1",
+      "image": "images/inf/cv2/20260212_024915__2109444.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_024915__2109444__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_033957__2109747.jpg::0",
+      "image": "images/inf/cv2/20260212_033957__2109747.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_033957__2109747__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_033957__2109747.jpg::1",
+      "image": "images/inf/cv2/20260212_033957__2109747.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_033957__2109747__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_051300__2110305.jpg::0",
+      "image": "images/inf/cv2/20260212_051300__2110305.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260212_051300__2110305__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_223636__2112246.jpg::0",
+      "image": "images/inf/cv2/20260212_223636__2112246.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_223636__2112246__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_231917__2112501.jpg::0",
+      "image": "images/inf/cv2/20260212_231917__2112501.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_231917__2112501__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260212_231917__2112501.jpg::1",
+      "image": "images/inf/cv2/20260212_231917__2112501.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260212_231917__2112501__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260213_004825__2113035.jpg::0",
+      "image": "images/inf/cv2/20260213_004825__2113035.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260213_004825__2113035__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260213_004825__2113035.jpg::1",
+      "image": "images/inf/cv2/20260213_004825__2113035.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260213_004825__2113035__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260213_023228__2113659.jpg::0",
+      "image": "images/inf/cv2/20260213_023228__2113659.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260213_023228__2113659__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260213_023228__2113659.jpg::1",
+      "image": "images/inf/cv2/20260213_023228__2113659.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260213_023228__2113659__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260213_023228__2113659.jpg::2",
+      "image": "images/inf/cv2/20260213_023228__2113659.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260213_023228__2113659__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260216_025630__2126741.jpg::0",
+      "image": "images/inf/cv2/20260216_025630__2126741.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260216_025630__2126741__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260216_035902__2127116.jpg::0",
+      "image": "images/inf/cv2/20260216_035902__2127116.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260216_035902__2127116__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_023712__2130939.jpg::0",
+      "image": "images/inf/cv2/20260217_023712__2130939.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260217_023712__2130939__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_053654__2132016.jpg::0",
+      "image": "images/inf/cv2/20260217_053654__2132016.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260217_053654__2132016__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_053654__2132016.jpg::1",
+      "image": "images/inf/cv2/20260217_053654__2132016.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260217_053654__2132016__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_053654__2132016.jpg::2",
+      "image": "images/inf/cv2/20260217_053654__2132016.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260217_053654__2132016__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_053654__2132016.jpg::3",
+      "image": "images/inf/cv2/20260217_053654__2132016.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260217_053654__2132016__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_090218__2133246.jpg::0",
+      "image": "images/inf/cv2/20260217_090218__2133246.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260217_090218__2133246__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260217_090218__2133246.jpg::1",
+      "image": "images/inf/cv2/20260217_090218__2133246.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260217_090218__2133246__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260218_084355__2137452.jpg::0",
+      "image": "images/inf/cv2/20260218_084355__2137452.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260218_084355__2137452__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260219_003212__2138820.jpg::0",
+      "image": "images/inf/cv2/20260219_003212__2138820.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260219_003212__2138820__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260219_003212__2138820.jpg::1",
+      "image": "images/inf/cv2/20260219_003212__2138820.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260219_003212__2138820__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260219_042646__2140224.jpg::0",
+      "image": "images/inf/cv2/20260219_042646__2140224.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260219_042646__2140224__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260219_042646__2140224.jpg::1",
+      "image": "images/inf/cv2/20260219_042646__2140224.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260219_042646__2140224__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260219_233447__2142786.jpg::0",
+      "image": "images/inf/cv2/20260219_233447__2142786.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260219_233447__2142786__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::0",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_035116__2144322__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::1",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_035116__2144322__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::2",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260220_035116__2144322__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::3",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_035116__2144322__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_042617__2144532.jpg::0",
+      "image": "images/inf/cv2/20260220_042617__2144532.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_042617__2144532__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_053040__2144916.jpg::0",
+      "image": "images/inf/cv2/20260220_053040__2144916.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260220_053040__2144916__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_053040__2144916.jpg::1",
+      "image": "images/inf/cv2/20260220_053040__2144916.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_053040__2144916__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_053040__2144916.jpg::2",
+      "image": "images/inf/cv2/20260220_053040__2144916.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260220_053040__2144916__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260220_053040__2144916.jpg::3",
+      "image": "images/inf/cv2/20260220_053040__2144916.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260220_053040__2144916__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260221_090541__2150518.jpg::0",
+      "image": "images/inf/cv2/20260221_090541__2150518.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260221_090541__2150518__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260222_001744__2151670.jpg::0",
+      "image": "images/inf/cv2/20260222_001744__2151670.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260222_001744__2151670__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_013647__2156461.jpg::0",
+      "image": "images/inf/cv2/20260223_013647__2156461.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_013647__2156461__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_013647__2156461.jpg::1",
+      "image": "images/inf/cv2/20260223_013647__2156461.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260223_013647__2156461__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_022049__2156725.jpg::0",
+      "image": "images/inf/cv2/20260223_022049__2156725.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260223_022049__2156725__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_060201__2158049.jpg::0",
+      "image": "images/inf/cv2/20260223_060201__2158049.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_060201__2158049__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_060201__2158049.jpg::1",
+      "image": "images/inf/cv2/20260223_060201__2158049.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_060201__2158049__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_072509__2158547.jpg::0",
+      "image": "images/inf/cv2/20260223_072509__2158547.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_072509__2158547__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_072509__2158547.jpg::1",
+      "image": "images/inf/cv2/20260223_072509__2158547.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_072509__2158547__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_080911__2158811.jpg::0",
+      "image": "images/inf/cv2/20260223_080911__2158811.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_080911__2158811__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_080911__2158811.jpg::1",
+      "image": "images/inf/cv2/20260223_080911__2158811.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_080911__2158811__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_225405__2159801.jpg::0",
+      "image": "images/inf/cv2/20260223_225405__2159801.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_225405__2159801__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260223_225405__2159801.jpg::1",
+      "image": "images/inf/cv2/20260223_225405__2159801.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260223_225405__2159801__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_023019__2161095.jpg::0",
+      "image": "images/inf/cv2/20260224_023019__2161095.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_023019__2161095__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_023019__2161095.jpg::1",
+      "image": "images/inf/cv2/20260224_023019__2161095.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_023019__2161095__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_023019__2161095.jpg::2",
+      "image": "images/inf/cv2/20260224_023019__2161095.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_023019__2161095__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_045854__2161986.jpg::0",
+      "image": "images/inf/cv2/20260224_045854__2161986.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_045854__2161986__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_045854__2161986.jpg::1",
+      "image": "images/inf/cv2/20260224_045854__2161986.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_045854__2161986__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_050254__2162010.jpg::0",
+      "image": "images/inf/cv2/20260224_050254__2162010.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_050254__2162010__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_054725__2162277.jpg::0",
+      "image": "images/inf/cv2/20260224_054725__2162277.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260224_054725__2162277__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260224_094132__2163681.jpg::0",
+      "image": "images/inf/cv2/20260224_094132__2163681.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260224_094132__2163681__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_010114__2164874.jpg::0",
+      "image": "images/inf/cv2/20260225_010114__2164874.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_010114__2164874__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_010114__2164874.jpg::1",
+      "image": "images/inf/cv2/20260225_010114__2164874.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_010114__2164874__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_011244__2164943.jpg::0",
+      "image": "images/inf/cv2/20260225_011244__2164943.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_011244__2164943__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_011244__2164943.jpg::1",
+      "image": "images/inf/cv2/20260225_011244__2164943.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_011244__2164943__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_020916__2165282.jpg::0",
+      "image": "images/inf/cv2/20260225_020916__2165282.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_020916__2165282__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_020916__2165282.jpg::1",
+      "image": "images/inf/cv2/20260225_020916__2165282.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_020916__2165282__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_020916__2165282.jpg::2",
+      "image": "images/inf/cv2/20260225_020916__2165282.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_020916__2165282__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260225_071823__2167133.jpg::0",
+      "image": "images/inf/cv2/20260225_071823__2167133.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260225_071823__2167133__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_035656__2170241.jpg::0",
+      "image": "images/inf/cv2/20260226_035656__2170241.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_035656__2170241__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_035656__2170241.jpg::1",
+      "image": "images/inf/cv2/20260226_035656__2170241.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_035656__2170241__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_050930__2170676.jpg::0",
+      "image": "images/inf/cv2/20260226_050930__2170676.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_050930__2170676__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_050930__2170676.jpg::1",
+      "image": "images/inf/cv2/20260226_050930__2170676.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_050930__2170676__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_050930__2170676.jpg::2",
+      "image": "images/inf/cv2/20260226_050930__2170676.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_050930__2170676__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_065403__2171303.jpg::0",
+      "image": "images/inf/cv2/20260226_065403__2171303.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_065403__2171303__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_065403__2171303.jpg::1",
+      "image": "images/inf/cv2/20260226_065403__2171303.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_065403__2171303__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_065403__2171303.jpg::2",
+      "image": "images/inf/cv2/20260226_065403__2171303.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_065403__2171303__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_070103__2171345.jpg::0",
+      "image": "images/inf/cv2/20260226_070103__2171345.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_070103__2171345__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_070103__2171345.jpg::1",
+      "image": "images/inf/cv2/20260226_070103__2171345.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260226_070103__2171345__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260226_091643__2172158.jpg::0",
+      "image": "images/inf/cv2/20260226_091643__2172158.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260226_091643__2172158__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260301_234017__2193488.jpg::0",
+      "image": "images/inf/cv2/20260301_234017__2193488.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260301_234017__2193488__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260302_230233__2201095.jpg::0",
+      "image": "images/inf/cv2/20260302_230233__2201095.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260302_230233__2201095__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260303_032045__2204185.jpg::0",
+      "image": "images/inf/cv2/20260303_032045__2204185.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260303_032045__2204185__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260303_032045__2204185.jpg::1",
+      "image": "images/inf/cv2/20260303_032045__2204185.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260303_032045__2204185__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260303_070657__2206895.jpg::0",
+      "image": "images/inf/cv2/20260303_070657__2206895.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260303_070657__2206895__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260303_070657__2206895.jpg::1",
+      "image": "images/inf/cv2/20260303_070657__2206895.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260303_070657__2206895__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260303_070657__2206895.jpg::2",
+      "image": "images/inf/cv2/20260303_070657__2206895.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260303_070657__2206895__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_003314__2211526.jpg::0",
+      "image": "images/inf/cv2/20260304_003314__2211526.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_003314__2211526__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_011715__2212054.jpg::0",
+      "image": "images/inf/cv2/20260304_011715__2212054.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_011715__2212054__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_011715__2212054.jpg::1",
+      "image": "images/inf/cv2/20260304_011715__2212054.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_011715__2212054__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_021553__2212755.jpg::0",
+      "image": "images/inf/cv2/20260304_021553__2212755.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_021553__2212755__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_021553__2212755.jpg::1",
+      "image": "images/inf/cv2/20260304_021553__2212755.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_021553__2212755__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_050042__2214730.jpg::0",
+      "image": "images/inf/cv2/20260304_050042__2214730.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_050042__2214730__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_050042__2214730.jpg::1",
+      "image": "images/inf/cv2/20260304_050042__2214730.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260304_050042__2214730__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_050042__2214730.jpg::2",
+      "image": "images/inf/cv2/20260304_050042__2214730.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260304_050042__2214730__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_075327__2216796.jpg::0",
+      "image": "images/inf/cv2/20260304_075327__2216796.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_075327__2216796__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_075327__2216796.jpg::1",
+      "image": "images/inf/cv2/20260304_075327__2216796.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_075327__2216796__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_075327__2216796.jpg::2",
+      "image": "images/inf/cv2/20260304_075327__2216796.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_075327__2216796__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_075327__2216796.jpg::3",
+      "image": "images/inf/cv2/20260304_075327__2216796.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_075327__2216796__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_225503__2220050.jpg::0",
+      "image": "images/inf/cv2/20260304_225503__2220050.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_225503__2220050__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260304_225503__2220050.jpg::1",
+      "image": "images/inf/cv2/20260304_225503__2220050.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260304_225503__2220050__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_001106__2220962.jpg::0",
+      "image": "images/inf/cv2/20260305_001106__2220962.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260305_001106__2220962__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_043443__2224117.jpg::0",
+      "image": "images/inf/cv2/20260305_043443__2224117.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260305_043443__2224117__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_043443__2224117.jpg::1",
+      "image": "images/inf/cv2/20260305_043443__2224117.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260305_043443__2224117__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_080324__2226617.jpg::0",
+      "image": "images/inf/cv2/20260305_080324__2226617.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260305_080324__2226617__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_090127__2227313.jpg::0",
+      "image": "images/inf/cv2/20260305_090127__2227313.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260305_090127__2227313__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_230512__2229875.jpg::0",
+      "image": "images/inf/cv2/20260305_230512__2229875.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260305_230512__2229875__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260305_230512__2229875.jpg::1",
+      "image": "images/inf/cv2/20260305_230512__2229875.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260305_230512__2229875__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260306_004916__2231121.jpg::0",
+      "image": "images/inf/cv2/20260306_004916__2231121.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260306_004916__2231121__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260306_004916__2231121.jpg::1",
+      "image": "images/inf/cv2/20260306_004916__2231121.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260306_004916__2231121__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260306_004916__2231121.jpg::2",
+      "image": "images/inf/cv2/20260306_004916__2231121.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260306_004916__2231121__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260308_233703__2256113.jpg::0",
+      "image": "images/inf/cv2/20260308_233703__2256113.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260308_233703__2256113__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260308_233703__2256113.jpg::1",
+      "image": "images/inf/cv2/20260308_233703__2256113.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260308_233703__2256113__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_005110__2257001.jpg::0",
+      "image": "images/inf/cv2/20260309_005110__2257001.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_005110__2257001__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_005110__2257001.jpg::1",
+      "image": "images/inf/cv2/20260309_005110__2257001.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_005110__2257001__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_013047__2257475.jpg::0",
+      "image": "images/inf/cv2/20260309_013047__2257475.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_013047__2257475__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_013047__2257475.jpg::1",
+      "image": "images/inf/cv2/20260309_013047__2257475.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_013047__2257475__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_022957__2258181.jpg::0",
+      "image": "images/inf/cv2/20260309_022957__2258181.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_022957__2258181__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_022957__2258181.jpg::1",
+      "image": "images/inf/cv2/20260309_022957__2258181.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_022957__2258181__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_044051__2259745.jpg::0",
+      "image": "images/inf/cv2/20260309_044051__2259745.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_044051__2259745__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_044051__2259745.jpg::1",
+      "image": "images/inf/cv2/20260309_044051__2259745.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_044051__2259745__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_050322__2260015.jpg::0",
+      "image": "images/inf/cv2/20260309_050322__2260015.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_050322__2260015__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_050322__2260015.jpg::1",
+      "image": "images/inf/cv2/20260309_050322__2260015.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_050322__2260015__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_064255__2261204.jpg::0",
+      "image": "images/inf/cv2/20260309_064255__2261204.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_064255__2261204__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_064255__2261204.jpg::1",
+      "image": "images/inf/cv2/20260309_064255__2261204.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_064255__2261204__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_064255__2261204.jpg::2",
+      "image": "images/inf/cv2/20260309_064255__2261204.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_064255__2261204__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_064255__2261204.jpg::3",
+      "image": "images/inf/cv2/20260309_064255__2261204.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_064255__2261204__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_064255__2261204.jpg::4",
+      "image": "images/inf/cv2/20260309_064255__2261204.jpg",
+      "box_index": 4,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260309_064255__2261204__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260309_090945__2262962.jpg::0",
+      "image": "images/inf/cv2/20260309_090945__2262962.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260309_090945__2262962__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_074250__2271633.jpg::0",
+      "image": "images/inf/cv2/20260310_074250__2271633.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260310_074250__2271633__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_074250__2271633.jpg::1",
+      "image": "images/inf/cv2/20260310_074250__2271633.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260310_074250__2271633__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_074250__2271633.jpg::2",
+      "image": "images/inf/cv2/20260310_074250__2271633.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260310_074250__2271633__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_074250__2271633.jpg::3",
+      "image": "images/inf/cv2/20260310_074250__2271633.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260310_074250__2271633__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_074250__2271633.jpg::4",
+      "image": "images/inf/cv2/20260310_074250__2271633.jpg",
+      "box_index": 4,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260310_074250__2271633__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_231708__2274922.jpg::0",
+      "image": "images/inf/cv2/20260310_231708__2274922.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260310_231708__2274922__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260310_233039__2275087.jpg::0",
+      "image": "images/inf/cv2/20260310_233039__2275087.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260310_233039__2275087__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_010224__2276181.jpg::0",
+      "image": "images/inf/cv2/20260311_010224__2276181.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_010224__2276181__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_010224__2276181.jpg::1",
+      "image": "images/inf/cv2/20260311_010224__2276181.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_010224__2276181__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_010224__2276181.jpg::2",
+      "image": "images/inf/cv2/20260311_010224__2276181.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_010224__2276181__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_010224__2276181.jpg::3",
+      "image": "images/inf/cv2/20260311_010224__2276181.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_010224__2276181__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_010224__2276181.jpg::4",
+      "image": "images/inf/cv2/20260311_010224__2276181.jpg",
+      "box_index": 4,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_010224__2276181__4.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_030417__2277639.jpg::0",
+      "image": "images/inf/cv2/20260311_030417__2277639.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_030417__2277639__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_030417__2277639.jpg::1",
+      "image": "images/inf/cv2/20260311_030417__2277639.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_030417__2277639__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_073516__2280883.jpg::0",
+      "image": "images/inf/cv2/20260311_073516__2280883.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_073516__2280883__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_073516__2280883.jpg::1",
+      "image": "images/inf/cv2/20260311_073516__2280883.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_073516__2280883__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_080922__2281294.jpg::0",
+      "image": "images/inf/cv2/20260311_080922__2281294.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_080922__2281294__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_080922__2281294.jpg::1",
+      "image": "images/inf/cv2/20260311_080922__2281294.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_080922__2281294__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260311_080922__2281294.jpg::2",
+      "image": "images/inf/cv2/20260311_080922__2281294.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260311_080922__2281294__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260312_230442__2294136.jpg::0",
+      "image": "images/inf/cv2/20260312_230442__2294136.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260312_230442__2294136__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260312_230442__2294136.jpg::1",
+      "image": "images/inf/cv2/20260312_230442__2294136.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260312_230442__2294136__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_002244__2295072.jpg::0",
+      "image": "images/inf/cv2/20260313_002244__2295072.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260313_002244__2295072__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_002244__2295072.jpg::1",
+      "image": "images/inf/cv2/20260313_002244__2295072.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260313_002244__2295072__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_002244__2295072.jpg::2",
+      "image": "images/inf/cv2/20260313_002244__2295072.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260313_002244__2295072__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_032258__2297229.jpg::0",
+      "image": "images/inf/cv2/20260313_032258__2297229.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260313_032258__2297229__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_032258__2297229.jpg::1",
+      "image": "images/inf/cv2/20260313_032258__2297229.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260313_032258__2297229__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_042032__2297919.jpg::0",
+      "image": "images/inf/cv2/20260313_042032__2297919.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260313_042032__2297919__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260313_070817__2299929.jpg::0",
+      "image": "images/inf/cv2/20260313_070817__2299929.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260313_070817__2299929__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_022705__2319668.jpg::0",
+      "image": "images/inf/cv2/20260316_022705__2319668.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_022705__2319668__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_022705__2319668.jpg::1",
+      "image": "images/inf/cv2/20260316_022705__2319668.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_022705__2319668__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_041343__2320307.jpg::0",
+      "image": "images/inf/cv2/20260316_041343__2320307.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_041343__2320307__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_041343__2320307.jpg::1",
+      "image": "images/inf/cv2/20260316_041343__2320307.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_041343__2320307__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_082730__2321826.jpg::0",
+      "image": "images/inf/cv2/20260316_082730__2321826.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_082730__2321826__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_235522__2323071.jpg::0",
+      "image": "images/inf/cv2/20260316_235522__2323071.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_235522__2323071__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_235522__2323071.jpg::1",
+      "image": "images/inf/cv2/20260316_235522__2323071.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260316_235522__2323071__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260316_235522__2323071.jpg::2",
+      "image": "images/inf/cv2/20260316_235522__2323071.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260316_235522__2323071__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260317_021947__2323935.jpg::0",
+      "image": "images/inf/cv2/20260317_021947__2323935.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260317_021947__2323935__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260317_052129__2325020.jpg::0",
+      "image": "images/inf/cv2/20260317_052129__2325020.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260317_052129__2325020__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260317_053700__2325113.jpg::0",
+      "image": "images/inf/cv2/20260317_053700__2325113.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260317_053700__2325113__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260318_044236__2329103.jpg::0",
+      "image": "images/inf/cv2/20260318_044236__2329103.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260318_044236__2329103__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260318_063552__2329781.jpg::0",
+      "image": "images/inf/cv2/20260318_063552__2329781.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260318_063552__2329781__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260318_063552__2329781.jpg::1",
+      "image": "images/inf/cv2/20260318_063552__2329781.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260318_063552__2329781__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260318_063552__2329781.jpg::2",
+      "image": "images/inf/cv2/20260318_063552__2329781.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260318_063552__2329781__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_005306__2332043.jpg::0",
+      "image": "images/inf/cv2/20260319_005306__2332043.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260319_005306__2332043__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_031855__2332916.jpg::0",
+      "image": "images/inf/cv2/20260319_031855__2332916.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260319_031855__2332916__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_031855__2332916.jpg::1",
+      "image": "images/inf/cv2/20260319_031855__2332916.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260319_031855__2332916__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_031855__2332916.jpg::2",
+      "image": "images/inf/cv2/20260319_031855__2332916.jpg",
+      "box_index": 2,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260319_031855__2332916__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_032326__2332943.jpg::0",
+      "image": "images/inf/cv2/20260319_032326__2332943.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260319_032326__2332943__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_073144__2334431.jpg::0",
+      "image": "images/inf/cv2/20260319_073144__2334431.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260319_073144__2334431__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260319_090917__2335016.jpg::0",
+      "image": "images/inf/cv2/20260319_090917__2335016.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260319_090917__2335016__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_011217__2336474.jpg::0",
+      "image": "images/inf/cv2/20260320_011217__2336474.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_011217__2336474__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_034211__2337371.jpg::0",
+      "image": "images/inf/cv2/20260320_034211__2337371.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_034211__2337371__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_072550__2341541.jpg::0",
+      "image": "images/inf/cv2/20260320_072550__2341541.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_072550__2341541__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_072550__2341541.jpg::1",
+      "image": "images/inf/cv2/20260320_072550__2341541.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_072550__2341541__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_072550__2341541.jpg::2",
+      "image": "images/inf/cv2/20260320_072550__2341541.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_072550__2341541__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_072550__2341541.jpg::3",
+      "image": "images/inf/cv2/20260320_072550__2341541.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_072550__2341541__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_085659__2343450.jpg::0",
+      "image": "images/inf/cv2/20260320_085659__2343450.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_085659__2343450__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_085659__2343450.jpg::1",
+      "image": "images/inf/cv2/20260320_085659__2343450.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_085659__2343450__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_091834__2343901.jpg::0",
+      "image": "images/inf/cv2/20260320_091834__2343901.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_091834__2343901__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260320_091834__2343901.jpg::1",
+      "image": "images/inf/cv2/20260320_091834__2343901.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260320_091834__2343901__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260321_001106__2357251.jpg::0",
+      "image": "images/inf/cv2/20260321_001106__2357251.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260321_001106__2357251__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260321_012544__2358813.jpg::0",
+      "image": "images/inf/cv2/20260321_012544__2358813.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260321_012544__2358813__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260321_012544__2358813.jpg::1",
+      "image": "images/inf/cv2/20260321_012544__2358813.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260321_012544__2358813__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260322_065334__2367803.jpg::0",
+      "image": "images/inf/cv2/20260322_065334__2367803.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260322_065334__2367803__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260323_011315__2370080.jpg::0",
+      "image": "images/inf/cv2/20260323_011315__2370080.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260323_011315__2370080__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260323_011315__2370080.jpg::1",
+      "image": "images/inf/cv2/20260323_011315__2370080.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260323_011315__2370080__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260323_012015__2370122.jpg::0",
+      "image": "images/inf/cv2/20260323_012015__2370122.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260323_012015__2370122__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260323_050423__2371464.jpg::0",
+      "image": "images/inf/cv2/20260323_050423__2371464.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260323_050423__2371464__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260323_052928__2371614.jpg::0",
+      "image": "images/inf/cv2/20260323_052928__2371614.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260323_052928__2371614__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260323_052928__2371614.jpg::1",
+      "image": "images/inf/cv2/20260323_052928__2371614.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260323_052928__2371614__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_014647__2374596.jpg::0",
+      "image": "images/inf/cv2/20260324_014647__2374596.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_014647__2374596__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_045859__2375748.jpg::0",
+      "image": "images/inf/cv2/20260324_045859__2375748.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_045859__2375748__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_045859__2375748.jpg::1",
+      "image": "images/inf/cv2/20260324_045859__2375748.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_045859__2375748__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_091554__2377287.jpg::0",
+      "image": "images/inf/cv2/20260324_091554__2377287.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_091554__2377287__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_091554__2377287.jpg::1",
+      "image": "images/inf/cv2/20260324_091554__2377287.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_091554__2377287__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_231438__2378001.jpg::0",
+      "image": "images/inf/cv2/20260324_231438__2378001.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_231438__2378001__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_231438__2378001.jpg::1",
+      "image": "images/inf/cv2/20260324_231438__2378001.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_231438__2378001__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260324_234839__2378205.jpg::0",
+      "image": "images/inf/cv2/20260324_234839__2378205.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260324_234839__2378205__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_025320__2379312.jpg::0",
+      "image": "images/inf/cv2/20260325_025320__2379312.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260325_025320__2379312__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_025320__2379312.jpg::1",
+      "image": "images/inf/cv2/20260325_025320__2379312.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260325_025320__2379312__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_025320__2379312.jpg::2",
+      "image": "images/inf/cv2/20260325_025320__2379312.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260325_025320__2379312__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_025320__2379312.jpg::3",
+      "image": "images/inf/cv2/20260325_025320__2379312.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260325_025320__2379312__3.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_032350__2379495.jpg::0",
+      "image": "images/inf/cv2/20260325_032350__2379495.jpg",
+      "box_index": 0,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260325_032350__2379495__0.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_032350__2379495.jpg::1",
+      "image": "images/inf/cv2/20260325_032350__2379495.jpg",
+      "box_index": 1,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260325_032350__2379495__1.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_032350__2379495.jpg::2",
+      "image": "images/inf/cv2/20260325_032350__2379495.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "crop": "crops/bad/concrete_mixer_truck/20260325_032350__2379495__2.jpg"
+    },
+    {
+      "box_id": "images/inf/cv2/20260325_032350__2379495.jpg::3",
+      "image": "images/inf/cv2/20260325_032350__2379495.jpg",
+      "box_index": 3,
+      "status": "good",
+      "crop": "crops/good/concrete_mixer_truck/20260325_032350__2379495__3.jpg"
+    }
+  ]
+}

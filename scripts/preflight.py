@@ -17,6 +17,7 @@ Output goes to reports/<experiment>/<class>/preflight.json (outside the dataset)
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from collections import Counter, defaultdict
@@ -32,7 +33,9 @@ SCORED_STATUSES = (STATUS_GOOD, STATUS_BAD)
 REASON_COLLISION = "crop_path_collision"
 REASON_UNJUDGED = "unjudged"
 REASON_DESIGN_SET = "design_set"
-REASON_ORDER = (REASON_COLLISION, REASON_UNJUDGED, REASON_DESIGN_SET)
+REASON_CONTAMINATED = "contaminated_crop"
+REASON_ORDER = (REASON_COLLISION, REASON_UNJUDGED, REASON_CONTAMINATED,
+                REASON_DESIGN_SET)
 
 
 class IntegrityError(RuntimeError):
@@ -152,12 +155,27 @@ def validate_spent(boxes: list[Box], spent_ids: set[str]) -> None:
         )
 
 
+def validate_contaminated(boxes: list[Box], contaminated_paths: set[str]) -> None:
+    """Every contaminated crop path must resolve to at least one known box."""
+    known = {box.crop_rel for box in boxes}
+    unknown = sorted(contaminated_paths - known)
+    if unknown:
+        raise ValueError(
+            f"contaminated-crops list contains {len(unknown)} path(s) that "
+            f"resolve to no box: {unknown[:5]}"
+        )
+
+
 def partition_boxes(
-    boxes: list[Box], spent_ids: set[str] | frozenset[str] = frozenset()
+    boxes: list[Box],
+    spent_ids: set[str] | frozenset[str] = frozenset(),
+    contaminated_paths: set[str] | frozenset[str] = frozenset(),
 ) -> Partition:
     """Split boxes into scorable and excluded, with every exclusion reason."""
     spent = set(spent_ids)
+    contaminated = set(contaminated_paths)
     validate_spent(boxes, spent)
+    validate_contaminated(boxes, contaminated)
     collisions = collision_paths(boxes)
 
     eligible: list[Box] = []
@@ -168,6 +186,8 @@ def partition_boxes(
             reasons.append(REASON_COLLISION)
         if box.status not in SCORED_STATUSES:
             reasons.append(REASON_UNJUDGED)
+        if box.crop_rel in contaminated:
+            reasons.append(REASON_CONTAMINATED)
         if box.box_id in spent:
             reasons.append(REASON_DESIGN_SET)
         if reasons:
@@ -230,6 +250,91 @@ def load_spent(path: Path) -> set[str]:
     return spent
 
 
+def load_contaminated(path: Path) -> dict[str, str]:
+    """Parse contaminated-crops.txt. Returns {crop_rel: provenance}.
+
+    File format: one path per line, TAB-separated trailing columns. Lines
+    starting with '#' or blank lines are skipped. The first column is the
+    path relative to the dataset root (e.g. 'crops/good/.../__0.jpg').
+    """
+    result: dict[str, str] = {}
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        cols = raw.split("\t")
+        raw_path = cols[0].strip()
+        if not raw_path.startswith("crops/"):
+            raise ValueError(
+                f"contaminated file {path}:{lineno}: bad path {raw_path!r}"
+            )
+        crop_rel = raw_path[len("crops/"):]
+        provenance = cols[1].strip() if len(cols) > 1 else ""
+        if crop_rel in result:
+            raise ValueError(
+                f"contaminated file {path}:{lineno}: duplicate path {crop_rel!r}"
+            )
+        result[crop_rel] = provenance
+    return result
+
+
+def uncertain_queue_for(partition: Partition) -> list[dict]:
+    """Unmarked integrity cases -> uncertain queue for human verification.
+
+    'Unmarked' means the exclusion is a mechanical finding (crop-path
+    collision) rather than a recorded human decision (contaminated list,
+    design set, or an explicit unjudged status). Collisions have no human
+    mark, so they are emitted as uncertain rather than silently dropped.
+    Unjudged boxes likewise carry no verdict and are queued for a human
+    label. Existing marks are preserved (status stays as recorded).
+    """
+    queue: list[dict] = []
+    for item in partition.excluded:
+        reasons = set(item.reasons)
+        if not (reasons & {REASON_COLLISION, REASON_UNJUDGED}):
+            continue
+        cause = []
+        if REASON_COLLISION in reasons:
+            cause.append("integrity_collision")
+        if REASON_UNJUDGED in reasons:
+            cause.append("no_human_label")
+        queue.append({
+            "box_id": item.box.box_id,
+            "image": item.box.image,
+            "box_index": item.box.index,
+            "status": item.box.status,
+            "crop": item.box.crop_display,
+            "reasons": list(item.reasons),
+            "cause": cause,
+            "needs_human_verification": True,
+        })
+    return queue
+
+
+def assert_reconcile(partition: Partition) -> None:
+    """Totals must reconcile: annotated = eligible + excluded (one each)."""
+    counts = partition.counts()
+    if counts["total"] != counts["eligible"] + counts["excluded"]:
+        raise IntegrityError(
+            f"totals do not reconcile: total={counts['total']} "
+            f"!= eligible={counts['eligible']} + excluded={counts['excluded']}"
+        )
+    if any(len(item.reasons) == 0 for item in partition.excluded):
+        raise IntegrityError("an excluded box has no reason")
+    if counts["eligible"] != counts["eligible_good"] + counts["eligible_bad"]:
+        raise IntegrityError("eligible good/bad split does not sum")
+
+
+def assert_outside_dataset(out: Path, dataset_dir: Path) -> None:
+    try:
+        out.resolve().relative_to(dataset_dir.resolve())
+    except ValueError:
+        return
+    raise IntegrityError(
+        f"refusing to write inside the dataset folder: {out} is under {dataset_dir}"
+    )
+
+
 def unclaimed_crop_files(crops_dir: Path, boxes: list[Box]) -> list[str]:
     claimed = {box.crop_rel for box in boxes}
     on_disk = {
@@ -256,6 +361,9 @@ def build_report(
     boxes: list[Box],
     partition: Partition,
     unclaimed: list[str],
+    annotations_sha256: str = "",
+    contaminated: dict[str, str] | None = None,
+    uncertain_queue: list[dict] | None = None,
 ) -> dict:
     counts = partition.counts()
     counts["distinct_crop_paths_all"] = len({b.crop_rel for b in boxes})
@@ -264,8 +372,16 @@ def build_report(
     )
     return {
         "annotations": str(annotations),
+        "annotations_sha256": annotations_sha256,
         "crops_dir": str(crops_dir),
+        "crop_paths_unique": True,
         "counts": counts,
+        "contaminated": {
+            "count": len(contaminated or {}),
+            "paths": sorted((contaminated or {}).keys()),
+            "provenance": contaminated or {},
+        },
+        "uncertain_queue_count": len(uncertain_queue or []),
         "collisions": {
             "paths": len(partition.collisions),
             "boxes": sum(len(group) for group in partition.collisions.values()),
@@ -317,6 +433,12 @@ def print_summary(report: dict, out: Path | None) -> None:
         f"collisions          : {collisions['paths']:>6} paths, "
         f"{collisions['boxes']} boxes"
     )
+    print(
+        f"contaminated crops  : {report['contaminated']['count']:>6}"
+    )
+    print(
+        f"uncertain queue     : {report['uncertain_queue_count']:>6}"
+    )
     print(f"unclaimed crop files: {len(report['unclaimed_crop_files']):>6}")
     if out is not None:
         print(f"wrote {out}")
@@ -336,6 +458,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--design-set", "--spent", dest="design_set", type=Path,
                         default=None,
                         help="optional design-set file (spent crops)")
+    parser.add_argument("--contaminated", type=Path, default=None,
+                        help="contaminated-crops file; default: ctx exclusion_file if present")
     parser.add_argument("--out", type=Path, default=None,
                         help="default: <out-dir>/preflight.json")
     parser.add_argument("--no-write", action="store_true",
@@ -349,12 +473,28 @@ def main(argv: list[str] | None = None) -> int:
     if args.out is None:
         args.out = ctx.out_dir / "preflight.json"
 
+    if args.contaminated is None:
+        excl = ctx.cfg.get("exclusion_file")
+        if excl:
+            candidate = ctx.repo / excl
+            if candidate.is_file():
+                args.contaminated = candidate
+
+    assert_outside_dataset(args.out, ctx.dataset_dir)
+    assert_outside_dataset(ctx.out_dir, ctx.dataset_dir)
+
     entries = json.loads(args.annotations.read_text(encoding="utf-8"))
     boxes = load_boxes(entries)
     spent = load_spent(args.design_set) if args.design_set else set()
 
-    partition = partition_boxes(boxes, spent)
+    contaminated_map: dict[str, str] = {}
+    if args.contaminated is not None:
+        contaminated_map = load_contaminated(args.contaminated)
+    contaminated_paths = set(contaminated_map)
+
+    partition = partition_boxes(boxes, spent, contaminated_paths)
     assert_unique_crop_paths(partition.eligible)
+    assert_reconcile(partition)
 
     missing = [
         box for box in partition.eligible
@@ -367,14 +507,26 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     unclaimed = unclaimed_crop_files(args.crops_dir, boxes)
+    annotations_sha = hashlib.sha256(
+        args.annotations.read_bytes()
+    ).hexdigest()
+    queue = uncertain_queue_for(partition)
+
     report = build_report(
-        args.annotations, args.crops_dir, boxes, partition, unclaimed
+        args.annotations, args.crops_dir, boxes, partition, unclaimed,
+        annotations_sha256=annotations_sha,
+        contaminated=contaminated_map,
+        uncertain_queue=queue,
     )
 
     out = None if args.no_write else args.out
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        queue_path = out.parent / "uncertain_queue.json"
+        queue_path.write_text(
+            json.dumps(queue, indent=2) + "\n", encoding="utf-8"
+        )
 
     print_summary(report, out)
     if unclaimed:
