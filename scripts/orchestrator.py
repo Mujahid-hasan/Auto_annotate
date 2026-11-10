@@ -110,7 +110,10 @@ STAGES = {
         extra_args=("--screen",),
         produces=("design_screen.json",), wired=True),
     "definition": StageSpec("definition", "06", None),
-    "staging-split": StageSpec("staging-split", "07", None),
+    "staging-split": StageSpec(
+        "staging-split", "07", "scripts/stage_split.py",
+        produces=("split.json", "manifest_working.jsonl", "manifest_held.jsonl"),
+        wired=True),
     "dry-run": StageSpec(
         "dry-run", "08", "scripts/dry_run.py", manage_server=True,
         produces=("dry_run_summary.json",)),

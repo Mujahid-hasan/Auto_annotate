@@ -1,0 +1,38 @@
+{
+  "generated_by": "scripts/stage_split.py",
+  "class": "concrete_mixer_truck",
+  "dataset": "concrete_mixer_truck_all_all_20261103_172908",
+  "seed": "20261110",
+  "algorithm": "pool = preflight eligible minus spent set; group pool images by basename stem; sort units by sha256('<seed>|<lexicographically first image path>'); assign a unit to the held-back side when it moves that side's box count closer to 25% of the pool",
+  "target_held_back_fraction": 0.25,
+  "preflight_sha256": "5ff7119495aa026bf8711f1ef47d0ed505c9c653085ad312e1009477903377d0",
+  "preflight_eligible_boxes": 386,
+  "spent_set_sha256": "1dad02b3f891a48258c32bfc93aa4db229b4557693fa281fefdb6b80156080ce",
+  "spent_boxes": 58,
+  "eligible": {
+    "boxes": 328,
+    "images": 171,
+    "box_ids_sha256": "33c1f418396aeb0ff9c6723b33f4775b32276b7afb0680d6b9b92dfe8a7c9be4"
+  },
+  "working": {
+    "boxes": 246,
+    "images": 124
+  },
+  "held_back": {
+    "boxes": 82,
+    "images": 47
+  },
+  "rounding": {
+    "target_held_boxes": 82,
+    "achieved_held_boxes": 82,
+    "deviation": 0,
+    "note": "whole-image units cannot be broken; the greedy walk stops at the closest reachable count. Deviation is bounded by the largest unit's box count."
+  },
+  "basename_grouping": {
+    "units": 171,
+    "units_with_multiple_images": 0,
+    "multi_image_units_in_eligible_pool": 0,
+    "note": "images sharing a basename stem are one split unit and can never be separated across sides"
+  },
+  "held_back_hygiene": "manifest_held.jsonl carries bytes metadata only; no held-back mapping exists. Ticket 14 re-derives identity from this seed and algorithm, then joins labels locally after replies exist."
+}
