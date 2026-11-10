@@ -1,9 +1,9 @@
 # Concrete Mixer Truck — class definition
 
 Status: **approved** by the project owner on 2026-11-10, before any scored run.
-design crops (screened from a 63-crop screening pool drawn from the 386-box
-eligible pool). Confusable list comes from the "because X" reasons recorded
-during screening, not from guesses.
+Drafted from the 20 design crops the owner kept (screened from a 63-crop
+screening pool drawn from the 386-box eligible pool). The reject list is
+grounded in the "because X" reasons recorded during screening.
 
 ## Definition (as in configs/classes.yaml)
 
@@ -32,15 +32,25 @@ mobile_crane, road_roller, excavator]
 
 ## What the 20 kept design crops showed
 
-Kept crops split into two groups:
-- 7 good: concrete mixer trucks with a rotating drum visible.
-- 13 bad: concrete pump trucks (boom arm, no drum) — the dominant confusion,
-  often docked with a mixer's rear; also dump trucks, excavators, a vacuum
-  truck, a Franna crane, a Bobcat, utility vehicles, a vacuum truck, ground,
-  blur, and background.
+Kept crops split into two groups (corrected 2026-11-10 against
+`design_set.json`; the original paragraph miscounted and mixed in
+screened-but-not-kept tiles):
+- 5 good: concrete mixer trucks with a rotating drum visible.
+- 15 bad: all concrete pump trucks (boom arm, no drum) — the dominant
+  confusion, one of them docked with a mixer's rear.
 
 Concrete pump truck is by far the main confusion (the boom arm reads as a drum
-at a glance). The reject list names it first.
+at a glance). The reject list names it first. The other reject entries (dump
+truck, excavator, crane, loader, utility vehicles, ground/blur/background) are
+grounded in the owner's "because X" reasons on the screened-but-not-kept tiles,
+not in the kept set itself.
+
+Screening record note: the owner marked 25 tiles "yes" on the sheet; 5 of them
+(tiles 1, 2, 4, 10, 14) were contaminated crops already excluded by the
+ticket-04 preflight, so they could not be kept and are not in the spent set
+(they are excluded from scoring via the contaminated list instead). The
+screening pool tool drew from a partition that did not apply the contaminated
+list — recorded here so the 63-vs-58 spent arithmetic is auditable.
 
 ## Deliberate omissions
 
@@ -48,6 +58,11 @@ No `target_fully_in_frame` checklist item beyond the existing one — the drum i
 usually the largest feature and cropping it is common; a hard in-frame rule
 would over-defer. (Mixer keeps `target_fully_in_frame` in its checklist for
 the dial; see classes.yaml.)
+
+Confusable note (owner decision 2026-11-10): `flatbed_truck`, `tanker_truck`
+and `road_roller` appear in no recorded screening reason — they are
+precautionary entries. The owner reviewed this and chose to keep the list and
+the definition exactly as locked; the prompt hash is unchanged.
 
 ## Prompt hash (arm A, definition only, raw bytes)
 
@@ -62,4 +77,3 @@ bytes. Arm B/C hashes are recorded once their example sets are staged.
 Approved by the project owner on 2026-11-10, before any scored run. Prompt
 hash (arm A) recorded above; arm B/C hashes follow once their example sets
 are staged (ticket 07).
-"

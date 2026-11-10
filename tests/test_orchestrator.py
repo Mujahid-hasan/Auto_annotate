@@ -222,6 +222,8 @@ def test_real_stage_failure_halts_then_resume_retries_the_same_step(
     engine = _engine(tmp_path, dry=False, stage_runner=failing)
     monkeypatch.setitem(orch.STAGES, "preflight",
                         replace(orch.STAGES["preflight"], wired=True))
+    monkeypatch.setitem(orch.STAGES, "design-screening",
+                        replace(orch.STAGES["design-screening"], wired=False))
     assert engine.run() == orch.EXIT_FAILED
     state = json.loads(engine.state_path.read_text(encoding="utf-8"))
     assert state["status"] == "failed"
