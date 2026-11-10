@@ -3,7 +3,9 @@
 **Written:** 2026-11-08, after ticket 10. **Updated:** 2026-11-09, after the owner's
 report review (addendum committed `58606b5`); 2026-11-10, context-window ceiling test
 recorded in `docs/verification/CONTEXT-WINDOW-FINDINGS.md` (capacity test only — no
-crops sent, Phase 0 verdict unchanged). **Phase 0 is complete and reviewed.**
+crops sent, Phase 0 verdict unchanged); 2026-11-10, owner moved all dataset folders
+into `Datasets/` — scripts and `configs/classes.yaml` (`datasets_root`) updated,
+committed run records keep their original paths. **Phase 0 is complete and reviewed.**
 **Resume point:** none — all ten tickets resolved; the report review is done. Next
 action is the owner's: a second class with the same definition shape (the
 confirmation, plan §11.1) or Phase 2 / Experiment 01 planning. Neither is scheduled.
@@ -150,10 +152,17 @@ re-run or re-tuned; the sealed box stays closed.
 
 ## 5. Still waiting on the human
 
-The report review is done (2026-11-09, addendum `58606b5`). What remains is the owner's
-decision on what is next: a second class (the plan §11.1 confirmation) or Phase 2 /
-Experiment 01 work (plan §14, out of Phase 0 scope). Nothing is scheduled; do not start
-a new class or phase unprompted.
+The report review is done (2026-11-09, addendum `58606b5`). Owner direction
+2026-11-10: the decision gate (re-run telehandler only if grouping/process changes
+alter output or speed it up) was evaluated — grouping simulation showed ~zero safe
+savings on this data, speed alone doesn't justify re-running a sealed experiment —
+so the next run is the **mixer confirmation**. Draft:
+`docs/verification/CONFIRMATION-PLAN.md` (percentage-based, awaiting owner
+approval; nothing runs until approved). Execution breakdown:
+`.scratch/confirmation-mixer/index.md` — 14 strict tickets, breakdown approved
+2026-11-10, global gate closed until plan approval. Grouping (Experiment 01) is parked pending
+a densely-sampled export. The front-end loader dataset is a separate experiment,
+out of scope. Do not start anything unprompted.
 
 ---
 
@@ -187,6 +196,7 @@ a new class or phase unprompted.
 
 | Item | Value |
 |---|---|
+| Dataset location | `G:\Project\Insite\Auto_annotate\Datasets\` (moved 2026-11-10; resolve via `datasets_root` in `configs/classes.yaml`; `dataset_dir` values stay bare names for the split.json integrity checks) |
 | Endpoint | `http://192.168.55.23:9013/v1` (Windows) / `http://127.0.0.1:9013/v1` (server) |
 | Model name | `qwen3-vl-verification` — Qwen3-VL-30B-A3B-Instruct-AWQ, tp=2 on GPUs 1,2 |
 | `max_model_len` / `max_tokens` | launcher default 4096 / 512; all Phase 0 runs used 4096. Verified 2026-11-10: works up to 131,072 (`MAXLEN` env); 262,144 fails on KV memory — see `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
