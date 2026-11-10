@@ -29,6 +29,10 @@ argued with afterwards.
 
 Dataset: `telehandler_all_all_20261107_122637`
 
+> Relocation note (2026-11-10, after Phase 0 closed): the dataset folders now live
+> under `Datasets/` in the repo root. The pre-registered text below is unchanged;
+> read any dataset path in this document as `Datasets/<folder>`.
+
 | | count |
 |---|---|
 | images | 680 (453 `inf`, 227 `dump`) |

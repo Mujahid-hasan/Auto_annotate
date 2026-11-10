@@ -307,7 +307,7 @@ def verify_stage(args, root: Path) -> int:
     out = args.out_dir
 
     entries = json.loads(
-        (root / cfg["dataset_dir"] / "annotations.json").read_text(encoding="utf-8")
+        (root / config.get("datasets_root", "") / cfg["dataset_dir"] / "annotations.json").read_text(encoding="utf-8")
     )
     boxes = load_boxes(entries)
     spent = load_spent(root / cfg["exclusion_file"])
@@ -400,7 +400,7 @@ def verify_stage(args, root: Path) -> int:
           "box_id == image::box_index for all entries")
     missing_sources = [
         entry["crop_id"] for entry in mapping
-        if not (root / cfg["dataset_dir"] / entry["source_crop"]).is_file()
+        if not (root / config.get("datasets_root", "") / cfg["dataset_dir"] / entry["source_crop"]).is_file()
     ]
     check("mapping source crops resolve on disk", not missing_sources,
           f"{len(mapping)} paths")
@@ -507,7 +507,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config["classes"]["telehandler"]
     templates = config["templates"]
 
-    dataset_dir = root / cfg["dataset_dir"]
+    dataset_dir = root / config.get("datasets_root", "") / cfg["dataset_dir"]
     annotations = dataset_dir / "annotations.json"
     crops_dir = dataset_dir / "crops"
     design_set = root / cfg["exclusion_file"]

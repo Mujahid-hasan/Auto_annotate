@@ -6,9 +6,12 @@ ssh.json
 *.key
 
 # ---- datasets: large, read-only, live outside version control ----
+# since 2026-11-10 all datasets live under Datasets/
+Datasets/
 telehandler_all_all_*/
 concrete_mixer_truck_all_all_*/
 *.zip
+*.opdownload
 
 # ---- python ----
 __pycache__/

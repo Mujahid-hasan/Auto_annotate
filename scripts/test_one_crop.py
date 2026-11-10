@@ -155,7 +155,7 @@ def main():
     jobs = []
     if args.auto:
         root = Path(__file__).resolve().parent.parent / \
-            "concrete_mixer_truck_all_all_20261103_172908" / "crops"
+            "Datasets" / "concrete_mixer_truck_all_all_20261103_172908" / "crops"
         for label in ("good", "bad"):
             crops = sorted((root / label / DEFAULT_CLASS).glob("*.jpg"))
             if crops:

@@ -326,7 +326,7 @@ def print_summary(report: dict, out: Path | None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parent.parent
-    default_dataset = root / "telehandler_all_all_20261107_122637"
+    default_dataset = root / "Datasets" / "telehandler_all_all_20261107_122637"
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--annotations", type=Path,

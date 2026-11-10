@@ -11,6 +11,11 @@ box annotations in both YOLO and XYXY formats.
 
 ### Datasets on disk (measured 2026-11-07)
 
+**Location (2026-11-10):** all dataset folders now live under
+`G:\Project\Insite\Auto_annotate\Datasets\` (moved by the owner from the repo root).
+Scripts and `configs/classes.yaml` resolve them via `datasets_root: Datasets`.
+Historical documents and committed run records still show the pre-move paths.
+
 | | `concrete_mixer_truck_all_all_20261103_172908` | `telehandler_all_all_20261107_122637` |
 |---|---|---|
 | Images | 218 (155 inf + 63 dump) | 680 (453 inf + 227 dump) |
@@ -78,6 +83,8 @@ _Avoid_: train set, test set
 _Avoid_: ground truth, gold standard
 
 ## Directory Structure
+
+Inside `Datasets/` (repo root), each dataset folder looks like:
 
 ```
 concrete_mixer_truck_all_all_20261103_172908/

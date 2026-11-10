@@ -147,7 +147,8 @@ ls -la ~/auto-annotate/dataset
 ```
 
 Why it is safe: the originals live on Windows at
-`G:\Project\Insite\Auto_annotate\concrete_mixer_truck_all_all_20261103_172908\`.
+`G:\Project\Insite\Auto_annotate\Datasets\concrete_mixer_truck_all_all_20261103_172908\`
+(moved into `Datasets/` on 2026-11-10).
 
 Do **not** delete `~/auto-annotate/venv` (14 GB) — it holds vLLM and would take a long
 time to rebuild.

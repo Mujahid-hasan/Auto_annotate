@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_one_crop import DEFAULT_CLASS, DEFAULT_MODEL, DEFAULT_URL, encode, verify  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent / \
-    "concrete_mixer_truck_all_all_20261103_172908" / "crops"
+    "Datasets" / "concrete_mixer_truck_all_all_20261103_172908" / "crops"
 
 
 def main():

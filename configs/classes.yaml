@@ -20,7 +20,12 @@
 #     filename, a directory name, or a log line on the server.
 
 schema_version: 1
-updated: 2026-11-07
+updated: 2026-11-10
+
+# Datasets live under Datasets/ as of 2026-11-10 (owner moved them). dataset_dir
+# values stay bare folder names: split.json and the sealed-run integrity checks
+# compare against them verbatim. Resolve paths as <datasets_root>/<dataset_dir>.
+datasets_root: Datasets
 
 # ---------------------------------------------------------------------------
 # Verdict vocabulary

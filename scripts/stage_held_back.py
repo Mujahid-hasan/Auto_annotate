@@ -53,7 +53,7 @@ def main() -> int:
 
     config = yaml.safe_load((REPO / "configs" / "classes.yaml").read_text(encoding="utf-8"))
     cfg = config["classes"]["telehandler"]
-    dataset_dir = REPO / cfg["dataset_dir"]
+    dataset_dir = REPO / config.get("datasets_root", "") / cfg["dataset_dir"]
     crops_dir = dataset_dir / "crops"
 
     entries = json.loads((dataset_dir / "annotations.json").read_text(encoding="utf-8"))

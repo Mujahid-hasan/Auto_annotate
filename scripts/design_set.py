@@ -181,7 +181,7 @@ def export_crops(boxes: list[Box], crops_dir: Path, out_dir: Path,
 
 def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parent.parent
-    dataset = root / "telehandler_all_all_20261107_122637"
+    dataset = root / "Datasets" / "telehandler_all_all_20261107_122637"
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--annotations", type=Path,
