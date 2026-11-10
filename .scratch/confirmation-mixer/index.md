@@ -19,7 +19,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | 02 | Runner safety: lock, resume, auto GPU release | resolved | 01 |
 | 03 | One-command orchestrator (conductor first) | in-progress (implemented; dry proof passed; awaiting owner commit) | 01, 02 |
 | 04 | Mixer integrity preflight | in-progress (awaiting owner commit) | 01, 03 |
-| 05 | Design-set screening + owner session | ready-for-agent | 04 |
+| 05 | Design-set screening + owner session | resolved | 04 |
 | 06 | Mixer definition, approved + hash-locked | ready-for-agent | 05 |
 | 07 | Staging + 75/25 image-level split | ready-for-agent | 04, 06 |
 | 08 | Dry run + token measurement, 3 arms | ready-for-agent | 02, 03, 07 |
