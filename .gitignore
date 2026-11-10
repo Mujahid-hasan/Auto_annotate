@@ -31,3 +31,7 @@ reports/**/examples/
 .runner.lock
 .runner.lock.owner.json
 
+# ---- confirmation gates (ticket 03): owner's hand-written words stay local ----
+reports/**/gates/
+reports/**/orchestrator/
+

@@ -17,7 +17,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 |---|---|---|---|
 | 01 | Class-agnostic pipeline (prefactor) | resolved | — |
 | 02 | Runner safety: lock, resume, auto GPU release | resolved | 01 |
-| 03 | One-command orchestrator (conductor first) | ready-for-agent | 01, 02 |
+| 03 | One-command orchestrator (conductor first) | in-progress (implemented; dry proof passed; awaiting owner commit) | 01, 02 |
 | 04 | Mixer integrity preflight | ready-for-agent | 01, 03 |
 | 05 | Design-set screening + owner session | ready-for-agent | 04 |
 | 06 | Mixer definition, approved + hash-locked | ready-for-agent | 05 |
@@ -37,8 +37,13 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 03 — one-command orchestrator (conductor first).** Ticket 02 is
-resolved (2026-11-10): `scripts/run_safety.py` holds a machine-wide OS byte lock
+**Ticket 03 — one-command orchestrator (conductor first).** Status 2026-11-10:
+implemented in `scripts/orchestrator.py` (19 tests, 109 total); the disk-driven
+`--dry` gate pause/resume cycle, the missing-stage failure naming ticket 04, and
+the idle-GPU proof are pasted in the ticket file. Owner answers already in
+answers.txt are never overwritten, a declined election takes one word, and
+gate/orchestrator state is gitignored. Awaiting the owner's commit
+word (R1). No server was started. Ticket 02 is resolved (2026-11-10): `scripts/run_safety.py` holds a machine-wide OS byte lock
 (second runner FATAL, even into a different out-dir), resumes from the log with
 zero duplicate sends (at most the one in-flight pair) and earliest-reply dedupe,
 and stops the server + proves GPU 1,2 release and a closed port 9013 on
