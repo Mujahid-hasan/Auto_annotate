@@ -8,7 +8,9 @@ into `Datasets/` — scripts and `configs/classes.yaml` (`datasets_root`) update
 committed run records keep their original paths; 2026-11-10, mixer confirmation
 board re-sequenced to option B (conductor first, 15 tickets, R9 short-task rule);
 2026-11-10, **owner APPROVED the confirmation plan as drafted, FR ceiling ≤ 10%
-— global gate OPEN, next chat starts ticket 01**. **Phase 0 is complete and reviewed.**
+— global gate OPEN, next chat starts ticket 01**; same day, owner direction:
+orchestrator must run agent-free (disk-file gates, fixed naming — ticket 03).
+**Phase 0 is complete and reviewed.**
 **Resume point:** mixer confirmation ticket 01 (class-agnostic pipeline prefactor),
 board `.scratch/confirmation-mixer/index.md`. One ticket per fresh chat (R9).
 **Repo:** git, branch `main`. Latest ticket commit `a642620`; review addendum `58606b5`.
@@ -186,6 +188,11 @@ out of scope.
 > this chat — one ticket per fresh chat (R9).** Remaining human gates are
 > inside the run: definition approval (ticket 06) and server go-ahead before
 > the first send (ticket 08). Do not re-send anything from Phase 0.
+> Owner direction (2026-11-10, ticket 03 criteria): the orchestrator must run
+> **agent-free** — gates pause to disk (`reports/confirmation/<class>/gates/
+> NN-name/` with `contact_sheet.jpg`, `answers.txt`, `gate.json`), the owner
+> fills answers.txt in plain language, `--resume` ingests it; supervised chat
+> mode records into the same files.
 >
 > Read, in this order: `HANDOFF.md` (§3 rules, §5), the confirmation plan,
 > `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 01's file.
