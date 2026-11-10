@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Integrity preflight for the Phase 0 telehandler scoring set.
+"""Integrity preflight for a class's scoring set (class from config/CLI).
 
 Read-only against the dataset. It answers one question before anything is
 staged or sent to a model: which boxes may be scored, which must be dropped,
@@ -11,7 +11,7 @@ Identity rules (from docs/verification/PHASE-0-PLAN.md):
   * status is read from annotations.json, never inferred from a folder name;
   * a crop path claimed by two boxes is excluded, both boxes, by identity.
 
-Output goes to reports/phase0/telehandler/preflight.json (outside the dataset).
+Output goes to reports/<experiment>/<class>/preflight.json (outside the dataset).
 """
 
 from __future__ import annotations
@@ -325,23 +325,29 @@ def print_summary(report: dict, out: Path | None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    root = Path(__file__).resolve().parent.parent
-    default_dataset = root / "Datasets" / "telehandler_all_all_20261107_122637"
+    import pipeline
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--annotations", type=Path,
-                        default=default_dataset / "annotations.json")
-    parser.add_argument("--crops-dir", type=Path,
-                        default=default_dataset / "crops")
+    pipeline.add_class_args(parser)
+    parser.add_argument("--annotations", type=Path, default=None,
+                        help="default: <dataset>/annotations.json from config")
+    parser.add_argument("--crops-dir", type=Path, default=None,
+                        help="default: <dataset>/crops from config")
     parser.add_argument("--design-set", "--spent", dest="design_set", type=Path,
                         default=None,
-                        help="optional design-set file (the 35 spent crops)")
-    parser.add_argument("--out", type=Path,
-                        default=root / "reports" / "phase0" / "telehandler"
-                        / "preflight.json")
+                        help="optional design-set file (spent crops)")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="default: <out-dir>/preflight.json")
     parser.add_argument("--no-write", action="store_true",
                         help="print only; do not write the JSON report")
     args = parser.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    if args.annotations is None:
+        args.annotations = ctx.dataset_dir / "annotations.json"
+    if args.crops_dir is None:
+        args.crops_dir = ctx.dataset_dir / "crops"
+    if args.out is None:
+        args.out = ctx.out_dir / "preflight.json"
 
     entries = json.loads(args.annotations.read_text(encoding="utf-8"))
     boxes = load_boxes(entries)

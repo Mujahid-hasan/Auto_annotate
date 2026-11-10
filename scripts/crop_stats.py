@@ -94,19 +94,19 @@ def reconcile(rows: list[dict], reads: dict) -> dict:
     print(f"crops read by a human: {agree + disagree}")
     print(f"  contrast class agrees on object/no-object: {agree}")
     print(f"  contrast class wrong:                     {disagree}")
-    print(f"  of the human-read crops, contain a machine that is not a telehandler: "
+    print(f"  of the human-read crops, contain a machine that is not the target class: "
           f"{wrong_machine}")
     return {"agree": agree, "disagree": disagree, "wrong_machine": wrong_machine}
 
 
-def measure(crops: list[dict], dataset: Path) -> list[dict]:
+def measure(crops: list[dict], dataset: Path, class_name: str) -> list[dict]:
     annotations = json.loads((dataset / "annotations.json").read_text(encoding="utf-8"))
     by_image = {entry["image"]: entry for entry in annotations}
 
     rows = []
     for crop in crops:
         stem = PurePosixPath(crop["image"]).stem
-        path = (dataset / "crops" / crop["status"] / "telehandler"
+        path = (dataset / "crops" / crop["status"] / class_name
                 / f"{stem}__{crop['box_index']}.jpg")
         with Image.open(path) as img:
             width, height = img.size
@@ -155,25 +155,34 @@ def review_sheet(rows: list[dict], crops_dir: Path, out: Path,
 
 
 def main(argv: list[str] | None = None) -> int:
+    import pipeline
+
     root = Path(__file__).resolve().parent.parent
-    dataset = root / "Datasets" / "telehandler_all_all_20261107_122637"
-    inspect = root / "reports" / "phase0" / "telehandler" / "inspect"
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--design-set", type=Path,
-                        default=root / "docs" / "verification"
-                        / "telehandler-design-set.json")
-    parser.add_argument("--dataset", type=Path, default=dataset)
-    parser.add_argument("--out", type=Path,
-                        default=inspect / "crop-stats.json")
-    parser.add_argument("--human-reads", type=Path,
-                        default=root / "docs" / "verification"
-                        / "telehandler-crop-reads.json",
-                        help="human read of the design crops, for reconciliation")
+    pipeline.add_class_args(parser)
+    parser.add_argument("--design-set", type=Path, default=None,
+                        help="default: docs/verification/<class>-design-set.json")
+    parser.add_argument("--dataset", type=Path, default=None)
+    parser.add_argument("--out", type=Path, default=None,
+                        help="default: <out-dir>/inspect/crop-stats.json")
+    parser.add_argument("--human-reads", type=Path, default=None,
+                        help="human read of the design crops, for reconciliation; "
+                             "default: docs/verification/<class>-crop-reads.json")
     args = parser.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    inspect = ctx.out_dir / "inspect"
+    if args.design_set is None:
+        args.design_set = ctx.design_set_file
+    if args.dataset is None:
+        args.dataset = ctx.dataset_dir
+    if args.out is None:
+        args.out = inspect / "crop-stats.json"
+    if args.human_reads is None:
+        args.human_reads = root / "docs" / "verification" / f"{ctx.class_name}-crop-reads.json"
 
     crops = json.loads(args.design_set.read_text(encoding="utf-8"))["crops"]
-    rows = measure(crops, args.dataset)
+    rows = measure(crops, args.dataset, ctx.class_name)
 
     good = [r for r in rows if r["status"] == "good"]
     bad = [r for r in rows if r["status"] == "bad"]

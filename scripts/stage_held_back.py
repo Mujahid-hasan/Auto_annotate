@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Ticket 09: open the sealed box ONCE — stage the held-back 274, label-free.
+"""Open the sealed box ONCE — stage the held-back side, label-free.
+
+Phase 0 history: this ran as ticket 09 for the telehandler's 274 held-back
+boxes. It is now class-agnostic: counts come from split.json and the class
+config's expected-count pins, never from literals.
 
 Re-derives the held-back quarter from split.json's recorded seed and algorithm
 (the same stage.py functions), proves the working side reproduces the committed
@@ -10,14 +14,13 @@ Refuses to run again once box_opened.json exists: the box opens once.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
-import yaml
-
+import pipeline
 from preflight import (
     IntegrityError,
     assert_unique_crop_paths,
@@ -41,31 +44,35 @@ from stage import (
     write_text,
 )
 
-REPO = Path(__file__).resolve().parent.parent
-BASE = REPO / "reports" / "phase0" / "telehandler"
-EXPECTED_HELD_BACK_BOXES = 274
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    pipeline.add_class_args(parser)
+    args = parser.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    base = ctx.out_dir
+    cfg = ctx.cfg
+    pins = ctx.expected_counts
 
-
-def main() -> int:
-    if (BASE / "box_opened.json").exists():
+    if (base / "box_opened.json").exists():
         sys.exit("FATAL: box_opened.json exists — the sealed box was already opened. "
                  "It opens once; this script will not run again.")
 
-    config = yaml.safe_load((REPO / "configs" / "classes.yaml").read_text(encoding="utf-8"))
-    cfg = config["classes"]["telehandler"]
-    dataset_dir = REPO / config.get("datasets_root", "") / cfg["dataset_dir"]
+    dataset_dir = ctx.dataset_dir
     crops_dir = dataset_dir / "crops"
 
     entries = json.loads((dataset_dir / "annotations.json").read_text(encoding="utf-8"))
     boxes = load_boxes(entries)
-    spent = load_spent(REPO / cfg["exclusion_file"])
+    spent = load_spent(ctx.repo / cfg["exclusion_file"])
     eligible = partition_boxes(boxes, spent).eligible
     assert_unique_crop_paths(eligible)
 
-    split = json.loads((BASE / "split.json").read_text(encoding="utf-8"))
+    split = json.loads((base / "split.json").read_text(encoding="utf-8"))
     require(split["dataset"] == cfg["dataset_dir"], "split.json dataset differs from config")
-    require(len(eligible) == split["eligible"]["boxes"] == 1097,
+    require(len(eligible) == split["eligible"]["boxes"],
             f"eligible pool is {len(eligible)}, split.json says {split['eligible']['boxes']}")
+    if "eligible_boxes" in pins:
+        require(len(eligible) == pins["eligible_boxes"],
+                f"eligible pool is {len(eligible)}, config expects {pins['eligible_boxes']}")
     eligible_ids = sorted(box.box_id for box in eligible)
     require(sha256_text("\n".join(eligible_ids) + "\n") == split["eligible"]["box_ids_sha256"],
             "eligible box-id set differs from the hash recorded in split.json")
@@ -77,18 +84,27 @@ def main() -> int:
     ids = allocate_crop_ids(eligible)
     working_boxes = [b for b in eligible if b.image in working]
     held_boxes = [b for b in eligible if b.image in held_back]
-    require(len(held_boxes) == EXPECTED_HELD_BACK_BOXES == split["held_back"]["boxes"],
-            f"held-back side is {len(held_boxes)} boxes, expected 274")
+    require(len(held_boxes) == split["held_back"]["boxes"],
+            f"held-back side is {len(held_boxes)} boxes, split.json says "
+            f"{split['held_back']['boxes']}")
+    if "held_back_boxes" in pins:
+        require(len(held_boxes) == pins["held_back_boxes"],
+                f"held-back side is {len(held_boxes)} boxes, config expects "
+                f"{pins['held_back_boxes']}")
     require(len(held_back) == split["held_back"]["images"],
             f"held-back side is {len(held_back)} images, split.json says "
             f"{split['held_back']['images']}")
-    require(len(working_boxes) == split["working"]["boxes"] == 823,
-            "working side did not reproduce 823 boxes")
+    require(len(working_boxes) == split["working"]["boxes"],
+            f"working side did not reproduce {split['working']['boxes']} boxes")
+    if "working_boxes" in pins:
+        require(len(working_boxes) == pins["working_boxes"],
+                f"working side is {len(working_boxes)} boxes, config expects "
+                f"{pins['working_boxes']}")
 
     # The re-derived working side must be exactly the committed manifest.
     manifest_working = {
         json.loads(line)["crop_id"]: json.loads(line)
-        for line in (BASE / "manifest_working.jsonl").read_text(encoding="utf-8").splitlines()
+        for line in (base / "manifest_working.jsonl").read_text(encoding="utf-8").splitlines()
         if line.strip()
     }
     rederived_working = {ids[b.box_id]: b for b in working_boxes}
@@ -98,12 +114,12 @@ def main() -> int:
         digest = sha256_bytes((crops_dir / box.crop_rel).read_bytes())
         require(digest == manifest_working[crop_id]["sha256"],
                 f"working crop {crop_id} source bytes differ from the committed manifest")
-    print(f"Split reproduced from seed {split['seed']}: 823 working ids and hashes match "
-          f"the committed manifest exactly; {len(held_boxes)} held-back boxes / "
-          f"{len(held_back)} images revealed for the first time")
+    print(f"Split reproduced from seed {split['seed']}: {len(working_boxes)} working ids "
+          f"and hashes match the committed manifest exactly; {len(held_boxes)} held-back "
+          f"boxes / {len(held_back)} images revealed for the first time")
 
     # Stage the held-back crops label-free, in a directory the working runner never reads.
-    staged_dir = BASE / "staged_held"
+    staged_dir = base / "staged_held"
     if staged_dir.exists():
         shutil.rmtree(staged_dir)
     staged_dir.mkdir(parents=True)
@@ -141,21 +157,21 @@ def main() -> int:
     require(not (set(ids[b.box_id] for b in held_boxes) & set(manifest_working)),
             "a held-back id collides with the working manifest")
 
-    write_text(BASE / "manifest_held_back.jsonl",
+    write_text(base / "manifest_held_back.jsonl",
                "".join(json.dumps(record, sort_keys=True) + "\n" for record in manifest))
-    write_json(BASE / "mapping_held_back.json", {
+    write_json(base / "mapping_held_back.json", {
         "generated_by": "scripts/stage_held_back.py",
         "note": "LOCAL ONLY. Never send this file to the inference server.",
         "entries": mapping,
     })
-    write_json(BASE / "box_opened.json", {
+    write_json(base / "box_opened.json", {
         "ticket": "09-open-the-sealed-box",
         "opened_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "opened_by": "scripts/stage_held_back.py",
         "seed": split["seed"],
         "held_back_boxes": len(manifest),
         "held_back_images": len(held_back),
-        "manifest_sha256": sha256_bytes((BASE / "manifest_held_back.jsonl").read_bytes()),
+        "manifest_sha256": sha256_bytes((base / "manifest_held_back.jsonl").read_bytes()),
         "note": "The sealed box opens once. This record is the timestamp; never re-open.",
     })
 
@@ -164,7 +180,7 @@ def main() -> int:
     print(f"label tokens          : 0 in {len(staged_names)} staged names and "
           f"{len(manifest)} manifest records")
     print(f"manifest_held_back.jsonl sha256: "
-          f"{sha256_bytes((BASE / 'manifest_held_back.jsonl').read_bytes())}")
+          f"{sha256_bytes((base / 'manifest_held_back.jsonl').read_bytes())}")
     print(f"mapping_held_back.json: LOCAL ONLY, {len(mapping)} entries")
     print(f"box_opened.json written: the box is now open and won't be opened again")
     return 0

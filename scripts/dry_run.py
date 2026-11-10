@@ -6,6 +6,7 @@ the 10 labelled example images, then the crop (docs/verification/PHASE-0-PLAN.md
 Logs real prompt token usage and latency per request to dry_run.jsonl.
 Resumable: (crop_id, arm) pairs already in the log are skipped.
 """
+import argparse
 import base64
 import hashlib
 import io
@@ -18,13 +19,9 @@ import httpx
 from PIL import Image
 from openai import OpenAI
 
+import pipeline
+
 REPO = Path(__file__).resolve().parent.parent
-BASE = REPO / "reports" / "phase0" / "telehandler"
-MANIFEST = BASE / "manifest_working.jsonl"
-EXAMPLES_MAPPING = BASE / "mapping_examples.json"
-PROMPTS_JSON = BASE / "prompts.json"
-OUT = BASE / "dry_run.jsonl"
-SUMMARY = BASE / "dry_run_summary.json"
 
 URL = "http://192.168.55.23:9013/v1"
 MODEL = "qwen3-vl-verification"
@@ -35,24 +32,23 @@ TEMPERATURE = 0.1
 
 N_LARGEST = 10
 N_MEDIAN = 10
-WORKING_BOXES = 823  # split.json; held-back set is never sent
 
 
-def load_manifest():
-    with open(MANIFEST) as f:
+def load_manifest(base):
+    with open(base / "manifest_working.jsonl") as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
-def select_crops(entries):
-    """10 largest by area + 10 centered on the median, deduplicated."""
+def select_crops(entries, n_largest, n_median):
+    """n_largest by area + n_median centered on the median, deduplicated."""
     sorted_e = sorted(entries, key=lambda e: e["width"] * e["height"], reverse=True)
     n = len(sorted_e)
     median_idx = n // 2
-    half = N_MEDIAN // 2
+    half = n_median // 2
     median_set = sorted_e[max(0, median_idx - half):min(n, median_idx + half)]
     seen = set()
     selected = []
-    for e in sorted_e[:N_LARGEST] + median_set:
+    for e in sorted_e[:n_largest] + median_set:
         if e["crop_id"] not in seen:
             seen.add(e["crop_id"])
             selected.append(e)
@@ -96,11 +92,11 @@ def run_inference(client, content):
     }
 
 
-def load_done():
+def load_done(out_path):
     done = set()
     rows = []
-    if OUT.exists():
-        with open(OUT) as f:
+    if out_path.exists():
+        with open(out_path) as f:
             for line in f:
                 if line.strip():
                     r = json.loads(line)
@@ -109,11 +105,21 @@ def load_done():
     return done, rows
 
 
-def main():
-    prompts_meta = json.loads(PROMPTS_JSON.read_text())
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    pipeline.add_class_args(ap)
+    ap.add_argument("--n-largest", type=int, default=N_LARGEST)
+    ap.add_argument("--n-median", type=int, default=N_MEDIAN)
+    args = ap.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    base = ctx.out_dir
+    out = base / "dry_run.jsonl"
+    summary_path = base / "dry_run_summary.json"
+
+    prompts_meta = json.loads((base / "prompts.json").read_text())
     prompts = {}
     for arm, key in (("arm-a", "arm_a"), ("arm-b", "arm_b")):
-        raw = (BASE / prompts_meta[key]["file"]).read_bytes()
+        raw = (base / prompts_meta[key]["file"]).read_bytes()
         text = raw.decode("utf-8")
         actual = hashlib.sha256(raw).hexdigest()
         if actual != prompts_meta[key]["prompt_sha256"]:
@@ -121,23 +127,25 @@ def main():
         prompts[arm] = (text, actual)
     print("Prompt hashes verified against prompts.json")
 
-    entries = load_manifest()
-    if len(entries) != WORKING_BOXES:
-        sys.exit(f"FATAL: manifest has {len(entries)} entries, expected {WORKING_BOXES}")
-    selected = select_crops(entries)
-    print(f"Selected {len(selected)} of {len(entries)} working crops (10 largest + 10 median)")
+    entries = load_manifest(base)
+    working_boxes = json.loads((base / "split.json").read_text())["working"]["boxes"]
+    if len(entries) != working_boxes:
+        sys.exit(f"FATAL: manifest has {len(entries)} entries, expected {working_boxes}")
+    selected = select_crops(entries, args.n_largest, args.n_median)
+    print(f"Selected {len(selected)} of {len(entries)} working crops "
+          f"({args.n_largest} largest + {args.n_median} median)")
 
-    example_entries = json.loads(EXAMPLES_MAPPING.read_text())["entries"]
+    example_entries = json.loads((base / "mapping_examples.json").read_text())["entries"]
     example_entries.sort(key=lambda e: e["slot"])
     examples = []
     for e in example_entries:
-        b64, original, sent = encode_image(BASE / e["staged"])
+        b64, original, sent = encode_image(base / e["staged"])
         if original != sent:
             print(f"  example {e['slot']} downscaled {original} -> {sent}")
         examples.append((e["slot"], b64, original, sent))
     print(f"Loaded {len(examples)} example images for arm B")
 
-    done, results = load_done()
+    done, results = load_done(out)
     if done:
         print(f"Resuming: {len(done)} requests already logged")
 
@@ -147,7 +155,7 @@ def main():
 
     n_requests = 0
     for i, e in enumerate(selected):
-        crop_path = BASE / e["file"]
+        crop_path = base / e["file"]
         if not crop_path.exists():
             sys.exit(f"FATAL: missing crop {crop_path}")
         b64, original, sent = encode_image(crop_path)
@@ -202,7 +210,7 @@ def main():
                 "fits_context": fits,
                 "raw": info["raw"],
             }
-            with open(OUT, "a") as f:
+            with open(out, "a") as f:
                 f.write(json.dumps(row) + "\n")
             results.append(row)
             done.add((e["crop_id"], arm))
@@ -219,7 +227,7 @@ def main():
     # Summary over the full log (including resumed rows)
     by_arm = {a: [r for r in results if r["arm"] == a] for a in ("arm-a", "arm-b")}
     summary = {"context_window": MAX_MODEL_LEN, "max_tokens": MAX_TOKENS,
-               "working_boxes": WORKING_BOXES, "requests_this_invocation": n_requests,
+               "working_boxes": working_boxes, "requests_this_invocation": n_requests,
                "arms": {}}
     print("\n=== SUMMARY ===")
     for arm, rows in by_arm.items():
@@ -246,20 +254,20 @@ def main():
     all_lat = [r["latency_s"] for r in results]
     avg_lat = sum(all_lat) / len(all_lat)
     max_lat = max(all_lat)
-    total_requests = WORKING_BOXES * 2
+    total_requests = working_boxes * 2
     summary["full_run"] = {
         "requests": total_requests,
         "avg_latency_s": round(avg_lat, 2),
         "est_wall_clock_avg_s": round(total_requests * avg_lat),
         "est_wall_clock_max_s": round(total_requests * max_lat),
     }
-    print(f"Full run: {total_requests} requests ({WORKING_BOXES} working crops x 2 arms)")
+    print(f"Full run: {total_requests} requests ({working_boxes} working crops x 2 arms)")
     print(f"Estimated wall-clock: ~{total_requests * avg_lat / 60:.1f} min at avg latency "
           f"({avg_lat:.2f}s), worst case ~{total_requests * max_lat / 60:.1f} min at max latency "
           f"({max_lat:.2f}s)")
 
-    SUMMARY.write_text(json.dumps(summary, indent=2) + "\n")
-    print(f"\nLog: {OUT}\nSummary: {SUMMARY}")
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n")
+    print(f"\nLog: {out}\nSummary: {summary_path}")
     return 0
 
 

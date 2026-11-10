@@ -103,11 +103,13 @@ def normalize_seen(value):
     return re.sub(r"\s+", " ", str(value).strip().lower()) or None
 
 
-def uncertain_cause(checklist, seen_class):
+def uncertain_cause(checklist, seen_class, target_class):
     seen = normalize_seen(seen_class)
+    # config keys use underscores; model self-reports use spaces
+    target = re.sub(r"[\s_]+", " ", str(target_class).strip().lower())
     if (checklist or {}).get("competing_structure") == "yes":
         return "class_ambiguity"
-    if seen is not None and seen != "telehandler":
+    if seen is not None and seen != target:
         return "class_ambiguity"
     return "unusable_crop"
 

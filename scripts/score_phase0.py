@@ -8,6 +8,7 @@ contact sheets under inspect/. The dial recommendation is mechanical: minimum
 touches among thresholds with false accept <= the limit (1% decision, 2%/3%
 informational), classified against the dated bar.
 """
+import argparse
 import csv
 import hashlib
 import json
@@ -17,6 +18,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
+import pipeline
 from discovery_analysis import COLS, ROWS, normalize_seen, render_sheet
 from scoring import (
     FA_DECISION_LIMIT,
@@ -29,17 +31,22 @@ from scoring import (
 )
 
 REPO = Path(__file__).resolve().parent.parent
-BASE = REPO / "reports" / "phase0" / "telehandler"
-RAW = BASE / "raw.jsonl"
-MAPPING = BASE / "mapping_working.json"  # LOCAL ONLY, never sent to the server
-EXAMPLES = BASE / "mapping_examples.json"  # LOCAL ONLY
-MANIFEST = BASE / "manifest_working.jsonl"
-RUN = BASE / "measurement_run.json"
-BAR = REPO / "docs" / "verification" / "telehandler-decision-bar.md"
-ARMS = ("arm-a", "arm-b")
+BASE = RAW = MAPPING = EXAMPLES = MANIFEST = RUN = BAR = CTX = None
 COLUMNS = ("twins-allowed", "strict")
 UNCERTAIN_SAMPLE_N = 24
 UNCERTAIN_SAMPLE_SEED = 0
+
+
+def configure(ctx):
+    global BASE, RAW, MAPPING, EXAMPLES, MANIFEST, RUN, BAR, CTX
+    CTX = ctx
+    BASE = ctx.out_dir
+    RAW = BASE / "raw.jsonl"
+    MAPPING = BASE / "mapping_working.json"  # LOCAL ONLY, never sent to the server
+    EXAMPLES = BASE / "mapping_examples.json"  # LOCAL ONLY
+    MANIFEST = BASE / "manifest_working.jsonl"
+    RUN = BASE / "measurement_run.json"
+    BAR = ctx.decision_bar
 
 
 def sha256(path):
@@ -48,6 +55,7 @@ def sha256(path):
 
 def load_and_validate():
     run = json.loads(RUN.read_text())
+    arms = tuple(run["arms_requested"])
     if sha256(BAR) != run["decision_bar"]["sha256"]:
         sys.exit("FATAL: decision bar file hash differs from the run metadata")
     if sha256(MANIFEST) != run["manifest_sha256"]:
@@ -60,12 +68,14 @@ def load_and_validate():
 
     rows = [json.loads(l) for l in RAW.read_text().splitlines() if l.strip()]
     pairs = {(r["crop_id"], r["arm"]) for r in rows}
-    if len(rows) != 1646 or len(pairs) != 1646:
-        sys.exit(f"FATAL: expected 1646 unique (crop, arm) records, got {len(rows)}/{len(pairs)}")
+    expected_pairs = run["working_boxes"] * len(arms)
+    if len(rows) != expected_pairs or len(pairs) != expected_pairs:
+        sys.exit(f"FATAL: expected {expected_pairs} unique (crop, arm) records, "
+                 f"got {len(rows)}/{len(pairs)}")
     if {r["crop_id"] for r in rows} != set(mapping):
         sys.exit("FATAL: raw log crop set differs from the working mapping")
 
-    items = {arm: [] for arm in ARMS}
+    items = {arm: [] for arm in arms}
     for r in rows:
         arm = r["arm"]
         if arm not in items:
@@ -97,10 +107,11 @@ def load_and_validate():
             "reason": reply.get("reason"),
             "checklist": reply.get("checklist"),
         })
-    for arm in ARMS:
+    for arm in arms:
         items[arm].sort(key=lambda i: i["crop_id"])
-        if len(items[arm]) != 823:
-            sys.exit(f"FATAL: {arm} has {len(items[arm])} records, expected 823")
+        if len(items[arm]) != run["working_boxes"]:
+            sys.exit(f"FATAL: {arm} has {len(items[arm])} records, "
+                     f"expected {run['working_boxes']}")
     return run, items, example_images
 
 
@@ -114,7 +125,7 @@ def uncertain_split(items):
     causes = defaultdict(list)
     for i in items:
         if i["verdict"] == "uncertain":
-            causes[uncertain_cause(i["checklist"], i["seen_class"])].append(i["crop_id"])
+            causes[uncertain_cause(i["checklist"], i["seen_class"], CTX.class_name)].append(i["crop_id"])
     n = len(items)
     return {
         "n_uncertain": sum(len(v) for v in causes.values()),
@@ -190,39 +201,53 @@ def write_fa_categories(items_by_arm):
                 writer.writerow([arm, category, len(ids), " ".join(ids)])
 
 
-def render_inspect(items_by_arm):
+def render_inspect(items_by_arm, no_inspect=False):
     per_sheet = COLS * ROWS
-    for arm, items in items_by_arm.items():
-        fas = false_accepts(items)
-        sheet_dir = BASE / "inspect" / "measurement-fa" / arm
-        if fas:
-            sheet_dir.mkdir(parents=True, exist_ok=True)
-        for start in range(0, len(fas), per_sheet):
-            chunk = [dict(i) for i in fas[start:start + per_sheet]]
-            render_sheet(chunk, sheet_dir / f"sheet-{start // per_sheet + 1:02d}.jpg")
-        print(f"{arm}: {len(fas)} measurement false accepts rendered -> inspect/measurement-fa/{arm}/")
-    unc = [i for i in items_by_arm["arm-a"] if i["verdict"] == "uncertain"]
+    arms = list(items_by_arm)
+    if not no_inspect:
+        for arm in arms:
+            fas = false_accepts(items_by_arm[arm])
+            sheet_dir = BASE / "inspect" / "measurement-fa" / arm
+            if fas:
+                sheet_dir.mkdir(parents=True, exist_ok=True)
+            for start in range(0, len(fas), per_sheet):
+                chunk = [dict(i) for i in fas[start:start + per_sheet]]
+                render_sheet(chunk, sheet_dir / f"sheet-{start // per_sheet + 1:02d}.jpg", BASE)
+            print(f"{arm}: {len(fas)} measurement false accepts rendered -> inspect/measurement-fa/{arm}/")
+    unc = [i for i in items_by_arm[arms[0]] if i["verdict"] == "uncertain"]
     sample = random.Random(UNCERTAIN_SAMPLE_SEED).sample(unc, min(UNCERTAIN_SAMPLE_N, len(unc)))
     sample.sort(key=lambda i: i["crop_id"])
-    sheet_dir = BASE / "inspect" / "uncertain-sample"
-    if sample:
-        sheet_dir.mkdir(parents=True, exist_ok=True)
-    for start in range(0, len(sample), per_sheet):
-        chunk = [dict(i) for i in sample[start:start + per_sheet]]
-        render_sheet(chunk, sheet_dir / f"sheet-{start // per_sheet + 1:02d}.jpg")
-    print(f"arm-a: {len(sample)} of {len(unc)} uncertain sampled (seed {UNCERTAIN_SAMPLE_SEED})"
-          f" -> inspect/uncertain-sample/")
+    if not no_inspect:
+        sheet_dir = BASE / "inspect" / "uncertain-sample"
+        if sample:
+            sheet_dir.mkdir(parents=True, exist_ok=True)
+        for start in range(0, len(sample), per_sheet):
+            chunk = [dict(i) for i in sample[start:start + per_sheet]]
+            render_sheet(chunk, sheet_dir / f"sheet-{start // per_sheet + 1:02d}.jpg", BASE)
+    print(f"{arms[0]}: {len(sample)} of {len(unc)} uncertain sampled (seed {UNCERTAIN_SAMPLE_SEED})"
+          f" -> inspect/uncertain-sample/" + (" [sheets skipped]" if no_inspect else ""))
     return [i["crop_id"] for i in sample]
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    pipeline.add_class_args(ap)
+    ap.add_argument("--date", default=None,
+                    help="override the scores.json date (byte-identical regression)")
+    ap.add_argument("--no-inspect", action="store_true",
+                    help="skip contact-sheet rendering; scores.json is unchanged")
+    args = ap.parse_args(argv)
+    configure(pipeline.context_from_args(args))
+
     run, items, example_images = load_and_validate()
-    dropped = sorted(i["crop_id"] for i in items["arm-a"] if i["image"] in example_images)
-    print(f"Validated: 1646 records, prompt/bar/manifest hashes match run metadata.")
-    print(f"Working population: {len(items['arm-a'])} crops; strict drops {len(dropped)}: {dropped}")
+    arms = tuple(run["arms_requested"])
+    dropped = sorted(i["crop_id"] for i in items[arms[0]] if i["image"] in example_images)
+    print(f"Validated: {run['working_boxes'] * len(arms)} records, "
+          f"prompt/bar/manifest hashes match run metadata.")
+    print(f"Working population: {len(items[arms[0]])} crops; strict drops {len(dropped)}: {dropped}")
 
     curves, scores_arms = {}, {}
-    for arm in ARMS:
+    for arm in arms:
         scores_arms[arm] = {}
         for column in COLUMNS:
             sub = column_items(items[arm], column, example_images)
@@ -258,7 +283,7 @@ def main():
                   f"FA={d['false_accept']['numerator']}/{d['false_accept']['denominator']}")
 
     gap = {}
-    for arm in ARMS:
+    for arm in arms:
         twin = scores_arms[arm]["twins-allowed"]["dial"]["decision_1pct"]
         strict = scores_arms[arm]["strict"]["dial"]["decision_1pct"]
         gap[arm] = {
@@ -269,37 +294,40 @@ def main():
             "strict_classification": strict["classification"],
         }
 
-    carry_arm = "arm-b"
+    carry_cfg = CTX.cfg.get("carry_forward")
+    if not carry_cfg:
+        sys.exit("FATAL: no carry_forward selection configured for this class; "
+                 "arm selection is a pre-registered decision (see ticket 11)")
+    carry_arm = carry_cfg["arm"]
     carry = scores_arms[carry_arm]["twins-allowed"]["dial"]["decision_1pct"]
     carry_forward = {
         "arm": carry_arm,
         "column": "twins-allowed",
         "threshold": carry["threshold"],
         "classification": carry["classification"],
-        "rationale": "Plan §6: twins-allowed matches Phase 2 (verified crops and targets "
-                     "share a site); arm B carries into Phase 2. Strict recommendation "
-                     "reported alongside as the pessimistic check.",
+        "rationale": carry_cfg["rationale"],
         "strict_check": scores_arms[carry_arm]["strict"]["dial"]["decision_1pct"],
     }
 
     write_curve(curves)
     dials = {arm: scores_arms[arm]["twins-allowed"]["dial"]["decision_1pct"]["threshold"]
-             for arm in ARMS}
+             for arm in arms}
     write_review_queue(items, dials)
     write_fa_categories(items)
-    sample_ids = render_inspect(items)
+    sample_ids = render_inspect(items, args.no_inspect)
 
     scores = {
         "generated_by": "scripts/score_phase0.py",
         "ticket": "08-score-and-curve",
-        "date": date.today().isoformat(),
+        "date": args.date or date.today().isoformat(),
         "label_source": "mapping_working.json (local join only)",
-        "decision_bar": {"file": "docs/verification/telehandler-decision-bar.md",
+        "decision_bar": {"file": CTX.decision_bar_rel,
                          "date": run["decision_bar"]["date"],
                          "sha256": run["decision_bar"]["sha256"]},
         "inputs": {"raw_sha256": sha256(RAW), "manifest_sha256": sha256(MANIFEST),
                    "measurement_run": "measurement_run.json"},
-        "scope": "working set only; the sealed 274 are never read here",
+        "scope": f"working set only; the sealed {run['held_back_boxes_never_read']} "
+                 f"are never read here",
         "strict_dropped_crop_ids": dropped,
         "arms": scores_arms,
         "twins_strict_gap_at_recommended_dial": gap,

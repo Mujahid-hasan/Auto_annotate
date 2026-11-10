@@ -9,6 +9,7 @@ normalized seen_class self-report and their counts printed.
 
 Discovery reports no rate — only the error-analysis counts the ticket requires.
 """
+import argparse
 import csv
 import json
 import re
@@ -19,18 +20,25 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+import pipeline
+
 REPO = Path(__file__).resolve().parent.parent
-BASE = REPO / "reports" / "phase0" / "telehandler"
-DISCOVERY = BASE / "discovery.jsonl"
-MAPPING = BASE / "mapping_working.json"  # LOCAL ONLY, never sent to the server
-DEFINITION = REPO / "docs" / "verification" / "telehandler-definition.md"
-SHEET_DIR = BASE / "inspect" / "discovery-fa"
-DETAILS = BASE / "discovery_false_accepts.json"
-CATEGORY_CSV = BASE / "discovery_false_accepts_by_category.csv"
+BASE = DISCOVERY = MAPPING = DEFINITION = SHEET_DIR = DETAILS = CATEGORY_CSV = None
 
 COLS, ROWS = 3, 4
 TILE_W, IMG_H, CAP_H = 400, 300, 150
 TILE_H = IMG_H + CAP_H
+
+
+def configure(ctx):
+    global BASE, DISCOVERY, MAPPING, DEFINITION, SHEET_DIR, DETAILS, CATEGORY_CSV
+    BASE = ctx.out_dir
+    DISCOVERY = BASE / "discovery.jsonl"
+    MAPPING = BASE / "mapping_working.json"  # LOCAL ONLY, never sent to the server
+    DEFINITION = ctx.definition_file
+    SHEET_DIR = BASE / "inspect" / "discovery-fa"
+    DETAILS = BASE / "discovery_false_accepts.json"
+    CATEGORY_CSV = BASE / "discovery_false_accepts_by_category.csv"
 
 
 def font(size):
@@ -46,14 +54,14 @@ def normalize_seen(value):
     return re.sub(r"\s+", " ", str(value).strip().lower()) or "(empty)"
 
 
-def render_sheet(items, sheet_path):
+def render_sheet(items, sheet_path, base):
     sheet = Image.new("RGB", (COLS * TILE_W, ROWS * TILE_H), "white")
     draw = ImageDraw.Draw(sheet)
     f_small, f_bold = font(15), font(17)
     for idx, item in enumerate(items):
         cx, cy = (idx % COLS) * TILE_W, (idx // COLS) * TILE_H
         draw.rectangle([cx, cy, cx + TILE_W - 1, cy + TILE_H - 1], outline="black")
-        with Image.open(BASE / item["file"]) as img:
+        with Image.open(base / item["file"]) as img:
             img = img.convert("RGB")
             img.thumbnail((TILE_W - 10, IMG_H - 10), Image.LANCZOS)
             sheet.paste(img, (cx + (TILE_W - img.width) // 2,
@@ -67,23 +75,28 @@ def render_sheet(items, sheet_path):
             draw.text((cx + 6, y), line, fill="black", font=f_small)
             y += 18
         cl = item["checklist"] or {}
-        summary = (f"boom={cl.get('boom_visible')} comp={cl.get('competing_structure')} "
-                   f"chassis={cl.get('chassis_visible')} q={cl.get('crop_quality')}")
-        draw.text((cx + 6, cy + TILE_H - 22), summary, fill="gray", font=f_small)
+        summary = " ".join(f"{k}={v}" for k, v in cl.items())
+        draw.text((cx + 6, cy + TILE_H - 22), summary[:90], fill="gray", font=f_small)
         item["sheet"] = sheet_path.name
         item["tile"] = idx + 1
     sheet.save(sheet_path, quality=92)
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    pipeline.add_class_args(ap)
+    args = ap.parse_args(argv)
+    configure(pipeline.context_from_args(args))
+
     status = {e["crop_id"]: e["status"] for e in json.loads(MAPPING.read_text())["entries"]}
     rows = []
     with open(DISCOVERY) as f:
         for line in f:
             if line.strip():
                 rows.append(json.loads(line))
-    if len(rows) != 823 or len({r["crop_id"] for r in rows}) != 823:
-        sys.exit(f"FATAL: discovery log has {len(rows)} rows, expected 823 unique crops")
+    if len(rows) != len(status) or len({r["crop_id"] for r in rows}) != len(status):
+        sys.exit(f"FATAL: discovery log has {len(rows)} rows, "
+                 f"expected {len(status)} unique crops")
 
     invalid, false_accepts = [], []
     for r in rows:
@@ -112,7 +125,7 @@ def main():
     for start in range(0, len(false_accepts), per_sheet):
         chunk = false_accepts[start:start + per_sheet]
         sheet_path = SHEET_DIR / f"sheet-{start // per_sheet + 1:02d}.jpg"
-        render_sheet(chunk, sheet_path)
+        render_sheet(chunk, sheet_path, BASE)
         print(f"Rendered {len(chunk)} false accepts -> {sheet_path.relative_to(BASE)}")
 
     clusters = defaultdict(list)

@@ -171,6 +171,9 @@ classes:
     dataset_dir: concrete_mixer_truck_all_all_20261103_172908
     crop_glob: crops/<status>/<class>/<image-stem>__<box-index>.jpg  # verified 419/419
     exclusion_file: docs/verification/contaminated-crops.txt
+    decision_bar: docs/verification/concrete_mixer_truck-decision-bar.md  # written at definition approval (ticket 06)
+    # No expected_counts: the eligible pool is measured in preflight, never
+    # assumed (CONFIRMATION-PLAN.md §2). Pins are added there once measured.
 
     must_have: >
       a large rotating mixing drum mounted on the truck chassis, usually behind the cab,
@@ -258,6 +261,31 @@ classes:
     dataset_dir: telehandler_all_all_20261107_122637
     crop_glob: crops/<status>/<class>/<image-stem>__<box-index>.jpg  # 1,097/1,097 eligible boxes resolve
     exclusion_file: docs/verification/telehandler-design-set.json   # the 35 spent crops
+    decision_bar: docs/verification/telehandler-decision-bar.md
+    decision_bar_date: "2026-11-08"
+    definition_file: docs/verification/telehandler-definition.md
+    example_spec_file: docs/verification/telehandler-arm-b-examples.json
+
+    # Phase 0 measured pins (tickets 03/05). A pool change must fail staging,
+    # never silently move the sealed set. Other classes measure their pool in
+    # preflight and add pins there; absent pins mean "derive, don't assume".
+    expected_counts:
+      eligible_boxes: 1097
+      working_boxes: 823
+      held_back_boxes: 274
+    example_counts: {total: 10, good: 5}
+    design_set_counts: {good: 5, bad: 30}
+
+    # Phase 0 run provenance, recorded verbatim in the run metadata.
+    owner_decisions:
+      date: "2026-11-08"
+      discovery_arm: "arm-a only; if no cluster, discovery arm-A records seed measurement"
+      temperature: 0.1
+      note: "Plan §7 says 0.0; owner chose 0.1 for consistency with resolved tickets 02/06."
+    carry_forward:
+      arm: arm-b
+      rationale: "Plan §6: twins-allowed matches Phase 2 (verified crops and targets share a site); arm B carries into Phase 2. Strict recommendation reported alongside as the pessimistic check."
+    basename_grouping_note: "The nine colliding basename pairs are wholly outside the eligible pool after ticket 03; each pair is still one split unit by rule, so it could never be separated."
 
     # Approved 2026-11-08 by the project owner, before any scored run.
     # Source of truth: docs/verification/telehandler-definition.md

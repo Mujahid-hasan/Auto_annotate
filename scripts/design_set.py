@@ -10,7 +10,7 @@ evenly across time within a group. Bad crops are 294/295 in inf/cv2, so the
 30 bad are allocated to match that reality rather than an imagined four-group
 spread. One crop per image, so no image contributes near-duplicates.
 
-Contact sheets go to reports/phase0/telehandler/inspect/ (gitignored). Their
+Contact sheets go to reports/<experiment>/<class>/inspect/ (gitignored). Their
 filenames carry no human label; the tile number maps back through the JSON.
 """
 
@@ -97,9 +97,10 @@ def select_group(pool: list[Box], n_pick: int,
     return [representative(by_image[image], areas) for image in picks]
 
 
-def build_design_set(eligible: list[Box], areas: dict[str, float]) -> list[Box]:
+def build_design_set(eligible: list[Box], areas: dict[str, float],
+                     n_good: int, n_bad: int) -> list[Box]:
     selected: list[Box] = []
-    for status, total in (("good", 5), ("bad", 30)):
+    for status, total in (("good", n_good), ("bad", n_bad)):
         pool = [box for box in eligible if box.status == status]
         by_group: dict[str, list[Box]] = defaultdict(list)
         for box in pool:
@@ -180,31 +181,45 @@ def export_crops(boxes: list[Box], crops_dir: Path, out_dir: Path,
 
 
 def main(argv: list[str] | None = None) -> int:
-    root = Path(__file__).resolve().parent.parent
-    dataset = root / "Datasets" / "telehandler_all_all_20261107_122637"
+    import pipeline
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--annotations", type=Path,
-                        default=dataset / "annotations.json")
-    parser.add_argument("--crops-dir", type=Path, default=dataset / "crops")
-    parser.add_argument("--out", type=Path,
-                        default=root / "docs" / "verification"
-                        / "telehandler-design-set.json")
-    parser.add_argument("--sheet-dir", type=Path,
-                        default=root / "reports" / "phase0" / "telehandler"
-                        / "inspect")
+    pipeline.add_class_args(parser)
+    parser.add_argument("--annotations", type=Path, default=None)
+    parser.add_argument("--crops-dir", type=Path, default=None)
+    parser.add_argument("--out", type=Path, default=None,
+                        help="default: docs/verification/<class>-design-set.json")
+    parser.add_argument("--sheet-dir", type=Path, default=None,
+                        help="default: <out-dir>/inspect")
+    parser.add_argument("--good-count", type=int, default=None)
+    parser.add_argument("--bad-count", type=int, default=None)
     parser.add_argument("--export-crops", action="store_true",
                         help="also write one upscaled image per crop, for blind readers")
     args = parser.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    if args.annotations is None:
+        args.annotations = ctx.dataset_dir / "annotations.json"
+    if args.crops_dir is None:
+        args.crops_dir = ctx.dataset_dir / "crops"
+    if args.out is None:
+        args.out = ctx.design_set_file
+    if args.sheet_dir is None:
+        args.sheet_dir = ctx.out_dir / "inspect"
+    counts = ctx.cfg.get("design_set_counts", {})
+    n_good = args.good_count if args.good_count is not None else counts.get("good")
+    n_bad = args.bad_count if args.bad_count is not None else counts.get("bad")
+    if n_good is None or n_bad is None:
+        raise RuntimeError("design-set sizes are not configured for this class; "
+                           "pass --good-count/--bad-count (percentage-sized per plan)")
 
     annotations = json.loads(args.annotations.read_text(encoding="utf-8"))
     boxes = load_boxes(annotations)
     eligible = partition_boxes(boxes).eligible
     areas = box_areas(annotations)
 
-    selected = build_design_set(eligible, areas)
-    if len(selected) != 35:
-        raise RuntimeError(f"expected 35 design crops, got {len(selected)}")
+    selected = build_design_set(eligible, areas, n_good, n_bad)
+    if len(selected) != n_good + n_bad:
+        raise RuntimeError(f"expected {n_good + n_bad} design crops, got {len(selected)}")
 
     sheets = contact_sheets(selected, args.crops_dir, args.sheet_dir)
     if args.export_crops:

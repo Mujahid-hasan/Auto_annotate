@@ -204,26 +204,26 @@ def test_recommendation_informational_limits():
 
 
 def test_cause_other_vehicle_is_class_ambiguity():
-    assert uncertain_cause({"competing_structure": "no"}, "forklift") == "class_ambiguity"
+    assert uncertain_cause({"competing_structure": "no"}, "forklift", "telehandler") == "class_ambiguity"
 
 
 def test_cause_competing_structure_is_class_ambiguity():
-    assert uncertain_cause({"competing_structure": "yes"}, "telehandler") == "class_ambiguity"
+    assert uncertain_cause({"competing_structure": "yes"}, "telehandler", "telehandler") == "class_ambiguity"
 
 
 def test_cause_partial_target_crop_is_unusable():
     assert uncertain_cause(
-        {"competing_structure": "no", "crop_quality": "partial"}, "telehandler"
+        {"competing_structure": "no", "crop_quality": "partial"}, "telehandler", "telehandler"
     ) == "unusable_crop"
 
 
 def test_cause_null_seen_is_unusable():
-    assert uncertain_cause({"competing_structure": "no"}, None) == "unusable_crop"
+    assert uncertain_cause({"competing_structure": "no"}, None, "telehandler") == "unusable_crop"
 
 
 def test_cause_normalizes_seen_class():
-    assert uncertain_cause({"competing_structure": "no"}, "  Telehandler ") == "unusable_crop"
-    assert uncertain_cause({"competing_structure": "no"}, "wheel loader") == "class_ambiguity"
+    assert uncertain_cause({"competing_structure": "no"}, "  Telehandler ", "telehandler") == "unusable_crop"
+    assert uncertain_cause({"competing_structure": "no"}, "wheel loader", "telehandler") == "class_ambiguity"
 
 
 # --- Trivial baselines --------------------------------------------------------

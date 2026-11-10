@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Stage the Phase 0 telehandler scoring set: split, opaque ids, prompts.
+"""Stage a class scoring set: split, opaque ids, prompts.
 
-Read-only against the dataset. Everything it writes lives under
-``reports/phase0/telehandler/`` (outside both dataset folders):
+Read-only against the dataset. Everything it writes lives under the
+experiment output base (``reports/<experiment>/<class>/``, outside both
+dataset folders):
 
   split.json                  counts, seed, algorithm; held-back side has sizes only
   manifest_working.jsonl      the runner's input: crop id + bytes metadata, no labels
@@ -42,6 +43,7 @@ from pathlib import Path, PurePosixPath
 import yaml
 from PIL import Image
 
+import pipeline
 from preflight import (
     IntegrityError,
     assert_unique_crop_paths,
@@ -52,11 +54,6 @@ from preflight import (
 
 DEFAULT_SEED = "20261108"
 TARGET_HELD_BACK_FRACTION = 0.25
-
-# Plan arithmetic: 1,097 eligible -> 274 held back -> 823 working. A change in
-# the pool must fail here rather than silently move the sealed set.
-EXPECTED_HELD_BACK_BOXES = 274
-EXPECTED_WORKING_BOXES = 823
 
 LABEL_TOKENS = ("good", "bad", "unjudged")
 MANIFEST_KEYS = {"crop_id", "file", "sha256", "bytes", "width", "height"}
@@ -301,13 +298,16 @@ def render_prompt(cfg: dict, templates: dict, examples: list[dict] | None) -> st
 
 def verify_stage(args, root: Path) -> int:
     """Re-read the artifacts and prove every ticket-05 invariant from them."""
-    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    cfg = config["classes"]["telehandler"]
+    ctx = pipeline.context_from_args(args)
+    cfg = ctx.cfg
+    config = ctx.config
     templates = config["templates"]
-    out = args.out_dir
+    out = ctx.out_dir
+    pins = ctx.expected_counts
+    example_pins = cfg.get("example_counts", {})
 
     entries = json.loads(
-        (root / config.get("datasets_root", "") / cfg["dataset_dir"] / "annotations.json").read_text(encoding="utf-8")
+        (ctx.dataset_dir / "annotations.json").read_text(encoding="utf-8")
     )
     boxes = load_boxes(entries)
     spent = load_spent(root / cfg["exclusion_file"])
@@ -344,14 +344,17 @@ def verify_stage(args, root: Path) -> int:
         require(condition, f"{label}: {detail}")
         checks.append(f"OK  {label}" + (f" — {detail}" if detail else ""))
 
-    check("eligible pool is 1,097 boxes",
-          len(eligible) == 1097 and len(working_boxes) + len(held_back_boxes) == 1097,
+    expected_eligible = pins.get("eligible_boxes", split["eligible"]["boxes"])
+    check(f"eligible pool matches the recorded count ({expected_eligible} boxes)",
+          len(eligible) == expected_eligible
+          and len(working_boxes) + len(held_back_boxes) == expected_eligible,
           f"{len(eligible)} boxes / {len({b.image for b in eligible})} images")
     check("seed reproduces the recorded sizes",
           (len(working_boxes), len(held_back_boxes))
           == (split["working"]["boxes"], split["held_back"]["boxes"]),
           f"{len(working_boxes)} working / {len(held_back_boxes)} held back")
-    check("held-back size matches the plan", len(held_back_boxes) == 274,
+    expected_held = pins.get("held_back_boxes", split["held_back"]["boxes"])
+    check("held-back size matches the recorded plan", len(held_back_boxes) == expected_held,
           f"{len(held_back_boxes)} boxes")
     checks.append("OK  split units are whole images — assert_split passed")
 
@@ -363,7 +366,8 @@ def verify_stage(args, root: Path) -> int:
         f"OK  staged names and manifest carry no label — "
         f"{len(staged_names)} names, {len(manifest)} records"
     )
-    check("manifest has one record per working crop", len(manifest) == 823,
+    check("manifest has one record per working crop",
+          len(manifest) == pins.get("working_boxes", split["working"]["boxes"]),
           f"{len(manifest)} records")
     check("manifest is in the label-free schema",
           all(set(record) == MANIFEST_KEYS for record in manifest),
@@ -400,7 +404,7 @@ def verify_stage(args, root: Path) -> int:
           "box_id == image::box_index for all entries")
     missing_sources = [
         entry["crop_id"] for entry in mapping
-        if not (root / config.get("datasets_root", "") / cfg["dataset_dir"] / entry["source_crop"]).is_file()
+        if not (ctx.dataset_dir / entry["source_crop"]).is_file()
     ]
     check("mapping source crops resolve on disk", not missing_sources,
           f"{len(mapping)} paths")
@@ -422,13 +426,16 @@ def verify_stage(args, root: Path) -> int:
           "only sizes in split.json")
 
     # arm-B examples
-    check("ten examples are mapped", len(example_mapping) == 10)
-    check("example slots are x01..x10",
+    n_examples = example_pins.get("total", len(example_mapping))
+    n_good_examples = example_pins.get("good", n_examples // 2)
+    check(f"{n_examples} examples are mapped", len(example_mapping) == n_examples)
+    check(f"example slots are x01..x{n_examples:02d}",
           {entry["slot"] for entry in example_mapping}
-          == {f"x{number:02d}" for number in range(1, 11)})
-    check("examples are five good + five bad",
-          sum(entry["status"] == "good" for entry in example_mapping) == 5
-          and sum(entry["status"] == "bad" for entry in example_mapping) == 5)
+          == {f"x{number:02d}" for number in range(1, n_examples + 1)})
+    check(f"examples are {n_good_examples} good + {n_examples - n_good_examples} bad",
+          sum(entry["status"] == "good" for entry in example_mapping) == n_good_examples
+          and sum(entry["status"] == "bad" for entry in example_mapping)
+          == n_examples - n_good_examples)
     check("every example box is spent",
           all(entry["box_id"] in spent for entry in example_mapping),
           f"{len(example_mapping)} design-set boxes")
@@ -462,16 +469,16 @@ def verify_stage(args, root: Path) -> int:
     check("arm A carries no examples",
           "Ten labelled examples" not in prompt_a
           and "Example x" not in prompt_a)
-    check("arm B names ten example slots",
+    check(f"arm B names {n_examples} example slots",
           sum(prompt_b.count(f"Example x{number:02d}")
-              for number in range(1, 11)) == 10)
+              for number in range(1, n_examples + 1)) == n_examples)
     example_hashes = {entry["slot"]: entry["sha256"] for entry in example_mapping}
     check("arm B records every example image hash",
           all(item["sha256"] == example_hashes[item["slot"]]
               for item in prompts["arm_b"]["examples"]),
           f"{len(example_hashes)} images")
 
-    print("=== Verify staged telehandler set ===")
+    print(f"=== Verify staged {ctx.class_name} set ===")
     for line in checks:
         print(line)
     print(f"\nVERIFY OK: {len(checks)} checks, all real output above.")
@@ -486,28 +493,29 @@ def verify_stage(args, root: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path,
-                        default=root / "configs" / "classes.yaml")
-    parser.add_argument("--out-dir", type=Path,
-                        default=root / "reports" / "phase0" / "telehandler")
-    parser.add_argument("--arm-b-examples", type=Path,
-                        default=root / "docs" / "verification"
-                        / "telehandler-arm-b-examples.json")
+    pipeline.add_class_args(parser)
+    parser.add_argument("--arm-b-examples", type=Path, default=None,
+                        help="default: example_spec_file from the class config")
     parser.add_argument("--seed", default=DEFAULT_SEED)
     parser.add_argument("--verify", action="store_true",
                         help="re-read the written artifacts and prove the "
                              "ticket-05 invariants; writes nothing")
     args = parser.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    args.out_dir = ctx.out_dir
+    if args.arm_b_examples is None:
+        args.arm_b_examples = ctx.example_spec_file
 
     if args.verify:
         return verify_stage(args, root)
 
-    config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    require("telehandler" in config["classes"], "config has no telehandler entry")
-    cfg = config["classes"]["telehandler"]
+    cfg = ctx.cfg
+    config = ctx.config
     templates = config["templates"]
+    pins = ctx.expected_counts
+    example_pins = cfg.get("example_counts", {})
 
-    dataset_dir = root / config.get("datasets_root", "") / cfg["dataset_dir"]
+    dataset_dir = ctx.dataset_dir
     annotations = dataset_dir / "annotations.json"
     crops_dir = dataset_dir / "crops"
     design_set = root / cfg["exclusion_file"]
@@ -519,12 +527,12 @@ def main(argv: list[str] | None = None) -> int:
     eligible = partition.eligible
     assert_unique_crop_paths(eligible)
 
-    require(
-        len(eligible) == EXPECTED_WORKING_BOXES + EXPECTED_HELD_BACK_BOXES,
-        f"eligible pool is {len(eligible)}, expected "
-        f"{EXPECTED_WORKING_BOXES + EXPECTED_HELD_BACK_BOXES}; "
-        f"re-run ticket 03 before staging",
-    )
+    if "eligible_boxes" in pins:
+        require(
+            len(eligible) == pins["eligible_boxes"],
+            f"eligible pool is {len(eligible)}, expected "
+            f"{pins['eligible_boxes']}; re-run the integrity preflight before staging",
+        )
 
     missing = [box for box in eligible if not (crops_dir / box.crop_rel).is_file()]
     require(
@@ -539,16 +547,13 @@ def main(argv: list[str] | None = None) -> int:
 
     working_boxes = sum(1 for box in eligible if box.image in working)
     held_back_boxes = sum(1 for box in eligible if box.image in held_back)
-    require(
-        held_back_boxes == EXPECTED_HELD_BACK_BOXES,
-        f"held-back side is {held_back_boxes} boxes, expected "
-        f"{EXPECTED_HELD_BACK_BOXES}; the split moved",
-    )
-    require(
-        working_boxes == EXPECTED_WORKING_BOXES,
-        f"working side is {working_boxes} boxes, expected "
-        f"{EXPECTED_WORKING_BOXES}; the split moved",
-    )
+    for side, count in (("held_back", held_back_boxes), ("working", working_boxes)):
+        if side + "_boxes" in pins:
+            require(
+                count == pins[side + "_boxes"],
+                f"{side} side is {count} boxes, expected "
+                f"{pins[side + '_boxes']}; the split moved",
+            )
 
     eligible_images = {box.image for box in eligible}
     unit_has_multiple = [stem for stem, images in units if len(images) > 1]
@@ -613,14 +618,20 @@ def main(argv: list[str] | None = None) -> int:
     design = json.loads(design_set.read_text(encoding="utf-8"))["crops"]
     design_by_tile = {item["tile"]: item for item in design}
 
-    require(len(example_spec) == 10, "arm B needs exactly ten examples")
+    require(len(example_spec) > 0, "arm B needs at least one example")
+    if "total" in example_pins:
+        require(len(example_spec) == example_pins["total"],
+                f"arm B needs exactly {example_pins['total']} examples")
+    n_good = sum(1 for item in example_spec if item["status"] == "good")
+    n_bad = sum(1 for item in example_spec if item["status"] == "bad")
+    require(n_good + n_bad == len(example_spec),
+            "every example must be good or bad")
+    if "good" in example_pins:
+        require(n_good == example_pins["good"],
+                f"arm B must have {example_pins['good']} good + "
+                f"{len(example_spec) - example_pins['good']} bad examples")
     require(
-        sum(1 for item in example_spec if item["status"] == "good") == 5
-        and sum(1 for item in example_spec if item["status"] == "bad") == 5,
-        "arm B must be five good + five bad",
-    )
-    require(
-        len({item["slot"] for item in example_spec}) == 10,
+        len({item["slot"] for item in example_spec}) == len(example_spec),
         "example slots are not unique",
     )
 
@@ -640,7 +651,7 @@ def main(argv: list[str] | None = None) -> int:
         box_id = f"{source_entry['image']}::{source_entry['box_index']}"
         require(box_id in spent, f"example tile {item['tile']} is not spent")
         crop_rel = (
-            f"{source_entry['status']}/telehandler/"
+            f"{source_entry['status']}/{ctx.class_name}/"
             f"{PurePosixPath(source_entry['image']).stem}"
             f"__{source_entry['box_index']}.jpg"
         )
@@ -693,8 +704,11 @@ def main(argv: list[str] | None = None) -> int:
 
     prompts = {
         "generated_by": "scripts/stage.py",
-        "class": "telehandler",
-        "definition": "docs/verification/telehandler-definition.md",
+        "class": ctx.class_name,
+        "definition": cfg.get(
+            "definition_file",
+            f"docs/verification/{ctx.class_name}-definition.md",
+        ),
         "template_source": "configs/classes.yaml",
         "arm_a": {
             "name": "definition_only",
@@ -761,18 +775,18 @@ def main(argv: list[str] | None = None) -> int:
             "units": len(units),
             "units_with_multiple_images": len(unit_has_multiple),
             "multi_image_units_in_eligible_pool": len(multi_image_units_in_pool),
-            "note": (
-                "The nine colliding basename pairs are wholly outside the "
-                "eligible pool after ticket 03; each pair is still one split "
-                "unit by rule, so it could never be separated."
+            "note": cfg.get(
+                "basename_grouping_note",
+                "Images sharing a basename stem are one split unit by rule and "
+                "can never be separated across sides.",
             ),
         },
     }
     write_json(args.out_dir / "split.json", split)
 
     # -- summary ------------------------------------------------------------
-    print("=== Stage: telehandler ===")
-    print(f"config                : {args.config} (telehandler)")
+    print(f"=== Stage: {ctx.class_name} ===")
+    print(f"config                : {args.config} ({ctx.class_name})")
     print(f"dataset               : {cfg['dataset_dir']}")
     print(f"eligible              : {len(eligible):>5} boxes / "
           f"{len(eligible_images):>3} images "
@@ -782,8 +796,10 @@ def main(argv: list[str] | None = None) -> int:
           f"{len(working):>3} images")
     print(f"held back             : {held_back_boxes:>5} boxes / "
           f"{len(held_back):>3} images   (sizes only; no manifest)")
-    print(f"expected              : {EXPECTED_WORKING_BOXES} working / "
-          f"{EXPECTED_HELD_BACK_BOXES} held back -> MATCH")
+    if pins:
+        print(f"expected              : {pins.get('working_boxes', working_boxes)} "
+              f"working / {pins.get('held_back_boxes', held_back_boxes)} "
+              f"held back -> MATCH")
     print(f"basename collision    : {len(multi_image_units_in_pool)} multi-image "
           f"units reach the eligible pool (rule applied to "
           f"{len(unit_has_multiple)} groups)")

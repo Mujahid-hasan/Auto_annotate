@@ -28,13 +28,9 @@ import httpx
 from PIL import Image
 from openai import OpenAI
 
+import pipeline
+
 REPO = Path(__file__).resolve().parent.parent
-BASE = REPO / "reports" / "phase0" / "telehandler"
-MANIFEST = BASE / "manifest_working.jsonl"
-SPLIT = BASE / "split.json"
-EXAMPLES_MAPPING = BASE / "mapping_examples.json"
-PROMPTS_JSON = BASE / "prompts.json"
-DECISION_BAR = REPO / "docs" / "verification" / "telehandler-decision-bar.md"
 
 URL = "http://192.168.55.23:9013/v1"
 MODEL = "qwen3-vl-verification"
@@ -42,15 +38,7 @@ MAX_MODEL_LEN = 4096
 MAX_TOKENS = 512
 MAX_SIDE = 1024
 TEMPERATURE = 0.1  # owner decision 2026-11-08: matches tickets 02/06
-WORKING_BOXES = 823
 ATTEMPTS = 3
-
-OWNER_DECISIONS = {
-    "date": "2026-11-08",
-    "discovery_arm": "arm-a only; if no cluster, discovery arm-A records seed measurement",
-    "temperature": TEMPERATURE,
-    "note": "Plan §7 says 0.0; owner chose 0.1 for consistency with resolved tickets 02/06.",
-}
 
 
 def now():
@@ -61,13 +49,20 @@ def sha256_bytes(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def load_manifest():
-    with open(MANIFEST) as f:
+def load_manifest(ctx):
+    manifest = ctx.out_dir / "manifest_working.jsonl"
+    split_path = ctx.out_dir / "split.json"
+    with open(manifest) as f:
         entries = [json.loads(line) for line in f if line.strip()]
-    split = json.loads(SPLIT.read_text())
-    if len(entries) != WORKING_BOXES or split["working"]["boxes"] != WORKING_BOXES:
+    split = json.loads(split_path.read_text())
+    working_boxes = split["working"]["boxes"]
+    if len(entries) != working_boxes:
         sys.exit(f"FATAL: manifest has {len(entries)} entries, split says "
-                 f"{split['working']['boxes']}, expected {WORKING_BOXES}")
+                 f"{working_boxes}")
+    pinned = ctx.expected_counts.get("working_boxes")
+    if pinned is not None and working_boxes != pinned:
+        sys.exit(f"FATAL: split working count {working_boxes} differs from the "
+                 f"config pin {pinned}")
     ids = [e["crop_id"] for e in entries]
     if len(set(ids)) != len(ids):
         sys.exit("FATAL: duplicate crop_id in working manifest")
@@ -77,12 +72,12 @@ def load_manifest():
     return entries, split
 
 
-def verify_prompts(arms):
-    meta = json.loads(PROMPTS_JSON.read_text())
+def verify_prompts(ctx, arms):
+    meta = json.loads((ctx.out_dir / "prompts.json").read_text())
     prompts = {}
     for arm in arms:
         key = arm.replace("-", "_")
-        raw = (BASE / meta[key]["file"]).read_bytes()
+        raw = (ctx.out_dir / meta[key]["file"]).read_bytes()
         actual = sha256_bytes(raw)
         if actual != meta[key]["prompt_sha256"]:
             sys.exit(f"FATAL: {arm} prompt hash mismatch: {actual} != staged {meta[key]['prompt_sha256']}")
@@ -106,20 +101,20 @@ def image_part(b64):
     return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}
 
 
-def load_examples(prompts_meta):
-    entries = json.loads(EXAMPLES_MAPPING.read_text())["entries"]
+def load_examples(ctx, prompts_meta):
+    entries = json.loads((ctx.out_dir / "mapping_examples.json").read_text())["entries"]
     entries.sort(key=lambda e: e["slot"])
     staged_hashes = {e["slot"]: e["sha256"] for e in prompts_meta["arm_b"]["examples"]}
-    if len(entries) != 10 or set(staged_hashes) != {e["slot"] for e in entries}:
-        sys.exit("FATAL: expected 10 example slots matching prompts.json")
+    if len(entries) != len(staged_hashes) or set(staged_hashes) != {e["slot"] for e in entries}:
+        sys.exit(f"FATAL: expected {len(staged_hashes)} example slots matching prompts.json")
     examples = []
     for e in entries:
-        data = (BASE / e["staged"]).read_bytes()
+        data = (ctx.out_dir / e["staged"]).read_bytes()
         if sha256_bytes(data) != staged_hashes[e["slot"]]:
             sys.exit(f"FATAL: example {e['slot']} staged bytes do not match prompts.json hash")
-        b64, original, sent = encode_image(BASE / e["staged"])
+        b64, original, sent = encode_image(ctx.out_dir / e["staged"])
         examples.append((e["slot"], b64))
-    print("Loaded and hash-verified 10 example images for arm B")
+    print(f"Loaded and hash-verified {len(examples)} example images for arm B")
     return examples
 
 
@@ -184,18 +179,18 @@ def load_done(out_path):
     return done, rows
 
 
-def decision_bar_record():
-    raw = DECISION_BAR.read_bytes()
+def decision_bar_record(ctx):
+    raw = ctx.decision_bar.read_bytes()
     return {
-        "file": "docs/verification/telehandler-decision-bar.md",
-        "date": "2026-11-08",
+        "file": ctx.decision_bar_rel,
+        "date": ctx.cfg["decision_bar_date"],
         "sha256": sha256_bytes(raw),
         "text": raw.decode("utf-8"),
     }
 
 
-def seed_from_discovery(raw_path, done, rows, arm_a_sha):
-    disc_path = BASE / "discovery.jsonl"
+def seed_from_discovery(ctx, raw_path, done, rows, arm_a_sha, working_boxes):
+    disc_path = ctx.out_dir / "discovery.jsonl"
     if not disc_path.exists():
         sys.exit("FATAL: --seed-discovery given but discovery.jsonl does not exist")
     disc_rows = []
@@ -206,9 +201,9 @@ def seed_from_discovery(raw_path, done, rows, arm_a_sha):
                 if r["arm"] == "arm-a":
                     disc_rows.append(r)
     ids = [r["crop_id"] for r in disc_rows]
-    if len(disc_rows) != WORKING_BOXES or len(set(ids)) != WORKING_BOXES:
+    if len(disc_rows) != working_boxes or len(set(ids)) != working_boxes:
         sys.exit(f"FATAL: discovery log has {len(disc_rows)} arm-A rows "
-                 f"({len(set(ids))} unique), expected {WORKING_BOXES}; cannot seed")
+                 f"({len(set(ids))} unique), expected {working_boxes}; cannot seed")
     for r in disc_rows:
         if r["prompt_sha256"] != arm_a_sha:
             sys.exit("FATAL: discovery arm-A prompt hash differs from current prompts.json; "
@@ -228,12 +223,16 @@ def seed_from_discovery(raw_path, done, rows, arm_a_sha):
     return seeded
 
 
-def run_pass(pass_name, arms, out_path, failures_path, entries, prompts, prompts_meta,
+def run_pass(ctx, pass_name, arms, out_path, failures_path, entries, prompts, prompts_meta,
              examples, seed_discovery):
+    base = ctx.out_dir
+    split = json.loads((base / "split.json").read_text())
+    working_boxes = split["working"]["boxes"]
     done, rows = load_done(out_path)
     seeded = 0
     if seed_discovery:
-        seeded = seed_from_discovery(out_path, done, rows, prompts["arm-a"][1])
+        seeded = seed_from_discovery(ctx, out_path, done, rows, prompts["arm-a"][1],
+                                     working_boxes)
     if done:
         print(f"Resuming: {len(done)} records already in {out_path.name}")
 
@@ -249,7 +248,7 @@ def run_pass(pass_name, arms, out_path, failures_path, entries, prompts, prompts
     expected = {(e["crop_id"], arm) for e in entries for arm in arms}
 
     for i, e in enumerate(entries):
-        crop_path = BASE / e["file"]
+        crop_path = base / e["file"]
         data = crop_path.read_bytes()
         if sha256_bytes(data) != e["sha256"]:
             sys.exit(f"FATAL: staged crop bytes do not match manifest hash: {e['crop_id']}")
@@ -344,11 +343,11 @@ def run_pass(pass_name, arms, out_path, failures_path, entries, prompts, prompts
         "max_tokens": MAX_TOKENS,
         "max_model_len": MAX_MODEL_LEN,
         "max_side": MAX_SIDE,
-        "owner_decisions": OWNER_DECISIONS,
-        "decision_bar": decision_bar_record(),
-        "working_boxes": WORKING_BOXES,
-        "held_back_boxes_never_read": json.loads(SPLIT.read_text())["held_back"]["boxes"],
-        "manifest_sha256": sha256_bytes(MANIFEST.read_bytes()),
+        "owner_decisions": ctx.cfg.get("owner_decisions", {}),
+        "decision_bar": decision_bar_record(ctx),
+        "working_boxes": working_boxes,
+        "held_back_boxes_never_read": split["held_back"]["boxes"],
+        "manifest_sha256": sha256_bytes((base / "manifest_working.jsonl").read_bytes()),
         "prompt_sha256": {arm: prompts[arm][1] for arm in arms},
         "example_sha256": prompts_meta["arm_b"]["examples"] if "arm-b" in arms else [],
         "arms_requested": list(arms),
@@ -362,7 +361,7 @@ def run_pass(pass_name, arms, out_path, failures_path, entries, prompts, prompts
         "log": out_path.name,
         "failures_log": failures_path.name,
     }
-    meta_path = BASE / f"{pass_name}_run.json"
+    meta_path = base / f"{pass_name}_run.json"
     meta_path.write_text(json.dumps(meta, indent=2) + "\n")
 
     print(f"\n=== {pass_name.upper()} SUMMARY ===")
@@ -382,16 +381,19 @@ def run_pass(pass_name, arms, out_path, failures_path, entries, prompts, prompts
     return 0
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("pass_name", choices=["discovery", "measurement"])
+    pipeline.add_class_args(ap)
     ap.add_argument("--seed-discovery", action="store_true",
                     help="measurement only: reuse discovery arm-A records, send arm B only")
     ap.add_argument("--fresh", action="store_true",
                     help="measurement only: run both arms from scratch (after an amend)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    base = ctx.out_dir
 
-    entries, split = load_manifest()
+    entries, split = load_manifest(ctx)
     print(f"Working manifest: {len(entries)} crops; held-back {split['held_back']['boxes']} "
           f"boxes are never read or sent")
 
@@ -399,20 +401,20 @@ def main():
         if args.seed_discovery or args.fresh:
             sys.exit("FATAL: --seed-discovery/--fresh apply to measurement only")
         arms = ("arm-a",)
-        out = BASE / "discovery.jsonl"
-        failures = BASE / "failures_discovery.jsonl"
+        out = base / "discovery.jsonl"
+        failures = base / "failures_discovery.jsonl"
         seed = False
     else:
         if args.seed_discovery == args.fresh:
             sys.exit("FATAL: measurement requires exactly one of --seed-discovery / --fresh")
         arms = ("arm-a", "arm-b")
-        out = BASE / "raw.jsonl"
-        failures = BASE / "failures_measurement.jsonl"
+        out = base / "raw.jsonl"
+        failures = base / "failures_measurement.jsonl"
         seed = args.seed_discovery
 
-    prompts, prompts_meta = verify_prompts(arms)
-    examples = load_examples(prompts_meta) if "arm-b" in arms else []
-    return run_pass(args.pass_name, arms, out, failures, entries, prompts, prompts_meta,
+    prompts, prompts_meta = verify_prompts(ctx, arms)
+    examples = load_examples(ctx, prompts_meta) if "arm-b" in arms else []
+    return run_pass(ctx, args.pass_name, arms, out, failures, entries, prompts, prompts_meta,
                     examples, seed)
 
 

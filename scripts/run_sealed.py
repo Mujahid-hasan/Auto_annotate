@@ -10,36 +10,29 @@ recorded in scores.json -> carry_forward_dial.
 The box opens once: a complete sealed_run.json makes this script refuse to run
 again. An incomplete opening may be resumed (missing pairs only).
 """
+import argparse
 import json
 import sys
 
+import pipeline
 from run_phase0 import (
-    BASE,
-    DECISION_BAR,
-    SPLIT,
     load_examples,
     run_pass,
     sha256_bytes,
     verify_prompts,
 )
 
-MANIFEST_HELD = BASE / "manifest_held_back.jsonl"
-BOX_OPENED = BASE / "box_opened.json"
-OUT = BASE / "raw_sealed.jsonl"
-FAILURES = BASE / "failures_sealed.jsonl"
-SEALED_RUN = BASE / "sealed_run.json"
-SCORES = BASE / "scores.json"
-MEASUREMENT_RUN = BASE / "measurement_run.json"
-HELD_BOXES = 274
 
-
-def load_held_manifest():
-    opened = json.loads(BOX_OPENED.read_text())
-    entries = [json.loads(line) for line in MANIFEST_HELD.read_text().splitlines()
+def load_held_manifest(ctx):
+    base = ctx.out_dir
+    manifest_held = base / "manifest_held_back.jsonl"
+    opened = json.loads((base / "box_opened.json").read_text())
+    held_boxes = opened["held_back_boxes"]
+    entries = [json.loads(line) for line in manifest_held.read_text().splitlines()
                if line.strip()]
-    if len(entries) != HELD_BOXES:
-        sys.exit(f"FATAL: held-back manifest has {len(entries)} entries, expected {HELD_BOXES}")
-    if sha256_bytes(MANIFEST_HELD.read_bytes()) != opened["manifest_sha256"]:
+    if len(entries) != held_boxes:
+        sys.exit(f"FATAL: held-back manifest has {len(entries)} entries, expected {held_boxes}")
+    if sha256_bytes(manifest_held.read_bytes()) != opened["manifest_sha256"]:
         sys.exit("FATAL: held-back manifest hash differs from box_opened.json")
     ids = [e["crop_id"] for e in entries]
     if len(set(ids)) != len(ids):
@@ -47,25 +40,33 @@ def load_held_manifest():
     for e in entries:
         if not e["file"].startswith("staged_held/"):
             sys.exit(f"FATAL: manifest file outside staged_held/: {e['file']}")
-    split = json.loads(SPLIT.read_text())
-    if split["held_back"]["boxes"] != HELD_BOXES:
-        sys.exit("FATAL: split.json held-back count differs from 274")
+    split = json.loads((base / "split.json").read_text())
+    if split["held_back"]["boxes"] != held_boxes:
+        sys.exit(f"FATAL: split.json held-back count differs from {held_boxes}")
     return entries, opened
 
 
-def main():
-    if SEALED_RUN.exists():
-        meta = json.loads(SEALED_RUN.read_text())
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    pipeline.add_class_args(ap)
+    args = ap.parse_args(argv)
+    ctx = pipeline.context_from_args(args)
+    base = ctx.out_dir
+    sealed_run = base / "sealed_run.json"
+    scores_path = base / "scores.json"
+
+    if sealed_run.exists():
+        meta = json.loads(sealed_run.read_text())
         if not meta.get("missing_pairs"):
             sys.exit("FATAL: sealed_run.json records a complete opening — the sealed box "
                      "opens once. Refusing to re-send.")
         print(f"Resuming the single incomplete opening: {len(meta['missing_pairs'])} "
               f"missing pairs will be retried; nothing already logged is re-sent.")
 
-    entries, opened = load_held_manifest()
+    entries, opened = load_held_manifest(ctx)
     print(f"Held-back manifest: {len(entries)} crops; box opened {opened['opened_at']}")
 
-    scores = json.loads(SCORES.read_text())
+    scores = json.loads(scores_path.read_text())
     dial = scores["carry_forward_dial"]
     if dial["arm"] != "arm-b" or dial["column"] != "twins-allowed":
         sys.exit(f"FATAL: carry-forward dial is not arm-b twins-allowed: {dial}")
@@ -73,21 +74,23 @@ def main():
           f"arm={dial['arm']} column={dial['column']} t={dial['threshold']} "
           f"-> {dial['classification']}")
 
-    measurement = json.loads(MEASUREMENT_RUN.read_text())
-    if sha256_bytes(DECISION_BAR.read_bytes()) != measurement["decision_bar"]["sha256"]:
+    measurement = json.loads((base / "measurement_run.json").read_text())
+    if sha256_bytes(ctx.decision_bar.read_bytes()) != measurement["decision_bar"]["sha256"]:
         sys.exit("FATAL: decision bar file changed since the measurement run")
 
-    prompts, prompts_meta = verify_prompts(("arm-b",))
+    prompts, prompts_meta = verify_prompts(ctx, ("arm-b",))
     if prompts["arm-b"][1] != measurement["prompt_sha256"]["arm-b"]:
         sys.exit("FATAL: arm-B prompt differs from the measurement run — the sealed box "
                  "must be opened with the unchanged prompt")
     print(f"Arm-B prompt matches the measurement run: {prompts['arm-b'][1]}")
-    examples = load_examples(prompts_meta)
+    examples = load_examples(ctx, prompts_meta)
 
-    rc = run_pass("sealed", ("arm-b",), OUT, FAILURES, entries, prompts, prompts_meta,
+    out = base / "raw_sealed.jsonl"
+    failures = base / "failures_sealed.jsonl"
+    rc = run_pass(ctx, "sealed", ("arm-b",), out, failures, entries, prompts, prompts_meta,
                   examples, seed_discovery=False)
 
-    meta = json.loads(SEALED_RUN.read_text())
+    meta = json.loads(sealed_run.read_text())
     meta["ticket"] = "09-open-the-sealed-box"
     meta["scope"] = "held-back (sealed) set only; arm B; the box opens once"
     meta.pop("working_boxes", None)
@@ -96,10 +99,10 @@ def main():
     meta["box_opened"] = opened
     meta["carry_forward_dial"] = dial
     meta["measurement_prompt_sha256_arm_b"] = measurement["prompt_sha256"]["arm-b"]
-    meta["held_back_manifest_sha256"] = sha256_bytes(MANIFEST_HELD.read_bytes())
-    meta["scores_sha256"] = sha256_bytes(SCORES.read_bytes())
-    SEALED_RUN.write_text(json.dumps(meta, indent=2) + "\n")
-    print(f"Sealed run metadata updated: {SEALED_RUN}")
+    meta["held_back_manifest_sha256"] = sha256_bytes((base / "manifest_held_back.jsonl").read_bytes())
+    meta["scores_sha256"] = sha256_bytes(scores_path.read_bytes())
+    sealed_run.write_text(json.dumps(meta, indent=2) + "\n")
+    print(f"Sealed run metadata updated: {sealed_run}")
     return rc
 
 

@@ -8,6 +8,7 @@ both sides, applies the dated bar mechanically, then the plan §11.1 downgrade
 rules. The headline stays the working-set number, labelled provisional: ~274
 crops detect gross overfitting only, they cannot certify 1%.
 """
+import argparse
 import hashlib
 import json
 import sys
@@ -15,6 +16,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pipeline
 from scoring import (
     FA_DECISION_LIMIT,
     TOUCHES_MARGINAL,
@@ -25,15 +27,20 @@ from scoring import (
 )
 
 REPO = Path(__file__).resolve().parent.parent
-BASE = REPO / "reports" / "phase0" / "telehandler"
-RAW = BASE / "raw_sealed.jsonl"
-MAPPING = BASE / "mapping_held_back.json"  # LOCAL ONLY, never sent to the server
-MANIFEST = BASE / "manifest_held_back.jsonl"
-RUN = BASE / "sealed_run.json"
-SCORES_WORKING = BASE / "scores.json"
-EXAMPLES = BASE / "mapping_examples.json"
-HELD_BOXES = 274
+BASE = RAW = MAPPING = MANIFEST = RUN = SCORES_WORKING = EXAMPLES = CTX = None
 LEVELS = ["PASS", "MARGINAL", "FAIL"]
+
+
+def configure(ctx):
+    global BASE, RAW, MAPPING, MANIFEST, RUN, SCORES_WORKING, EXAMPLES, CTX
+    CTX = ctx
+    BASE = ctx.out_dir
+    RAW = BASE / "raw_sealed.jsonl"
+    MAPPING = BASE / "mapping_held_back.json"  # LOCAL ONLY, never sent to the server
+    MANIFEST = BASE / "manifest_held_back.jsonl"
+    RUN = BASE / "sealed_run.json"
+    SCORES_WORKING = BASE / "scores.json"
+    EXAMPLES = BASE / "mapping_examples.json"
 
 
 def sha256(path):
@@ -59,14 +66,14 @@ def downgrade(classification, levels):
 
 def load_and_validate():
     run = json.loads(RUN.read_text())
+    held_boxes = run["sealed_boxes"]
     if run.get("missing_pairs"):
         sys.exit(f"FATAL: sealed run is incomplete: {len(run['missing_pairs'])} missing pairs")
     if run["ticket"] != "09-open-the-sealed-box" or run["arms_requested"] != ["arm-b"]:
         sys.exit("FATAL: sealed_run.json is not the ticket-09 arm-B-only opening")
     if sha256(MANIFEST) != run["held_back_manifest_sha256"]:
         sys.exit("FATAL: held-back manifest hash differs from the sealed run metadata")
-    bar_path = REPO / "docs" / "verification" / "telehandler-decision-bar.md"
-    if sha256(bar_path) != run["decision_bar"]["sha256"]:
+    if sha256(CTX.decision_bar) != run["decision_bar"]["sha256"]:
         sys.exit("FATAL: decision bar file hash differs from the sealed run metadata")
     if run["prompt_sha256"]["arm-b"] != run["measurement_prompt_sha256_arm_b"]:
         sys.exit("FATAL: sealed prompt hash differs from the measurement run")
@@ -74,8 +81,8 @@ def load_and_validate():
     mapping = {e["crop_id"]: e for e in json.loads(MAPPING.read_text())["entries"]}
     manifest_ids = {json.loads(l)["crop_id"] for l in MANIFEST.read_text().splitlines()
                     if l.strip()}
-    if set(mapping) != manifest_ids or len(mapping) != HELD_BOXES:
-        sys.exit("FATAL: held-back mapping and manifest differ or are not 274")
+    if set(mapping) != manifest_ids or len(mapping) != held_boxes:
+        sys.exit(f"FATAL: held-back mapping and manifest differ or are not {held_boxes}")
     example_entries = json.loads(EXAMPLES.read_text())["entries"]
     example_images = {e["image"] for e in example_entries}
     example_box_ids = {e["box_id"] for e in example_entries}
@@ -84,8 +91,8 @@ def load_and_validate():
 
     rows = [json.loads(l) for l in RAW.read_text().splitlines() if l.strip()]
     ids = [r["crop_id"] for r in rows]
-    if len(rows) != HELD_BOXES or len(set(ids)) != HELD_BOXES:
-        sys.exit(f"FATAL: expected {HELD_BOXES} unique sealed records, got {len(rows)}")
+    if len(rows) != held_boxes or len(set(ids)) != held_boxes:
+        sys.exit(f"FATAL: expected {held_boxes} unique sealed records, got {len(rows)}")
     if set(ids) != set(mapping):
         sys.exit("FATAL: sealed log crop set differs from the held-back mapping")
 
@@ -130,7 +137,14 @@ def fmt_rate(m):
             f"[{lo:.4f}, {hi:.4f}]")
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    pipeline.add_class_args(ap)
+    ap.add_argument("--scored-at", default=None,
+                    help="override the scored_at timestamp (byte-identical regression)")
+    args = ap.parse_args(argv)
+    configure(pipeline.context_from_args(args))
+
     run, items, example_images = load_and_validate()
     working_scores = json.loads(SCORES_WORKING.read_text())
     if sha256(SCORES_WORKING) != run["scores_sha256"]:
@@ -205,7 +219,7 @@ def main():
     causes = defaultdict(list)
     for i in items:
         if i["verdict"] == "uncertain":
-            causes[uncertain_cause(i["checklist"], i["seen_class"])].append(i["crop_id"])
+            causes[uncertain_cause(i["checklist"], i["seen_class"], CTX.class_name)].append(i["crop_id"])
     fas_at_dial = [
         {"crop_id": i["crop_id"], "seen_class": normalize_seen(i["seen_class"]),
          "confidence": i["confidence"], "reason": i["reason"]}
@@ -220,7 +234,7 @@ def main():
     out = {
         "generated_by": "scripts/score_sealed.py",
         "ticket": "09-open-the-sealed-box",
-        "scored_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "scored_at": args.scored_at or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "box_opened": run["box_opened"],
         "label_source": "mapping_held_back.json (local join only)",
         "decision_bar": run["decision_bar"],
@@ -259,7 +273,7 @@ def main():
             "provisional": True,
             "headline": "the working-set number, labelled provisional",
         },
-        "honest_limit": "~274 crops cannot certify 1%; the sealed box detects gross "
+        "honest_limit": f"~{len(items)} crops cannot certify 1%; the sealed box detects gross "
                         "overfitting only. The reported headline stays the working-set "
                         "number, labelled provisional (plan §11.1).",
     }
