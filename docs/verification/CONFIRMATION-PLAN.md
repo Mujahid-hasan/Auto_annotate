@@ -196,8 +196,8 @@ ground truth.
 | 4 | Server go-ahead when the run is scheduled | you |
 
 Until 1–3 are settled: no code changes beyond planning, no server action, no
-sends. The dataset-move doc/script updates and the telehandler prompt bundle
-remain uncommitted, awaiting the owner's word.
+sends. The dataset-move updates are committed (`0a56eaa`); the telehandler
+prompt bundle was already preserved in git (`67ecc75`, `7a109f1`).
 
 ## 14. Ticket board
 
