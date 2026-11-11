@@ -398,6 +398,63 @@ def check_server_go(out: Path, class_name: str) -> int:
     return orch.EXIT_GATE
 
 
+def load_prompt_texts(out: Path) -> tuple[dict, dict, dict]:
+    """The three arm texts + lock records; every hash over raw bytes.
+
+    Each prompt file must match prompts.json AND dry_run_prep.json, so the
+    send path can never drift from what ticket 08 locked.
+    """
+    prep = json.loads((out / "dry_run_prep.json").read_text(encoding="utf-8"))
+    prompts = json.loads((out / "prompts.json").read_text(encoding="utf-8"))
+    texts = {}
+    for arm in ARMS:
+        key = ARM_KEYS[arm]
+        path = out / prompts[key]["file"]
+        require(path.is_file(), f"missing prompt file: {path}")
+        raw = path.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        require(sha == prompts[key]["prompt_sha256"] == prep["prompt_sha256"][key],
+                f"{arm} prompt hash drift")
+        texts[arm] = raw.decode("utf-8")
+    return texts, prompts, prep
+
+
+def load_locked_examples(out: Path, prompts: dict, prep: dict,
+                         max_side: int = 0):
+    """B/C example images with every lock verified: slots against the prep,
+    image hashes against prompts.json, staged bytes against the mapping.
+
+    Returns (b64_by_slot, downscaled_slots, b_slots, c_slots).
+    """
+    mapping = json.loads(
+        (out / "mapping_examples.json").read_text(encoding="utf-8"))["entries"]
+    by_slot = {e["slot"]: e for e in mapping}
+    b_slots = prep["examples"]["b_slots"]
+    c_slots = prep["examples"]["c_slots"]
+    require([e["slot"] for e in mapping] == c_slots, "mapping/prep slot drift")
+    for arm, slots in (("arm-b", b_slots), ("arm-c", c_slots)):
+        recorded = prompts[ARM_KEYS[arm]]["examples"]
+        require([r["slot"] for r in recorded] == slots,
+                f"{arm} example slots differ from the locked prep")
+        for r in recorded:
+            require(r["sha256"] == by_slot[r["slot"]]["sha256"],
+                    f"{arm} example image hash drift: {r['slot']}")
+
+    example_b64: dict[str, str] = {}
+    example_downscaled: list[str] = []
+    for slot in c_slots:
+        path = out / by_slot[slot]["staged"]
+        require(path.is_file(), f"missing staged example: {path}")
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == by_slot[slot]["sha256"],
+                f"staged example bytes drift: {path}")
+        b64, original, sent, meta = encode_image(path, max_side)
+        example_b64[slot] = b64
+        if meta["downscaled"]:
+            example_downscaled.append(slot)
+            print(f"  example {slot} downscaled {original} -> {sent}")
+    return example_b64, example_downscaled, b_slots, c_slots
+
+
 def run_inference(client, content: list[dict]) -> dict:
     t0 = time.perf_counter()
     resp = client.chat.completions.create(
@@ -449,18 +506,7 @@ def measure(ctx, client=None, max_side: int = 0,
     if rc != 0:
         return rc
 
-    prep = json.loads((out / "dry_run_prep.json").read_text(encoding="utf-8"))
-    prompts = json.loads((out / "prompts.json").read_text(encoding="utf-8"))
-    texts = {}
-    for arm in ARMS:
-        key = ARM_KEYS[arm]
-        path = out / prompts[key]["file"]
-        require(path.is_file(), f"missing prompt file: {path}")
-        raw = path.read_bytes()
-        sha = hashlib.sha256(raw).hexdigest()
-        require(sha == prompts[key]["prompt_sha256"] == prep["prompt_sha256"][key],
-                f"{arm} prompt hash drift")
-        texts[arm] = raw.decode("utf-8")
+    texts, prompts, prep = load_prompt_texts(out)
 
     split = json.loads((out / "split.json").read_text(encoding="utf-8"))
     manifest = load_manifest(out)
@@ -471,32 +517,8 @@ def measure(ctx, client=None, max_side: int = 0,
     require([e["crop_id"] for e in sample] == prep["sample"]["crop_ids"],
             "sample re-derivation differs from the locked prep; staging drifted")
 
-    mapping = json.loads(
-        (out / "mapping_examples.json").read_text(encoding="utf-8"))["entries"]
-    by_slot = {e["slot"]: e for e in mapping}
-    b_slots = prep["examples"]["b_slots"]
-    c_slots = prep["examples"]["c_slots"]
-    require([e["slot"] for e in mapping] == c_slots, "mapping/prep slot drift")
-    for arm, slots in (("arm-b", b_slots), ("arm-c", c_slots)):
-        recorded = prompts[ARM_KEYS[arm]]["examples"]
-        require([r["slot"] for r in recorded] == slots,
-                f"{arm} example slots differ from the locked prep")
-        for r in recorded:
-            require(r["sha256"] == by_slot[r["slot"]]["sha256"],
-                    f"{arm} example image hash drift: {r['slot']}")
-
-    example_b64: dict[str, str] = {}
-    example_downscaled: list[str] = []
-    for slot in c_slots:
-        path = out / by_slot[slot]["staged"]
-        require(path.is_file(), f"missing staged example: {path}")
-        require(hashlib.sha256(path.read_bytes()).hexdigest() == by_slot[slot]["sha256"],
-                f"staged example bytes drift: {path}")
-        b64, original, sent, meta = encode_image(path, max_side)
-        example_b64[slot] = b64
-        if meta["downscaled"]:
-            example_downscaled.append(slot)
-            print(f"  example {slot} downscaled {original} -> {sent}")
+    example_b64, example_downscaled, b_slots, c_slots = load_locked_examples(
+        out, prompts, prep, max_side)
 
     log_path = out / "dry_run.jsonl"
     rows = safety.read_log(log_path)

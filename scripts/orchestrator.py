@@ -134,8 +134,9 @@ STAGES = {
                   "discovery_false_accepts_by_category.csv"),
         wired=True),
     "measurement": StageSpec(
-        "measurement", "10", "scripts/run_phase0.py", subcommand="measurement",
-        manage_server=True),
+        "measurement", "10a", "scripts/run_measurement.py",
+        subcommand="measurement", manage_server=True,
+        produces=("measurement_run.json",), wired=True),
     "score": StageSpec(
         "score", "11", "scripts/score_phase0.py", produces=("scores.json",)),
     "round-1": StageSpec("round-1", "12", None, manage_server=True),

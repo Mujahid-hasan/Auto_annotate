@@ -4,7 +4,7 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–09 are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–10a are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
 discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
@@ -35,7 +35,7 @@ tickets write no new code.
 | 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
 | 08 | Dry run + token measurement, 3 arms | resolved (20d63d2) | 02, 03, 07 |
 | 09 | Discovery pass (arm A) — live run + decision | resolved | 08 |
-| 10a | Measurement build: runner + plug-in, no sends | ready-for-agent | 09 |
+| 10a | Measurement build: runner + plug-in, no sends | resolved | 09 |
 | 10b | Measurement live run: all 3 arms, working set | ready-for-agent | 10a |
 | 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10b |
 | 12a | Round-1 tooling build (no sends, no election yet) | ready-for-agent | 11 |
@@ -52,18 +52,27 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 10a — measurement build (runner + plug-in, no sends), READY.** Ticket
-09 is resolved: the discovery pass ran live 2026-11-11 (246/246 working crops
-through arm A, each exactly once, 0 invalid JSON, 0 overflow, GPUs released
-and pasted); analysis found 9 false accepts, all in one `seen_class` cluster
-("concrete mixer truck", model self-report) with no confusable class claimed;
-the owner decided **proceed** at gate `03c` (arm-A records seed the
-measurement verbatim) with no special instruction. Ticket 08 is resolved
-(20d63d2): native policy `max_side=0` binding, 8192 window fail-closed,
-owner server go-ahead recorded at gate `03-server-go`.
+**Ticket 10b — measurement live run (all 3 arms, working set), READY.** Ticket
+10a is resolved: the runner is built and dry-proven with zero sends
+(`scripts/run_measurement.py` — preconditions checked by code before any send
+(gate `03-server-go` answered yes, discovery `proceed`, prompt hashes over
+raw bytes vs the ticket-06 lock), arm A seeded VERBATIM from the 246 discovery
+records (hash equality proven, never re-sent), arms B/C sent exactly once per
+crop, invalid JSON quarantined + FATAL, fail-closed resume; orchestrator stage
+`measurement` wired; 185 tests green; real-dir preflight proved the matrix:
+246 working crops × 3 arms = 738 pairs, 246 seeded + 492 to send). Launch
+decision recorded in 10a: **independent fallback** — the real dir has no
+orchestrator state, a fresh orchestrator run would replay the settled gates
+and `--frozen-setup` would skip the round elections the plan keeps (R6/R7).
+Both paths invoke the same committed script, so the run is identical.
 
-**Sequence after 10a:** 10b (run) → 11 → 12a (build) → 12b (owner session)
-→ 12c (run) → [13a → 13b, only if round 2 elected] → 14 → 15.
+```
+python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/run_measurement.py measurement --class concrete_mixer_truck
+```
+
+**Sequence after 10b:** 11 (score + curves + arm selection) → 12a (build) →
+12b (owner session) → 12c (run) → [13a → 13b, only if round 2 elected] →
+14 → 15.
 
 ## Status vocabulary
 

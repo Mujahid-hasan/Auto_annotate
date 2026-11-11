@@ -169,9 +169,8 @@ def test_dry_mode_never_calls_the_stage_runner(tmp_path, monkeypatch):
         calls.append(cmd)
         return 0
 
-    # Even a fully wired stage must stay simulated in --dry mode.
-    monkeypatch.setitem(orch.STAGES, "measurement",
-                        replace(orch.STAGES["measurement"], wired=True))
+    # measurement is a fully wired stage as of ticket 10a; it must stay
+    # simulated in --dry mode.
     engine = _engine(tmp_path, stage_runner=runner)
     assert engine.run() == orch.EXIT_GATE
     assert calls == []
@@ -204,7 +203,7 @@ def test_stage_command_goes_through_run_safety_and_committed_script(tmp_path):
     assert "--manage-server" in cmd
     tail_at = cmd.index("--")
     assert cmd[tail_at + 1] == orch.sys.executable
-    assert cmd[tail_at + 2].endswith("run_phase0.py")
+    assert cmd[tail_at + 2].endswith("run_measurement.py")
     assert cmd[tail_at + 3:] == [
         "measurement", "--class", CLASS, "--experiment", EXPERIMENT,
     ]
@@ -328,6 +327,7 @@ def test_round_election_no_skips_rounds_and_reaches_the_sealed_gate(tmp_path):
     assert state["steps"]["dry-run"]["status"] == "simulated"
     assert state["steps"]["discovery"]["status"] == "simulated"
     assert state["steps"]["discovery-analysis"]["status"] == "simulated"
+    assert state["steps"]["measurement"]["status"] == "simulated"  # --dry covers it
     assert state["steps"]["round-1"]["status"] == "skipped"
     assert state["steps"]["05-round-2"]["status"] == "skipped"
     assert state["steps"]["round-2"]["status"] == "skipped"
@@ -438,6 +438,29 @@ def test_discovery_stages_are_wired_to_committed_scripts(tmp_path):
     tail = cmd[cmd.index("--") + 1:]
     assert tail[1].endswith("run_discovery.py")
     assert tail[2] == "discovery"
+
+
+# --------------------------------------------------------- measurement (10a)
+
+
+def test_measurement_stage_is_wired_to_committed_script(tmp_path):
+    meas = orch.STAGES["measurement"]
+    assert meas.wired and meas.ticket == "10a"
+    assert meas.script == "scripts/run_measurement.py"
+    assert meas.subcommand == "measurement"
+    assert meas.manage_server
+    assert meas.produces == ("measurement_run.json",)
+
+    keys = [s.key for s in orch.FLOW]
+    assert (keys.index("03c-discovery-decision") < keys.index("measurement")
+            < keys.index("score"))
+
+    cmd = orch.build_wrapped_command(meas, CLASS, EXPERIMENT, tmp_path)
+    assert "--manage-server" in cmd
+    tail = cmd[cmd.index("--") + 1:]
+    assert tail[1].endswith("run_measurement.py")
+    assert tail[2:] == ["measurement", "--class", CLASS,
+                        "--experiment", EXPERIMENT]
 
 
 def test_declined_discovery_go_halts_the_run(tmp_path):
