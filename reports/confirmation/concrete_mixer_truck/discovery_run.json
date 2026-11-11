@@ -1,0 +1,53 @@
+{
+  "ticket": "09-discovery",
+  "class": "concrete_mixer_truck",
+  "purpose": "error analysis only; discovery reports no rate — ticket 11 reports numbers",
+  "started_at": "2026-11-11T02:33:06+00:00",
+  "finished_at": "2026-11-11T02:38:58+00:00",
+  "model": "qwen3-vl-verification",
+  "url": "http://192.168.55.23:9013/v1",
+  "arm": "arm-a",
+  "temperature": 0.1,
+  "max_tokens": 512,
+  "max_model_len": 8192,
+  "image_policy": {
+    "max_side": 0,
+    "native": true,
+    "fixed_by": "ticket 08 dry_run_summary.json"
+  },
+  "owner_decision": {
+    "gate": "03b-discovery-go",
+    "answers": {
+      "Q1": "yes"
+    },
+    "answer_file_sha256": "295a5b0dc590ba05e59e417d9743e30ae1a319bc24fa4d1de81ca98dabcaa4ce",
+    "answer_channel": "disk",
+    "answered": "2026-11-11T02:33:05+00:00",
+    "note": "recorded before sending; any change needs the owner's explicit word (R7)"
+  },
+  "discovery_decision": {
+    "decision": "proceed",
+    "gate": "03c-discovery-decision",
+    "answers": {
+      "Q1": "proceed",
+      "Q2": "none"
+    },
+    "answer_file_sha256": "8598e56959db4ff6039f98e39729d8ebcfbcabe50662b5f2cece034bccf2cc45",
+    "recorded_at": "2026-11-11T02:54:03+00:00",
+    "meaning": "proceed: arm-A discovery records seed the measurement verbatim (ticket 10); amend: ticket 06 re-opens, the definition is re-approved and re-hashed, discovery re-runs"
+  },
+  "working_boxes": 246,
+  "held_back_boxes_never_read": 82,
+  "manifest_sha256": "2c2a477e20fd3a967c91bc6ccec5ba74862e3b6b11c735d761364d5d7e9abb46",
+  "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+  "records": 246,
+  "requests_this_invocation": 246,
+  "invalid_json_replies": 0,
+  "downscaled": [],
+  "all_fit": true,
+  "prompt_tokens_max": 2746,
+  "prompt_tokens_avg": 774.7,
+  "latency_avg_s": 1.35,
+  "latency_max_s": 23.2291,
+  "log": "discovery.jsonl"
+}

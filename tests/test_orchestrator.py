@@ -318,12 +318,16 @@ def test_round_election_no_skips_rounds_and_reaches_the_sealed_gate(tmp_path):
     assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "03-server-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03b-discovery-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03c-discovery-decision", ["proceed", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "04-round-1", ["no", ""]) == orch.EXIT_GATE
 
     state = json.loads(engine.state_path.read_text(encoding="utf-8"))
     assert state["gate"]["id"] == "06-sealed-go"
     assert state["steps"]["dry-run-prepare"]["status"] == "simulated"
     assert state["steps"]["dry-run"]["status"] == "simulated"
+    assert state["steps"]["discovery"]["status"] == "simulated"
+    assert state["steps"]["discovery-analysis"]["status"] == "simulated"
     assert state["steps"]["round-1"]["status"] == "skipped"
     assert state["steps"]["05-round-2"]["status"] == "skipped"
     assert state["steps"]["round-2"]["status"] == "skipped"
@@ -336,6 +340,8 @@ def test_round_election_no_from_one_agent_answer_skips_the_rounds(tmp_path):
     assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "03-server-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03b-discovery-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03c-discovery-decision", ["proceed", "none"]) == orch.EXIT_GATE
 
     # A declined round needs only the one word; the detail slot is padded.
     assert engine.record_answers(["no"]) == 0
@@ -403,3 +409,65 @@ def test_status_reports_waiting_gate_without_advancing(tmp_path, capsys):
     assert "answers.txt" in out
     # step_index counts completed steps: the waiting gate is at index 2.
     assert json.loads(engine.state_path.read_text())["step_index"] == 2
+
+
+# ----------------------------------------------------- discovery (ticket 09)
+
+
+def test_discovery_stages_are_wired_to_committed_scripts(tmp_path):
+    disc = orch.STAGES["discovery"]
+    assert disc.wired and disc.ticket == "09"
+    assert disc.script == "scripts/run_discovery.py"
+    assert disc.subcommand == "discovery"
+    assert disc.manage_server
+    assert disc.produces == ("discovery_run.json",)
+
+    ana = orch.STAGES["discovery-analysis"]
+    assert ana.wired and ana.ticket == "09"
+    assert ana.script == "scripts/discovery_analysis.py"
+    assert not ana.manage_server
+    assert "discovery_false_accepts.json" in ana.produces
+
+    keys = [s.key for s in orch.FLOW]
+    assert keys.index("dry-run") < keys.index("03b-discovery-go") < keys.index("discovery")
+    assert (keys.index("discovery") < keys.index("discovery-analysis")
+            < keys.index("03c-discovery-decision") < keys.index("measurement"))
+
+    cmd = orch.build_wrapped_command(disc, CLASS, EXPERIMENT, tmp_path)
+    assert "--manage-server" in cmd
+    tail = cmd[cmd.index("--") + 1:]
+    assert tail[1].endswith("run_discovery.py")
+    assert tail[2] == "discovery"
+
+
+def test_declined_discovery_go_halts_the_run(tmp_path):
+    engine = _engine(tmp_path)
+    assert engine.run() == orch.EXIT_GATE
+    assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03-server-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03b-discovery-go", ["no"]) == orch.EXIT_FAILED
+
+    state = json.loads(engine.state_path.read_text(encoding="utf-8"))
+    assert state["status"] == "declined"
+    assert state["declined_gate"] == "03b-discovery-go"
+    assert "discovery" not in state["steps"]
+    assert engine.run(resume=True) == orch.EXIT_CONFIG
+
+
+def test_discovery_amend_halts_before_measurement(tmp_path):
+    engine = _engine(tmp_path)
+    assert engine.run() == orch.EXIT_GATE
+    assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03-server-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03b-discovery-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03c-discovery-decision", ["amend", "none"]) == orch.EXIT_FAILED
+
+    state = json.loads(engine.state_path.read_text(encoding="utf-8"))
+    assert state["status"] == "amend-required"
+    assert state["amend_gate"] == "03c-discovery-decision"
+    assert state["steps"]["discovery"]["status"] == "simulated"
+    assert state["steps"]["discovery-analysis"]["status"] == "simulated"
+    assert "measurement" not in state["steps"]
+    assert engine.run(resume=True) == orch.EXIT_CONFIG

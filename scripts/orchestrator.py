@@ -57,6 +57,7 @@ INTERRUPT_CODES = set(safety.INTERRUPT_CODES) | {EXIT_INTERRUPTED}
 Q_RE = re.compile(r"^Q(\d+)\.\s*(.*)$")
 ANSWER_RE = re.compile(r"^\s*answer:\s*(.*)$", re.IGNORECASE)
 ELECTION_RE = re.compile(r"^(yes|no)\b", re.IGNORECASE)
+CHOICE_RE = re.compile(r"^(proceed|amend)\b", re.IGNORECASE)
 
 
 def now():
@@ -92,8 +93,10 @@ class GateSpec:
     ticket: str
     questions: tuple[str, ...]
     election: bool = False
+    choice: bool = False           # Q1 must start with proceed or amend
     requires_sheet: bool = False
     sheet_glob: str = ""
+    allow_empty_sheet: bool = False  # zero false accepts: no sheet is legitimate
 
 
 @dataclass(frozen=True)
@@ -123,8 +126,13 @@ STAGES = {
         "dry-run", "08", "scripts/dry_run.py", manage_server=True,
         produces=("dry_run_summary.json",), wired=True),
     "discovery": StageSpec(
-        "discovery", "09", "scripts/run_phase0.py", subcommand="discovery",
-        manage_server=True),
+        "discovery", "09", "scripts/run_discovery.py", subcommand="discovery",
+        manage_server=True, produces=("discovery_run.json",), wired=True),
+    "discovery-analysis": StageSpec(
+        "discovery-analysis", "09", "scripts/discovery_analysis.py",
+        produces=("discovery_false_accepts.json",
+                  "discovery_false_accepts_by_category.csv"),
+        wired=True),
     "measurement": StageSpec(
         "measurement", "10", "scripts/run_phase0.py", subcommand="measurement",
         manage_server=True),
@@ -157,6 +165,25 @@ GATES = {
          "MAXLEN=8192) and sending the dry-run sample plus the B/C example "
          "sets through arms A/B/C? Answer yes or no.",),
         election=True),
+    "03b-discovery-go": GateSpec(
+        "03b-discovery-go", "09",
+        ("Authorise the discovery pass with these settings: arm A only (the "
+         "locked definition-only prompt), temperature 0.1, native image bytes "
+         "(max_side=0), every working crop exactly once, the 8192-token window "
+         "fail-closed, GPUs 1,2 only? Answer yes or no. Any change to these "
+         "settings requires your explicit word.",),
+        election=True),
+    "03c-discovery-decision": GateSpec(
+        "03c-discovery-decision", "09",
+        ("Record the discovery decision: 'proceed' (the arm-A discovery "
+         "records seed the measurement verbatim) or 'amend' (ticket 06 "
+         "re-opens: the definition is re-approved, re-hashed, and discovery "
+         "re-runs). The contact sheets show every false accept; clusters are "
+         "the model's seen_class self-report, never ground truth. Discovery "
+         "reports no rate.",
+         "Any instruction for the measurement stage (or write 'none')."),
+        choice=True, requires_sheet=True,
+        sheet_glob="inspect/discovery-fa/*sheet*.jpg", allow_empty_sheet=True),
     "04-round-1": GateSpec(
         "04-round-1", "12",
         ("Run HITL round 1? Answer yes or no.",
@@ -191,7 +218,10 @@ FLOW = (
     Step("stage", "dry-run-prepare"),
     Step("gate", "03-server-go"),
     Step("stage", "dry-run"),
+    Step("gate", "03b-discovery-go"),
     Step("stage", "discovery"),
+    Step("stage", "discovery-analysis"),
+    Step("gate", "03c-discovery-decision"),
     Step("stage", "measurement"),
     Step("stage", "score"),
     Step("gate", "04-round-1"),
@@ -214,7 +244,7 @@ ROUND_SKIPS = {
 }
 
 # A declined go-ahead ends the run; there is no server-free path past it.
-HALT_ON_DECLINE = {"03-server-go"}
+HALT_ON_DECLINE = {"03-server-go", "03b-discovery-go"}
 
 
 # --------------------------------------------------------------- answer sheets
@@ -280,6 +310,13 @@ def parse_election(text: str):
     return match.group(1).lower() == "yes"
 
 
+def parse_choice(text: str):
+    match = CHOICE_RE.match(text.strip())
+    if not match:
+        return None
+    return match.group(1).lower()
+
+
 # ------------------------------------------------------------ stage invocation
 
 
@@ -342,10 +379,25 @@ class GateRead:
     sha: str
     detail: str = ""
     elected: bool | None = None
+    choice: str | None = None    # proceed | amend (choice gates)
 
 
 def gate_dir_for(out_dir, gate_id: str) -> Path:
     return Path(out_dir) / GATE_DIR / gate_id
+
+
+def _zero_false_accepts(out_dir) -> bool:
+    """True only when the discovery analysis ran and found zero false accepts.
+
+    Fail-closed: a missing or unreadable details file is NOT zero — the gate
+    then still demands a contact sheet.
+    """
+    details = Path(out_dir) / "discovery_false_accepts.json"
+    try:
+        return json.loads(details.read_text(encoding="utf-8")).get(
+            "n_false_accepts") == 0
+    except (OSError, ValueError):
+        return False
 
 
 def _write_json(path: Path, data) -> None:
@@ -401,10 +453,14 @@ def ensure_gate(out_dir, spec: GateSpec, class_name: str, dry: bool,
                 copied.append(name)
             meta["contact_sheet"] = copied
         elif not dry:
-            raise GateError(
-                f"gate {spec.id} needs a contact sheet, but none matched "
-                f"{spec.sheet_glob!r} under {Path(out_dir)}. Run the stage that "
-                f"ticket {spec.ticket} provides first; nothing was auto-approved.")
+            if spec.allow_empty_sheet and _zero_false_accepts(out_dir):
+                meta["sheet_note"] = ("zero false accepts in discovery: no "
+                                      "contact sheet to attach")
+            else:
+                raise GateError(
+                    f"gate {spec.id} needs a contact sheet, but none matched "
+                    f"{spec.sheet_glob!r} under {Path(out_dir)}. Run the stage that "
+                    f"ticket {spec.ticket} provides first; nothing was auto-approved.")
         else:
             meta["dry_note"] = ("contact sheet not produced: stages are simulated "
                                 "in --dry mode")
@@ -425,7 +481,8 @@ def read_gate(out_dir, spec: GateSpec) -> GateRead:
     if meta.get("status") == "answered":
         return GateRead("answered", meta.get("answers", {}),
                         meta.get("answer_file_sha256") or "",
-                        "already ingested", meta.get("elected"))
+                        "already ingested", meta.get("elected"),
+                        meta.get("choice"))
 
     raw = answers_path.read_bytes()
     digest = sha256_bytes(raw)
@@ -438,6 +495,7 @@ def read_gate(out_dir, spec: GateSpec) -> GateRead:
 
     missing = [n for n in range(1, len(spec.questions) + 1) if not answers.get(n)]
     elected = None
+    choice = None
     if spec.election:
         elected = parse_election(answers.get(1, ""))
         if elected is None:
@@ -445,6 +503,11 @@ def read_gate(out_dir, spec: GateSpec) -> GateRead:
                             "Q1 must start with yes or no")
         if not elected:
             missing = []  # the round is declined; its detailed answers are moot
+    if spec.choice:
+        choice = parse_choice(answers.get(1, ""))
+        if choice is None:
+            return GateRead("invalid", {}, digest,
+                            "Q1 must start with proceed or amend")
 
     if missing:
         slots = ", ".join(f"Q{n}" for n in missing)
@@ -459,8 +522,10 @@ def read_gate(out_dir, spec: GateSpec) -> GateRead:
     meta["answer_file_sha256"] = digest
     if spec.election:
         meta["elected"] = elected
+    if spec.choice:
+        meta["choice"] = choice
     _write_json(meta_path, meta)
-    return GateRead("answered", stored, digest, "ingested", elected)
+    return GateRead("answered", stored, digest, "ingested", elected, choice)
 
 
 # -------------------------------------------------------------------- engine
@@ -572,6 +637,13 @@ class Orchestrator:
                        f"{state.get('declined_gate')}; this run cannot continue. "
                        "To re-ask, remove that gate folder and the orchestrator "
                        "state, then run again.")
+            return EXIT_CONFIG
+
+        if state.get("status") == "amend-required":
+            self.print("FATAL: the owner chose 'amend' at gate "
+                       f"{state.get('amend_gate')}. Ticket 06 re-opens: the "
+                       "definition must be re-approved and re-hashed, then "
+                       "discovery re-runs. This run cannot continue as-is.")
             return EXIT_CONFIG
 
         flow = list(FLOW)
@@ -747,6 +819,28 @@ class Orchestrator:
                 state["skip"] = sorted(set(state.get("skip", [])) | extra)
                 self.print(f"Election recorded at {spec.id}: no round; "
                            f"skipping {', '.join(sorted(extra))}.")
+            if spec.choice:
+                self._mark(state, step, "answered",
+                           answer_file_sha256=read.sha, choice=read.choice)
+                if spec.id == "03c-discovery-decision" and not self.dry:
+                    import run_discovery
+                    if run_discovery.record_decision(self.out_dir) != 0:
+                        self._mark(state, step, "failed",
+                                   detail="discovery decision not recorded")
+                        state["status"] = "failed"
+                        self.save_state(state)
+                        self.print("FATAL: could not record the discovery "
+                                   "decision into discovery_run.json; halted.")
+                        return EXIT_FAILED
+                if read.choice == "amend":
+                    state["status"] = "amend-required"
+                    state["amend_gate"] = spec.id
+                    self.save_state(state)
+                    self.event("gate-amend", gate=spec.id)
+                    self.print("Discovery decision recorded: amend. Ticket 06 "
+                               "re-opens (definition re-approved, re-hashed); "
+                               "discovery re-runs. Halted before measurement.")
+                    return EXIT_FAILED
             self.save_state(state)
             self.event("gate-answered", gate=spec.id,
                        answer_file_sha256=read.sha)
@@ -789,6 +883,11 @@ class Orchestrator:
             if elected is False:
                 # A declined round needs one word; its detailed answers are moot.
                 texts = texts[:1] + ["round declined"] * (len(spec.questions) - 1)
+        if spec.choice:
+            if not texts or parse_choice(texts[0]) is None:
+                self.print(f"FATAL: gate {spec.id} Q1 must start with proceed "
+                           "or amend.")
+                return EXIT_CONFIG
         if len(texts) != len(spec.questions):
             self.print(f"FATAL: gate {spec.id} has {len(spec.questions)} "
                        f"question(s); got {len(texts)} answer(s).")

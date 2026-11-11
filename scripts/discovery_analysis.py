@@ -117,6 +117,10 @@ def main(argv=None):
             })
 
     print(f"Discovery records: {len(rows)}; unparseable replies: {len(invalid)} {invalid}")
+    if invalid:
+        sys.exit(f"FATAL: {len(invalid)} unparseable replies in discovery.jsonl "
+                 f"{invalid}; zero invalid JSON is tolerated. Halting and "
+                 "reporting, never skipping.")
     print(f"False accepts (human bad, model good): {len(false_accepts)}")
 
     SHEET_DIR.mkdir(parents=True, exist_ok=True)

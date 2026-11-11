@@ -4,11 +4,12 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–08 are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–09 are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
-first send was given 2026-11-11 (ticket 08, gate `03-server-go`). Remaining
-in-run human gates: discovery go + amend-or-proceed (ticket 09), round
-elections (tickets 12b–13b) and the owner review (ticket 15).**
+first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
+discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
+proceed). Remaining in-run human gates: round elections (tickets 12b–13b)
+and the owner review (ticket 15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -33,7 +34,7 @@ tickets write no new code.
 | 06 | Mixer definition, approved + hash-locked | resolved | 05 |
 | 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
 | 08 | Dry run + token measurement, 3 arms | resolved (20d63d2) | 02, 03, 07 |
-| 09 | Discovery pass (arm A) — live run + decision | in-progress (build checkpoint 2026-11-11) | 08 |
+| 09 | Discovery pass (arm A) — live run + decision | resolved | 08 |
 | 10a | Measurement build: runner + plug-in, no sends | ready-for-agent | 09 |
 | 10b | Measurement live run: all 3 arms, working set | ready-for-agent | 10a |
 | 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10b |
@@ -51,23 +52,18 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 09 — discovery pass (arm A), IN PROGRESS at a build checkpoint
-(2026-11-11, owner asked to stop and continue in the next chat).** The runner
-(`scripts/run_discovery.py`), the fail-closed analysis halt, and the
-orchestrator plug-in (stages `discovery` / `discovery-analysis`, gates
-`03b-discovery-go` / `03c-discovery-decision`) are built; 160 tests pass; the
-full `--dry` cycle ran to completion in scratch dir `mixer-dry09` (real
-out-dir untouched). Code is UNCOMMITTED — the `09:` commit waits for the
-owner's word after the live run. **Next chat resumes at the owner gate
-`03b-discovery-go`** (arm A only, temp 0.1, native policy, 246 working crops),
-then the live run under `run_safety.py --manage-server`, analysis + counts,
-the amend-or-proceed gate `03c`, pasted GPU release, resolution. Details and
-the fallback commands are in the ticket file's checkpoint section. Ticket 08
-is resolved (20d63d2): native policy `max_side=0` binding, 8192 window
-fail-closed, owner server go-ahead recorded at gate `03-server-go`.
+**Ticket 10a — measurement build (runner + plug-in, no sends), READY.** Ticket
+09 is resolved: the discovery pass ran live 2026-11-11 (246/246 working crops
+through arm A, each exactly once, 0 invalid JSON, 0 overflow, GPUs released
+and pasted); analysis found 9 false accepts, all in one `seen_class` cluster
+("concrete mixer truck", model self-report) with no confusable class claimed;
+the owner decided **proceed** at gate `03c` (arm-A records seed the
+measurement verbatim) with no special instruction. Ticket 08 is resolved
+(20d63d2): native policy `max_side=0` binding, 8192 window fail-closed,
+owner server go-ahead recorded at gate `03-server-go`.
 
-**Sequence after 09:** 10a (build) → 10b (run) → 11 → 12a (build) → 12b (owner
-session) → 12c (run) → [13a → 13b, only if round 2 elected] → 14 → 15.
+**Sequence after 10a:** 10b (run) → 11 → 12a (build) → 12b (owner session)
+→ 12c (run) → [13a → 13b, only if round 2 elected] → 14 → 15.
 
 ## Status vocabulary
 

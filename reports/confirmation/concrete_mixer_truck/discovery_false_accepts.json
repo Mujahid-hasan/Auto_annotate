@@ -1,0 +1,166 @@
+{
+  "source": "discovery.jsonl",
+  "label_source": "mapping_working.json (local only)",
+  "n_records": 246,
+  "n_invalid_json": 0,
+  "invalid_json_crop_ids": [],
+  "n_false_accepts": 9,
+  "clusters": {
+    "concrete mixer truck": 9
+  },
+  "definition_confusable": [
+    "concrete_pump_truck",
+    "dump_truck",
+    "flatbed_truck",
+    "tanker_truck",
+    "mobile_crane",
+    "road_roller",
+    "excavator"
+  ],
+  "false_accepts": [
+    {
+      "crop_id": "c0030",
+      "file": "staged/c0030.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The rotating mixing drum is visible, though partially occluded, and no competing structures like a pump boom are present.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 1
+    },
+    {
+      "crop_id": "c0049",
+      "file": "staged/c0049.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The rotating mixing drum is visible, though partially occluded, and no competing structures like a pump boom are present.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 2
+    },
+    {
+      "crop_id": "c0080",
+      "file": "staged/c0080.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The rotating mixing drum is visible on the truck chassis, confirming it as a concrete mixer truck despite partial occlusion.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 3
+    },
+    {
+      "crop_id": "c0107",
+      "file": "staged/c0107.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The rotating mixing drum is visible on the truck chassis, confirming it as a concrete mixer truck.",
+      "confidence": 0.9,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 4
+    },
+    {
+      "crop_id": "c0123",
+      "file": "staged/c0123.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The vehicle clearly shows a large cylindrical tank mounted on the chassis, consistent with a concrete mixer truck, and no competing structures like a pump boom or tipping body are visible.",
+      "confidence": 0.95,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "clear",
+        "target_fully_in_frame": "yes"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 5
+    },
+    {
+      "crop_id": "c0127",
+      "file": "staged/c0127.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The rotating mixing drum is visible on the truck chassis, confirming it as a concrete mixer truck despite partial occlusion.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 6
+    },
+    {
+      "crop_id": "c0237",
+      "file": "staged/c0237.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "A rotating mixing drum is visible on the truck, confirming it as a concrete mixer truck despite partial occlusion.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 7
+    },
+    {
+      "crop_id": "c0243",
+      "file": "staged/c0243.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "The rotating drum of a concrete mixer truck is visible, though partially occluded, with identifiable features like the angled drum and rear opening.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 8
+    },
+    {
+      "crop_id": "c0253",
+      "file": "staged/c0253.jpg",
+      "seen_class": "Concrete Mixer Truck",
+      "reason": "A large rotating mixing drum is visible on the vehicle, confirming it as a concrete mixer truck despite partial occlusion.",
+      "confidence": 0.85,
+      "checklist": {
+        "target_part": "yes",
+        "competing_structure": "no",
+        "crop_quality": "partial",
+        "target_fully_in_frame": "no"
+      },
+      "prompt_sha256": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+      "sheet": "sheet-01.jpg",
+      "tile": 9
+    }
+  ]
+}
