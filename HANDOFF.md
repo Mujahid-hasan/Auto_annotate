@@ -15,13 +15,17 @@ re-score, 62 tests pass); 2026-11-10, **mixer ticket 02 resolved** (runner safet
 OS-held single-instance lock, resume, automatic GPU release — commit `175638a`,
 90 tests); 2026-11-10, **mixer tickets 03–07 resolved** (orchestrator `610ba08`,
 integrity preflight `64f54be`, design screening `abb5cd2`, definition approved +
-hash-locked `aab987b`, staging + 75/25 split `2b3d168`; 121 tests pass).
+hash-locked `aab987b`, staging + 75/25 split `2b3d168`; 121 tests pass);
+2026-11-11, **mixer ticket 08 resolved** (dry run + token measurement, three
+arms — commit `20d63d2`, board marking `9524627`; 48/48 requests fit the 8192
+window natively, downscale policy fixed `max_side=0`, owner server go-ahead
+recorded, GPUs 1,2 released; 145 tests pass).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket 08 (dry run + token measurement,
-three arms), board `.scratch/confirmation-mixer/index.md`. One ticket per
-fresh chat (R9).
-**Repo:** git, branch `main`. Latest ticket commit `2b3d168` (mixer 07; board
-marking `c5c2543`); Phase 0 report `a642620`, review addendum `58606b5`.
+**Resume point:** mixer confirmation ticket 09 (discovery pass, arm A — error
+analysis only, no reported numbers), board `.scratch/confirmation-mixer/index.md`.
+One ticket per fresh chat (R9).
+**Repo:** git, branch `main`. Latest ticket commit `20d63d2` (mixer 08; board
+marking `9524627`); Phase 0 report `a642620`, review addendum `58606b5`.
 Working tree clean at handoff time except untracked `.opencode/` (do not add).
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
@@ -68,16 +72,28 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 10 Report | resolved | `a642620` |
 
 Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
-01–07 resolved (2026-11-10) — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
+01–08 resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
-arm A `a7072c81…`), 07 `2b3d168`; frontier is ticket 08 (dry run + token
-measurement, three arms). The Phase 0 table above is history — nothing in it
+arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2` (2026-11-11); frontier is
+ticket 09 (discovery pass, arm A). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
 staged the 328-crop pool (386 eligible − 58 spent) as 246 working / 124 images
 and 82 held / 47 images — exactly 75/25 by image, seed `20261110`, colliding
 basenames kept on one side; the held side is label-free with NO mapping file
 (ticket 14 re-derives identity from the seed); spent-set lock re-recorded with
 owner approval (`1dad02b3…`, canonical LF bytes); 22-check independent verify.
+Ticket 08 in one line: `scripts/dry_run.py` (prepare/measure) sent 16 working
+crops (round(386 × 2%) = 8 largest + 8 median) through arms A/B/C — 48/48 fit
+the 8192 window on native bytes (prompt max A 2746 / B 3725 / C 5345; worst
+row 5857 incl. 512 completion, 2335 headroom); **downscale policy fixed:
+native, `max_side=0`, binding on every later mixer run**, per-row
+downscaled/reencoded flags, fail-closed overflow FATAL; B = 10 examples
+(+979 tokens vs A), C = 19 (+1620 vs B), hashes in the definition doc; owner
+server go-ahead recorded verbatim in gate `03-server-go` and count-free
+examples wording chosen (arm A lock untouched); orchestrator stages
+`dry-run-prepare` → gate `03-server-go` → `dry-run` wired with full `--dry`
+proof; GPU release verified (GPUs 1,2 at 4 MiB). Full-run projection:
+738 requests ≈ 23 min.
 Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
@@ -138,8 +154,9 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
    (Phase 0 ticket 08 — `tests/test_scoring.py`), class parameterization (mixer ticket 01 —
    `tests/test_pipeline_params.py`, includes the byte-identical Phase 0 regression),
    runner safety (mixer ticket 02 — `tests/test_run_safety.py`), orchestrator gates
-   (mixer 03), preflight exclusion (mixer 04), and staging/split math (mixer 07 —
-   `tests/test_stage_split.py`). 121 pass.
+   (mixer 03), preflight exclusion (mixer 04), staging/split math (mixer 07 —
+   `tests/test_stage_split.py`), and dry-run sample/example/window math (mixer 08 —
+   `tests/test_dry_run.py`). 145 pass.
    Do not unit-test model behaviour. All pipeline scripts now take `--class/--experiment`
    via `scripts/pipeline.py`; any future change must keep the Phase 0 re-score byte-identical.
 3. **Nothing is written inside any dataset folder.** Phase 0 outputs live in
@@ -164,6 +181,8 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
 15. **GPUs 1,2 only; 0 and 5 are miraz's — never touch them.** Server is stopped;
     restart only if a future run needs it:
     `GPUS=1,2 PORT=9013 MAXLEN=4096 bash ~/auto-annotate/launch_vl_only.sh`.
+    Mixer confirmation runs launch through `run_safety.py --manage-server`
+    (MAXLEN=8192 default, plan §8) — never by hand.
     Stop procedure: QUICKSTART §5 (tmux C-c, kill-window, verify with nvidia-smi).
 16. **Do not poll SSH.** Port 22 has a connection limiter (~7 then silent timeouts).
 17. **httpx needs `trust_env=False`** on this Windows box. The runner already does this.
@@ -178,6 +197,13 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
     file to clear); `gpu_release.json` is the release proof, and `released` must be true.
     For an unmanaged check:
     `Get-CimInstance Win32_Process -Filter "Name like 'python%'"`.
+21. **Mixer image policy is fixed: native bytes, `max_side=0`** (ticket 08, decided
+    from real measurements — worst arm-C row 5857/8192 tokens). Every later mixer
+    run applies it identically; any crop that would overflow the window halts
+    FATAL, never a silent downscale or truncation. Orchestrator gates are now
+    `01-design-screening`, `02-definition`, `03-server-go` (ticket 08),
+    `04-round-1`, `05-round-2`, `06-sealed-go`, `07-verdict`; a declined
+    server-go halts the run, and `--frozen-setup` still asks it.
 
 ---
 
@@ -204,21 +230,26 @@ so the next run is the **mixer confirmation**. Plan:
 FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 `.scratch/confirmation-mixer/index.md` — 15 strict tickets, option B
 (conductor first): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Tickets 01–07 are resolved (2026-11-10).**
+agent acts as supervisor. **Tickets 01–08 are resolved.**
 01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
 screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
-`a7072c81…`), 07 staging + 75/25 split (`2b3d168`). **Next: ticket 08 (dry run
-+ token measurement, three arms), in a fresh chat.** The definition-approval
-human gate is DONE (ticket 06). Remaining human gates are inside the run:
-server go-ahead before the first send (ticket 08), round elections (tickets
-12–13), and the owner review (ticket 15). Grouping (Experiment 01) is parked
-pending a densely-sampled export. The front-end loader dataset is a separate
-experiment, out of scope.
+`a7072c81…`), 07 staging + 75/25 split (`2b3d168`), 08 dry run + token
+measurement (`20d63d2`, 2026-11-11). **Next: ticket 09 (discovery pass, arm A —
+error analysis only), in a fresh chat.** The definition-approval human gate is
+DONE (ticket 06); the server go-ahead for the first send is DONE (ticket 08,
+gate `03-server-go`, owner "yes" recorded verbatim 2026-11-11; the same
+exchange fixed the count-free examples wording). Remaining human gates are
+inside the run: the discovery amend-or-proceed decision (ticket 09), round
+elections (tickets 12–13), and the owner review (ticket 15). Grouping
+(Experiment 01) is parked pending a densely-sampled export. The front-end
+loader dataset is a separate experiment, out of scope.
 
 ---
 
 ## 6. Paste-ready prompt for the next chat
+
+*(The previous prompt — ticket 08 — is void; 08 is resolved.)*
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
@@ -229,31 +260,36 @@ experiment, out of scope.
 > (conductor first)**: orchestrator = ticket 03, stages plug in as they land,
 > agent = supervisor, owner decides at the human gates.
 >
-> **GLOBAL GATE OPEN. Tickets 01–07 are resolved.** Latest is ticket 07
-> (staging + 75/25 image-level split, `2b3d168`): the 328-crop pool (386
-> eligible − 58 spent) is staged as 246 working / 124 images and 82 held / 47
-> images — exactly 75/25 by image, seed `20261110`, colliding basenames kept on
-> one side. The held side is label-free with NO mapping file (ticket 14
-> re-derives identity from the seed). The definition is approved + hash-locked
-> (ticket 06, arm A `a7072c81…`). 121 tests pass. **Start ticket 08 (dry run +
-> token measurement, three arms) in this chat — one ticket per fresh chat
-> (R9).** All of 08's blockers (02, 03, 07) are resolved.
+> **GLOBAL GATE OPEN. Tickets 01–08 are resolved.** Latest is ticket 08
+> (dry run + token measurement, `20d63d2`): 48/48 requests fit the 8192 window
+> on native bytes — prompt max A 2746 / B 3725 / C 5345. **The downscale policy
+> is fixed: native, `max_side=0`, binding on every later mixer run** (worst row
+> 5857/8192, 2335 headroom; fail-closed FATAL on any overflow, never silent
+> truncation). B = 10 examples (+979 tokens vs A), C = 19 (+1620 vs B); hashes
+> in the definition doc; arm A lock `a7072c81…` intact. The owner server
+> go-ahead is recorded (gate `03-server-go`) and the examples wording is
+> count-free (owner decision). The working set is 246 crops / 124 images; the
+> held 82 stay label-free and UNREAD until ticket 14. 145 tests pass.
+> **Start ticket 09 (discovery pass, arm A — error analysis only) in this chat
+> — one ticket per fresh chat (R9).** Its only blocker (08) is resolved.
 >
-> **Ticket 08's bar:** record the OWNER SERVER GO-AHEAD (human gate) before
-> launch; launch per QUICKSTART §2 (`GPUS=1,2 PORT=9013 MAXLEN=8192 bash
-> ~/auto-annotate/launch_vl_only.sh`, GPUs 0/5 never touched); send the largest
-> ~2% + a ~2% median sample of staged WORKING crops through all three arms and
-> record real `usage.prompt_tokens`; fix the downscale policy from the
-> measurements (fail-closed FATAL if any arm overflows the window, never silent
-> truncation); render + token-measure the B (~2.5%) and C (~5%) example counts
-> and restate the C-arm decision rule; wire the stage into the orchestrator with
-> a `--dry` proof and keep the independent fallback; end with AUTOMATIC GPU
-> RELEASE (server stopped, nvidia-smi GPUs 1,2 at idle) pasted — the ticket
-> cannot resolve without it.
+> **Ticket 09's bar:** record the owner decision before sending (discovery arm
+> A only, Phase 0 pattern; temperature 0.1 — any change needs the owner's
+> explicit word); send every working crop exactly once under the ticket-02
+> lock, applying the native image policy identically; zero invalid JSON
+> tolerated — any parse failure halts and is reported, never skipped; render
+> every false accept to a contact sheet and cluster by `seen_class` (the
+> model's claim, never ground truth), counts pasted; record the
+> amend-or-proceed decision in run metadata (amend → ticket 06 re-opens,
+> re-approves, re-hashes; proceed → arm A records seed measurement verbatim);
+> discovery produces NO reported rate — only ticket 11 may report numbers;
+> wire the stage into the orchestrator with a `--dry` proof and keep the
+> independent fallback; end with AUTOMATIC GPU RELEASE (server stopped,
+> nvidia-smi GPUs 1,2 at idle) pasted — the ticket cannot resolve without it.
 >
 > Read, in this order: `HANDOFF.md` (§3 rules, §5), the confirmation plan,
-> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 08's file
-> (`.scratch/confirmation-mixer/issues/08-dry-run.md`). Keep the ticket short
+> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 09's file
+> (`.scratch/confirmation-mixer/issues/09-discovery.md`). Keep the ticket short
 > enough to fit this chat's context window (R9); if it balloons, stop and split
 > it on the board first.
 >
@@ -261,9 +297,10 @@ experiment, out of scope.
 > exist; the held-back side stays label-free and UNREAD until ticket 14 (R5);
 > never add `ssh.json` or `.opencode/`; quote real output for every claim; the
 > bar (FA ≤ 1%, touches ≤ 30% / 30–50%, FR ≤ 10%) is fixed; GPUs 1,2 only (0 and
-> 5 are miraz's — never touch); automatic GPU release on every run exit with
-> pasted nvidia-smi proof; do not poll SSH; one runner instance at a time;
-> commit only on the owner's word, message starts `08:`.
+> 5 are miraz's — never touch); launch only via `run_safety.py --manage-server`
+> (MAXLEN=8192); automatic GPU release on every run exit with pasted nvidia-smi
+> proof; do not poll SSH; one runner instance at a time; commit only on the
+> owner's word, message starts `09:`.
 
 ---
 
@@ -277,5 +314,5 @@ experiment, out of scope.
 | `max_model_len` / `max_tokens` | launcher default 4096 / 512; all Phase 0 runs used 4096. Mixer run uses `MAXLEN=8192` (plan §8; `run_safety.py` default). Verified 2026-11-10: works up to 131,072; 262,144 fails on KV memory — see `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only) and for the three ticket-02 GPU-release demos, stopped and verified after each; port 9013 refused, GPUs 1,2 at 4 MiB; GPU 0 (314 MiB) and GPU 5 (3936 MiB) are miraz's (untouched) |
-| Measured speed | ~1.25 s/crop serial, ~48 crops/min; latency tracks completion tokens, not pixels |
+| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, and the ticket-08 dry run (2026-11-11, 48 requests), stopped and verified after each; port 9013 refused, GPUs 1,2 at 4 MiB; GPU 0 (314 MiB) and GPU 5 (3936 MiB) are miraz's (untouched) |
+| Measured speed | ~1.25 s/crop serial, ~48 crops/min (Phase 0); mixer dry run steady-state 1.2–2.4 s/request at 8192 (first request 22.8 s warmup); latency tracks completion tokens, not pixels |
