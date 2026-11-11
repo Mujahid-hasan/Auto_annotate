@@ -23,7 +23,10 @@ recorded, GPUs 1,2 released; 145 tests pass); 2026-11-11, **mixer ticket 09
 IN PROGRESS at a build checkpoint** (owner asked to stop and continue in the
 next chat): discovery runner + analysis halt + orchestrator plug-in built,
 160 tests pass, full `--dry` cycle complete in scratch `mixer-dry09`; code
-UNCOMMITTED, live run NOT started.
+UNCOMMITTED, live run NOT started; 2026-11-11, **owner approved the R9 split
+of the heavy tickets** — 10 → 10a/10b, 12 → 12a/12b/12c, 13 → 13a/13b
+(build/run separated; 09/11/14/15 stay whole); board + ticket files
+restructured, no acceptance criterion changed.
 **Phase 0 is complete and reviewed.**
 **Resume point:** mixer confirmation ticket 09, MID-TICKET — resume at the
 owner gate `03b-discovery-go` (discovery arm A only, temp 0.1), then the live
@@ -87,7 +90,10 @@ Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
 01–08 resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
 arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2` (2026-11-11); frontier is
-ticket 09 (discovery pass, arm A — in progress at a build checkpoint). The Phase 0 table above is history — nothing in it
+ticket 09 (discovery pass, arm A — in progress at a build checkpoint). After
+09: 10a/10b → 11 → 12a/12b/12c → 13a/13b (conditional) → 14 → 15 —
+owner-approved R9 split 2026-11-11 (build and run live in separate chats;
+each lettered ticket = one fresh chat, one commit). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
 staged the 328-crop pool (386 eligible − 58 spent) as 246 working / 124 images
 and 82 held / 47 images — exactly 75/25 by image, seed `20261110`, colliding
@@ -177,7 +183,9 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
 
 ## 3. Rules that must survive a context reset
 
-1. **One ticket per run.** Commit each ticket separately with its number in the message.
+1. **One ticket per run.** Commit each ticket separately with its number in the
+   message. Lettered tickets (10a/10b, …) each count as one ticket — one fresh
+   chat, one commit.
 2. **TDD at deterministic seams:** exclusion arithmetic (Phase 0 ticket 03), scoring math
    (Phase 0 ticket 08 — `tests/test_scoring.py`), class parameterization (mixer ticket 01 —
    `tests/test_pipeline_params.py`, includes the byte-identical Phase 0 regression),
@@ -259,8 +267,9 @@ savings on this data, speed alone doesn't justify re-running a sealed experiment
 so the next run is the **mixer confirmation**. Plan:
 `docs/verification/CONFIRMATION-PLAN.md` — **APPROVED as drafted 2026-11-10,
 FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
-`.scratch/confirmation-mixer/index.md` — 15 strict tickets, option B
-(conductor first): orchestrator is ticket 03, later stages plug into it; the
+`.scratch/confirmation-mixer/index.md` — 15 tickets, option B
+(conductor first); heavy tickets split into lettered build/run chats
+(owner-approved 2026-11-11: 10a/10b, 12a/12b/12c, 13a/13b): orchestrator is ticket 03, later stages plug into it; the
 agent acts as supervisor. **Tickets 01–08 are resolved.**
 01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
@@ -276,7 +285,7 @@ the first send is DONE (ticket 08, gate `03-server-go`, owner "yes" recorded
 verbatim 2026-11-11; the same exchange fixed the count-free examples
 wording). Remaining human gates are inside the run: the discovery go-ahead
 and amend-or-proceed decision (ticket 09, gates `03b` / `03c`), round
-elections (tickets 12–13), and the owner review (ticket 15). Grouping
+elections (tickets 12b–13b), and the owner review (ticket 15). Grouping
 (Experiment 01) is parked pending a densely-sampled export. The front-end
 loader dataset is a separate experiment, out of scope.
 
@@ -294,6 +303,11 @@ progress at a build checkpoint.)*
 > drafted 2026-11-10, FR ceiling ≤ 10%**; board
 > `.scratch/confirmation-mixer/index.md`, option B (conductor first), agent =
 > supervisor, owner decides at the human gates. **Tickets 01–08 are resolved.**
+> **Board shape (owner-approved split 2026-11-11, R9):** after 09 the heavy
+> tickets are split build/run — 10a/10b (measurement), 12a/12b/12c (round 1),
+> 13a/13b (round 2, conditional); 11, 14, 15 stay whole. Each lettered ticket
+> = one fresh chat, one commit (`10a:` etc.). Build tickets never send; run
+> tickets write no new code.
 >
 > **RESUME ticket 09 (discovery pass, arm A — error analysis only) mid-ticket,
 > at the build checkpoint of 2026-11-11** (the owner stopped the previous chat
@@ -335,7 +349,7 @@ progress at a build checkpoint.)*
 > 01/02 were settled in tickets 05/06 before the orchestrator existed, and
 > `--frozen-setup` skips the round elections, which the mixer plan keeps.
 > Ticket 09 resolves through the independent fallback above (its bar allows
-> this); decide the full orchestrated launch with ticket 10.
+> this); decide the full orchestrated launch with ticket 10a.
 >
 > Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-09 file
 > (checkpoint section), the confirmation plan, the board index (R1–R9). Keep
