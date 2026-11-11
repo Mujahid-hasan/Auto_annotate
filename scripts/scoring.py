@@ -14,6 +14,7 @@ FA_DECISION_LIMIT = 0.01
 TOUCHES_PASS = 0.30
 TOUCHES_MARGINAL = 0.50
 FLAG_ALL_THRESHOLD = 1.01  # confidence is documented 0.0-1.0
+FR_CEILING = 0.10  # plan §9: false rejects at the dial, share of good crops
 
 
 def wilson95(k, n):
@@ -119,4 +120,85 @@ def baseline_scores(items):
     for verdict in ("good", "bad", "uncertain"):
         forced = [{**i, "verdict": verdict, "confidence": 1.0} for i in items]
         out[f"always_{verdict}"] = score(forced, 0.0)
+    return out
+
+
+# --- Confirmation-run rules (ticket 11, plan §5/§7/§9) -----------------------
+
+
+def select_arm(dials, token_costs, fa_limit=FA_DECISION_LIMIT):
+    """Plan §5: the pre-registered arm winner.
+
+    `dials` maps arm -> its own recommended dial (a recommend_dial row) or None.
+    Among arms meeting FA <= fa_limit: minimum touches; tie -> lower prompt
+    token cost; final tie -> lexicographic arm (deterministic, never arbitrary).
+    """
+    eligible = []
+    for arm in sorted(dials):
+        dial = dials[arm]
+        if not dial or dial.get("threshold") is None:
+            continue
+        fa = (dial.get("false_accept") or {}).get("rate")
+        touches = (dial.get("touches") or {}).get("rate")
+        if fa is None or touches is None:
+            continue
+        if fa <= fa_limit:
+            eligible.append(arm)
+    if not eligible:
+        return {"arm": None, "eligible": [], "fa_limit": fa_limit,
+                "reason": "no arm meets the false-accept limit"}
+    best = min(eligible, key=lambda arm: (dials[arm]["touches"]["rate"],
+                                          token_costs[arm], arm))
+    chosen = dials[best]
+    return {
+        "arm": best,
+        "eligible": eligible,
+        "fa_limit": fa_limit,
+        "threshold": chosen["threshold"],
+        "classification": chosen.get("classification"),
+        "touches": chosen["touches"],
+        "false_accept": chosen["false_accept"],
+        "token_cost": token_costs[best],
+    }
+
+
+def separation_check(items, dial):
+    """Plan §7: 100% of raw false accepts must sit strictly below the dial.
+
+    A raw false accept is a human-bad crop the model called good, at any
+    confidence. One at or above the dial is a violation: stop and report.
+    """
+    if dial is None:
+        raise ValueError("separation check needs a dial threshold")
+    false_accepts = [i for i in items
+                     if i["status"] == "bad" and i["verdict"] == "good"]
+    violations = [i for i in false_accepts if i["confidence"] >= dial]
+    return {
+        "ok": not violations,
+        "dial": dial,
+        "n_false_accepts": len(false_accepts),
+        "violations": [
+            {"crop_id": i.get("crop_id"), "confidence": i["confidence"]}
+            for i in violations
+        ],
+    }
+
+
+def fr_at_dial(items, dial, ceiling=FR_CEILING):
+    """Plan §9: false rejects at the dial, reported against the owner ceiling.
+
+    A good crop is a false reject only when the dial lets its 'bad' verdict
+    through; below the dial it is flagged (touched), and uncertain is always a
+    deferral. Breach means strictly above the ceiling; equal is not a breach.
+    """
+    if dial is None:
+        raise ValueError("FR-at-dial needs a dial threshold")
+    good = [i for i in items if i["status"] == "good"]
+    false_rejects = [i for i in good
+                     if i["verdict"] == "bad" and i["confidence"] >= dial]
+    out = rate(len(false_rejects), len(good))
+    out["dial"] = dial
+    out["ceiling"] = ceiling
+    out["breach"] = out["rate"] is not None and out["rate"] > ceiling
+    out["crop_ids"] = [i.get("crop_id") for i in false_rejects]
     return out

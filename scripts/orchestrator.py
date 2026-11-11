@@ -138,7 +138,8 @@ STAGES = {
         subcommand="measurement", manage_server=True,
         produces=("measurement_run.json",), wired=True),
     "score": StageSpec(
-        "score", "11", "scripts/score_phase0.py", produces=("scores.json",)),
+        "score", "11", "scripts/score_measurement.py",
+        produces=("scores.json", "curve.csv", "carry_forward.json"), wired=True),
     "round-1": StageSpec("round-1", "12", None, manage_server=True),
     "round-2": StageSpec("round-2", "13", None, manage_server=True),
     "sealed-open": StageSpec(
