@@ -5,7 +5,7 @@ the mechanical dial per arm, the pre-registered arm winner, and the two fail-clo
 gates (confidence separation, FR ceiling) that decide whether the sealed box may
 ever open.
 
-**Blocked by:** 10
+**Blocked by:** 10b
 
 **Status:** ready-for-agent
 

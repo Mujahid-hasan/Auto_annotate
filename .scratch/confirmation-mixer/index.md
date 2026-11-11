@@ -8,12 +8,20 @@ One line per ticket. Update the ticket's own file first, then this board.
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`). Remaining
 in-run human gates: discovery go + amend-or-proceed (ticket 09), round
-elections (tickets 12–13) and the owner review (ticket 15).**
+elections (tickets 12b–13b) and the owner review (ticket 15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
 later stage plugs into it; the mixer run is the first end-to-end automated run
 with human pauses. Every stage stays independently runnable as the fallback.
+
+**Split record (owner-approved 2026-11-11, R9):** the heavy tickets are split
+so a chat either BUILDS code or RUNS the machine — never both. 10 → 10a/10b,
+12 → 12a/12b/12c, 13 → 13a/13b. Tickets 09, 11, 14, 15 stay whole (owner chose
+"split only the heavy tickets"). No acceptance criterion changed — criteria
+were only distributed across the lettered tickets. Each lettered ticket is one
+fresh chat and one commit (`10a:`, `10b:`, …). Build tickets never send; run
+tickets write no new code.
 
 | # | Ticket | Status | Blocked by |
 |---|---|---|---|
@@ -25,12 +33,16 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | 06 | Mixer definition, approved + hash-locked | resolved | 05 |
 | 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
 | 08 | Dry run + token measurement, 3 arms | resolved (20d63d2) | 02, 03, 07 |
-| 09 | Discovery pass (arm A) | in-progress (build checkpoint 2026-11-11) | 08 |
-| 10 | Measurement: all 3 arms, working set | ready-for-agent | 09 |
-| 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10 |
-| 12 | HITL round 1 (owner-gated, working-set inputs only) | ready-for-agent | 11 |
-| 13 | HITL round 2 (conditional) — then freeze | ready-for-agent | 12 |
-| 14 | Open the sealed box, once | ready-for-agent | 11, 13 |
+| 09 | Discovery pass (arm A) — live run + decision | in-progress (build checkpoint 2026-11-11) | 08 |
+| 10a | Measurement build: runner + plug-in, no sends | ready-for-agent | 09 |
+| 10b | Measurement live run: all 3 arms, working set | ready-for-agent | 10a |
+| 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10b |
+| 12a | Round-1 tooling build (no sends, no election yet) | ready-for-agent | 11 |
+| 12b | Round-1 owner session: election, answers, card | ready-for-agent | 12a |
+| 12c | Round-1 re-run + re-score | ready-for-agent | 12b |
+| 13a | Round-2 prep: answers + card (conditional) | ready-for-agent | 12c |
+| 13b | Round-2 re-run + freeze record (conditional) | ready-for-agent | 13a |
+| 14 | Open the sealed box, once | ready-for-agent | 11, 13b (or 13 skipped-with-record) |
 | 15 | Report + owner review | ready-for-agent | 14 |
 
 Roles: the orchestrator does the mechanical work; the agent supervises (launch,
@@ -54,17 +66,24 @@ the fallback commands are in the ticket file's checkpoint section. Ticket 08
 is resolved (20d63d2): native policy `max_side=0` binding, 8192 window
 fail-closed, owner server go-ahead recorded at gate `03-server-go`.
 
+**Sequence after 09:** 10a (build) → 10b (run) → 11 → 12a (build) → 12b (owner
+session) → 12c (run) → [13a → 13b, only if round 2 elected] → 14 → 15.
+
 ## Status vocabulary
 
 `ready-for-agent` (all blockers resolved, may start) · `in-progress` ·
 `blocked-on-owner` (a HUMAN GATE inside the ticket is waiting) · `resolved`
 (all acceptance criteria checked, output pasted, committed) · `skipped-with-record`
-(only ticket 13, if the owner freezes after round 1).
+(12c if the owner skips round 1 at 12b; 13a/13b if the owner skips round 1 or
+freezes after round 1 — the freeze record is written by the ticket that records
+the skip/freeze: 12b, 12c, or 13b).
 
 ## Rules for every ticket
 
 - **R1 — One ticket per run, one commit per ticket**, number at the start of the
-  message. Check `git status --ignored` before committing; never add `ssh.json`.
+  message. Lettered tickets (10a/10b, …) each count as one ticket: one fresh
+  chat, one commit. Check `git status --ignored` before committing; never add
+  `ssh.json`.
 - **R2 — No claim without pasted output.** Acceptance criteria are fail-closed:
   a violation halts the ticket, never warns-and-continues.
 - **R3 — TDD at every deterministic seam** (exclusion arithmetic, split math,
@@ -74,7 +93,7 @@ fail-closed, owner server go-ahead recorded at gate `03-server-go`.
   labels never in prompts, filenames, directory names, or server logs.
 - **R5 — Sealed hygiene (structural, no ceremony).** Held-back side stays
   label-free until ticket 14; labels join only via the opening script. Round
-  tooling (12–13) accepts working-set inputs only — sealed paths rejected by the
+  tooling (12a–13b) accepts working-set inputs only — sealed paths rejected by the
   tooling itself. Ticket 14 runs in its own fresh session (inherent: one ticket
   per session) and makes no tuning decisions. No read-list attestations.
 - **R6 — Automatic GPU release.** Every ticket that starts the server ends with
@@ -91,4 +110,5 @@ fail-closed, owner server go-ahead recorded at gate `03-server-go`.
   window. Read only what the ticket needs; if a ticket starts to balloon,
   stop and split it on the board before continuing — never limp to the end
   of an exhausted context. (This is about the chat window, not the vLLM
-  server's `MAXLEN`.)
+  server's `MAXLEN`.) The 2026-11-11 split of 10/12/13 is this rule applied
+  ahead of time: build chats never send, run chats write no new code.

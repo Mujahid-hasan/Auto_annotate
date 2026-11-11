@@ -4,7 +4,7 @@
 scored mechanically against pre-registered downgrade rules — by a session that did
 no tuning. The box opens once and never again.
 
-**Blocked by:** 11, 13 (13 resolved OR skipped-with-record)
+**Blocked by:** 11, 13b (13 resolved OR skipped-with-record)
 
 **Status:** ready-for-agent
 
