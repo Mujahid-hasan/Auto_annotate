@@ -24,7 +24,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | 05 | Design-set screening + owner session | resolved | 04 |
 | 06 | Mixer definition, approved + hash-locked | resolved | 05 |
 | 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
-| 08 | Dry run + token measurement, 3 arms | in-progress (evidence complete, awaiting commit) | 02, 03, 07 |
+| 08 | Dry run + token measurement, 3 arms | resolved (20d63d2) | 02, 03, 07 |
 | 09 | Discovery pass (arm A) | ready-for-agent | 08 |
 | 10 | Measurement: all 3 arms, working set | ready-for-agent | 09 |
 | 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10 |
@@ -39,18 +39,19 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 08 — dry run done, awaiting the owner's commit word.** The server
-go-ahead gate passed (owner "yes" in chat 2026-11-11, recorded verbatim in
-`gates/03-server-go/answers.txt`); the count-free examples wording was the
-owner's call in the same exchange (arm A hash lock untouched). 48 requests
-(16 crops × 3 arms) measured on the real server: prompt max A 2746 / B 3725 /
-C 5345, all fit the 8192 window natively — **downscale policy fixed: native,
-max_side=0**, 2335 tokens headroom on the worst row. B overhead +979 tokens,
-C +1620 vs B. GPU release verified (GPUs 1,2 at 4 MiB; 0 and 5 untouched).
-Orchestrator plug-in wired (`dry-run-prepare` → gate `03-server-go` →
-`dry-run`), full `--dry` cycle proof pasted, 145 tests green. All evidence is
-in the ticket file; resolution needs the `08:` commit on the owner's word.
-Next: ticket 09 (discovery, arm A) in its own fresh chat (R9).
+**Ticket 09 — discovery pass (arm A), in its own fresh chat (R9).** Ticket 08
+is resolved (20d63d2, 2026-11-11): 48 requests (16 crops × 3 arms) measured on
+the real server — prompt max A 2746 / B 3725 / C 5345, all fit the 8192 window
+natively. **Downscale policy fixed: native, max_side=0** (2335 tokens headroom
+on the worst row), recorded in `dry_run_summary.json` and binding on every
+later mixer run. B overhead +979 tokens vs A, C +1620 vs B; full-run
+projection 738 requests ≈ 23 min. GPU release verified (GPUs 1,2 at 4 MiB).
+The server go-ahead gate `03-server-go` was answered yes (owner, chat,
+recorded verbatim); the examples wording is count-free (owner decision, arm A
+hash lock untouched, B/C hashes in the definition doc). Orchestrator stages
+`dry-run-prepare` / `dry-run` are wired with the gate between them; a declined
+go-ahead halts the run. Ticket 09 must apply the native policy identically,
+keep the fail-closed window check armed, and end with pasted GPU release (R6).
 
 ## Status vocabulary
 

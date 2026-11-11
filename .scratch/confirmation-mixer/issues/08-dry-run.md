@@ -7,7 +7,7 @@ automatically.
 
 **Blocked by:** 02, 03, 07
 
-**Status:** in-progress — all criteria met, evidence pasted; awaiting owner's commit word
+**Status:** resolved (committed 20d63d2, 2026-11-11)
 
 - [x] OWNER SERVER GO-AHEAD recorded before launch (HUMAN GATE). Launch per
       QUICKSTART §2: `GPUS=1,2 PORT=9013 MAXLEN=8192 bash ~/auto-annotate/launch_vl_only.sh`.
@@ -28,7 +28,7 @@ automatically.
       as a named stage invoking this ticket's committed script (no duplicated
       math); `--dry` exercise covers the stage; the independent fallback
       command still resolves this ticket's criteria.
-- [ ] One commit, message starts `08:`.
+- [x] One commit, message starts `08:` (20d63d2).
 
 ## Ticket log
 
