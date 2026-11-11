@@ -4,7 +4,7 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–10a are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–10b are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
 discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
@@ -36,7 +36,7 @@ tickets write no new code.
 | 08 | Dry run + token measurement, 3 arms | resolved (20d63d2) | 02, 03, 07 |
 | 09 | Discovery pass (arm A) — live run + decision | resolved | 08 |
 | 10a | Measurement build: runner + plug-in, no sends | resolved | 09 |
-| 10b | Measurement live run: all 3 arms, working set | ready-for-agent | 10a |
+| 10b | Measurement live run: all 3 arms, working set | resolved | 10a |
 | 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10b |
 | 12a | Round-1 tooling build (no sends, no election yet) | ready-for-agent | 11 |
 | 12b | Round-1 owner session: election, answers, card | ready-for-agent | 12a |
@@ -52,27 +52,28 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 10b — measurement live run (all 3 arms, working set), READY.** Ticket
-10a is resolved: the runner is built and dry-proven with zero sends
-(`scripts/run_measurement.py` — preconditions checked by code before any send
-(gate `03-server-go` answered yes, discovery `proceed`, prompt hashes over
-raw bytes vs the ticket-06 lock), arm A seeded VERBATIM from the 246 discovery
-records (hash equality proven, never re-sent), arms B/C sent exactly once per
-crop, invalid JSON quarantined + FATAL, fail-closed resume; orchestrator stage
-`measurement` wired; 185 tests green; real-dir preflight proved the matrix:
-246 working crops × 3 arms = 738 pairs, 246 seeded + 492 to send). Launch
-decision recorded in 10a: **independent fallback** — the real dir has no
-orchestrator state, a fresh orchestrator run would replay the settled gates
-and `--frozen-setup` would skip the round elections the plan keeps (R6/R7).
-Both paths invoke the same committed script, so the run is identical.
+**Ticket 11 — score, curves, arm selection (the hard gates), READY.** Ticket
+10b is resolved (2026-11-11): the complete crop×arm matrix exists on disk —
+`reports/confirmation/concrete_mixer_truck/measurement.jsonl`, 738 rows =
+246 working crops × arms A/B/C, each pair exactly once (246 arm-A rows
+seeded VERBATIM from the discovery records, 492 requests sent, invalid JSON
+0, downscaled 0, all_fit, duplicate_rows 0, complete 738/738); metadata in
+`measurement_run.json` (ticket `10b-measurement`); GPUs 1,2 released and
+port 9013 refused (pasted in the ticket). No rates reported anywhere —
+counts only until this ticket. Ticket 11 joins labels LOCALLY (labels never
+in prompts/logs; join via annotations/staged mapping only, hash-verified),
+builds the full curve with Wilson 95% intervals, the mechanical dial per
+arm, the pre-registered arm winner, and the two fail-closed gates that
+decide whether the sealed box may ever open: SEPARATION (100% of raw false
+accepts below the chosen dial's confidence, any FA at/above → FATAL, no
+sealed opening) and FR at the dial vs the owner's ceiling (≤ 10% of good
+crops, plan §9). Winner arm + dial + prompt hashes go to the carry-forward
+record — the ONLY configuration ticket 14 may send. No sends, no server.
+TDD first (`tests/test_scoring.py` pattern from Phase 0 ticket 08; arm
+selection, separation, FR-at-dial rules are deterministic seams).
 
-```
-python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/run_measurement.py measurement --class concrete_mixer_truck
-```
-
-**Sequence after 10b:** 11 (score + curves + arm selection) → 12a (build) →
-12b (owner session) → 12c (run) → [13a → 13b, only if round 2 elected] →
-14 → 15.
+**Sequence after 11:** 12a (build) → 12b (owner session) → 12c (run) →
+[13a → 13b, only if round 2 elected] → 14 → 15.
 
 ## Status vocabulary
 
