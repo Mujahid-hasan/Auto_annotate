@@ -4,11 +4,11 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–07 are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–08 are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`). Remaining
-in-run human gates: round elections (tickets 12–13) and the owner review
-(ticket 15).**
+in-run human gates: discovery go + amend-or-proceed (ticket 09), round
+elections (tickets 12–13) and the owner review (ticket 15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -25,7 +25,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | 06 | Mixer definition, approved + hash-locked | resolved | 05 |
 | 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
 | 08 | Dry run + token measurement, 3 arms | resolved (20d63d2) | 02, 03, 07 |
-| 09 | Discovery pass (arm A) | ready-for-agent | 08 |
+| 09 | Discovery pass (arm A) | in-progress (build checkpoint 2026-11-11) | 08 |
 | 10 | Measurement: all 3 arms, working set | ready-for-agent | 09 |
 | 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10 |
 | 12 | HITL round 1 (owner-gated, working-set inputs only) | ready-for-agent | 11 |
@@ -39,19 +39,20 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 09 — discovery pass (arm A), in its own fresh chat (R9).** Ticket 08
-is resolved (20d63d2, 2026-11-11): 48 requests (16 crops × 3 arms) measured on
-the real server — prompt max A 2746 / B 3725 / C 5345, all fit the 8192 window
-natively. **Downscale policy fixed: native, max_side=0** (2335 tokens headroom
-on the worst row), recorded in `dry_run_summary.json` and binding on every
-later mixer run. B overhead +979 tokens vs A, C +1620 vs B; full-run
-projection 738 requests ≈ 23 min. GPU release verified (GPUs 1,2 at 4 MiB).
-The server go-ahead gate `03-server-go` was answered yes (owner, chat,
-recorded verbatim); the examples wording is count-free (owner decision, arm A
-hash lock untouched, B/C hashes in the definition doc). Orchestrator stages
-`dry-run-prepare` / `dry-run` are wired with the gate between them; a declined
-go-ahead halts the run. Ticket 09 must apply the native policy identically,
-keep the fail-closed window check armed, and end with pasted GPU release (R6).
+**Ticket 09 — discovery pass (arm A), IN PROGRESS at a build checkpoint
+(2026-11-11, owner asked to stop and continue in the next chat).** The runner
+(`scripts/run_discovery.py`), the fail-closed analysis halt, and the
+orchestrator plug-in (stages `discovery` / `discovery-analysis`, gates
+`03b-discovery-go` / `03c-discovery-decision`) are built; 160 tests pass; the
+full `--dry` cycle ran to completion in scratch dir `mixer-dry09` (real
+out-dir untouched). Code is UNCOMMITTED — the `09:` commit waits for the
+owner's word after the live run. **Next chat resumes at the owner gate
+`03b-discovery-go`** (arm A only, temp 0.1, native policy, 246 working crops),
+then the live run under `run_safety.py --manage-server`, analysis + counts,
+the amend-or-proceed gate `03c`, pasted GPU release, resolution. Details and
+the fallback commands are in the ticket file's checkpoint section. Ticket 08
+is resolved (20d63d2): native policy `max_side=0` binding, 8192 window
+fail-closed, owner server go-ahead recorded at gate `03-server-go`.
 
 ## Status vocabulary
 

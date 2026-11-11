@@ -19,14 +19,26 @@ hash-locked `aab987b`, staging + 75/25 split `2b3d168`; 121 tests pass);
 2026-11-11, **mixer ticket 08 resolved** (dry run + token measurement, three
 arms — commit `20d63d2`, board marking `9524627`; 48/48 requests fit the 8192
 window natively, downscale policy fixed `max_side=0`, owner server go-ahead
-recorded, GPUs 1,2 released; 145 tests pass).
+recorded, GPUs 1,2 released; 145 tests pass); 2026-11-11, **mixer ticket 09
+IN PROGRESS at a build checkpoint** (owner asked to stop and continue in the
+next chat): discovery runner + analysis halt + orchestrator plug-in built,
+160 tests pass, full `--dry` cycle complete in scratch `mixer-dry09`; code
+UNCOMMITTED, live run NOT started.
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket 09 (discovery pass, arm A — error
-analysis only, no reported numbers), board `.scratch/confirmation-mixer/index.md`.
-One ticket per fresh chat (R9).
+**Resume point:** mixer confirmation ticket 09, MID-TICKET — resume at the
+owner gate `03b-discovery-go` (discovery arm A only, temp 0.1), then the live
+run, analysis, gate `03c-discovery-decision`, GPU release, `09:` commit on the
+owner's word. Board `.scratch/confirmation-mixer/index.md`; the ticket file's
+"Build checkpoint" section has the details and fallback commands. One ticket
+per fresh chat (R9).
 **Repo:** git, branch `main`. Latest ticket commit `20d63d2` (mixer 08; board
 marking `9524627`); Phase 0 report `a642620`, review addendum `58606b5`.
-Working tree clean at handoff time except untracked `.opencode/` (do not add).
+Working tree at handoff: ticket-09 code UNCOMMITTED — modified
+`scripts/orchestrator.py`, `scripts/discovery_analysis.py`,
+`tests/test_orchestrator.py`; new `scripts/run_discovery.py`,
+`tests/test_discovery.py`. These belong to the future `09:` commit (owner's
+word required). Untracked `.opencode/` (do not add) and scratch
+`reports/confirmation/mixer-dry09/` (dry exercise, disposable).
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
@@ -75,7 +87,7 @@ Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
 01–08 resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
 arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2` (2026-11-11); frontier is
-ticket 09 (discovery pass, arm A). The Phase 0 table above is history — nothing in it
+ticket 09 (discovery pass, arm A — in progress at a build checkpoint). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
 staged the 328-crop pool (386 eligible − 58 spent) as 246 working / 124 images
 and 82 held / 47 images — exactly 75/25 by image, seed `20261110`, colliding
@@ -94,6 +106,22 @@ examples wording chosen (arm A lock untouched); orchestrator stages
 `dry-run-prepare` → gate `03-server-go` → `dry-run` wired with full `--dry`
 proof; GPU release verified (GPUs 1,2 at 4 MiB). Full-run projection:
 738 requests ≈ 23 min.
+Ticket 09 checkpoint (2026-11-11, UNCOMMITTED, live run not started):
+`scripts/run_discovery.py` sends the 246 working crops arm A only under the
+ticket-02 lock — arm-A hash verified against `prompts.json` AND the approved
+definition doc, ticket-08 policy enforced (`max_side=0`, native, 8192 window,
+fail-closed overflow), staged bytes verified against the manifest, invalid
+JSON quarantined + FATAL halt (never skipped), `discovery_run.json` carries
+the gate-03b owner decision verbatim and no rates. Gate `03c-discovery-decision`
+records proceed/amend into the run metadata (`record-decision` subcommand);
+amend sets orchestrator status `amend-required` (ticket 06 re-opens).
+`discovery_analysis.py` now halts FATAL on any unparseable reply; contact
+sheets + `seen_class` clusters unchanged. Orchestrator stages `discovery` /
+`discovery-analysis` wired; full `--dry` cycle ran to completion (23/23) in
+scratch `reports/confirmation/mixer-dry09/` — the real out-dir
+`reports/confirmation/concrete_mixer_truck/` has NO orchestrator state yet.
+160 tests pass (12 new discovery + 3 new orchestrator). Next chat: owner gate
+03b → live run → analysis → gate 03c → pasted GPU release → `09:` commit.
 Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
@@ -156,7 +184,8 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
    runner safety (mixer ticket 02 — `tests/test_run_safety.py`), orchestrator gates
    (mixer 03), preflight exclusion (mixer 04), staging/split math (mixer 07 —
    `tests/test_stage_split.py`), and dry-run sample/example/window math (mixer 08 —
-   `tests/test_dry_run.py`). 145 pass.
+   `tests/test_dry_run.py`), discovery runner + gates (mixer 09 —
+   `tests/test_discovery.py`, uncommitted). 160 pass.
    Do not unit-test model behaviour. All pipeline scripts now take `--class/--experiment`
    via `scripts/pipeline.py`; any future change must keep the Phase 0 re-score byte-identical.
 3. **Nothing is written inside any dataset folder.** Phase 0 outputs live in
@@ -202,8 +231,10 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
     run applies it identically; any crop that would overflow the window halts
     FATAL, never a silent downscale or truncation. Orchestrator gates are now
     `01-design-screening`, `02-definition`, `03-server-go` (ticket 08),
+    `03b-discovery-go`, `03c-discovery-decision` (ticket 09, uncommitted),
     `04-round-1`, `05-round-2`, `06-sealed-go`, `07-verdict`; a declined
-    server-go halts the run, and `--frozen-setup` still asks it.
+    server-go or discovery-go halts the run, an `amend` choice sets status
+    `amend-required`, and `--frozen-setup` still asks the server gate.
 
 ---
 
@@ -235,12 +266,16 @@ agent acts as supervisor. **Tickets 01–08 are resolved.**
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
 screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
 `a7072c81…`), 07 staging + 75/25 split (`2b3d168`), 08 dry run + token
-measurement (`20d63d2`, 2026-11-11). **Next: ticket 09 (discovery pass, arm A —
-error analysis only), in a fresh chat.** The definition-approval human gate is
-DONE (ticket 06); the server go-ahead for the first send is DONE (ticket 08,
-gate `03-server-go`, owner "yes" recorded verbatim 2026-11-11; the same
-exchange fixed the count-free examples wording). Remaining human gates are
-inside the run: the discovery amend-or-proceed decision (ticket 09), round
+measurement (`20d63d2`, 2026-11-11). **Ticket 09 (discovery pass, arm A —
+error analysis only) is IN PROGRESS at a build checkpoint** (2026-11-11):
+runner + analysis + orchestrator plug-in built, 160 tests green, `--dry`
+cycle complete; the live run has NOT started and the code is uncommitted.
+**Next chat resumes ticket 09 at the owner gate `03b-discovery-go`.** The
+definition-approval human gate is DONE (ticket 06); the server go-ahead for
+the first send is DONE (ticket 08, gate `03-server-go`, owner "yes" recorded
+verbatim 2026-11-11; the same exchange fixed the count-free examples
+wording). Remaining human gates are inside the run: the discovery go-ahead
+and amend-or-proceed decision (ticket 09, gates `03b` / `03c`), round
 elections (tickets 12–13), and the owner review (ticket 15). Grouping
 (Experiment 01) is parked pending a densely-sampled export. The front-end
 loader dataset is a separate experiment, out of scope.
@@ -249,49 +284,63 @@ loader dataset is a separate experiment, out of scope.
 
 ## 6. Paste-ready prompt for the next chat
 
-*(The previous prompt — ticket 08 — is void; 08 is resolved.)*
+*(The previous prompt — start ticket 09 — is void; ticket 09 is already in
+progress at a build checkpoint.)*
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
 > server stopped, GPUs 1,2 released). The current experiment is the **mixer
-> confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md`
-> **APPROVED as drafted 2026-11-10, FR ceiling ≤ 10%** — and the 15-ticket
-> strict board `.scratch/confirmation-mixer/index.md`, **option B
-> (conductor first)**: orchestrator = ticket 03, stages plug in as they land,
-> agent = supervisor, owner decides at the human gates.
+> confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md` **APPROVED as
+> drafted 2026-11-10, FR ceiling ≤ 10%**; board
+> `.scratch/confirmation-mixer/index.md`, option B (conductor first), agent =
+> supervisor, owner decides at the human gates. **Tickets 01–08 are resolved.**
 >
-> **GLOBAL GATE OPEN. Tickets 01–08 are resolved.** Latest is ticket 08
-> (dry run + token measurement, `20d63d2`): 48/48 requests fit the 8192 window
-> on native bytes — prompt max A 2746 / B 3725 / C 5345. **The downscale policy
-> is fixed: native, `max_side=0`, binding on every later mixer run** (worst row
-> 5857/8192, 2335 headroom; fail-closed FATAL on any overflow, never silent
-> truncation). B = 10 examples (+979 tokens vs A), C = 19 (+1620 vs B); hashes
-> in the definition doc; arm A lock `a7072c81…` intact. The owner server
-> go-ahead is recorded (gate `03-server-go`) and the examples wording is
-> count-free (owner decision). The working set is 246 crops / 124 images; the
-> held 82 stay label-free and UNREAD until ticket 14. 145 tests pass.
-> **Start ticket 09 (discovery pass, arm A — error analysis only) in this chat
-> — one ticket per fresh chat (R9).** Its only blocker (08) is resolved.
+> **RESUME ticket 09 (discovery pass, arm A — error analysis only) mid-ticket,
+> at the build checkpoint of 2026-11-11** (the owner stopped the previous chat
+> here). Already built, UNCOMMITTED, tests green (160 passed), full `--dry`
+> cycle proven in scratch `reports/confirmation/mixer-dry09/`:
+> `scripts/run_discovery.py` (new), `scripts/discovery_analysis.py` (fail-closed
+> invalid-JSON halt), `scripts/orchestrator.py` (stages `discovery` /
+> `discovery-analysis`, gates `03b-discovery-go` / `03c-discovery-decision`,
+> amend → `amend-required`), `tests/test_discovery.py` (new),
+> `tests/test_orchestrator.py`. The live run has NOT started; the real out-dir
+> `reports/confirmation/concrete_mixer_truck/` has no orchestrator state and
+> only gate `03-server-go` (answered yes). Read the ticket file's "Build
+> checkpoint" section first (`.scratch/confirmation-mixer/issues/09-discovery.md`).
 >
-> **Ticket 09's bar:** record the owner decision before sending (discovery arm
-> A only, Phase 0 pattern; temperature 0.1 — any change needs the owner's
-> explicit word); send every working crop exactly once under the ticket-02
-> lock, applying the native image policy identically; zero invalid JSON
-> tolerated — any parse failure halts and is reported, never skipped; render
-> every false accept to a contact sheet and cluster by `seen_class` (the
-> model's claim, never ground truth), counts pasted; record the
-> amend-or-proceed decision in run metadata (amend → ticket 06 re-opens,
-> re-approves, re-hashes; proceed → arm A records seed measurement verbatim);
-> discovery produces NO reported rate — only ticket 11 may report numbers;
-> wire the stage into the orchestrator with a `--dry` proof and keep the
-> independent fallback; end with AUTOMATIC GPU RELEASE (server stopped,
-> nvidia-smi GPUs 1,2 at idle) pasted — the ticket cannot resolve without it.
+> **Remaining steps, in order:** (1) verify `python -m pytest tests/ -q` is
+> green and `git status` matches the file list above; (2) present gate
+> `03b-discovery-go` to the owner — discovery arm A only (locked prompt
+> `a7072c81…`), temperature 0.1, native bytes `max_side=0`, 246 working crops
+> each exactly once, 8192 window fail-closed, GPUs 1,2 — and record the answer
+> before any send (any setting change needs the owner's explicit word);
+> (3) run the live pass under the ticket-02 wrapper:
+> `python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/run_discovery.py discovery --class concrete_mixer_truck`
+> (first invocation pauses at gate 03b and creates the sheet; after the yes is
+> recorded, re-run to send; resume skips completed pairs); (4) analysis:
+> `python scripts/discovery_analysis.py --class concrete_mixer_truck` — paste
+> the contact-sheet/`seen_class` cluster counts (model's claim, never ground
+> truth); zero invalid JSON tolerated — any parse failure halts and is
+> reported; (5) gate `03c-discovery-decision`: owner chooses proceed (arm-A
+> records seed measurement verbatim) or amend (ticket 06 re-opens, re-approves,
+> re-hashes); record via
+> `python scripts/run_discovery.py record-decision --class concrete_mixer_truck`;
+> (6) paste the AUTOMATIC GPU RELEASE proof (server stopped, nvidia-smi GPUs
+> 1,2 idle) — the ticket cannot resolve without it; (7) resolve the ticket and
+> commit ONLY on the owner's word, message starts `09:` (one commit; check
+> `git status --ignored` first). Discovery produces NO reported rate — only
+> ticket 11 reports numbers.
 >
-> Read, in this order: `HANDOFF.md` (§3 rules, §5), the confirmation plan,
-> `.scratch/confirmation-mixer/index.md` (rules R1–R9), then ticket 09's file
-> (`.scratch/confirmation-mixer/issues/09-discovery.md`). Keep the ticket short
-> enough to fit this chat's context window (R9); if it balloons, stop and split
-> it on the board first.
+> Note: the orchestrator's real-dir production launch is still open — gates
+> 01/02 were settled in tickets 05/06 before the orchestrator existed, and
+> `--frozen-setup` skips the round elections, which the mixer plan keeps.
+> Ticket 09 resolves through the independent fallback above (its bar allows
+> this); decide the full orchestrated launch with ticket 10.
+>
+> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-09 file
+> (checkpoint section), the confirmation plan, the board index (R1–R9). Keep
+> the work inside this chat's context window (R9); if it balloons, stop and
+> split on the board first.
 >
 > Constraints: never pool classes; labels join locally only after replies
 > exist; the held-back side stays label-free and UNREAD until ticket 14 (R5);
