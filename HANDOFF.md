@@ -28,19 +28,26 @@ GPUs 1,2 released and pasted; 160 tests);
 2026-11-11, **owner approved the R9 split
 of the heavy tickets** — 10 → 10a/10b, 12 → 12a/12b/12c, 13 → 13a/13b
 (build/run separated; 09/11/14/15 stay whole); board + ticket files
-restructured, no acceptance criterion changed.
+restructured, no acceptance criterion changed; same day, **mixer ticket 10a
+resolved** (measurement build, ZERO sends — commit `f856e1f`: `scripts/
+run_measurement.py` seeds arm A VERBATIM from the 246 discovery records with
+hash equality proven by code and sends arms B/C exactly once per crop;
+fail-closed invalid-JSON quarantine, overflow, resume; orchestrator stage
+`measurement` wired; 185 tests green; read-only real-dir preflight proved
+the matrix: 246 crops × 3 arms = 738 pairs = 246 seeded + 492 to send; launch
+decision recorded: independent fallback).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket **10a** (measurement build:
-runner + orchestrator plug-in, ZERO sends — build chat, no server, no GPU).
-Board `.scratch/confirmation-mixer/index.md`; ticket file
-`.scratch/confirmation-mixer/issues/10a-measurement-build.md`. One ticket per
-fresh chat (R9); 10a must also record the real-dir launch decision
-(orchestrator vs independent fallback) for 10b.
-**Repo:** git, branch `main`. Latest ticket commit `adde854` (mixer 09);
-board marking and handoff in the same history. Phase 0 report `a642620`,
+**Resume point:** mixer confirmation ticket **10b** (measurement live run:
+the complete crop×arm matrix through the ticket-02 wrapper — run chat, NO
+new code). Board `.scratch/confirmation-mixer/index.md`; ticket file
+`.scratch/confirmation-mixer/issues/10b-measurement-run.md`. One ticket per
+fresh chat (R9); launch via the independent fallback command recorded in 10a
+(inside `run_safety.py --manage-server`, MAXLEN=8192).
+**Repo:** git, branch `main`. Latest ticket commit `f856e1f` (mixer 10a);
+board marking in the same history. Phase 0 report `a642620`,
 review addendum `58606b5`.
-Working tree at handoff: clean apart from untracked `.opencode/` (do not add)
-and scratch `reports/confirmation/mixer-dry09/` (dry exercise, disposable).
+Working tree at handoff: clean apart from untracked `.opencode/` (do not add);
+gitignored scratch/dry dirs exist on disk only.
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
@@ -86,11 +93,12 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 10 Report | resolved | `a642620` |
 
 Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
-01–09 resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
+01–10a resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
-arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2`, 09 `adde854` (2026-11-11);
-frontier is ticket 10a (measurement build, no sends). After
-10a: 10b → 11 → 12a/12b/12c → 13a/13b (conditional) → 14 → 15 —
+arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2`, 09 `adde854` (2026-11-11),
+10a `f856e1f` (2026-11-11, measurement build, zero sends);
+frontier is ticket 10b (measurement live run). After
+10b: 11 → 12a/12b/12c → 13a/13b (conditional) → 14 → 15 —
 owner-approved R9 split 2026-11-11 (build and run live in separate chats;
 each lettered ticket = one fresh chat, one commit). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
@@ -128,10 +136,49 @@ special instruction — arm-A records seed the measurement verbatim (ticket
 10a/10b). Mechanical note: the 03c gate sheet was created by invoking
 `orch.ensure_gate` (the orchestrator's own gate-step function, same call the
 tests make) because `record-decision` reads but does not create the gate
-folder; 10a may fold that into `record-decision`-style flows if it wants.
+folder; 10a did not need to fold it in — the measurement runner reads gate
+`03-server-go` directly by path (never creates or re-ingests a gate sheet).
 GPU release verified and pasted (GPUs 1,2 at 4 MiB; `gpu_release.json`
 released=true). Committed `adde854` (runner, analysis, orchestrator plug-in,
 tests, 246-row log, run metadata, false-accept details, ticket + board).
+Ticket 10a (mixer) in one paragraph (2026-11-11, build, ZERO sends): the
+runner is `scripts/run_measurement.py` with two subcommands — `measurement`
+(seed arm A, send B/C, prove the complete matrix, write
+`measurement_run.json` only on completeness) and `preflight` (strictly
+read-only zero-send precondition check; the real-dir dry proof — a test pins
+byte-for-byte dir equality across it). Preconditions checked BY CODE before
+any send: gate `03-server-go` answered + elected, discovery decision
+`proceed`, `rd.locked_arm_a_prompt` (ticket-06 definition lock), arm-B/C
+hashes from `prompts.json`, `rd.verify_fixed_policy` (ticket-08 binding).
+Arm A seeds VERBATIM: `validate_seed` proves discovery's manifest/prompt
+hashes against current bytes, record count, crop set and per-row policy/
+temp/window/validity, then a single `"w"` write appends the exact discovery
+dicts (no added fields; a test asserts exact list equality vs
+discovery.jsonl and that a resume invocation sends zero requests). Arms B/C
+sent exactly once per crop; invalid JSON → `measurement_invalid.jsonl` +
+FATAL (never logged complete); request failure FATAL rc 1, resumable;
+overflow row logged + FATAL; resume refusals: duplicates, unknown arms,
+mixed policy, tampered seed rows, hash drift. `dry_run.py` got a
+behavior-preserving refactor (`load_prompt_texts`/`load_locked_examples`
+extracted); orchestrator `STAGES["measurement"]` wired to this script
+(ticket `10a`, produces `measurement_run.json`); run metadata's ticket field
+is `10b-measurement` (the live run belongs to 10b). 24 new tests red-first;
+**185 pass**. Real-dir preflight output (pasted in the ticket): gate
+answered/elected, proceed, three prompt hashes (`a7072c81…` matches
+discovery), 246 working crops, 738 pairs, 246 seeded, 492 to send, ZERO
+SENDS. **Launch decision recorded: independent fallback** — the real dir has
+no orchestrator state (tickets 04–09 ran via fallback), a fresh orchestrator
+run would replay the settled gates, `--frozen-setup` would skip the round
+elections the plan keeps (R6/R7); both paths invoke the same committed
+script. **Gate situation for the 10b sends (recorded, no new gate needed):**
+every setting is owner-locked at `03-server-go` (arms A/B/C, temp 0.1,
+max_side=0, 8192 window, GPUs 1,2), and gate `03c-discovery-decision` IS the
+measurement authorization — its proceed option reads "the arm-A discovery
+records seed the measurement verbatim", and its Q2 ("Any instruction for the
+measurement stage") was answered "none"; the board's global gate already
+lists the remaining human gates as round elections + owner review only.
+The runner checks all three recorded decisions by code, fail-closed, before
+the first send. Committed `f856e1f`.
 Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
@@ -197,7 +244,8 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
    (mixer 03), preflight exclusion (mixer 04), staging/split math (mixer 07 —
    `tests/test_stage_split.py`), and dry-run sample/example/window math (mixer 08 —
    `tests/test_dry_run.py`), discovery runner + gates (mixer 09 —
-   `tests/test_discovery.py`). 160 pass.
+   `tests/test_discovery.py`), measurement matrix/seed/resume (mixer 10a —
+    `tests/test_measurement.py`). 185 pass.
    Do not unit-test model behaviour. All pipeline scripts now take `--class/--experiment`
    via `scripts/pipeline.py`; any future change must keep the Phase 0 re-score byte-identical.
 3. **Nothing is written inside any dataset folder.** Phase 0 outputs live in
@@ -274,22 +322,30 @@ FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 `.scratch/confirmation-mixer/index.md` — 15 tickets, option B
 (conductor first); heavy tickets split into lettered build/run chats
 (owner-approved 2026-11-11: 10a/10b, 12a/12b/12c, 13a/13b): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Tickets 01–09 are resolved.**
+agent acts as supervisor. **Tickets 01–10a are resolved.**
 01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
 screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
 `a7072c81…`), 07 staging + 75/25 split (`2b3d168`), 08 dry run + token
 measurement (`20d63d2`, 2026-11-11), 09 discovery pass arm A (`adde854`,
 2026-11-11: 246/246 sent exactly once, 0 invalid JSON, 9 false accepts all
-one `seen_class` cluster, no confusable claimed, no rate reported). **Next
-chat starts ticket 10a** (measurement build, ZERO sends). The
+one `seen_class` cluster, no confusable claimed, no rate reported), 10a
+measurement build (`f856e1f`, 2026-11-11: runner + orchestrator plug-in
+built with ZERO sends; arm A seeds verbatim, B/C exactly once per crop,
+fail-closed everywhere; 185 tests; real-dir preflight proved 738 pairs =
+246 seeded + 492 to send; launch decision = independent fallback). **Next
+chat starts ticket 10b** (measurement live run, NO new code). The
 definition-approval human gate is DONE (ticket 06); the server go-ahead for
 the first send is DONE (ticket 08, gate `03-server-go`, owner "yes" recorded
 verbatim 2026-11-11); the discovery gates are DONE (ticket 09: `03b` yes,
 `03c` **proceed**, both recorded verbatim 2026-11-11 — the arm-A discovery
-records seed the measurement verbatim, no special instruction). Remaining
-human gates are inside the run: the measurement launch (ticket 10b, on the
-path 10a records — build tickets wire the gates the plan requires),
+records seed the measurement verbatim, no special instruction). The
+measurement launch needs NO new gate: `03c`'s proceed option is the
+measurement authorization (its Q2 instruction slot for the measurement
+stage was answered "none"), `03-server-go` already locked the settings
+(arms A/B/C, temp 0.1, max_side=0, 8192 window, GPUs 1,2), and the runner
+re-checks every one of those decisions by code, fail-closed, before the
+first send. Remaining human gates are inside the run:
 round elections (tickets 12b–13b), and the owner review (ticket 15).
 Grouping
 (Experiment 01) is parked pending a densely-sampled export. The front-end
@@ -299,8 +355,8 @@ loader dataset is a separate experiment, out of scope.
 
 ## 6. Paste-ready prompt for the next chat
 
-*(The previous prompt — resume ticket 09 — is void; ticket 09 is resolved and
-committed `adde854`.)*
+*(The previous prompt — resume ticket 10a — is void; ticket 10a is resolved
+and committed `f856e1f`.)*
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
@@ -308,53 +364,53 @@ committed `adde854`.)*
 > confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md` **APPROVED as
 > drafted 2026-11-10, FR ceiling ≤ 10%**; board
 > `.scratch/confirmation-mixer/index.md`, option B (conductor first), agent =
-> supervisor, owner decides at the human gates. **Tickets 01–09 are resolved.**
+> supervisor, owner decides at the human gates. **Tickets 01–10a are resolved.**
 > **Board shape (owner-approved split 2026-11-11, R9):** the heavy tickets are
 > split build/run — 10a/10b (measurement), 12a/12b/12c (round 1), 13a/13b
 > (round 2, conditional); 11, 14, 15 stay whole. Each lettered ticket
-> = one fresh chat, one commit (`10a:` etc.). Build tickets never send; run
+> = one fresh chat, one commit (`10b:` etc.). Build tickets never send; run
 > tickets write no new code.
 >
-> **START ticket 10a — measurement build: runner + orchestrator plug-in,
-> ZERO sends.** Ticket file (read it first):
-> `.scratch/confirmation-mixer/issues/10a-measurement-build.md`. 10a builds
-> the measurement runner that will send the complete crop×arm matrix (246
-> working crops × arms A/B/C) in ticket 10b, reusing the discovery/dry-run
-> machinery — no duplicated math. TDD at the deterministic seams:
-> complete-matrix arithmetic (retries/failed/invalid counted, never skipped),
-> arm-A seed hash-equality, resume/dedup. **Arm A is seeded VERBATIM from the
-> discovery records** (owner decided proceed at gate `03c` 2026-11-11,
-> instruction "none") — hash-equality proof, not a re-send. Definition
-> approval + prompt hashes are checked BY CODE before the first send
-> (ticket 06 gate) and recorded in run metadata; ticket-08 policy is binding
-> (temperature 0.1, `max_side=0` native bytes, 8192 window fail-closed).
+> **START ticket 10b — measurement live run: all three arms, working set.**
+> Ticket file (read it first):
+> `.scratch/confirmation-mixer/issues/10b-measurement-run.md`. **NO new code**
+> — everything was built and dry-proven in 10a (commit `f856e1f`,
+> `scripts/run_measurement.py`, 185 tests green, read-only preflight pasted
+> in the 10a ticket: 246 working crops × 3 arms = 738 pairs = 246 arm-A
+> seed + 492 to send).
 >
-> **Two things 10a must decide and record (its own criteria):** (1) the
-> REAL-DIR LAUNCH DECISION — whether 10b launches through the orchestrator or
-> the independent fallback (`run_safety.py run --out-dir … --manage-server --
-> python …`, the pattern ticket 09 used live). Gates 01/02 were settled in
-> tickets 05/06 before the orchestrator existed, and `--frozen-setup` skips
-> the round elections the mixer plan keeps, so the real out-dir
-> `reports/confirmation/concrete_mixer_truck/` still has no orchestrator
-> state. (2) The gate situation for the first measurement send: the FLOW
-> currently runs stage `measurement` immediately after gate
-> `03c-discovery-decision` with NO gate of its own, and the measurement
-> StageSpec still points at `scripts/run_phase0.py` — wire the real stage and
-> either add a server-go gate for 10b (the `03b-discovery-go` election
-> pattern) or record why the fallback's own gate suffices. Mechanical note
-> from 09: `record-decision`-style subcommands read but do not create their
-> gate folder — `orch.ensure_gate` is the creating call; fold that into the
-> measurement flow if it needs standalone gate sheets.
+> **Launch path (10a's recorded decision): the independent fallback** — the
+> real dir has no orchestrator state, a fresh orchestrator run would replay
+> the settled gates, and `--frozen-setup` would skip the round elections the
+> plan keeps. Command:
 >
-> **NO SENDS in 10a: the server stays stopped and no GPU is touched** — if
-> 10a wants a server for anything, it has gone off the rails (nothing started,
-> so no GPU-release proof is required). One commit on the owner's word,
-> message starts `10a:`. Ticket 10b (next chat) inherits the live run.
+> ```
+> python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/run_measurement.py measurement --class concrete_mixer_truck
+> ```
 >
-> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-10a file, the
-> confirmation plan, the board index (R1–R9). Keep the work inside this
-> chat's context window (R9); if it balloons, stop and split on the board
-> first.
+> The runner itself re-checks every precondition by code before the first
+> send and fails closed (gate `03-server-go` answered+elected, discovery
+> `proceed`, prompt hashes vs the ticket-06 lock, ticket-08 policy binding).
+> No new gate is needed: `03c`'s proceed IS the measurement authorization
+> (its Q2 instruction slot was answered "none"). Arm A is seeded VERBATIM
+> from the 246 discovery records — hash equality proven by code, zero
+> arm-A requests; arms B/C are 492 requests, each exactly once (~1.4 s
+> each steady-state; expect ~15–20 min run + ~2 min server start).
+>
+> **What 10b must paste to resolve:** wrapper output incl. lock
+> acquire/release, the MEASUREMENT SUMMARY (matrix complete 738/738,
+> requests this invocation 492, invalid JSON 0, all_fit), the automatic
+> GPU release proof (nvidia-smi GPUs 1,2 at idle baseline, port 9013
+> refused — ticket cannot resolve without it), and the complete-matrix
+> count. Any nonzero retries/invalid JSON halts the ticket until explained
+> in writing. Labels never join here — that is ticket 11, locally. Commit
+> `measurement.jsonl` + `measurement_run.json` (+ quarantine file only if
+> one exists) in the `10b:` commit; `git status --ignored` first, never
+> add `ssh.json`.
+>
+> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-10b file, the
+> 10a ticket (evidence of what was proven), the board index (R1–R9). Keep
+> the work inside this chat's context window (R9).
 >
 > Constraints: never pool classes; labels join locally only after replies
 > exist; the held-back side stays label-free and UNREAD until ticket 14 (R5);
@@ -364,7 +420,7 @@ committed `adde854`.)*
 > 5 are miraz's — never touch); launch only via `run_safety.py --manage-server`
 > (MAXLEN=8192); automatic GPU release on every run exit with pasted nvidia-smi
 > proof; do not poll SSH; one runner instance at a time; commit only on the
-> owner's word, message starts `10a:`.
+> owner's word, message starts `10b:`.
 
 ---
 
