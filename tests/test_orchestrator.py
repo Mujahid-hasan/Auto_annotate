@@ -210,6 +210,30 @@ def test_stage_command_goes_through_run_safety_and_committed_script(tmp_path):
     ]
 
 
+def test_dry_run_stages_are_wired_to_the_committed_script(tmp_path):
+    prepare = orch.STAGES["dry-run-prepare"]
+    assert prepare.wired and prepare.ticket == "08"
+    assert prepare.script == "scripts/dry_run.py"
+    assert prepare.extra_args == ("--prepare-only",)
+    assert prepare.produces == ("dry_run_prep.json",)
+    assert not prepare.manage_server
+
+    dry = orch.STAGES["dry-run"]
+    assert dry.wired and dry.ticket == "08"
+    assert dry.script == "scripts/dry_run.py"
+    assert dry.manage_server
+    assert dry.produces == ("dry_run_summary.json",)
+
+    cmd = orch.build_wrapped_command(dry, CLASS, EXPERIMENT, tmp_path)
+    assert "--manage-server" in cmd
+    tail = cmd[cmd.index("--") + 1:]
+    assert tail[1].endswith("dry_run.py")
+    assert tail[2:] == ["--class", CLASS, "--experiment", EXPERIMENT]
+
+    keys = [s.key for s in orch.FLOW]
+    assert keys.index("dry-run-prepare") < keys.index("03-server-go") < keys.index("dry-run")
+
+
 def test_real_stage_failure_halts_then_resume_retries_the_same_step(
     tmp_path, monkeypatch, capsys
 ):
@@ -293,14 +317,17 @@ def test_round_election_no_skips_rounds_and_reaches_the_sealed_gate(tmp_path):
 
     assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
-    assert _answer_gate(engine, "03-round-1", ["no", ""]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03-server-go", ["yes"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "04-round-1", ["no", ""]) == orch.EXIT_GATE
 
     state = json.loads(engine.state_path.read_text(encoding="utf-8"))
-    assert state["gate"]["id"] == "05-sealed-go"
+    assert state["gate"]["id"] == "06-sealed-go"
+    assert state["steps"]["dry-run-prepare"]["status"] == "simulated"
+    assert state["steps"]["dry-run"]["status"] == "simulated"
     assert state["steps"]["round-1"]["status"] == "skipped"
-    assert state["steps"]["04-round-2"]["status"] == "skipped"
+    assert state["steps"]["05-round-2"]["status"] == "skipped"
     assert state["steps"]["round-2"]["status"] == "skipped"
-    assert not (tmp_path / "gates" / "04-round-2").exists()
+    assert not (tmp_path / "gates" / "05-round-2").exists()
 
 
 def test_round_election_no_from_one_agent_answer_skips_the_rounds(tmp_path):
@@ -308,34 +335,49 @@ def test_round_election_no_from_one_agent_answer_skips_the_rounds(tmp_path):
     assert engine.run() == orch.EXIT_GATE
     assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
     assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "03-server-go", ["yes"]) == orch.EXIT_GATE
 
     # A declined round needs only the one word; the detail slot is padded.
     assert engine.record_answers(["no"]) == 0
     meta = json.loads(
-        (tmp_path / "gates" / "03-round-1" / "gate.json").read_text()
+        (tmp_path / "gates" / "04-round-1" / "gate.json").read_text()
     )
     assert meta["answer_channel"] == "agent"
 
     assert engine.run(resume=True) == orch.EXIT_GATE
     meta = json.loads(
-        (tmp_path / "gates" / "03-round-1" / "gate.json").read_text()
+        (tmp_path / "gates" / "04-round-1" / "gate.json").read_text()
     )
     assert meta["status"] == "answered"
     assert meta["elected"] is False
     assert meta["answers"]["Q1"] == "no"
     state = json.loads(engine.state_path.read_text(encoding="utf-8"))
-    assert state["gate"]["id"] == "05-sealed-go"
+    assert state["gate"]["id"] == "06-sealed-go"
     assert state["steps"]["round-1"]["status"] == "skipped"
 
 
-def test_frozen_setup_absents_gates_one_to_four(tmp_path):
+def test_declined_server_go_halts_the_run_and_resume_refuses(tmp_path):
+    engine = _engine(tmp_path)
+    assert engine.run() == orch.EXIT_GATE
+    assert _answer_gate(engine, "01-design-screening", ["yes", "none"]) == orch.EXIT_GATE
+    assert _answer_gate(engine, "02-definition", ["approved", "none"]) == orch.EXIT_GATE
+
+    assert _answer_gate(engine, "03-server-go", ["no"]) == orch.EXIT_FAILED
+    state = json.loads(engine.state_path.read_text(encoding="utf-8"))
+    assert state["status"] == "declined"
+    assert state["declined_gate"] == "03-server-go"
+    assert "dry-run" not in state["steps"]
+    assert engine.run(resume=True) == orch.EXIT_CONFIG
+
+
+def test_frozen_setup_keeps_the_server_go_gate(tmp_path):
     engine = _engine(tmp_path, frozen_setup=True)
     assert engine.run() == orch.EXIT_GATE
 
     state = json.loads(engine.state_path.read_text(encoding="utf-8"))
-    assert state["gate"]["id"] == "05-sealed-go"
+    assert state["gate"]["id"] == "03-server-go"
     gate_dirs = sorted(p.name for p in (tmp_path / "gates").iterdir())
-    assert gate_dirs == ["05-sealed-go"]
+    assert gate_dirs == ["03-server-go"]
     assert state["steps"]["design-screening"]["status"] == "skipped"
     assert state["steps"]["definition"]["status"] == "skipped"
 

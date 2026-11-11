@@ -5,9 +5,10 @@ One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
 (FR ceiling ≤ 10%). Tickets 01–07 are resolved; the mixer definition is
-approved and hash-locked (06, arm A `a7072c81…`). Remaining in-run human
-gates: server go-ahead before the first send (ticket 08), round elections
-(tickets 12–13), and the owner review (ticket 15).**
+approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
+first send was given 2026-11-11 (ticket 08, gate `03-server-go`). Remaining
+in-run human gates: round elections (tickets 12–13) and the owner review
+(ticket 15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -23,7 +24,7 @@ with human pauses. Every stage stays independently runnable as the fallback.
 | 05 | Design-set screening + owner session | resolved | 04 |
 | 06 | Mixer definition, approved + hash-locked | resolved | 05 |
 | 07 | Staging + 75/25 image-level split | resolved (2b3d168) | 04, 06 |
-| 08 | Dry run + token measurement, 3 arms | ready-for-agent | 02, 03, 07 |
+| 08 | Dry run + token measurement, 3 arms | in-progress (evidence complete, awaiting commit) | 02, 03, 07 |
 | 09 | Discovery pass (arm A) | ready-for-agent | 08 |
 | 10 | Measurement: all 3 arms, working set | ready-for-agent | 09 |
 | 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10 |
@@ -38,16 +39,18 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 08 — dry run + token measurement, 3 arms.** Ticket 07 is resolved
-(2b3d168, 2026-11-10): `scripts/stage_split.py` staged the 328-crop pool
-(386 eligible − 58 spent) as 246 working / 124 images and 82 held / 47
-images — exactly 75/25, seed `20261110`, colliding basenames kept on one
-side. The held side is label-free with no mapping file; ticket 14
-re-derives identity from the seed (R5). 12 new tests (121 total), 22-check
-independent verify, orchestrator `--dry` proof, and re-stage refusal are
-pasted in the ticket file. All blockers for 08 are resolved (02, 03, 07).
-Ticket 08 starts in its own fresh chat (R9); the server go-ahead human gate
-is still required before the first send.
+**Ticket 08 — dry run done, awaiting the owner's commit word.** The server
+go-ahead gate passed (owner "yes" in chat 2026-11-11, recorded verbatim in
+`gates/03-server-go/answers.txt`); the count-free examples wording was the
+owner's call in the same exchange (arm A hash lock untouched). 48 requests
+(16 crops × 3 arms) measured on the real server: prompt max A 2746 / B 3725 /
+C 5345, all fit the 8192 window natively — **downscale policy fixed: native,
+max_side=0**, 2335 tokens headroom on the worst row. B overhead +979 tokens,
+C +1620 vs B. GPU release verified (GPUs 1,2 at 4 MiB; 0 and 5 untouched).
+Orchestrator plug-in wired (`dry-run-prepare` → gate `03-server-go` →
+`dry-run`), full `--dry` cycle proof pasted, 145 tests green. All evidence is
+in the ticket file; resolution needs the `08:` commit on the owner's word.
+Next: ticket 09 (discovery, arm A) in its own fresh chat (R9).
 
 ## Status vocabulary
 

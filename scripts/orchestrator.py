@@ -19,8 +19,9 @@ sheet format, so supervised and agent-free runs produce identical artifacts.
 
 Stages that have not landed yet fail closed and name the ticket that provides
 them. `--dry` simulates stages (never sends, never invokes a stage) and exercises
-the pause/resume cycle end to end. `--frozen-setup` omits gates 01-04 for a
-transfer run whose definition, examples and dial are already approved.
+the pause/resume cycle end to end. `--frozen-setup` omits the design/definition
+gates and round elections for a transfer run whose definition, examples and dial
+are already approved; the server go-ahead gate still applies.
 """
 from __future__ import annotations
 
@@ -114,9 +115,13 @@ STAGES = {
         "staging-split", "07", "scripts/stage_split.py",
         produces=("split.json", "manifest_working.jsonl", "manifest_held.jsonl"),
         wired=True),
+    "dry-run-prepare": StageSpec(
+        "dry-run-prepare", "08", "scripts/dry_run.py",
+        extra_args=("--prepare-only",), produces=("dry_run_prep.json",),
+        wired=True),
     "dry-run": StageSpec(
         "dry-run", "08", "scripts/dry_run.py", manage_server=True,
-        produces=("dry_run_summary.json",)),
+        produces=("dry_run_summary.json",), wired=True),
     "discovery": StageSpec(
         "discovery", "09", "scripts/run_phase0.py", subcommand="discovery",
         manage_server=True),
@@ -146,25 +151,31 @@ GATES = {
          "reject / confusable)? Write 'approved' or describe the change.",
          "Confirm the reject list covers the confusions seen in the screened set "
          "(or write 'none').")),
-    "03-round-1": GateSpec(
-        "03-round-1", "12",
+    "03-server-go": GateSpec(
+        "03-server-go", "08",
+        ("Authorise starting the inference server (GPUs 1,2 only, port 9013, "
+         "MAXLEN=8192) and sending the dry-run sample plus the B/C example "
+         "sets through arms A/B/C? Answer yes or no.",),
+        election=True),
+    "04-round-1": GateSpec(
+        "04-round-1", "12",
         ("Run HITL round 1? Answer yes or no.",
          "If yes: list the working-set confusions to fix and the wording you want "
          "in the card (plain language; recorded verbatim)."),
         election=True, requires_sheet=True, sheet_glob="**/*sheet*.jpg"),
-    "04-round-2": GateSpec(
-        "04-round-2", "13",
+    "05-round-2": GateSpec(
+        "05-round-2", "13",
         ("Run the final HITL round 2? Answer yes or no.",
          "If yes: the confusions to fix in this last round."),
         election=True, requires_sheet=True, sheet_glob="**/*sheet*.jpg"),
-    "05-sealed-go": GateSpec(
-        "05-sealed-go", "14",
+    "06-sealed-go": GateSpec(
+        "06-sealed-go", "14",
         ("Authorise opening the sealed box once with the pre-registered winning "
          "arm and fixed dial? Write your decision in plain words.",
          "Confirm the dial and arm recorded by the score stage are the ones you "
          "intend (or name the correction).")),
-    "06-verdict": GateSpec(
-        "06-verdict", "15",
+    "07-verdict": GateSpec(
+        "07-verdict", "15",
         ("Record your read of the verdict (plain language, recorded verbatim).",
          "Confirm the report is ready for your review addendum "
          "(or list what is missing).")),
@@ -177,28 +188,33 @@ FLOW = (
     Step("stage", "definition"),
     Step("gate", "02-definition"),
     Step("stage", "staging-split"),
+    Step("stage", "dry-run-prepare"),
+    Step("gate", "03-server-go"),
     Step("stage", "dry-run"),
     Step("stage", "discovery"),
     Step("stage", "measurement"),
     Step("stage", "score"),
-    Step("gate", "03-round-1"),
+    Step("gate", "04-round-1"),
     Step("stage", "round-1"),
-    Step("gate", "04-round-2"),
+    Step("gate", "05-round-2"),
     Step("stage", "round-2"),
-    Step("gate", "05-sealed-go"),
+    Step("gate", "06-sealed-go"),
     Step("stage", "sealed-open"),
     Step("stage", "report"),
-    Step("gate", "06-verdict"),
+    Step("gate", "07-verdict"),
 )
 
 FROZEN_SKIP_STAGES = {"design-screening", "definition", "round-1", "round-2"}
 FROZEN_SKIP_GATES = {"01-design-screening", "02-definition",
-                     "03-round-1", "04-round-2"}
+                     "04-round-1", "05-round-2"}
 
 ROUND_SKIPS = {
-    "03-round-1": {"round-1", "04-round-2", "round-2"},
-    "04-round-2": {"round-2"},
+    "04-round-1": {"round-1", "05-round-2", "round-2"},
+    "05-round-2": {"round-2"},
 }
+
+# A declined go-ahead ends the run; there is no server-free path past it.
+HALT_ON_DECLINE = {"03-server-go"}
 
 
 # --------------------------------------------------------------- answer sheets
@@ -551,6 +567,13 @@ class Orchestrator:
             self.print("Run already complete; nothing to do.")
             return EXIT_OK
 
+        if state.get("status") == "declined":
+            self.print("FATAL: the owner declined gate "
+                       f"{state.get('declined_gate')}; this run cannot continue. "
+                       "To re-ask, remove that gate folder and the orchestrator "
+                       "state, then run again.")
+            return EXIT_CONFIG
+
         flow = list(FLOW)
         index = int(state.get("step_index", 0))
         if index > len(flow):
@@ -712,6 +735,14 @@ class Orchestrator:
                        answer_file_sha256=read.sha,
                        elected=read.elected)
             if spec.election and read.elected is False:
+                if spec.id in HALT_ON_DECLINE:
+                    state["status"] = "declined"
+                    state["declined_gate"] = spec.id
+                    self.save_state(state)
+                    self.event("gate-declined", gate=spec.id)
+                    self.print(f"Election recorded at {spec.id}: no. The run "
+                               "cannot continue without this go-ahead; halted.")
+                    return EXIT_FAILED
                 extra = ROUND_SKIPS.get(spec.id, set())
                 state["skip"] = sorted(set(state.get("skip", [])) | extra)
                 self.print(f"Election recorded at {spec.id}: no round; "
@@ -830,7 +861,8 @@ def main(argv=None) -> int:
     p_run.add_argument("--dry", action="store_true",
                        help="simulate stages; never send or invoke them")
     p_run.add_argument("--frozen-setup", action="store_true",
-                       help="definition/examples/dial already approved: gates 01-04 absent")
+                       help="definition/examples/dial already approved: "
+                            "design/definition/round gates absent")
 
     p_resume = sub.add_parser("resume", help="continue; ingest a waiting gate's answers")
     _add_common(p_resume)

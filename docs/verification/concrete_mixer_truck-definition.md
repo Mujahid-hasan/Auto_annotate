@@ -72,8 +72,21 @@ Rendered from `configs/classes.yaml` (concrete_mixer_truck entry) via
 `scripts/stage.py:render_prompt(cfg, templates, None)`, hashed over UTF-8
 bytes. Arm B/C hashes are recorded once their example sets are staged.
 
+## Prompt hashes (arms B/C, staged 2026-11-11, ticket 08)
+
+- arm B (definition + 10 examples, slots x01-x10):
+  `6ebb61539deb635fefaaef4e0d638ff1ccce6236255b8e3e7899b322f4a62b3a`
+- arm C (definition + 19 examples, slots x01-x19):
+  `2eaa47102a70e7b96ce1f0e292dd33fcd1605027b0643baac0bf1ef5199b96ca`
+
+Examples: B = round(386 x 2.5%) = 10 (5 good + 5 bad), C = round(386 x 5%) = 19
+(5 good + 14 bad), drawn from the 20 kept design crops in tile order. Owner
+decision 2026-11-11 (gate 03-server-go chat): the examples line is count-free
+("Labelled examples were used to check this definition and are not scored.")
+so it is accurate for both arms; arm A's locked hash is unaffected.
+
 ## Approval
 
 Approved by the project owner on 2026-11-10, before any scored run. Prompt
-hash (arm A) recorded above; arm B/C hashes follow once their example sets
-are staged (ticket 07).
+hash (arm A) recorded above; arm B/C hashes recorded above once their example
+sets were staged (ticket 08, 2026-11-11).

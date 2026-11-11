@@ -81,8 +81,8 @@ runtime:
 # its confidence are NOT included — they anchor the answer. Mode "claim" prepends one
 # line and exists only for a one-time comparison, not for production.
 templates:
-  # `{examples_section}` is empty for arm A and a block of ten labelled example
-  # slots for arm B. The rendered text is hashed (prompt_sha256). For arm B the
+  # `{examples_section}` is empty for arm A and a block of labelled example
+  # slots for arms B/C. The rendered text is hashed (prompt_sha256). For B/C the
   # example images' sha256 are recorded beside it, so the payload cannot drift
   # silently while the text hash still matches.
   verification_prompt: |
@@ -123,7 +123,7 @@ templates:
     "lean" is required when verdict is "uncertain" and ignored otherwise.
 
   examples_section: |
-    Ten labelled examples were used to check this definition and are not scored.
+    Labelled examples were used to check this definition and are not scored.
     Judge the crop against the definition, not by resemblance to one example.
 
     {examples_block}
