@@ -288,7 +288,7 @@ def _make_rig(tmp_path, n_good=2, n_bad=4, outcomes=None):
 
 def _load(tmp_path):
     sm.configure(SimpleNamespace(out_dir=tmp_path, class_name=CLASS, cfg={}))
-    return sm.load_and_validate()
+    return sm.load_and_validate(tmp_path, tmp_path, tmp_path / "manifest_working.jsonl")
 
 
 def _rewrite_run(tmp_path, write_run, mutate):

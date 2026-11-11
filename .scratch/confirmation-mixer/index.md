@@ -37,7 +37,7 @@ tickets write no new code.
 | 09 | Discovery pass (arm A) — live run + decision | resolved | 08 |
 | 10a | Measurement build: runner + plug-in, no sends | resolved | 09 |
 | 10b | Measurement live run: all 3 arms, working set | resolved | 10a |
-| 11 | Score, curves, arm selection — hard gates | ready-for-agent | 10b |
+| 11 | Score, curves, arm selection — hard gates | failed (separation) | 10b |
 | 12a | Round-1 tooling build (no sends, no election yet) | ready-for-agent | 11 |
 | 12b | Round-1 owner session: election, answers, card | ready-for-agent | 12a |
 | 12c | Round-1 re-run + re-score | ready-for-agent | 12b |
