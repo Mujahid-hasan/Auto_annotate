@@ -100,48 +100,32 @@ strict; `box_opened.json` create-once after 82/82, re-open FATAL, marker-only
 recovery; orchestrator `sealed-open` wired + `--dry`; `run_matrix` generalized
 via defaulted fields, working callers byte-identical; 296 tests pass (22 new),
 Phase 0 re-score byte-identical PASSED, real-dir preflight FATAL exit 1 at the
-unanswered `06-sealed-go` gate; `scripts/run_sealed.py` Phase 0 untouched).
+unanswered `06-sealed-go` gate; `scripts/run_sealed.py` Phase 0 untouched);
+same day, **mixer ticket 14b resolved** (sealed-opening RUN, NO new code — the
+box is now OPEN and never
+re-opens: gate `06-sealed-go` recorded verbatim before any send, answer sha256
+`d4e634a9…`; 82/82 pairs, arm-a exactly once, 0 invalid JSON, 0 downscaled,
+all_fit, `sealed.jsonl` 84081 bytes sha256 `5ed0f2b5…`; `box_opened.json`
+written; labels joined LOCALLY hash-verified, identity re-derived from seed
+20261110; diagnostic at dial 0.0 twins-allowed — sealed FA 1/57 = 1.75%, FR
+1/25 = 4.00%, flag 1/82, coverage 81/82, touches 2/82 = 2.44%, raw bar FAIL,
+0 downgrade triggers → final classification PASS (provisional, informational),
+strict FA 1/51 / FR 0/20 / touches 2/71; **verdict stays REFUSED**; live
+re-open FATAL rc 1, zero sends, log bytes unchanged; GPU release VERIFIED on
+both paths, GPUs 1,2 at 4 MiB, port 9013 refused).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket **14b** (sealed-opening RUN — the
-owner-authorized ONE-TIME DIAGNOSTIC opening of the sealed 82; fresh chat, NO
-new code). 14a is resolved (build, commit `981f49e`, zero sends). The owner
-override (record verbatim at gate `06-sealed-go`): "the owner authorizes
-opening the sealed 82 ONCE as a DIAGNOSTIC, not a certification — they have
-abundant unannotated data and will validate the next card on fresh data, so the
-82 are expendable. This consciously overrides plan §7 ('no sealed opening on
-separation failure'). The verdict stays REFUSED; the sealed number is
-informational. Score the refused CANDIDATE arm-a @ dial 0.0 (kept as evidence
-in hitl/freeze.json); there is no carry_forward.json."
-Precondition: 14a resolved (commit `981f49e`); 13b resolved (`a1b2e3d`), owner
-approved "Approve — commit 13b" (2026-11-12). Board
-`.scratch/confirmation-mixer/index.md`; ticket file
-`.scratch/confirmation-mixer/issues/14b-sealed-run.md` (full procedure +
-fallback command). One ticket per fresh chat (R9).
-**14b steps:** (1) record gate `06-sealed-go` verbatim BEFORE any send — the
-real dir has no orchestrator state, so use `orch.ensure_gate` → fill the two
-`answers.txt` slots → `orch.read_gate` (as ticket 09 did for `03c`); the runner
-re-verifies the answer-file hash fail-closed. (2) Run the committed script under
-the ticket-02 wrapper:
-`python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/run_sealed_confirmation.py run --class concrete_mixer_truck`
-— 82 held crops × arm-a exactly once, temp 0.1, native bytes, MAXLEN 8192;
-labels join LOCALLY hash-verified; `box_opened.json` written after 82/82;
-downgrade rules verbatim, twins-allowed AND strict; verdict REFUSED, headline
-provisional. (3) TEST the re-open refusal live (same command → FATAL rc 1, zero
-sends, `sealed.jsonl` bytes unchanged). (4) Paste the automatic GPU-release
-proof (`gpu_release.json` released=true, GPUs 1,2 idle ~4 MiB, port 9013
-refused). Then resolve 14b (paste outputs, board rows → resolved, commit `14b:`,
-HANDOFF → ticket 15). Never edit the frozen card; no round 3.
-Inputs on disk (all committed): `reports/confirmation/concrete_mixer_truck/`
-`hitl/freeze.json` (terminal round-cap freeze; refused carry-forward, candidate
-arm-a @ 0.0 kept as evidence), `hitl/cards/v02/` (frozen card + 3 prompts,
-hash-locked), `hitl/round-02/scores.json` (working comparison, hash-pinned via
-`freeze.source_scores`), `split.json` (seed 20261110; held 82 boxes / 47 images),
-`manifest_held.jsonl` (label-free), `preflight.json` (status labels for the
-LOCAL join), `mapping_working.json` (byte-equal identity proof), `staged_held/`
-(gitignored crop bytes). The runner re-derives held identity from the seed; no
-`mapping_held` file exists or is created. `REPORT.md` (ticket 15 draft on the
-refused working outcome) is already committed; 15 finalizes after 14b.
-**Repo:** git, branch `main`. Latest ticket commit `981f49e` (mixer 14a).
+**Resume point:** mixer confirmation ticket **15** (report + owner review — the
+LAST ticket; fresh chat). 14b is resolved (commit `14b:`, above): the sealed 82
+are OPEN and can never re-open, the diagnostic is scored, the verdict stays
+REFUSED. Ticket 15 adds the sealed diagnostic section to
+`reports/confirmation/concrete_mixer_truck/REPORT.md` and records the
+owner-review addendum (owner pastes approved wording), then refreshes HANDOFF.
+Precondition: 14b resolved. Board `.scratch/confirmation-mixer/index.md`;
+ticket file `.scratch/confirmation-mixer/issues/15-report-review.md`. One
+ticket per fresh chat (R9). Nothing may be re-run or re-tuned: the frozen card
+v02 is terminal, no round 3 exists, and the sealed number is informational
+(never a promotion).
+**Repo:** git, branch `main`. Latest ticket commit `4738006` (mixer 14b).
 Phase 0 report `a642620`, review addendum `58606b5`.
 Working tree at handoff: clean apart from untracked `.opencode/`, `.planning/`,
 `docs/verification/AGENT-FREE-RUNBOOK.md` (do not add); gitignored
@@ -151,13 +135,13 @@ scratch/dry/staged/gates dirs exist on disk only.
 > It is never opened again: `stage_held_back.py` refuses to re-stage, `run_sealed.py`
 > refuses to re-send a complete `sealed_run.json`. Nothing may be re-tuned.
 >
-> **Mixer confirmation (separate box, separate script):** the sealed 82 open ONCE in
-> ticket 14b as an owner-authorized DIAGNOSTIC (plan-§7 override; the verdict stays
-> REFUSED, the number is informational, never a promotion). `run_sealed_confirmation.py`
-> writes `box_opened.json` after 82/82 and refuses any re-open (FATAL, zero sends). The
-> frozen card v02 is never edited; no round 3. The inference server is STOPPED (GPUs
-> released after ticket 13b); 14b restarts it under the ticket-02 wrapper (GPUs 1,2 only,
-> port 9013) and releases it automatically on completion AND on failure.
+> **Mixer confirmation (separate box, separate script):** the sealed 82 were OPENED
+> ONCE in ticket 14b (2026-11-12) as an owner-authorized DIAGNOSTIC (plan-§7 override;
+> the verdict stays REFUSED, the number is informational, never a promotion) and are
+> closed forever — `run_sealed_confirmation.py` refuses any re-open (FATAL, zero sends,
+> tested live). The frozen card v02 is never edited; no round 3. The inference server is
+> STOPPED (GPUs released automatically after 14b on both the completion and the refusal
+> path, GPUs 1,2 at 4 MiB, port 9013 refused); ticket 15 needs no server.
 
 ---
 
@@ -198,7 +182,7 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 10 Report | resolved | `a642620` |
 
 Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
-01–14a resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
+01–14b resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
 arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2`, 09 `adde854` (2026-11-11),
 10a `f856e1f` (2026-11-11, measurement build, zero sends), 10b `d05e110`
@@ -222,12 +206,19 @@ approved "Approve — commit 13b"),
 local scorer on the `run_matrix` seam, arm-a @ dial 0.0, orchestrator
 `sealed-open` wired; 296 tests, Phase 0 re-score byte-identical; owner
 authorized a ONE-TIME DIAGNOSTIC opening — conscious plan-§7 override, verdict
-stays REFUSED, the sealed number is informational);
-frontier is ticket 14b (sealed-opening RUN — fresh chat, no new code), then
-ticket 15 finalizes (sealed section + owner-review addendum). The default
-plan-§7 consequence (no sealed opening on separation failure) was consciously
-OVERRIDDEN by the owner on 2026-11-12: the 82 are expendable, the next card
-validates on fresh data. Ticket 14 split 14a/14b —
+stays REFUSED, the sealed number is informational),
+14b `4738006` (2026-11-12, sealed-opening RUN, NO new code: gate `06-sealed-go`
+recorded verbatim before any send, box opened once — 82/82 arm-a pairs, 0
+invalid JSON, `sealed.jsonl` 84081 bytes sha256 `5ed0f2b5…`; diagnostic sealed
+FA 1/57 = 1.75%, FR 1/25 = 4.00%, touches 2/82 = 2.44% (raw bar FAIL, 0
+downgrade triggers → final classification PASS provisional/informational,
+strict FA 1/51 / FR 0/20 / touches 2/71); **verdict stays REFUSED**; live
+re-open FATAL zero sends; GPU release VERIFIED both paths);
+frontier is the LAST ticket, 15 (report + owner review: sealed diagnostic
+section + owner-review addendum). The sealed 82 are now OPEN and never re-open.
+The default plan-§7 consequence (no sealed opening on separation failure) was
+consciously OVERRIDDEN by the owner on 2026-11-12: the 82 are expendable, the
+next card validates on fresh data. Ticket 14 split 14a/14b —
 owner-approved R9 split 2026-11-11 (build and run live in separate chats;
 each lettered ticket = one fresh chat, one commit). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
@@ -496,9 +487,32 @@ sealed_run.json/box_opened.json/sealed_scores.json) + `--dry` simulation.
 **296 pass**; Phase 0 re-score byte-identical PASSED; seam regression 85;
 real-dir read-only preflight FATAL exit 1 at the unanswered `06-sealed-go` gate
 (freeze + v02 card hashes verified before it), zero writes. Committed `981f49e`.
-14b RUNS next (fresh chat, no new code): record the gate verbatim, open once,
-test the live re-open refusal, paste the GPU-release proof; then ticket 15
-finalizes.
+Ticket 14b (mixer) in one paragraph (2026-11-12, RUN, NO new code): gate
+`06-sealed-go` was recorded verbatim BEFORE any send with the ticket-09
+fallback pattern (`orch.ensure_gate` → both `Answer:` slots filled from the
+owner's words → `orch.read_gate`), answer-file sha256 `d4e634a9…`, and a
+throwaway recorder outside the repo asserted the joined answers equal the
+ticket's override block before writing; the read-only preflight then passed
+every code check (freeze round-cap/refused/candidate arm-a @ 0.0, card v02,
+three prompt hashes, held 82/47). The committed 14a script ran under the
+ticket-02 wrapper: **82/82 pairs, arm-a exactly once, 0 invalid JSON, 0
+downscaled, all_fit=True**, temp 0.1, native bytes, MAXLEN 8192; `sealed.jsonl`
+84081 bytes sha256 `5ed0f2b5…`; `box_opened.json` written after 82/82; labels
+joined LOCALLY hash-verified; identity re-derived from seed 20261110 (working
+mapping and held manifest byte-equal). Diagnostic at the frozen dial
+(twins-allowed): sealed **FA 1/57 = 1.75%** (Wilson [0.31%, 9.29%]), FR 1/25 =
+4.00%, flag 1/82, coverage 81/82, **touches 2/82 = 2.44%**; strict (11
+example-image crops dropped): FA 1/51, FR 0/20, touches 2/71. Neither
+downgrade rule triggered (FA rule needs >2% AND >2× working; flag rule needs
++10 points), so the recorded final classification is **PASS (provisional,
+informational)** while the raw sealed bar at the dial reads FAIL because the FA
+point estimate is above the 1% line — both facts are reported as-is, and the
+**verdict stays REFUSED** (82 crops detect gross overfitting only; they cannot
+certify 1%). The live re-open attempt exited FATAL rc 1 with zero sends and
+`sealed.jsonl` bytes unchanged; automatic GPU release was VERIFIED on both the
+completion and the failure path (`gpu_release.json` keeps the failure-path
+record), GPUs 1,2 at 4 MiB, port 9013 refused. No production code was touched;
+296 tests pass.
 Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
@@ -589,10 +603,12 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
     reported headline is the working-set number, labelled *provisional*; ~274 crops
     detect gross overfitting only, they cannot certify 1% (plan §11.1). This is the
     **Phase 0 telehandler** box. The **mixer confirmation** sealed 82 are a SEPARATE
-    box: they open ONCE in ticket 14b as an owner-authorized DIAGNOSTIC (conscious
-    plan-§7 override — the 82 are expendable, the next card validates on fresh data);
-    the verdict stays REFUSED, the sealed number is informational and never promotes,
-    and `run_sealed_confirmation.py` refuses any re-open (FATAL, zero sends).
+    box: they were OPENED ONCE in ticket 14b (2026-11-12) as an owner-authorized
+    DIAGNOSTIC (conscious plan-§7 override — the 82 are expendable, the next card
+    validates on fresh data); the verdict stays REFUSED, the sealed number is
+    informational and never promotes, and `run_sealed_confirmation.py` refuses any
+    re-open (FATAL, zero sends — tested live). **Both boxes are now spent**; any
+    further evaluation needs FRESH data and a new owner decision (no round 3).
 12. **Owner decisions 2026-11-08 (ticket 07):** temperature 0.1; discovery arm A only,
     seeding measurement; definition not amended. Recorded in run metadata.
 13. **Never add `ssh.json` to git.** Check `git status --ignored` before every commit.
@@ -653,7 +669,7 @@ FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 (conductor first); heavy tickets split into lettered build/run chats
 (owner-approved 2026-11-11: 10a/10b, 12a/12b/12c, 13a/13b; 14a/14b authorized
 2026-11-12): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Tickets 01–14a are resolved.**
+agent acts as supervisor. **Tickets 01–14b are resolved.**
 01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
 screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
@@ -706,7 +722,17 @@ sealed-opening BUILD (`981f49e`, 2026-11-12: `run_sealed_confirmation.py` on the
 labels join locally hash-verified, downgrade rules verbatim, twins-allowed AND
 strict, `box_opened.json` create-once + re-open FATAL; orchestrator `sealed-open`
 wired; ZERO sends; 296 tests, Phase 0 re-score byte-identical; real-dir preflight
-FATAL at the unanswered `06-sealed-go` gate). **The owner authorized a ONE-TIME
+FATAL at the unanswered `06-sealed-go` gate), 14b sealed-opening RUN
+(2026-11-12, NO new code: gate `06-sealed-go` recorded verbatim before any send
+(answer sha256 `d4e634a9…`); 82/82 arm-a pairs exactly once, 0 invalid JSON, 0
+downscaled, all_fit, `sealed.jsonl` 84081 bytes sha256 `5ed0f2b5…`;
+`box_opened.json` written after 82/82; labels joined locally hash-verified;
+diagnostic at dial 0.0 twins-allowed — sealed FA 1/57 = 1.75%, FR 1/25 = 4.00%,
+flag 1/82, coverage 81/82, touches 2/82 = 2.44%, raw bar FAIL, 0 downgrade
+triggers → final classification PASS (provisional, informational), strict FA
+1/51 / FR 0/20 / touches 2/71; **verdict stays REFUSED**; live re-open FATAL
+rc 1, zero sends, log bytes unchanged; GPU release VERIFIED on both paths).
+**The owner authorized a ONE-TIME
 DIAGNOSTIC sealed opening** (2026-11-12, conscious plan-§7 override): "the owner
 authorizes opening the sealed 82 ONCE as a DIAGNOSTIC, not a certification — they
 have abundant unannotated data and will validate the next card on fresh data, so
@@ -714,15 +740,13 @@ the 82 are expendable. This consciously overrides plan §7 ('no sealed opening o
 separation failure'). The verdict stays REFUSED; the sealed number is
 informational. Score the refused CANDIDATE arm-a @ dial 0.0 (kept as evidence in
 hitl/freeze.json); there is no carry_forward.json."
-**Next chat starts ticket 14b** (sealed-opening RUN — fresh chat, NO new code):
-record gate `06-sealed-go` verbatim, open the sealed 82 once (arm-a @ dial 0.0,
-temp 0.1, native bytes, MAXLEN 8192) under the ticket-02 wrapper, join labels
-locally hash-verified, write `box_opened.json`, score the diagnostic (verdict
-stays REFUSED, the number is informational), TEST the live re-open refusal
-(FATAL), paste the GPU-release proof; commit `14b:`. Then ticket 15 finalizes
-(add the sealed section + owner-review addendum; the report states the evidence
-boundary — one site, one scene, no pooling, and what the 82-crop diagnostic
-cannot certify).
+**Next chat starts ticket 15 — the LAST ticket** (report + owner review; fresh
+chat): add the sealed diagnostic section to
+`reports/confirmation/concrete_mixer_truck/REPORT.md` (verdict stays REFUSED, the
+sealed number informational, the evidence boundary stated — one site, one
+scene, no pooling, and what the 82-crop diagnostic cannot certify), record the
+owner-review addendum verbatim, then refresh HANDOFF and commit `15:`. Nothing
+is re-run or re-tuned: both sealed boxes are spent.
 The
 definition-approval human gate is DONE (ticket 06); the server go-ahead for
 the first send is DONE (ticket 08, gate `03-server-go`, owner "yes" recorded
@@ -732,9 +756,10 @@ records seed the measurement verbatim, no special instruction). The
 measurement itself is DONE (ticket 10b ran under those recorded decisions —
 no new gate was needed; the runner re-checked `03-server-go` + `03c`
 proceed + the prompt hashes/policy by code, fail-closed, before the first
-send). Remaining human gates: the sealed-go recording + one-time diagnostic
-opening (ticket 14b, gate `06-sealed-go` — the owner override is already given,
-14b records it verbatim) and the owner review (ticket 15). The round-1 election
+send). Remaining human gate: the **owner review (ticket 15)** — the sealed-go
+recording and the one-time diagnostic opening are DONE (14b, gate
+`06-sealed-go` answered verbatim 2026-11-12; the box is open and never
+re-opens). The round-1 election
 (12b), the round-1 re-run decision (12c: round 2 elected), the round-2 election +
 confusions (13a, gate `05-round-2` answered yes), and the round-2 re-score +
 freeze review (13b: "Approve — commit 13b") are DONE.
@@ -746,17 +771,17 @@ loader dataset is a separate experiment, out of scope.
 
 ## 6. Paste-ready prompt for the next chat
 
-*(The previous prompt — start ticket 15 — is void; ticket 15's report is drafted
-and committed on the refused working outcome, but the owner authorized a one-time
-diagnostic sealed opening, so 14b runs first and 15 finalizes after it.)*
+*(The previous prompt — start ticket 14b — is done: 14b ran and is resolved, the
+sealed 82 are open and scored. This prompt starts the LAST ticket, 15.)*
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
-> and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
-> server stopped, GPUs 1,2 released). The current experiment is the **mixer
-> confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md` **APPROVED as
-> drafted 2026-11-10, FR ceiling ≤ 10%**; board
+> and reviewed** (verdict MARGINAL, provisional; its sealed box is open, never
+> re-opens; server stopped, GPUs 1,2 released). The current experiment is the
+> **mixer confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md`
+> **APPROVED as drafted 2026-11-10, FR ceiling ≤ 10%**; board
 > `.scratch/confirmation-mixer/index.md`, option B (conductor first), agent =
-> supervisor, owner decides at the human gates. **Tickets 01–14a are resolved.**
+> supervisor, owner decides at the human gates. **Tickets 01–14b are resolved —
+> only 15 remains.**
 > **The working outcome:** carry-forward is **REFUSED at the round cap** and the card is
 > **frozen at v02** (`hitl/freeze.json`, reason round-cap; post-freeze mutation
 > refusal active — any card edit is FATAL, no round 3 interface exists). The
@@ -767,86 +792,83 @@ diagnostic sealed opening, so 14b runs first and 15 finalizes after it.)*
 > FA is already ≤1% at threshold 0 — fixed plan-§8 mechanics, reported as-is).
 > c0107 (the round-2 target) is cleared in arm-a, persists in arm-b/arm-c. The
 > owner approved the 13b re-score + freeze verbatim "Approve — commit 13b"
-> (2026-11-12). **14a is resolved** (sealed-opening BUILD, commit `981f49e`, zero
-> sends): `scripts/run_sealed_confirmation.py` on the `run_matrix` seam,
-> orchestrator `sealed-open` wired. **The owner then authorized a ONE-TIME
-> DIAGNOSTIC sealed opening** (conscious plan-§7 override) — so ticket 14 DOES
-> run, as 14b, and the held-back 82 open exactly once.
+> (2026-11-12). **14a is resolved** (sealed-opening BUILD, `981f49e`, zero
+> sends); **14b is resolved** (sealed-opening RUN, zero new code, 2026-11-12):
+> the owner-authorized ONE-TIME DIAGNOSTIC opening happened under the ticket-02
+> wrapper — gate `06-sealed-go` recorded verbatim first (answer sha256
+> `d4e634a9…`), 82/82 arm-a pairs exactly once, 0 invalid JSON, 0 downscaled,
+> all_fit, `sealed.jsonl` 84081 bytes sha256 `5ed0f2b5…`, `box_opened.json`
+> written after 82/82, labels joined LOCALLY hash-verified. **The sealed 82 are
+> now OPEN and never re-open** (live re-open test: FATAL rc 1, zero sends, log
+> bytes unchanged); automatic GPU release VERIFIED on both paths, GPUs 1,2 at
+> 4 MiB, port 9013 refused. Diagnostic at the frozen dial (twins-allowed):
+> sealed **FA 1/57 = 1.75%**, FR 1/25 = 4.00%, flag 1/82, coverage 81/82,
+> **touches 2/82 = 2.44%**; strict FA 1/51, FR 0/20, touches 2/71; the raw
+> sealed bar at the dial reads FAIL (the FA point estimate is above 1%) while
+> neither downgrade rule triggered, so the recorded final classification is
+> PASS (provisional, informational). **The verdict stays REFUSED** — 82 crops
+> detect gross overfitting only; they cannot certify 1%.
 >
-> **START ticket 14b — OPEN THE SEALED BOX ONCE AS A DIAGNOSTIC (owner-authorized
-> plan-§7 override). Fresh chat, NO new code.** 14a is resolved (build, commit
-> `981f49e`, zero sends): `scripts/run_sealed_confirmation.py` (run/preflight/
-> score) on the `run_matrix` seam, orchestrator `sealed-open` wired. Ticket file
-> (read it first): `.scratch/confirmation-mixer/issues/14b-sealed-run.md` — it has
-> the full procedure, the verbatim gate answers, and the fallback command.
+> **START ticket 15 — REPORT + OWNER REVIEW (the LAST ticket). Fresh chat. NO
+> sends, NO new measurement, NO re-tuning, NO round 3 — both sealed boxes are
+> spent.** Ticket file (read it first):
+> `.scratch/confirmation-mixer/issues/15-report-review.md` (its
+> `reports/confirmation/mixer/REPORT.md` path means the class directory,
+> `reports/confirmation/concrete_mixer_truck/REPORT.md`). The draft on the
+> refused working outcome is already committed there (12 sections, Phase 0 §12
+> order) and the report stage is already wired into the orchestrator (`66deacb`,
+> `build_report.py`, TDD) — this ticket finalizes the document, it does not
+> rebuild the generator.
 >
-> **OWNER DECISION (record verbatim at gate `06-sealed-go`):** "the owner
-> authorizes opening the sealed 82 ONCE as a DIAGNOSTIC, not a certification —
-> they have abundant unannotated data and will validate the next card on fresh
-> data, so the 82 are expendable. This consciously overrides plan §7 ('no sealed
-> opening on separation failure'). The verdict stays REFUSED; the sealed number
-> is informational. Score the refused CANDIDATE arm-a @ dial 0.0 (kept as
-> evidence in hitl/freeze.json); there is no carry_forward.json."
+> **The report must CHANGE, not just grow.** Its current text says "the sealed
+> box stays shut", the 82 were "never read or sent", and "ticket 14 did not
+> run" (§1, §10) — 14b made those statements false. Rewrite them to the facts:
+> the 82 were opened ONCE as an owner-authorized DIAGNOSTIC on 2026-11-12
+> (conscious plan-§7 override; the verdict stays REFUSED, the number is
+> informational and never promotes), and they can never re-open.
 >
 > Steps:
-> 1. **Read** the 14b ticket file, HANDOFF §3 (rules) + §5, plan §6/§7/§11.1, and
->    the 14a runner. Inputs are ALL committed under
->    `reports/confirmation/concrete_mixer_truck/`: `hitl/freeze.json` (candidate
->    arm-a @ 0.0), `hitl/cards/v02/` (frozen card + 3 prompts), `hitl/round-02/
->    scores.json` (working comparison, hash-pinned via `freeze.source_scores`),
->    `split.json` (seed 20261110; held 82/47), `manifest_held.jsonl` (label-free),
->    `preflight.json` (status labels for the LOCAL join), `mapping_working.json`
->    (byte-equal identity proof), `staged_held/` (gitignored bytes).
-> 2. **Record gate `06-sealed-go` verbatim BEFORE any send.** The real dir has no
->    orchestrator state, so the `answer` CLI cannot be used; call the
->    orchestrator's own gate functions (as ticket 09 did for `03c`):
->    `orch.ensure_gate` → fill the two `answers.txt` slots with the owner words
->    (Q1 = authorization + override + "verdict stays REFUSED; the sealed number is
->    informational"; Q2 = "Score the refused CANDIDATE arm-a @ dial 0.0 (kept as
->    evidence in hitl/freeze.json); there is no carry_forward.json.") →
->    `orch.read_gate` (status must be `answered`). The runner re-verifies the
->    answer-file hash fail-closed. HUMAN PRESENT at the opening.
-> 3. **Open once** under the ticket-02 wrapper (GPUs 1,2 only, port 9013):
->    `python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/run_sealed_confirmation.py run --class concrete_mixer_truck`
->    — 82 held crops × arm-a EXACTLY ONCE, temp 0.1, native bytes max_side=0,
->    MAXLEN 8192. The runner re-checks every precondition by code, sends, writes
->    `box_opened.json` AFTER 82/82, then joins labels LOCALLY (hash-verified) and
->    writes `sealed_scores.json`. Paste: complete-record count (82/82), zero
->    invalid JSON, the downgrade-rule console (twins-allowed AND strict), verdict
->    REFUSED, headline provisional. The sealed number is informational — it never
->    promotes the verdict.
-> 4. **TEST the re-open refusal LIVE:** run the identical command again; it must
->    exit FATAL rc 1 (marker + scores present), zero sends, `sealed.jsonl` bytes
->    unchanged. Paste the refusal output.
-> 5. **AUTOMATIC GPU RELEASE:** paste `gpu_release.json` (released=true,
->    inner_rc=0), `nvidia-smi` GPUs 1,2 at idle baseline (~4 MiB), and port 9013
->    refused on a one-shot check. GPUs 0/5 are miraz's — never touch. The ticket
->    cannot resolve without this proof.
-> 6. **Resolve 14b:** paste all outputs into the ticket file, board rows 14a/14b
->    → resolved, one commit `14b:`, then refresh HANDOFF (resume point → ticket
->    15 finalization) in a separate `handoff:` commit.
+> 1. **Read** the 15 ticket file, HANDOFF §3 + §5, plan §11.1/§12, the 14b
+>    ticket file (full evidence), and the four committed 14b artifacts under
+>    `reports/confirmation/concrete_mixer_truck/`: `sealed.jsonl`,
+>    `sealed_run.json`, `sealed_scores.json`, `box_opened.json`.
+> 2. **Add the sealed-diagnostic section** with the numbers exactly as scored
+>    (twins-allowed AND strict columns, Wilson 95%, the two downgrade rules and
+>    their triggered=False result, the raw-bar-FA-FAIL vs final-classification-
+>    PASS nuance stated plainly, no spin) plus `box_opened.json` identity
+>    (opened_at, verbatim owner decision, answer-file sha256 `d4e634a9…`,
+>    arm-a @ 0.0, card v02, 82 boxes / 47 images). State the evidence
+>    boundary: 82 crops (57 bad / 25 good) detect gross overfitting only; one
+>    site, one scene, no pooling.
+> 3. **Update** §1 (verdict paragraph — still REFUSED, provisional), §7 (FR at
+>    the dial: sealed 1/25 = 4.00% vs the ≤10% ceiling), §10 (what the
+>    diagnostic cannot certify — written so nobody can read PASS as a
+>    promotion), §11 (integrity: gate answered before the first send, one-shot
+>    marker, live re-open refusal, GPU release on both paths), and §12 (at
+>    least 5 numbers re-derived read-only from committed artifacts; paste the
+>    checks).
+> 4. **Verify the server is stopped** and GPUs 1,2 released: one final
+>    `nvidia-smi` paste (GPUs 1,2 ~4 MiB, port 9013 refused; GPUs 0/5 are
+>    miraz's — never touch). No server start is needed for this ticket.
+> 5. **OWNER REVIEW (HUMAN GATE):** present the finished report and the
+>    evidence boundary; the owner's approved wording is appended verbatim as
+>    the review addendum (Phase 0 pattern: questions, pasted answers, hash).
+>    Never invent approval — stop and ask.
+> 6. **Commit `15:`** (report + ticket + board), refresh HANDOFF (resume point
+>    → experiment closed; both sealed boxes spent, any further evaluation
+>    needs fresh data and a new owner decision).
 >
-> Read, in this order: `HANDOFF.md` (§3 rules, §5), the 14b ticket file, the 14a
-> ticket file (the build + evidence), the board index (R1–R9), plan §6/§7/§11.1.
-> Keep the work inside this chat's context (R9) — 14b is a run, no new code; if
-> anything balloons, stop and split on the board before continuing.
+> Read, in this order: `HANDOFF.md` (§3 rules, §5), the 15 ticket file, the 14b
+> ticket file, `reports/confirmation/concrete_mixer_truck/REPORT.md`, the board
+> index (R1–R9), plan §7/§11.1/§12.
 >
-> Constraints: never edit the frozen card v02; no round 3 (any further
-> improvement is a NEW experiment decision for the owner on fresh data); labels
-> join LOCALLY after replies exist, hash-verified, never in prompts/filenames/
-> directory names/server logs; nothing written inside any dataset folder; never
-> add `ssh.json`, `.opencode/`, `.planning/`, or `docs/verification/
-> AGENT-FREE-RUNBOOK.md`; quote real output for every claim; the bar (FA ≤ 1%,
-> touches ≤ 30% / 30–50%, FR ≤ 10%) is fixed; do not poll SSH; httpx
-> `trust_env=False`; one runner instance (OS lock); prompt hashes over raw bytes;
-> commit per artifact, messages start `14b:`.
+> Constraints: no sends, no re-tuning, never edit the frozen card v02, no round
+> 3; nothing written inside any dataset folder; never add `ssh.json`,
+> `.opencode/`, `.planning/`, or `docs/verification/AGENT-FREE-RUNBOOK.md`;
+> quote real output for every claim; do not poll SSH; `httpx trust_env=False`;
+> commits start `15:`.
 >
-> After 14b: **ticket 15 finalizes** — add the sealed diagnostic section to
-> `reports/confirmation/concrete_mixer_truck/REPORT.md` (verdict stays REFUSED,
-> the sealed number informational), the owner-review addendum (owner pastes
-> approved wording), and the HANDOFF refresh. That is a later chat's work.
->
-> Note (separate decision, NOT part of 14b): 12c recorded a pending
+> Note (separate decision, NOT part of 15): 12c recorded a pending
 > owner-requested "crash recovery" BUILD ticket (orphaned-server detection +
 > corrupt-tail truncation). It is new code, so per R9 it is its own fresh chat
 > — drafted only on the owner's word.
@@ -863,5 +885,5 @@ diagnostic sealed opening, so 14b runs first and 15 finalizes after it.)*
 | `max_model_len` / `max_tokens` | launcher default 4096 / 512; all Phase 0 runs used 4096. Mixer run uses `MAXLEN=8192` (plan §8; `run_safety.py` default). Verified 2026-11-10: works up to 131,072; 262,144 fails on KV memory — see `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, the ticket-08 dry run (2026-11-11, 48 requests), the ticket-09 discovery run (2026-11-11, 246 requests), the ticket-10b measurement run (2026-11-11, 492 requests), the ticket-12c round-1 re-run (2026-11-12, 738 requests across three invocations after a PC-restart recovery), and the ticket-13b round-2 re-run (2026-11-12, 738 requests, ONE invocation, no incidents), stopped and verified after each; tickets 11, 12a, 12b and 13a sent NOTHING (12a/12b/13a re-confirmed port 9013 refused); 13b ended with GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port 9013 refused); 14a sent NOTHING (build only — its real-dir preflight is read-only and FATAL'd at the unanswered `06-sealed-go` gate, zero writes), so the server stays stopped until ticket 14b opens the sealed 82 once under the wrapper; GPU 0 and GPU 5 are miraz's (untouched; latest 13b reading 4 MiB / 3308 MiB) |
+| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, the ticket-08 dry run (2026-11-11, 48 requests), the ticket-09 discovery run (2026-11-11, 246 requests), the ticket-10b measurement run (2026-11-11, 492 requests), the ticket-12c round-1 re-run (2026-11-12, 738 requests across three invocations after a PC-restart recovery), and the ticket-13b round-2 re-run (2026-11-12, 738 requests, ONE invocation, no incidents), stopped and verified after each; tickets 11, 12a, 12b and 13a sent NOTHING (12a/12b/13a re-confirmed port 9013 refused); 13b ended with GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port 9013 refused); 14a sent NOTHING (build only — its real-dir preflight is read-only and FATAL'd at the unanswered `06-sealed-go` gate, zero writes); 14b opened the sealed 82 once (2026-11-12, 82 arm-a requests, one invocation) plus one refused re-open attempt that sent NOTHING, and auto-released the server on BOTH paths — `gpu_release.json` holds the failure-path record (`released=true`), final check GPUs 1,2 at 4 MiB and port 9013 refused, so **the server is stopped and ticket 15 needs no server**; GPU 0 and GPU 5 are miraz's (untouched; latest reading 4 MiB / 3308 MiB) |
 | Measured speed | ~1.25 s/crop serial, ~48 crops/min (Phase 0); mixer dry run steady-state 1.2–2.4 s/request at 8192 (first request 22.8 s warmup); discovery full pass 246 arm-A requests: avg 1.35 s, max 23.2 s warmup (run 5 min 52 s incl. 106 s server start); measurement full pass 492 arm-B/C requests (10b): avg 1.35 s, max 23.23 s warmup (sending 11 min 17 s + 105 s server start); latency tracks completion tokens, not pixels |
