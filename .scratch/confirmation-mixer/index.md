@@ -38,7 +38,7 @@ tickets write no new code.
 | 10a | Measurement build: runner + plug-in, no sends | resolved | 09 |
 | 10b | Measurement live run: all 3 arms, working set | resolved | 10a |
 | 11 | Score, curves, arm selection — hard gates | resolved — separation FAIL (c0107 at dial); carry-forward refused | 10b |
-| 12a | Round-1 tooling build (no sends, no election yet) | blocked-on-owner (built + verified; commit word) | 11 |
+| 12a | Round-1 tooling build (no sends, no election yet) | resolved (39e3171) | 11 |
 | 12b | Round-1 owner session: election, answers, card | ready-for-agent | 12a |
 | 12c | Round-1 re-run + re-score | ready-for-agent | 12b |
 | 13a | Round-2 prep: answers + card (conditional) | ready-for-agent | 12c |
@@ -52,26 +52,29 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 12a — HITL round tooling build: BUILT + VERIFIED 2026-11-11,
-awaiting the owner's commit word.** Ticket 11 is resolved (`bc5167b`,
-`462be5e`): arm-c selected at dial 0.9 (touches 13/246 = 5.28%, FA 1/161 =
-0.62%, FR 0/85 = 0%), but the SEPARATION GATE FAILED — c0107 sits at the
-dial (conf 0.9) — so carry-forward is refused and the sealed box may NOT
-open until a HITL round fixes it. 12a built the full round machinery
-(`scripts/hitl_round.py` + `view_crop.py`, runner/scorer seams, orchestrator
-round stages, freeze delegation): 262 tests green, baseline re-score
-byte-identical, real-dir prepare/preflight proven (9-row queue = ticket-11
-arm-A raw FAs, c0107 marked; v00 reproduces the locked prompt hashes; 738
-planned pairs; 246/246 crop hashes valid), apply-card/run/verify refuse
-fail-closed before the election, zero sends, server stopped (port 9013
-refused). Evidence pasted in the ticket file. On the owner's word: one
-`12a:` commit, then HANDOFF refresh → next chat starts **12b** (owner
-session: election at gate `04-round-1`, review the 9 confusions via
-`hitl_round1_queue.csv` + `view_crop.py`, write `label_directive`s, edit the
-card draft, `apply-card`).
+**Ticket 12a — HITL round tooling build: RESOLVED 2026-11-11 (`39e3171`).**
+Ticket 11 is resolved (`bc5167b`, `462be5e`): arm-c selected at dial 0.9
+(touches 13/246 = 5.28%, FA 1/161 = 0.62%, FR 0/85 = 0%), but the SEPARATION
+GATE FAILED — c0107 sits at the dial (conf 0.9) — so carry-forward is refused
+and the sealed box may NOT open until a HITL round fixes it. 12a built the
+full round machinery (`scripts/hitl_round.py` + `view_crop.py`, runner/scorer
+seams, orchestrator round stages, freeze delegation): 262 tests green,
+baseline re-score byte-identical, real-dir prepare/preflight proven (9-row
+queue = ticket-11 arm-A raw FAs, c0107 marked; v00 reproduces the locked
+prompt hashes; 738 planned pairs; 246/246 crop hashes valid),
+apply-card/run/verify refuse fail-closed before the election, zero sends,
+server stopped (port 9013 refused). Evidence pasted in the ticket file.
 
-**Sequence after 12a:** 12b (owner session) → 12c (run) →
-[13a → 13b, only if round 2 elected] → 14 → 15.
+**Next chat starts ticket 12b — the round-1 OWNER SESSION** (no sends, no new
+code): election at gate `04-round-1` (owner decides after seeing ticket 11's
+separation failure); if yes, review the 9 confusions via
+`hitl_round1_queue.csv` + `view_crop.py`, write a verbatim `label_directive`
+per row, edit `hitl/round-01/card-draft.json`, then `apply-card` → immutable
+v01 (card diff + new raw-byte prompt hashes committed together); if no,
+`freeze --reason owner-skip` and close 12c/13a/13b skipped-with-record.
+
+**Sequence after 12b:** 12c (run) → [13a → 13b, only if round 2 elected] →
+14 → 15.
 
 ## Status vocabulary
 

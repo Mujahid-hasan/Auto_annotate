@@ -7,7 +7,7 @@ Working-set inputs only. Built and dry-proven here; ZERO sends.
 
 **Blocked by:** 11
 
-**Status:** built + verified 2026-11-11 — awaiting the owner's commit word
+**Status:** resolved (2026-11-11, commit `39e3171`)
 
 Split record: ticket 12 was split 2026-11-11 (owner-approved, R9) into 12a
 (tooling build, this file), 12b (owner session), 12c (re-run + re-score).
@@ -80,7 +80,8 @@ implementation plan:
       `03b-discovery-go`, `03c-discovery-decision`; port 9013 refused
       (pasted below); every real-dir command below is read-only or
       fail-closed-refused.
-- [ ] One commit, message starts `12a:`. **Awaiting the owner's word.**
+- [x] One commit, message starts `12a:` — `39e3171` (owner's word given
+      2026-11-11).
 
 **12b inherits:** the owner election, confusion-queue session, answers, card
 diff + hash. **12c inherits:** the re-run, re-score, round log, GPU release,
