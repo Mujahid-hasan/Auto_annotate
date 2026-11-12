@@ -39,20 +39,35 @@ decision recorded: independent fallback); 2026-11-11, **mixer ticket 10b
 resolved** (measurement live run — commit `d05e110`: complete matrix 738/738
 = 246 arm-A seed VERBATIM + 492 sent, each pair exactly once, 0 invalid JSON,
 0 duplicates, all_fit; GPUs 1,2 released, port 9013 refused; no quarantine
-file; no rates reported — counts only until ticket 11).
+file; no rates reported — counts only until ticket 11);
+2026-11-11, **mixer ticket 11 resolved** (score, curves, arm selection —
+commits `bc5167b`, `462be5e`: arm-c selected at dial 0.9, touches 13/246 =
+5.28%, FA 1/161 = 0.62%, FR 0/85 = 0%; **SEPARATION GATE FAILED** — c0107
+falsely accepted at conf 0.9 = the dial — so carry-forward is REFUSED and the
+sealed box may NOT open until a HITL round fixes it; full curve + scores
+committed, no carry_forward.json);
+2026-11-11, **mixer ticket 12a resolved** (HITL round tooling build, ZERO
+sends — commit `39e3171`: `scripts/hitl_round.py` + `view_crop.py`, runner/
+scorer seams, orchestrator round stages + owner-skip freeze delegation; 262
+tests green; baseline re-score byte-identical; real-dir prepare/preflight
+proven, apply-card/run/verify refuse fail-closed before the election; port
+9013 refused).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket **11** (score, curves, arm
-selection — the hard gates; TDD build chat, local label join, NO sends, NO
-server). Board `.scratch/confirmation-mixer/index.md`; ticket file
-`.scratch/confirmation-mixer/issues/11-score-and-gates.md`. One ticket per
-fresh chat (R9). Input on disk:
-`reports/confirmation/concrete_mixer_truck/measurement.jsonl` — 738 rows
-(246 working crops × arms A/B/C, each pair exactly once; ticket `10b`).
-**Repo:** git, branch `main`. Latest ticket commit `d05e110` (mixer 10b);
+**Resume point:** mixer confirmation ticket **12b** (round-1 owner session —
+election at gate `04-round-1`, review the 9 confusions, record verbatim
+`label_directive`s, edit the card draft, `apply-card` → v01; NO sends, NO new
+code, NO server). Board `.scratch/confirmation-mixer/index.md`; ticket file
+`.scratch/confirmation-mixer/issues/12b-round-1-owner-session.md`. One ticket
+per fresh chat (R9). Inputs on disk:
+`reports/confirmation/concrete_mixer_truck/hitl_round1_queue.csv` (9 rows,
+`label_directive` empty, c0107 marked), `hitl/round-01/card-draft.json`
+(edit this), `hitl/cards/v00/` (verified baseline card),
+`hitl/round-01/confusions-sheet-01.jpg` (disk-only contact sheet).
+**Repo:** git, branch `main`. Latest ticket commit `39e3171` (mixer 12a);
 board marking in the same history. Phase 0 report `a642620`,
 review addendum `58606b5`.
-Working tree at handoff: clean apart from untracked `.opencode/` (do not add);
-gitignored scratch/dry dirs exist on disk only.
+Working tree at handoff: clean apart from untracked `.opencode/` and
+`.planning/` (do not add); gitignored scratch/dry dirs exist on disk only.
 
 > The sealed box is OPEN (2026-11-08T16:58:04Z) and scored. It is never opened again:
 > `stage_held_back.py` refuses to re-stage, `run_sealed.py` refuses to re-send a complete
@@ -98,13 +113,16 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 10 Report | resolved | `a642620` |
 
 Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
-01–10b resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
+01–12a resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
 arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2`, 09 `adde854` (2026-11-11),
 10a `f856e1f` (2026-11-11, measurement build, zero sends), 10b `d05e110`
-(2026-11-11, measurement live run: matrix complete 738/738); frontier is
-ticket 11 (score, curves, arm selection). After 11: 12a/12b/12c →
-13a/13b (conditional) → 14 → 15 —
+(2026-11-11, measurement live run: matrix complete 738/738), 11 `bc5167b` +
+`462be5e` (2026-11-11, score/curves/arm selection: arm-c at dial 0.9, touches
+5.28%, FA 0.62%, FR 0%; **separation FAILED on c0107 → carry-forward
+refused, no sealed opening**), 12a `39e3171` (2026-11-11, HITL round tooling
+build, zero sends, 262 tests); frontier is ticket 12b (round-1 owner
+session). After 12b: 12c → [13a/13b if round 2 elected] → 14 → 15 —
 owner-approved R9 split 2026-11-11 (build and run live in separate chats;
 each lettered ticket = one fresh chat, one commit). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
@@ -203,6 +221,42 @@ check — the wrapper verdict is fail-closed on the port, so VERIFIED implies
 closed). No rates computed anywhere — counts only until ticket 11. Committed
 `d05e110` (`measurement.jsonl` 738 rows, `measurement_run.json`,
 `gpu_release.json`, ticket + board).
+Ticket 11 (mixer) in one paragraph (2026-11-11, local label join, NO sends):
+`scripts/score_measurement.py` joined labels locally (hash-verified), built
+the full curve (all rows committed `curve.csv`, twins-allowed + strict),
+the mechanical dial per arm, and the pre-registered selection. Result:
+**arm-c at dial 0.9** — touches 13/246 = 5.28% (PASS band), FA 1/161 = 0.62%
+(≤1%), FR 0/85 = 0% (≤10% ceiling). But the **SEPARATION GATE FAILED**: of
+arm-c's 5 raw false accepts, c0107 sits at conf 0.9 = the dial (the rule
+needs 100% of raw FAs strictly below the dial). Carry-forward REFUSED — no
+`carry_forward.json`, no sealed opening; the owner must elect a HITL round.
+`carry_forward.json` is absent by design; `scores.json` records
+`gates.separation.ok = false`. Committed `bc5167b` (hard gates) + `462be5e`
+(verification + curve). Note: the committed CLI `main()` had a path bug
+(repo root as working source); 12a's refactor repairs it and a regression
+test pins the re-score byte-identical.
+Ticket 12a (mixer) in one paragraph (2026-11-11, build, ZERO sends): the
+reusable HITL round machinery for 12b–13b. `scripts/hitl_round.py` owns
+`WorkingScope` (semantic working-only inputs, allowlist guard before any
+read — held/sealed/traversal/unknown-crop all rejected), the deterministic
+9-row confusion queue (= ticket-11 arm-A raw FAs, c0107 marked, empty
+`label_directive`), the contact sheet, card bootstrap (`v00` reproduces the
+locked prompt bytes exactly), hash-chained immutable card versions (atomic
+rename), verbatim answer archival, unified card diff, the freeze writer
+(create-once, derives all values, refused carry-forward serialized honestly)
++ post-freeze mutation refusal, round preflight/run/verify, and the
+deterministic `round.json` projection. `scripts/view_crop.py` opens a
+manifest-listed crop by `crop_id` (hash-verified, no path argument). Seams
+extracted: `run_measurement.run_matrix` (parameterized arms/seed/dirs;
+baseline wrapper unchanged) and `score_measurement.score_run`; the HITL
+module copies scorer structures, never recomputes a rate; a post-card round
+reruns ALL three arms (no discovery seed). Orchestrator gained
+`round-1-prepare`/`round-1`/`round-2-prepare`/`round-2` stages (run stages
+manage the server), narrowed gate sheet globs, and owner-skip freeze
+delegation. 262 tests green; real-dir prepare/preflight proven (738 planned
+pairs, 246/246 crop hashes, v00 verified), apply-card/run/verify refuse
+fail-closed before the election; port 9013 refused. HITL artifacts marked
+`-text` (rule 18); contact sheets disk-only. Committed `39e3171`.
 Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
@@ -269,7 +323,10 @@ ever missing, rerun `python scripts/run_phase0.py measurement --seed-discovery` 
    `tests/test_stage_split.py`), and dry-run sample/example/window math (mixer 08 —
    `tests/test_dry_run.py`), discovery runner + gates (mixer 09 —
    `tests/test_discovery.py`), measurement matrix/seed/resume (mixer 10a —
-    `tests/test_measurement.py`). 185 pass.
+    `tests/test_measurement.py`), scoring/dial/selection/separation/FR (mixer 11 —
+    `tests/test_score_measurement.py`, byte-identical re-score regression
+    `tests/test_score_seam.py`), HITL scope/queue/card-chain/freeze/round-log
+    (mixer 12a — `tests/test_hitl_round.py`, `tests/test_view_crop.py`). 262 pass.
    Do not unit-test model behaviour. All pipeline scripts now take `--class/--experiment`
    via `scripts/pipeline.py`; any future change must keep the Phase 0 re-score byte-identical.
 3. **Nothing is written inside any dataset folder.** Phase 0 outputs live in
@@ -346,7 +403,7 @@ FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 `.scratch/confirmation-mixer/index.md` — 15 tickets, option B
 (conductor first); heavy tickets split into lettered build/run chats
 (owner-approved 2026-11-11: 10a/10b, 12a/12b/12c, 13a/13b): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Tickets 01–10b are resolved.**
+agent acts as supervisor. **Tickets 01–12a are resolved.**
 01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
 screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
@@ -361,8 +418,18 @@ fail-closed everywhere; 185 tests; real-dir preflight proved 738 pairs =
 measurement live run (`d05e110`, 2026-11-11: complete matrix 738/738 =
 246 arm-A seed verbatim + 492 sent, each pair exactly once; 0 invalid JSON,
 0 duplicates, all_fit; GPUs 1,2 released + port 9013 refused; counts only —
-no rates). **Next chat starts ticket 11** (score, curves, arm selection —
-the hard gates; TDD build, local label join, no sends, no server). The
+no rates), 11 score/curves/arm selection (`bc5167b` + `462be5e`, 2026-11-11:
+arm-c at dial 0.9, touches 13/246 = 5.28%, FA 1/161 = 0.62%, FR 0/85 = 0%;
+**SEPARATION FAILED** — c0107 at conf 0.9 = the dial — carry-forward REFUSED,
+no sealed opening until a HITL round fixes it), 12a HITL round tooling build
+(`39e3171`, 2026-11-11: `hitl_round.py` + `view_crop.py`, runner/scorer seams,
+orchestrator round stages + owner-skip freeze delegation; ZERO sends; 262
+tests; baseline re-score byte-identical; real-dir prepare/preflight proven,
+apply-card/run/verify refuse before the election; port 9013 refused).
+**Next chat starts ticket 12b** (round-1 owner session: election at gate
+`04-round-1`, review the 9 confusions, record verbatim `label_directive`s,
+edit the card draft, `apply-card` → v01; no sends, no new code, no server).
+The
 definition-approval human gate is DONE (ticket 06); the server go-ahead for
 the first send is DONE (ticket 08, gate `03-server-go`, owner "yes" recorded
 verbatim 2026-11-11); the discovery gates are DONE (ticket 09: `03b` yes,
@@ -381,8 +448,8 @@ loader dataset is a separate experiment, out of scope.
 
 ## 6. Paste-ready prompt for the next chat
 
-*(The previous prompt — start ticket 10b — is void; ticket 10b is resolved
-and committed `d05e110`.)*
+*(The previous prompt — start ticket 11 — is void; tickets 11 and 12a are
+resolved and committed `bc5167b`/`462be5e` and `39e3171`.)*
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
@@ -390,50 +457,60 @@ and committed `d05e110`.)*
 > confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md` **APPROVED as
 > drafted 2026-11-10, FR ceiling ≤ 10%**; board
 > `.scratch/confirmation-mixer/index.md`, option B (conductor first), agent =
-> supervisor, owner decides at the human gates. **Tickets 01–10b are resolved.**
-> **Board shape (owner-approved split 2026-11-11, R9):** the heavy tickets are
-> split build/run — 10a/10b (measurement), 12a/12b/12c (round 1), 13a/13b
-> (round 2, conditional); 11, 14, 15 stay whole. Each lettered ticket
-> = one fresh chat, one commit (`11:` etc.). Build tickets never send; run
-> tickets write no new code.
+> supervisor, owner decides at the human gates. **Tickets 01–12a are resolved.**
+> **Ticket 11 result:** arm-c selected at dial 0.9 (touches 13/246 = 5.28%,
+> FA 1/161 = 0.62%, FR 0/85 = 0%) but the **SEPARATION GATE FAILED** — crop
+> c0107 falsely accepted at conf 0.9 = the dial — so carry-forward is REFUSED
+> and the sealed box may NOT open until a HITL round fixes it. **Ticket 12a**
+> built all the round tooling (`scripts/hitl_round.py`, `view_crop.py`); 262
+> tests green; zero sends.
+> **Board shape (owner-approved split 2026-11-11, R9):** 10a/10b, 12a/12b/12c,
+> 13a/13b; 11/14/15 whole. Each lettered ticket = one fresh chat, one commit.
+> Build tickets never send; run tickets write no new code; **12b is an OWNER
+> SESSION — no sends, no new code.**
 >
-> **START ticket 11 — score, curves, arm selection — the hard gates.**
+> **START ticket 12b — round-1 owner session (election, answers, card update).**
 > Ticket file (read it first):
-> `.scratch/confirmation-mixer/issues/11-score-and-gates.md`. This ticket
-> BUILDS code (TDD first) but sends NOTHING and starts NO server: the input
-> is the complete measurement matrix on disk —
-> `reports/confirmation/concrete_mixer_truck/measurement.jsonl`, 738 rows =
-> 246 working crops × arms A/B/C, each pair exactly once (246 arm-A rows
-> seeded verbatim from discovery, 492 sent in 10b; 0 invalid JSON,
-> 0 duplicates, all_fit).
+> `.scratch/confirmation-mixer/issues/12b-round-1-owner-session.md`. The agent
+> SUPERVISES; the owner DECIDES. Steps:
+> 1. **Election (human gate `04-round-1`):** show the owner ticket 11's result
+>    (the separation failure on c0107) and ask whether to run round 1. Record
+>    the answer VERBATIM into the gate's `answers.txt` on disk (owner edits in
+>    Notepad — never typed at the command line; never CLI interrogation).
+>    Gate folder: `reports/confirmation/concrete_mixer_truck/gates/04-round-1/`
+>    (create via the orchestrator's `ensure_gate`, the ticket-09 pattern).
+> 2. **If the owner SKIPS:** record the skip, write the freeze record via
+>    `python scripts/hitl_round.py freeze --round 1 --reason owner-skip
+>    --class concrete_mixer_truck` (card unchanged; final hashes + refused
+>    carry-forward), close 12c/13a/13b as skipped-with-record, and STOP.
+> 3. **If the owner elects YES:** present the 9 confusions —
+>    `reports/confirmation/concrete_mixer_truck/hitl_round1_queue.csv` and the
+>    contact sheet `hitl/round-01/confusions-sheet-01.jpg` (disk-only). The
+>    owner reviews each crop with
+>    `python scripts/view_crop.py --class concrete_mixer_truck <crop_id>`
+>    (opens the exact manifest-listed crop; c0107 is the separation violation).
+>    The owner writes a `label_directive` for EVERY row (verbatim, non-empty)
+>    and edits the card draft `hitl/round-01/card-draft.json` (the agent may
+>    transcribe the owner's wording into the draft; the tooling validates and
+>    records — it never invents wording).
+> 4. **Apply the card:** `python scripts/hitl_round.py apply-card --round 1
+>    --class concrete_mixer_truck` — requires the election answered yes, all 9
+>    directives present, a changed draft; publishes immutable `v01` (card +
+>    rendered prompts + raw-byte hashes + unified diff + verbatim answer
+>    archive + hash-chained record). Old hashes stay in history.
 >
-> **What 11 must produce (ticket file is authoritative):** labels joined
-> LOCALLY from `annotations.json` / the staged mapping only — labels never in
-> prompts, filenames, or server logs; every join step hash-verified (Phase 0
-> pattern). TDD failing tests first for scoring math, the dial rule (minimum
-> touches among FA ≤ 1% thresholds, ties to lowest), arm selection (among
-> arms meeting FA ≤ 1%: minimum touches, tie → lower prompt token cost),
-> the separation check, and FR-at-dial. Full curve, ALL rows, committed as
-> CSV, no cherry-picking; trivial baselines as rows; twins-allowed AND
-> strict columns. **SEPARATION GATE (fail-closed):** 100% of raw false
-> accepts must sit below the chosen dial's confidence — any FA at/above →
-> FATAL, no sealed opening, report to owner. **FR at the dial** reported
-> against the owner's ceiling (≤ 10% of good crops, plan §9); breach →
-> reported to owner, never silently accepted. Winner arm + dial + prompt
-> hashes to the carry-forward record — the ONLY configuration ticket 14
-> may send. Orchestrator plug-in wired + `--dry` coverage; the independent
-> fallback still resolves the criteria.
->
-> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-11 file, the
-> board index (R1–R9). Keep the work inside this chat's context window (R9).
+> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-12b file, the
+> board index (R1–R9), the 12a design
+> (`docs/superpowers/specs/2026-11-11-ticket-12a-hitl-round-tooling-design.md`)
+> for the artifact contract. Keep the work inside this chat's context (R9).
 >
 > Constraints: never pool classes; the held-back side stays label-free and
-> UNREAD until ticket 14 (R5); never add `ssh.json` or `.opencode/`; quote
-> real output for every claim; the bar (FA ≤ 1%, touches ≤ 30% / 30–50%,
-> FR ≤ 10%) is fixed; ticket 11 is where reported numbers first appear —
-> every rate with numerator/denominator/Wilson 95%; no sends, no server,
-> GPUs untouched (server stays stopped); do not poll SSH; commit only on
-> the owner's word, message starts `11:`.
+> UNREAD until ticket 14 (R5 — the tooling rejects sealed paths); never add
+> `ssh.json`, `.opencode/`, or `.planning/`; quote real output for every claim;
+> the bar (FA ≤ 1%, touches ≤ 30% / 30–50%, FR ≤ 10%) is fixed; NO sends, NO
+> server, GPUs untouched (server stays stopped); do not poll SSH; the card
+> edit + new prompt hashes are committed together; commit only on the owner's
+> word, message starts `12b:`.
 
 ---
 
@@ -447,5 +524,5 @@ and committed `d05e110`.)*
 | `max_model_len` / `max_tokens` | launcher default 4096 / 512; all Phase 0 runs used 4096. Mixer run uses `MAXLEN=8192` (plan §8; `run_safety.py` default). Verified 2026-11-10: works up to 131,072; 262,144 fails on KV memory — see `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, the ticket-08 dry run (2026-11-11, 48 requests), the ticket-09 discovery run (2026-11-11, 246 requests), and the ticket-10b measurement run (2026-11-11, 492 requests), stopped and verified after each; port 9013 refused, GPUs 1,2 at 4 MiB; GPU 0 and GPU 5 are miraz's (untouched; latest reading 4 MiB / 3308 MiB) |
+| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, the ticket-08 dry run (2026-11-11, 48 requests), the ticket-09 discovery run (2026-11-11, 246 requests), and the ticket-10b measurement run (2026-11-11, 492 requests), stopped and verified after each; tickets 11 and 12a sent NOTHING (12a re-confirmed port 9013 refused, 2026-11-11); port 9013 refused, GPUs 1,2 at 4 MiB; GPU 0 and GPU 5 are miraz's (untouched; latest reading 4 MiB / 3308 MiB) |
 | Measured speed | ~1.25 s/crop serial, ~48 crops/min (Phase 0); mixer dry run steady-state 1.2–2.4 s/request at 8192 (first request 22.8 s warmup); discovery full pass 246 arm-A requests: avg 1.35 s, max 23.2 s warmup (run 5 min 52 s incl. 106 s server start); measurement full pass 492 arm-B/C requests (10b): avg 1.35 s, max 23.23 s warmup (sending 11 min 17 s + 105 s server start); latency tracks completion tokens, not pixels |
