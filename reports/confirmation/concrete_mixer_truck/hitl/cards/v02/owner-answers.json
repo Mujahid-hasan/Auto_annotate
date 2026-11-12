@@ -1,0 +1,21 @@
+{
+  "round": 2,
+  "answers": [
+    {
+      "crop_id": "c0107",
+      "label_directive": "this is pump truck in focus so verdict bad"
+    },
+    {
+      "crop_id": "c0237",
+      "label_directive": "this is pump truck in focus so verdict bad"
+    },
+    {
+      "crop_id": "c0243",
+      "label_directive": "this is drum alright but one it is partial, two it is vertical not titled, three no truck attached, four size is too small, five partial crop and finally this is a manhole rings"
+    },
+    {
+      "crop_id": "c0318",
+      "label_directive": "might be back part of a truck. this is bad because too zoomed in, no titled solid cylinder, no truck is within view."
+    }
+  ]
+}
