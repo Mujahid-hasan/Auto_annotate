@@ -113,7 +113,7 @@ overridden by the owner on 2026-11-12; the REFUSED verdict and the frozen card
 are unchanged, and the sealed number can never promote the verdict. The
 override is recorded verbatim at gate `06-sealed-go` and in `box_opened.json`.
 
-**History:** 14a (2026-11-12) BUILT the mixer sealed runner + local scorer on
+**History:** 14a (`981f49e`, 2026-11-12) BUILT the mixer sealed runner + local scorer on
 the `run_matrix` seam (arm-a only, temp 0.1, native bytes, MAXLEN 8192; identity
 re-derived from split seed 20261110, labels joined locally hash-verified,
 downgrade rules verbatim, twins-allowed AND strict) + orchestrator `sealed-open`
