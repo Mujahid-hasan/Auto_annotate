@@ -35,3 +35,7 @@ reports/**/examples/
 reports/**/gates/
 reports/**/orchestrator/
 
+# ---- HITL contact sheets (ticket 12a): derived staged-crop imagery, ----
+# ---- regenerable byte-for-byte by hitl_round.py prepare; stays local ----
+reports/**/hitl/**/*sheet*.jpg
+

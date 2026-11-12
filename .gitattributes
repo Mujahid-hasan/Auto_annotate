@@ -3,3 +3,6 @@
 *.py text eol=lf
 # prompt hashes are over raw bytes (HANDOFF rule 18) - never newline-convert these
 configs/verification/**/prompts/*.txt -text
+# HITL card/round artifacts are hash-chained over raw bytes (ticket 12a) - same protection
+reports/**/hitl/** -text
+reports/**/hitl_round*_queue.csv -text

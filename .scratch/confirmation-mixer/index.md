@@ -37,8 +37,8 @@ tickets write no new code.
 | 09 | Discovery pass (arm A) — live run + decision | resolved | 08 |
 | 10a | Measurement build: runner + plug-in, no sends | resolved | 09 |
 | 10b | Measurement live run: all 3 arms, working set | resolved | 10a |
-| 11 | Score, curves, arm selection — hard gates | failed (separation) | 10b |
-| 12a | Round-1 tooling build (no sends, no election yet) | ready-for-agent | 11 |
+| 11 | Score, curves, arm selection — hard gates | resolved — separation FAIL (c0107 at dial); carry-forward refused | 10b |
+| 12a | Round-1 tooling build (no sends, no election yet) | blocked-on-owner (built + verified; commit word) | 11 |
 | 12b | Round-1 owner session: election, answers, card | ready-for-agent | 12a |
 | 12c | Round-1 re-run + re-score | ready-for-agent | 12b |
 | 13a | Round-2 prep: answers + card (conditional) | ready-for-agent | 12c |
@@ -52,27 +52,25 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 11 — score, curves, arm selection (the hard gates), READY.** Ticket
-10b is resolved (2026-11-11): the complete crop×arm matrix exists on disk —
-`reports/confirmation/concrete_mixer_truck/measurement.jsonl`, 738 rows =
-246 working crops × arms A/B/C, each pair exactly once (246 arm-A rows
-seeded VERBATIM from the discovery records, 492 requests sent, invalid JSON
-0, downscaled 0, all_fit, duplicate_rows 0, complete 738/738); metadata in
-`measurement_run.json` (ticket `10b-measurement`); GPUs 1,2 released and
-port 9013 refused (pasted in the ticket). No rates reported anywhere —
-counts only until this ticket. Ticket 11 joins labels LOCALLY (labels never
-in prompts/logs; join via annotations/staged mapping only, hash-verified),
-builds the full curve with Wilson 95% intervals, the mechanical dial per
-arm, the pre-registered arm winner, and the two fail-closed gates that
-decide whether the sealed box may ever open: SEPARATION (100% of raw false
-accepts below the chosen dial's confidence, any FA at/above → FATAL, no
-sealed opening) and FR at the dial vs the owner's ceiling (≤ 10% of good
-crops, plan §9). Winner arm + dial + prompt hashes go to the carry-forward
-record — the ONLY configuration ticket 14 may send. No sends, no server.
-TDD first (`tests/test_scoring.py` pattern from Phase 0 ticket 08; arm
-selection, separation, FR-at-dial rules are deterministic seams).
+**Ticket 12a — HITL round tooling build: BUILT + VERIFIED 2026-11-11,
+awaiting the owner's commit word.** Ticket 11 is resolved (`bc5167b`,
+`462be5e`): arm-c selected at dial 0.9 (touches 13/246 = 5.28%, FA 1/161 =
+0.62%, FR 0/85 = 0%), but the SEPARATION GATE FAILED — c0107 sits at the
+dial (conf 0.9) — so carry-forward is refused and the sealed box may NOT
+open until a HITL round fixes it. 12a built the full round machinery
+(`scripts/hitl_round.py` + `view_crop.py`, runner/scorer seams, orchestrator
+round stages, freeze delegation): 262 tests green, baseline re-score
+byte-identical, real-dir prepare/preflight proven (9-row queue = ticket-11
+arm-A raw FAs, c0107 marked; v00 reproduces the locked prompt hashes; 738
+planned pairs; 246/246 crop hashes valid), apply-card/run/verify refuse
+fail-closed before the election, zero sends, server stopped (port 9013
+refused). Evidence pasted in the ticket file. On the owner's word: one
+`12a:` commit, then HANDOFF refresh → next chat starts **12b** (owner
+session: election at gate `04-round-1`, review the 9 confusions via
+`hitl_round1_queue.csv` + `view_crop.py`, write `label_directive`s, edit the
+card draft, `apply-card`).
 
-**Sequence after 11:** 12a (build) → 12b (owner session) → 12c (run) →
+**Sequence after 12a:** 12b (owner session) → 12c (run) →
 [13a → 13b, only if round 2 elected] → 14 → 15.
 
 ## Status vocabulary

@@ -140,8 +140,43 @@ STAGES = {
     "score": StageSpec(
         "score", "11", "scripts/score_measurement.py",
         produces=("scores.json", "curve.csv", "carry_forward.json"), wired=True),
-    "round-1": StageSpec("round-1", "12", None, manage_server=True),
-    "round-2": StageSpec("round-2", "13", None, manage_server=True),
+    "round-1-prepare": StageSpec(
+        "round-1-prepare", "12a", "scripts/hitl_round.py",
+        subcommand="prepare", extra_args=("--round", "1"),
+        produces=(
+            "hitl_round1_queue.csv",
+            "hitl/round-01/card-draft.json",
+            "hitl/round-01/confusions-sheet-01.jpg",
+        ), wired=True),
+    "round-1": StageSpec(
+        "round-1", "12a", "scripts/hitl_round.py", subcommand="run",
+        extra_args=("--round", "1"), manage_server=True,
+        produces=(
+            "hitl/round-01/measurement.jsonl",
+            "hitl/round-01/measurement_run.json",
+            "hitl/round-01/scores.json",
+            "hitl/round-01/curve.csv",
+            "hitl/round-01/round.json",
+        ), wired=True),
+    "round-2-prepare": StageSpec(
+        "round-2-prepare", "12a", "scripts/hitl_round.py",
+        subcommand="prepare", extra_args=("--round", "2"),
+        produces=(
+            "hitl_round2_queue.csv",
+            "hitl/round-02/card-draft.json",
+            "hitl/round-02/confusions-sheet-02.jpg",
+        ), wired=True),
+    "round-2": StageSpec(
+        "round-2", "12a", "scripts/hitl_round.py", subcommand="run",
+        extra_args=("--round", "2"), manage_server=True,
+        produces=(
+            "hitl/round-02/measurement.jsonl",
+            "hitl/round-02/measurement_run.json",
+            "hitl/round-02/scores.json",
+            "hitl/round-02/curve.csv",
+            "hitl/round-02/round.json",
+            "hitl/freeze.json",
+        ), wired=True),
     "sealed-open": StageSpec(
         "sealed-open", "14", "scripts/run_sealed.py", manage_server=True),
     "report": StageSpec("report", "15", None, produces=("REPORT.md",)),
@@ -191,12 +226,14 @@ GATES = {
         ("Run HITL round 1? Answer yes or no.",
          "If yes: list the working-set confusions to fix and the wording you want "
          "in the card (plain language; recorded verbatim)."),
-        election=True, requires_sheet=True, sheet_glob="**/*sheet*.jpg"),
+        election=True, requires_sheet=True,
+        sheet_glob="hitl/round-01/*sheet*.jpg"),
     "05-round-2": GateSpec(
         "05-round-2", "13",
         ("Run the final HITL round 2? Answer yes or no.",
          "If yes: the confusions to fix in this last round."),
-        election=True, requires_sheet=True, sheet_glob="**/*sheet*.jpg"),
+        election=True, requires_sheet=True,
+        sheet_glob="hitl/round-02/*sheet*.jpg"),
     "06-sealed-go": GateSpec(
         "06-sealed-go", "14",
         ("Authorise opening the sealed box once with the pre-registered winning "
@@ -226,8 +263,10 @@ FLOW = (
     Step("gate", "03c-discovery-decision"),
     Step("stage", "measurement"),
     Step("stage", "score"),
+    Step("stage", "round-1-prepare"),
     Step("gate", "04-round-1"),
     Step("stage", "round-1"),
+    Step("stage", "round-2-prepare"),
     Step("gate", "05-round-2"),
     Step("stage", "round-2"),
     Step("gate", "06-sealed-go"),
@@ -236,13 +275,21 @@ FLOW = (
     Step("gate", "07-verdict"),
 )
 
-FROZEN_SKIP_STAGES = {"design-screening", "definition", "round-1", "round-2"}
+FROZEN_SKIP_STAGES = {
+    "design-screening", "definition", "round-1-prepare", "round-1",
+    "round-2-prepare", "round-2",
+}
 FROZEN_SKIP_GATES = {"01-design-screening", "02-definition",
                      "04-round-1", "05-round-2"}
 
 ROUND_SKIPS = {
-    "04-round-1": {"round-1", "05-round-2", "round-2"},
+    "04-round-1": {"round-1", "round-2-prepare", "05-round-2", "round-2"},
     "05-round-2": {"round-2"},
+}
+
+ROUND_GATE_NUMBERS = {
+    "04-round-1": 1,
+    "05-round-2": 2,
 }
 
 # A declined go-ahead ends the run; there is no server-free path past it.
@@ -365,6 +412,21 @@ def run_stage(cmd, out_dir) -> int:
             proc.kill()
             proc.wait()
             raise
+
+
+def freeze_declined_round(out_dir, class_name: str, experiment: str,
+                          round_number: int, reason: str) -> Path:
+    """Delegate owner-skip freeze derivation to the HITL artifact authority."""
+    import hitl_round
+
+    args = argparse.Namespace(
+        class_name=class_name,
+        experiment=experiment,
+        config=pipeline.DEFAULT_CONFIG,
+        out_dir=Path(out_dir),
+    )
+    scope = hitl_round.WorkingScope(pipeline.context_from_args(args))
+    return hitl_round.freeze_round(scope, round_number, reason)
 
 
 # ---------------------------------------------------------------------- gates
@@ -536,7 +598,8 @@ def read_gate(out_dir, spec: GateSpec) -> GateRead:
 class Orchestrator:
     def __init__(self, out_dir, class_name: str, experiment: str = "confirmation",
                  dry: bool = False, frozen_setup: bool = False,
-                 dataset: str | None = None, stage_runner=None, printer=print):
+                 dataset: str | None = None, stage_runner=None,
+                 round_freezer=None, printer=print):
         self.out_dir = Path(out_dir)
         self.class_name = class_name
         self.experiment = experiment
@@ -544,6 +607,7 @@ class Orchestrator:
         self.frozen_setup = frozen_setup
         self.dataset = dataset
         self.stage_runner = stage_runner or run_stage
+        self.round_freezer = round_freezer or freeze_declined_round
         self.print = printer
         self.state_path = self.out_dir / STATE_REL
         self.events_path = self.out_dir / EVENTS_REL
@@ -818,6 +882,45 @@ class Orchestrator:
                                "cannot continue without this go-ahead; halted.")
                     return EXIT_FAILED
                 extra = ROUND_SKIPS.get(spec.id, set())
+                round_number = ROUND_GATE_NUMBERS.get(spec.id)
+                if round_number is not None:
+                    if self.dry:
+                        freeze_artifact = "simulated"
+                    else:
+                        try:
+                            freeze_path = self.round_freezer(
+                                self.out_dir, self.class_name, self.experiment,
+                                round_number, "owner-skip")
+                        except Exception as exc:
+                            self._mark(
+                                state, step, "failed",
+                                detail=f"owner-skip freeze failed: {exc}")
+                            state["status"] = "failed"
+                            self.save_state(state)
+                            self.event(
+                                "round-freeze-failed", gate=spec.id,
+                                detail=str(exc))
+                            self.print(
+                                f"FATAL: declined round {round_number} could not "
+                                f"be frozen: {exc}. Halted.")
+                            return EXIT_FAILED
+                        try:
+                            freeze_artifact = Path(freeze_path).resolve().relative_to(
+                                self.out_dir.resolve()).as_posix()
+                        except ValueError:
+                            self._mark(
+                                state, step, "failed",
+                                detail="freeze artifact is outside the run output")
+                            state["status"] = "failed"
+                            self.save_state(state)
+                            self.print(
+                                "FATAL: declined-round freeze artifact is outside "
+                                "the run output; halted.")
+                            return EXIT_FAILED
+                    self._mark(
+                        state, step, "answered",
+                        answer_file_sha256=read.sha, elected=False,
+                        freeze_artifact=freeze_artifact)
                 state["skip"] = sorted(set(state.get("skip", [])) | extra)
                 self.print(f"Election recorded at {spec.id}: no round; "
                            f"skipping {', '.join(sorted(extra))}.")

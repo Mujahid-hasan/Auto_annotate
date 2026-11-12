@@ -60,6 +60,32 @@ def _rewrite(path, rows):
                     encoding="utf-8")
 
 
+def _round_run_context(rig, output_dir):
+    """Explicit inputs for a post-card, all-arm matrix run."""
+    out = rig["out"]
+    texts, prompts, prep = dry_run.load_prompt_texts(out)
+    manifest, split = rd.load_working(rig["ctx"])
+    return rm.MatrixRunContext(
+        ctx=rig["ctx"],
+        working_source_dir=out,
+        output_dir=output_dir,
+        manifest=manifest,
+        split=split,
+        manifest_sha256=hashlib.sha256(
+            (out / "manifest_working.jsonl").read_bytes()).hexdigest(),
+        prompt_sha256={
+            arm: prompts[dry_run.ARM_KEYS[arm]]["prompt_sha256"]
+            for arm in dry_run.ARMS
+        },
+        texts=texts,
+        prompts=prompts,
+        prep=prep,
+        ticket="12c-hitl-round-1",
+        purpose="HITL round 1 all-arm rerun",
+        owner_decisions={},
+    )
+
+
 # ------------------------------------------------------- matrix arithmetic
 
 
@@ -225,6 +251,65 @@ def test_refuses_nonnative_ticket08_policy(rig):
 
 
 # ------------------------------------------------------------- the run
+
+
+def test_measurement_pass_refuses_wrong_window_before_disk_preconditions(rig):
+    with pytest.raises(rm.MeasurementError, match="confirmation window"):
+        rm.measurement_pass(
+            rig["ctx"], client=MeasClient(), server_window=4096)
+
+
+def test_run_matrix_without_seed_sends_all_arms_to_versioned_outputs(rig):
+    out = _prep(rig)
+    round_dir = out / "hitl" / "round-01"
+    client = MeasClient()
+
+    result = rm.run_matrix(
+        _round_run_context(rig, round_dir),
+        send_arms=dry_run.ARMS,
+        seed_rows=(),
+        client=client,
+    )
+
+    assert result.success is True
+    assert result.requests_this_invocation == 210
+    assert result.matrix["complete"] is True
+    assert result.matrix["seeded_pairs"] == 0
+    assert result.matrix["expected_pairs"] == 210
+    assert len(client.requests) == 210
+    assert {row["arm"] for row in _rows(round_dir)} == set(dry_run.ARMS)
+    assert {p.name for p in round_dir.iterdir()} == {
+        "measurement.jsonl", "measurement_run.json"}
+    assert not (out / "measurement.jsonl").exists()
+    assert not (out / "measurement_run.json").exists()
+
+
+def test_run_matrix_without_seed_resumes_only_missing_pairs(rig):
+    out = _prep(rig)
+    round_dir = out / "hitl" / "round-01"
+    run_context = _round_run_context(rig, round_dir)
+
+    first = MeasClient(fail_after=17)
+    result = rm.run_matrix(
+        run_context,
+        send_arms=dry_run.ARMS,
+        seed_rows=(),
+        client=first,
+    )
+    assert result.success is False
+    assert len(_rows(round_dir)) == 17
+    assert not (round_dir / "measurement_run.json").exists()
+
+    again = MeasClient()
+    result = rm.run_matrix(
+        run_context,
+        send_arms=dry_run.ARMS,
+        seed_rows=(),
+        client=again,
+    )
+    assert result.success is True
+    assert len(again.requests) == 210 - 17
+    assert len(_rows(round_dir)) == 210
 
 
 def test_seeds_arm_a_verbatim_and_sends_b_c_exactly_once(rig):

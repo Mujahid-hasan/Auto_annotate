@@ -1,5 +1,11 @@
 # Session Log
 
+## [2026-11-11] Ticket 12a HITL round tooling built and verified (awaiting commit word)
+
+Completed the approved 12a design: `hitl_round.py` (working-scope allowlist, 9-row confusion queue, v00 card bootstrap reproducing the locked prompt hashes, hash-chained card versions, verbatim answers, freeze machinery, round log) + `view_crop.py`, runner/scorer seam extraction, orchestrator round stages with owner-skip freeze delegation. Ticket 11's committed result: arm-c at dial 0.9, touches 5.28%, FA 0.62%, FR 0% — but separation FAILED (c0107 at the dial), carry-forward refused, no sealed opening. Verified: 262 tests green; baseline re-score byte-identical (new regression test replaces the stub; also repairs the ticket-11 CLI main); real-dir prepare/preflight prove 738 planned pairs, 246/246 crop hashes, fail-closed blockers; apply-card/run/verify refuse before the election; zero sends, port 9013 refused. One `12a:` commit pending the owner's word; then 12b (owner session).
+
+**Main artifact**: scripts/hitl_round.py; evidence in .scratch/confirmation-mixer/issues/12a-round-1-build.md
+
 ## [2026-11-11] Ticket 12a HITL round-tooling design approved
 
 Investigated the full Ticket 12a–13b workflow, discarded an incomplete queue prototype, and defined the approved versioned-round architecture with working-only scope, immutable card/prompt history, Ticket 10/11 reuse, round logs, and terminal freeze enforcement. Implementation is intentionally deferred to the next chat, starting with a detailed TDD plan.

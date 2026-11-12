@@ -440,6 +440,144 @@ def test_discovery_stages_are_wired_to_committed_scripts(tmp_path):
     assert tail[2] == "discovery"
 
 
+# --------------------------------------------------------- HITL rounds (12a)
+
+
+def test_hitl_prepare_and_run_stages_have_exact_commands_and_artifacts(tmp_path):
+    round_one_prepare = orch.STAGES["round-1-prepare"]
+    assert round_one_prepare.wired and round_one_prepare.ticket == "12a"
+    assert round_one_prepare.script == "scripts/hitl_round.py"
+    assert round_one_prepare.subcommand == "prepare"
+    assert round_one_prepare.extra_args == ("--round", "1")
+    assert round_one_prepare.produces == (
+        "hitl_round1_queue.csv",
+        "hitl/round-01/card-draft.json",
+        "hitl/round-01/confusions-sheet-01.jpg",
+    )
+    assert not round_one_prepare.manage_server
+
+    round_one = orch.STAGES["round-1"]
+    assert round_one.wired and round_one.ticket == "12a"
+    assert round_one.script == "scripts/hitl_round.py"
+    assert round_one.subcommand == "run"
+    assert round_one.extra_args == ("--round", "1")
+    assert round_one.manage_server
+    assert round_one.produces == (
+        "hitl/round-01/measurement.jsonl",
+        "hitl/round-01/measurement_run.json",
+        "hitl/round-01/scores.json",
+        "hitl/round-01/curve.csv",
+        "hitl/round-01/round.json",
+    )
+
+    round_two_prepare = orch.STAGES["round-2-prepare"]
+    assert round_two_prepare.extra_args == ("--round", "2")
+    assert round_two_prepare.produces == (
+        "hitl_round2_queue.csv",
+        "hitl/round-02/card-draft.json",
+        "hitl/round-02/confusions-sheet-02.jpg",
+    )
+    round_two = orch.STAGES["round-2"]
+    assert round_two.extra_args == ("--round", "2")
+    assert round_two.manage_server
+    assert round_two.produces[-2:] == (
+        "hitl/round-02/round.json", "hitl/freeze.json")
+
+    cmd = orch.build_wrapped_command(
+        round_one_prepare, CLASS, EXPERIMENT, tmp_path)
+    assert "--manage-server" not in cmd
+    tail = cmd[cmd.index("--") + 1:]
+    assert tail[1].endswith("hitl_round.py")
+    assert tail[2:] == [
+        "prepare", "--class", CLASS, "--experiment", EXPERIMENT,
+        "--round", "1",
+    ]
+
+    run_cmd = orch.build_wrapped_command(
+        round_one, CLASS, EXPERIMENT, tmp_path)
+    assert "--manage-server" in run_cmd
+    run_tail = run_cmd[run_cmd.index("--") + 1:]
+    assert run_tail[1].endswith("hitl_round.py")
+    assert run_tail[2:] == [
+        "run", "--class", CLASS, "--experiment", EXPERIMENT,
+        "--round", "1",
+    ]
+
+
+def test_hitl_flow_prepares_before_each_narrow_round_gate():
+    keys = [step.key for step in orch.FLOW]
+    assert keys[keys.index("score"):] == [
+        "score",
+        "round-1-prepare", "04-round-1", "round-1",
+        "round-2-prepare", "05-round-2", "round-2",
+        "06-sealed-go", "sealed-open", "report", "07-verdict",
+    ]
+    assert orch.GATES["04-round-1"].sheet_glob == \
+        "hitl/round-01/*sheet*.jpg"
+    assert orch.GATES["05-round-2"].sheet_glob == \
+        "hitl/round-02/*sheet*.jpg"
+
+
+def _write_answered_round_gate(out_dir, gate_id, elected):
+    gate_dir = out_dir / "gates" / gate_id
+    gate_dir.mkdir(parents=True)
+    answers = b"owner answer bytes\n"
+    (gate_dir / "answers.txt").write_bytes(answers)
+    (gate_dir / "contact_sheet.jpg").write_bytes(b"sheet")
+    (gate_dir / "gate.json").write_text(json.dumps({
+        "schema": 1,
+        "gate": gate_id,
+        "ticket": orch.GATES[gate_id].ticket,
+        "class": CLASS,
+        "status": "answered",
+        "answers": {"Q1": "no" if not elected else "yes"},
+        "answer_file": "answers.txt",
+        "answer_file_sha256": orch.sha256_bytes(answers),
+        "contact_sheet": ["contact_sheet.jpg"],
+        "elected": elected,
+    }), encoding="utf-8")
+
+
+def test_declined_round_election_delegates_owner_skip_freeze(tmp_path):
+    calls = []
+
+    def freezer(out_dir, class_name, experiment, round_number, reason):
+        calls.append((out_dir, class_name, experiment, round_number, reason))
+        path = out_dir / "hitl" / "freeze.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("{}", encoding="utf-8")
+        return path
+
+    engine = _engine(tmp_path, dry=False, round_freezer=freezer)
+    _write_answered_round_gate(tmp_path, "04-round-1", elected=False)
+    state = engine._new_state()
+
+    assert engine._run_gate(state, orch.Step("gate", "04-round-1")) is None
+    assert calls == [(tmp_path, CLASS, EXPERIMENT, 1, "owner-skip")]
+    assert state["steps"]["04-round-1"]["freeze_artifact"] == \
+        "hitl/freeze.json"
+    assert set(state["skip"]) == {
+        "round-1", "round-2-prepare", "05-round-2", "round-2",
+    }
+
+
+def test_dry_declined_round_never_calls_freezer_or_stage_runner(tmp_path):
+    stage_calls = []
+    freeze_calls = []
+    engine = _engine(
+        tmp_path,
+        stage_runner=lambda *args: stage_calls.append(args),
+        round_freezer=lambda *args: freeze_calls.append(args),
+    )
+    _write_answered_round_gate(tmp_path, "04-round-1", elected=False)
+    state = engine._new_state()
+
+    assert engine._run_gate(state, orch.Step("gate", "04-round-1")) is None
+    assert stage_calls == []
+    assert freeze_calls == []
+    assert state["steps"]["04-round-1"]["freeze_artifact"] == "simulated"
+
+
 # --------------------------------------------------------- measurement (10a)
 
 

@@ -18,22 +18,15 @@ import argparse
 import csv
 import hashlib
 import json
-import sys
-from typing import NamedTuple, Optional
-import argparse
-import csv
-import hashlib
-import json
-import sys
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 import pipeline
 from discovery_analysis import normalize_seen
 from scoring import (
     FA_DECISION_LIMIT,
-    FR_CEILING,
     baseline_scores,
     fr_at_dial,
     rate,
@@ -45,11 +38,9 @@ from scoring import (
     uncertain_cause,
 )
 
-REPO = Path(__file__).resolve().parent.parent
-# Keep BASE/CTX as globals for now as legacy main() expects them,
-# though they should be moved to a context object in Task 1 refactor.
-BASE = None
-CTX = None
+# These globals remain only for compatibility with the direct loader tests.
+# The reusable score_run seam receives every dependency explicitly.
+BASE = CTX = None
 COLUMNS = ("twins-allowed", "strict")
 CARRIED_COLUMN = "twins-allowed"
 EXIT_GATE = 1
@@ -62,34 +53,8 @@ class ScoreError(RuntimeError):
 class ScoreResult(NamedTuple):
     success: bool
     scores: dict
-    refusals: list
+    refusals: list[str]
     carry_forward: Optional[dict]
-
-import pipeline
-from discovery_analysis import normalize_seen
-from scoring import (
-    FA_DECISION_LIMIT,
-    FR_CEILING,
-    baseline_scores,
-    fr_at_dial,
-    rate,
-    recommend_dial,
-    score,
-    select_arm,
-    separation_check,
-    sweep,
-    uncertain_cause,
-)
-
-REPO = Path(__file__).resolve().parent.parent
-BASE = CTX = None
-COLUMNS = ("twins-allowed", "strict")
-CARRIED_COLUMN = "twins-allowed"
-EXIT_GATE = 1
-
-
-class ScoreError(RuntimeError):
-    """Fail-closed scoring refusal: the inputs or the gates refuse to proceed."""
 
 
 def configure(ctx):
@@ -103,8 +68,13 @@ def sha256(path):
 
 
 def load_and_validate(measurement_dir: Path, working_source_dir: Path, prompt_manifest: Path):
-    """Join measurement log, run metadata, manifest and local labels, or stop."""
+    """Join measurement log, run metadata, prompt manifest and local labels."""
     run = json.loads((measurement_dir / "measurement_run.json").read_text(encoding="utf-8"))
+    prompts = json.loads(prompt_manifest.read_text(encoding="utf-8"))
+    for arm, run_hash in run["prompt_sha256"].items():
+        key = "arm_" + arm.rsplit("-", 1)[-1]
+        if prompts.get(key, {}).get("prompt_sha256") != run_hash:
+            raise ScoreError(f"prompt manifest hash differs from the run for {arm}")
     arms = tuple(run["matrix"]["arms"])
     if sha256(working_source_dir / "manifest_working.jsonl") != run["manifest_sha256"]:
         raise ScoreError("manifest hash differs from the measurement run metadata")
@@ -212,11 +182,11 @@ def column_items(items, column, example_images):
     return [i for i in items if i["image"] not in example_images]
 
 
-def uncertain_split(items):
+def uncertain_split(items, class_name):
     causes = defaultdict(list)
     for i in items:
         if i["verdict"] == "uncertain":
-            causes[uncertain_cause(i["checklist"], i["seen_class"], CTX.class_name)].append(
+            causes[uncertain_cause(i["checklist"], i["seen_class"], class_name)].append(
                 i["crop_id"])
     n = len(items)
     return {
@@ -250,12 +220,9 @@ def score_run(
     ticket_metadata: dict,
 ) -> ScoreResult:
     """Execute the scoring pipeline as a reusable seam."""
-    try:
-        run, items, example_images, token_costs = load_and_validate(
-            measurement_dir, working_source_dir, prompt_manifest)
-    except ScoreError as exc:
-        return ScoreResult(False, {}, [str(exc)], None)
-
+    run, items, example_images, token_costs = load_and_validate(
+        measurement_dir, working_source_dir, prompt_manifest)
+    class_name = ticket_metadata["class_name"]
     arms = tuple(run["matrix"]["arms"])
     curves, scores_arms = {}, {}
     for arm in arms:
@@ -273,7 +240,7 @@ def score_run(
                     "n_bad": sum(1 for i in sub if i["status"] == "bad"),
                 },
                 "raw_threshold_0": score(sub, 0.0),
-                "uncertain": uncertain_split(sub),
+                "uncertain": uncertain_split(sub, class_name),
                 "baselines": baseline_scores(sub),
                 "dial": {
                     "decision_1pct": decision,
@@ -339,7 +306,7 @@ def score_run(
             "generated_by": "scripts/score_measurement.py",
             "ticket": ticket_metadata.get("ticket_id", "11-score-and-gates"),
             "date": ticket_metadata.get("date") or date.today().isoformat(),
-            "class": ticket_metadata.get("class_name"),
+            "class": class_name,
             "arm": winner,
             "column": CARRIED_COLUMN,
             "dial": {
@@ -349,10 +316,11 @@ def score_run(
                 "false_accept": selection["false_accept"],
                 "fa_limit": selection["fa_limit"],
             },
-            "prompt": prompt_record(winner, run, working_source_dir),
+            "prompt": prompt_record(winner, run, prompt_manifest),
             "gates": {"separation": separation, "false_rejects": false_rejects},
             "strict_report_at_own_dial": scores_arms[winner]["strict"]["dial"]["decision_1pct"],
-            "source_hashes": source_hashes(working_source_dir, measurement_dir),
+            "source_hashes": source_hashes(
+                working_source_dir, measurement_dir, prompt_manifest),
             "scope": "the only configuration ticket 14 may send",
         }
 
@@ -360,9 +328,10 @@ def score_run(
         "generated_by": "scripts/score_measurement.py",
         "ticket": ticket_metadata.get("ticket_id", "11-score-and-gates"),
         "date": ticket_metadata.get("date") or date.today().isoformat(),
-        "class": ticket_metadata.get("class_name"),
+        "class": class_name,
         "label_source": "mapping_working.json (local join only)",
-        "inputs": source_hashes(working_source_dir, measurement_dir),
+        "inputs": source_hashes(
+            working_source_dir, measurement_dir, prompt_manifest),
         "scope": f"working set only; the sealed {run['held_back_boxes_never_read']} "
                  "are never read here",
         "working": {
@@ -373,8 +342,8 @@ def score_run(
         },
         "columns": list(COLUMNS),
         "token_cost": token_costs,
-        "strict_dropped_crop_ids": sorted(i["crop_id"] for i in items[arms[0]]
-                                         if i["image"] in ticket_metadata.get("example_images", [])),
+        "strict_dropped_crop_ids": sorted(
+            i["crop_id"] for i in items[arms[0]] if i["image"] in example_images),
         "arms": scores_arms,
         "twins_strict_gap_at_recommended_dial": gap,
         "selection": selection,
@@ -388,7 +357,7 @@ def score_run(
         "carry_forward": carry_forward,
     }
 
-    # Write outputs
+    output_dir.mkdir(parents=True, exist_ok=True)
     write_curve(curves, output_dir)
     (output_dir / "scores.json").write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
     carry_path = output_dir / "carry_forward.json"
@@ -423,9 +392,9 @@ def write_curve(curves, output_dir):
                 writer.writerow(line)
 
 
-def prompt_record(arm, run, working_source_dir):
-    """The carried prompt's file and hash, re-verified against the run metadata."""
-    prompts = json.loads((working_source_dir / "prompts.json").read_text(encoding="utf-8"))
+def prompt_record(arm, run, prompt_manifest):
+    """The carried prompt's file and hash, re-verified against run metadata."""
+    prompts = json.loads(prompt_manifest.read_text(encoding="utf-8"))
     key = "arm_" + arm.rsplit("-", 1)[-1]
     entry = prompts.get(key)
     if not entry:
@@ -440,14 +409,15 @@ def prompt_record(arm, run, working_source_dir):
     }
 
 
-def source_hashes(working_source_dir, measurement_dir):
+def source_hashes(working_source_dir, measurement_dir, prompt_manifest=None):
+    prompt_manifest = prompt_manifest or working_source_dir / "prompts.json"
     return {
         "measurement_sha256": sha256(measurement_dir / "measurement.jsonl"),
         "measurement_run_sha256": sha256(measurement_dir / "measurement_run.json"),
         "manifest_sha256": sha256(working_source_dir / "manifest_working.jsonl"),
         "mapping_sha256": sha256(working_source_dir / "mapping_working.json"),
         "examples_sha256": sha256(working_source_dir / "mapping_examples.json"),
-        "prompts_sha256": sha256(working_source_dir / "prompts.json"),
+        "prompts_sha256": sha256(prompt_manifest),
     }
 
 
@@ -490,30 +460,41 @@ def main(argv=None):
     ctx = pipeline.context_from_args(args)
     configure(ctx)
 
-    # Derive paths from the configured context
     measurement_dir = ctx.out_dir
-    working_source_dir = REPO
-    prompt_manifest = working_source_dir / "manifest_working.jsonl"
-    
     try:
-        examples = json.loads((working_source_dir / "mapping_examples.json").read_text(encoding="utf-8"))
-        example_images = {e["image"] for e in examples["entries"]}
-    except FileNotFoundError:
-        example_images = set()
-        
-    ticket_metadata = {
-        "ticket_id": "11-score-and-gates",
-        "date": args.date,
-        "class_name": ctx.class_name,
-        "example_images": example_images,
-    }
-    res = score_run(
-        measurement_dir=measurement_dir,
-        working_source_dir=working_source_dir,
-        prompt_manifest=prompt_manifest,
-        output_dir=measurement_dir,
-        ticket_metadata=ticket_metadata,
-    )
+        res = score_run(
+            measurement_dir=measurement_dir,
+            working_source_dir=measurement_dir,
+            prompt_manifest=measurement_dir / "prompts.json",
+            output_dir=measurement_dir,
+            ticket_metadata={
+                "ticket_id": "11-score-and-gates",
+                "date": args.date,
+                "class_name": ctx.class_name,
+            },
+        )
+    except (FileNotFoundError, KeyError, ScoreError, ValueError) as exc:
+        print(f"FATAL: {exc}")
+        return EXIT_GATE
+
+    selection = res.scores["selection"]
+    separation = res.scores["gates"]["separation"]
+    false_rejects = res.scores["gates"]["false_rejects"]
+    rule = res.scores["c_arm_rule"]
+    print(f"Selection (plan §5): {selection['arm'] or 'none'} "
+          f"eligible={selection['eligible']}")
+    if separation is not None:
+        verdict = "PASS" if separation["ok"] else "FAIL"
+        print(f"Separation gate (plan §7): {verdict} — "
+              f"{separation['n_false_accepts']} raw false accept(s), "
+              f"{len(separation['violations'])} at/above dial "
+              f"{separation['dial']}")
+    if false_rejects is not None:
+        verdict = "BREACH" if false_rejects["breach"] else "PASS"
+        print(f"False rejects at dial (plan §9): {verdict} — "
+              f"{false_rejects['numerator']}/{false_rejects['denominator']} "
+              f"against the {false_rejects['ceiling']:.0%} ceiling")
+    print(f"C-arm rule (plan §4): template default {rule['template_default']}")
 
     if not res.success:
         print("FATAL: carry-forward refused — " + "; ".join(res.refusals))

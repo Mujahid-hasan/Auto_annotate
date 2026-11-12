@@ -288,7 +288,7 @@ def _make_rig(tmp_path, n_good=2, n_bad=4, outcomes=None):
 
 def _load(tmp_path):
     sm.configure(SimpleNamespace(out_dir=tmp_path, class_name=CLASS, cfg={}))
-    return sm.load_and_validate(tmp_path, tmp_path, tmp_path / "manifest_working.jsonl")
+    return sm.load_and_validate(tmp_path, tmp_path, tmp_path / "prompts.json")
 
 
 def _rewrite_run(tmp_path, write_run, mutate):
@@ -394,6 +394,58 @@ def test_loader_refuses_an_invalid_json_reply(tmp_path):
     _rewrite_rows(tmp_path, mutate)
     with pytest.raises(sm.ScoreError, match="JSON"):
         _load(tmp_path)
+
+
+# ------------------------------------------- reusable scorer seam
+
+
+def test_score_run_writes_versioned_outputs_without_global_configuration(tmp_path):
+    _make_rig(tmp_path, outcomes={("c000", "arm-a"): ("uncertain", 0.9)})
+    output_dir = tmp_path / "hitl" / "round-01"
+    output_dir.mkdir(parents=True)
+    sm.CTX = None
+    sm.BASE = None
+
+    result = sm.score_run(
+        measurement_dir=tmp_path,
+        working_source_dir=tmp_path,
+        prompt_manifest=tmp_path / "prompts.json",
+        output_dir=output_dir,
+        ticket_metadata={
+            "ticket_id": "12c-round-1-rerun",
+            "date": "2026-11-11",
+            "class_name": CLASS,
+        },
+    )
+
+    assert result.success is True
+    assert (output_dir / "curve.csv").is_file()
+    assert (output_dir / "scores.json").is_file()
+    assert (output_dir / "carry_forward.json").is_file()
+    scores = json.loads((output_dir / "scores.json").read_text(encoding="utf-8"))
+    assert scores["ticket"] == "12c-round-1-rerun"
+    assert scores["class"] == CLASS
+    assert scores["date"] == "2026-11-11"
+
+
+def test_score_run_verifies_the_supplied_prompt_manifest(tmp_path):
+    _make_rig(tmp_path)
+    output_dir = tmp_path / "hitl" / "round-01"
+    output_dir.mkdir(parents=True)
+    wrong_prompts = tmp_path / "wrong-prompts.json"
+    prompt_data = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    prompt_data["arm_a"]["prompt_sha256"] = "f" * 64
+    _write_json(wrong_prompts, prompt_data)
+    sm.configure(SimpleNamespace(out_dir=tmp_path, class_name=CLASS, cfg={}))
+
+    with pytest.raises(sm.ScoreError, match="prompt"):
+        sm.score_run(
+            measurement_dir=tmp_path,
+            working_source_dir=tmp_path,
+            prompt_manifest=wrong_prompts,
+            output_dir=output_dir,
+            ticket_metadata={"class_name": CLASS},
+        )
 
 
 # ------------------------------------------- end-to-end artifacts and gates

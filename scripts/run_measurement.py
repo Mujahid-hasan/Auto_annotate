@@ -40,8 +40,10 @@ import argparse
 import hashlib
 import json
 import sys
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, NamedTuple
 
 import dry_run
 import orchestrator as orch
@@ -60,6 +62,33 @@ NO_RATES_NOTE = ("error analysis only; measurement reports no rate — "
 
 class MeasurementError(RuntimeError):
     """Fail-closed: the measurement pass cannot proceed safely."""
+
+
+@dataclass(frozen=True)
+class MatrixRunContext:
+    """Every path and lock required by the reusable matrix sender."""
+
+    ctx: Any
+    working_source_dir: Path
+    output_dir: Path
+    manifest: list[dict]
+    split: dict
+    manifest_sha256: str
+    prompt_sha256: dict[str, str]
+    texts: dict[str, str]
+    prompts: dict
+    prep: dict
+    ticket: str
+    purpose: str
+    owner_decisions: dict
+    seed_metadata: dict | None = None
+
+
+class RunResult(NamedTuple):
+    success: bool
+    matrix: dict
+    requests_this_invocation: int
+    metadata: dict | None
 
 
 def require(condition: bool, message: str) -> None:
@@ -244,94 +273,135 @@ def build_plan(ctx) -> dict:
 # ------------------------------------------------------------ resume validation
 
 
-def _validate_log(plan: dict, rows) -> set:
-    """Fail-closed resume validation of measurement.jsonl.
-
-    Refuses duplicates, pairs outside the matrix, mixed image policy,
-    invalid/overflow rows, tampered seed rows and drifted prompt hashes.
-    Returns the set of completed (crop, arm) pairs.
-    """
-    manifest = plan["manifest"]
-    expected = expected_pairs(manifest)
-    done, earliest, duplicates = safety.completed_pairs(rows)
+def _validate_log(run_context: MatrixRunContext, send_arms, seed_rows,
+                  rows) -> set:
+    """Fail-closed resume validation for seeded and unseeded matrices."""
+    expected = expected_pairs(run_context.manifest)
+    done, _earliest, duplicates = safety.completed_pairs(rows)
     require(not duplicates,
             f"{len(duplicates)} duplicate (crop, arm) rows in "
             "measurement.jsonl; run scripts/run_safety.py dedupe first")
     outside = sorted({(r["crop_id"], r["arm"]) for r in rows} - expected)
     require(not outside,
-            f"measurement.jsonl holds pairs outside the working matrix: "
+            "measurement.jsonl holds pairs outside the working matrix: "
             f"{outside[:5]}; quarantine the log")
-    seed_by_crop = {r["crop_id"]: r for r in plan["seed"]}
-    for r in rows:
-        arm = r.get("arm")
-        if arm == "arm-a":
-            source = seed_by_crop.get(r["crop_id"])
-            require(source is not None and r == source,
-                    f"measurement.jsonl arm-A row {r['crop_id']} is not the "
-                    "verbatim discovery record; quarantine the log")
+
+    seed_by_pair = {(r["crop_id"], r["arm"]): r for r in seed_rows}
+    for row in rows:
+        arm = row.get("arm")
+        pair = (row["crop_id"], arm)
+        source = seed_by_pair.get(pair)
+        if source is not None:
+            require(row == source,
+                    f"measurement.jsonl seeded row {row['crop_id']} {arm} is "
+                    "not the verbatim source record; quarantine the log")
         else:
-            require(arm in SEND_ARMS,
-                    f"measurement.jsonl row {r['crop_id']} has unknown arm "
+            require(arm in send_arms,
+                    f"measurement.jsonl row {row['crop_id']} has unknown arm "
                     f"{arm!r}; quarantine the log")
-            require(r.get("prompt_sha256") == plan["prompt_sha256"][arm],
-                    f"measurement.jsonl {arm} row {r['crop_id']} does not "
+            require(row.get("prompt_sha256")
+                    == run_context.prompt_sha256[arm],
+                    f"measurement.jsonl {arm} row {row['crop_id']} does not "
                     "match the locked prompt hash; quarantine the log")
-            require(r.get("temperature") == dry_run.TEMPERATURE,
-                    f"measurement.jsonl {arm} row {r['crop_id']} temperature "
-                    f"{r.get('temperature')} != {dry_run.TEMPERATURE}")
-        require(r.get("image_max_side") == MAX_SIDE,
-                f"measurement.jsonl row {r['crop_id']} has image_max_side "
-                f"{r.get('image_max_side')} != {MAX_SIDE}; the native policy "
-                "is binding. Quarantine the log to change policy.")
-        require(r.get("reply_json_ok") is True
-                and r.get("fits_context") is True,
-                f"measurement.jsonl row {r['crop_id']} {arm} is invalid or "
+            require(row.get("temperature") == dry_run.TEMPERATURE,
+                    f"measurement.jsonl {arm} row {row['crop_id']} "
+                    f"temperature {row.get('temperature')} != "
+                    f"{dry_run.TEMPERATURE}")
+        require(row.get("image_max_side") == MAX_SIDE,
+                f"measurement.jsonl row {row['crop_id']} has image_max_side "
+                f"{row.get('image_max_side')} != {MAX_SIDE}; the native "
+                "policy is binding. Quarantine the log to change policy.")
+        require(row.get("reply_json_ok") is True
+                and row.get("fits_context") is True,
+                f"measurement.jsonl row {row['crop_id']} {arm} is invalid or "
                 "overflows the window; quarantine the log")
-    seed_pairs = {(r["crop_id"], "arm-a") for r in plan["seed"]}
-    missing = seed_pairs - done
+
+    missing = set(seed_by_pair) - done
     require(not missing,
-            f"measurement.jsonl is missing {len(missing)} arm-A seed rows; "
-            "seeding is append-only from discovery.jsonl — quarantine the "
-            "log")
+            f"measurement.jsonl is missing {len(missing)} seeded rows; "
+            "seeding is append-only — quarantine the log")
     return done
 
 
 # ------------------------------------------------------------------- the run
 
 
-def measurement_pass(ctx, client=None,
-                     server_window: int = dry_run.DEFAULT_WINDOW) -> int:
-    out = ctx.out_dir
+def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
+               client=None,
+               server_window: int = dry_run.DEFAULT_WINDOW) -> RunResult:
+    """Run or resume one complete working-crop x A/B/C matrix.
+
+    Baseline callers supply the immutable discovery arm-A seed and send B/C.
+    HITL callers supply no seed and send A/B/C into a versioned output dir.
+    """
+    ctx = run_context.ctx
+    source_dir = Path(run_context.working_source_dir)
+    out = Path(run_context.output_dir)
+    manifest = list(run_context.manifest)
+    split = run_context.split
+    seed = list(seed_rows)
+    send_arms = tuple(send_arms)
+    texts = run_context.texts
+    prompts = run_context.prompts
+    prep = run_context.prep
+
     require(server_window == dry_run.DEFAULT_WINDOW,
             f"the confirmation window is {dry_run.DEFAULT_WINDOW} "
             f"(plan section 8); got {server_window}")
-    plan = build_plan(ctx)
-    manifest, split = plan["manifest"], plan["split"]
-    seed = plan["seed"]
-    texts, prompts, prep = plan["texts"], plan["prompts"], plan["prep"]
-    gate_meta = plan["gate"]
-    disc = plan["discovery"]
+    assert_outside_dataset(out, ctx.dataset_dir)
+    require(len(send_arms) == len(set(send_arms)),
+            f"duplicate send arms: {send_arms}")
+    require(set(send_arms) <= set(dry_run.ARMS),
+            f"unknown send arms: {sorted(set(send_arms) - set(dry_run.ARMS))}")
+    expected = expected_pairs(manifest)
+    seed_pairs = [(r.get("crop_id"), r.get("arm")) for r in seed]
+    require(len(seed_pairs) == len(set(seed_pairs)),
+            "duplicate (crop, arm) rows in seed_rows")
+    require(set(seed_pairs) <= expected,
+            "seed_rows contain pairs outside the working matrix")
+    covered = set(seed_pairs) | {
+        (entry["crop_id"], arm) for entry in manifest for arm in send_arms}
+    require(covered == expected,
+            "send_arms plus seed_rows do not cover the complete A/B/C matrix")
+
+    manifest_path = source_dir / "manifest_working.jsonl"
+    require(manifest_path.is_file(),
+            f"missing working manifest: {manifest_path}")
+    require(hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            == run_context.manifest_sha256,
+            "working manifest hash differs from the matrix run context")
+    require(len(manifest) == split["working"]["boxes"],
+            "manifest/split count drift")
+    rd.verify_fixed_policy(source_dir)
+    for arm in dry_run.ARMS:
+        raw = texts[arm].encode("utf-8")
+        digest = hashlib.sha256(raw).hexdigest()
+        require(digest == run_context.prompt_sha256[arm],
+                f"{arm} prompt text hash drift")
+        require(prompts[dry_run.ARM_KEYS[arm]]["prompt_sha256"] == digest,
+                f"{arm} prompt manifest hash drift")
 
     example_b64, example_downscaled, b_slots, c_slots = \
-        dry_run.load_locked_examples(out, prompts, prep, MAX_SIDE)
-    slots_for = {"arm-b": b_slots, "arm-c": c_slots}
+        dry_run.load_locked_examples(source_dir, prompts, prep, MAX_SIDE)
+    slots_for = {"arm-a": [], "arm-b": b_slots, "arm-c": c_slots}
 
+    out.mkdir(parents=True, exist_ok=True)
     log_path = out / "measurement.jsonl"
     rows = safety.read_log(log_path)
     if rows:
-        done = _validate_log(plan, rows)
+        done = _validate_log(run_context, send_arms, seed, rows)
         print(f"Resuming: {len(done)}/"
               f"{len(manifest) * len(dry_run.ARMS)} pairs already logged")
-    else:
-        # Arm A is seeded FIRST, verbatim: the exact discovery dicts, no
-        # added fields, no requests. One write so a crash cannot splice
-        # half a record (read_log drops any unterminated trailing line).
+    elif seed:
+        # Seed rows are written FIRST and verbatim. One write prevents a crash
+        # from splicing half a record (read_log drops an unterminated tail).
         with open(log_path, "w", encoding="utf-8") as handle:
             handle.write("".join(json.dumps(r) + "\n" for r in seed))
         rows = safety.read_log(log_path)
-        done = {(r["crop_id"], r["arm"]) for r in rows}
-        print(f"Seeded arm A VERBATIM from discovery.jsonl: {len(seed)} "
-              "records appended, zero requests (owner chose proceed at 03c)")
+        done = _validate_log(run_context, send_arms, seed, rows)
+        print(f"Seeded {len(seed)} rows VERBATIM, zero requests")
+    else:
+        done = set()
 
     if client is None:
         client = dry_run._real_client(ctx, server_window)
@@ -342,10 +412,10 @@ def measurement_pass(ctx, client=None,
     n_requests = 0
     expected_total = len(manifest) * len(dry_run.ARMS)
     for e in manifest:
-        for arm in SEND_ARMS:
+        for arm in send_arms:
             if (e["crop_id"], arm) in done:
                 continue
-            crop_path = out / e["file"]
+            crop_path = source_dir / e["file"]
             require(crop_path.is_file(),
                     f"missing staged crop: {crop_path}")
             require(hashlib.sha256(crop_path.read_bytes()).hexdigest()
@@ -363,7 +433,9 @@ def measurement_pass(ctx, client=None,
                       f"{type(exc).__name__}: {exc}", file=sys.stderr)
                 print("Measurement stopped; fix the cause and rerun "
                       "(completed pairs are skipped).", file=sys.stderr)
-                return 1
+                return RunResult(False, matrix_report(manifest, seed,
+                                                       safety.read_log(log_path)),
+                                 n_requests, None)
             fits = dry_run.fits_window(info["prompt_tokens"],
                                        dry_run.MAX_TOKENS, server_window)
             try:
@@ -373,7 +445,7 @@ def measurement_pass(ctx, client=None,
                 with open(qpath, "a", encoding="utf-8") as handle:
                     handle.write(json.dumps({
                         "ts": now(), "crop_id": e["crop_id"], "arm": arm,
-                        "prompt_sha256": plan["prompt_sha256"][arm],
+                        "prompt_sha256": run_context.prompt_sha256[arm],
                         "prompt_tokens": info["prompt_tokens"],
                         "raw": info["raw"],
                     }) + "\n")
@@ -383,12 +455,15 @@ def measurement_pass(ctx, client=None,
                       "measurement halts and is reported, never skipped. "
                       "Raw reply:", file=sys.stderr)
                 print(info["raw"], file=sys.stderr)
-                return 1
+                return RunResult(False, matrix_report(manifest, seed,
+                                                       safety.read_log(log_path)),
+                                 n_requests, None)
             row = {
                 "crop_id": e["crop_id"], "file": e["file"],
                 "width": e["width"], "height": e["height"],
                 "area": e["width"] * e["height"],
-                "arm": arm, "prompt_sha256": plan["prompt_sha256"][arm],
+                "arm": arm,
+                "prompt_sha256": run_context.prompt_sha256[arm],
                 "n_images": 1 + len(slots_for[arm]),
                 "original_size": list(original), "sent_size": list(sent),
                 "downscaled": meta["downscaled"],
@@ -421,7 +496,9 @@ def measurement_pass(ctx, client=None,
                       "written. The native policy is fixed — quarantine this "
                       "log and report; never a silent downscale or "
                       "truncation.", file=sys.stderr)
-                return 1
+                return RunResult(False, matrix_report(manifest, seed,
+                                                       safety.read_log(log_path)),
+                                 n_requests, None)
 
     # Completion proof over the final log, not the loop counter.
     final_rows = safety.read_log(log_path)
@@ -435,9 +512,9 @@ def measurement_pass(ctx, client=None,
     pt = [r["prompt_tokens"] for r in final_rows]
     lat = [r["latency_s"] for r in final_rows]
     meta = {
-        "ticket": TICKET,
+        "ticket": run_context.ticket,
         "class": ctx.class_name,
-        "purpose": NO_RATES_NOTE,
+        "purpose": run_context.purpose,
         "started_at": started,
         "finished_at": now(),
         "model": ctx.config["runtime"]["model"],
@@ -447,36 +524,20 @@ def measurement_pass(ctx, client=None,
         "max_model_len": server_window,
         "image_policy": {"max_side": MAX_SIDE, "native": True,
                          "fixed_by": "ticket 08 dry_run_summary.json"},
-        "owner_decisions": {
-            "server_go": {
-                "gate": dry_run.SERVER_GO_GATE,
-                "answers": gate_meta.get("answers", {}),
-                "answer_file_sha256": gate_meta.get("answer_file_sha256"),
-                "answer_channel": gate_meta.get("answer_channel"),
-                "answered": gate_meta.get("answered"),
-                "note": "read directly from the gate file before any send; "
-                        "recorded verbatim (R7)",
-            },
-            "discovery_go": disc["owner_decision"],
-            "discovery_decision": disc["discovery_decision"],
-        },
-        "arm_a_seed": {
-            "source": "discovery.jsonl",
-            "records": len(seed),
-            "verbatim": True,
-            "resent": False,
+        "owner_decisions": run_context.owner_decisions,
+        "arm_a_seed": run_context.seed_metadata or {
+            "source": None,
+            "records": 0,
+            "verbatim": False,
+            "resent": True,
             "prompt_sha256_matches_locked": True,
             "manifest_sha256_matches_current": True,
-            "note": "the owner chose proceed at 03c: every record is "
-                    "appended byte-for-byte (json round-trip of the "
-                    "discovery dict, no added fields); hash equality "
-                    "against the locked arm-A prompt and the current "
-                    "working manifest was proven by code before any send",
+            "note": "no seed; arm A was sent under this run's prompt bundle",
         },
         "working_boxes": split["working"]["boxes"],
         "held_back_boxes_never_read": split["held_back"]["boxes"],
-        "manifest_sha256": plan["manifest_sha256"],
-        "prompt_sha256": dict(plan["prompt_sha256"]),
+        "manifest_sha256": run_context.manifest_sha256,
+        "prompt_sha256": dict(run_context.prompt_sha256),
         "matrix": report,
         "records": len(final_rows),
         "requests_this_invocation": n_requests,
@@ -494,8 +555,11 @@ def measurement_pass(ctx, client=None,
     print(f"Matrix complete: {report['expected_pairs']}/"
           f"{report['expected_pairs']} pairs ({report['working_crops']} "
           f"working crops x {len(dry_run.ARMS)} arms)")
-    print(f"Arm A: {report['seeded_pairs']} rows seeded VERBATIM from "
-          "discovery.jsonl (never re-sent)")
+    if seed:
+        print(f"Arm A: {report['seeded_pairs']} rows seeded VERBATIM from "
+              "discovery.jsonl (never re-sent)")
+    else:
+        print("Seeded rows: 0; all arms sent under this prompt bundle")
     print(f"Requests this invocation: {n_requests}; invalid JSON: 0; "
           f"downscaled: {len(meta['downscaled'])}")
     print(f"prompt_tokens max={meta['prompt_tokens_max']} "
@@ -507,7 +571,62 @@ def measurement_pass(ctx, client=None,
     print(f"Metadata: {out / 'measurement_run.json'}")
     print("Next: scripts/score_phase0.py (ticket 11) joins labels locally "
           "and reports the numbers.")
-    return 0
+    return RunResult(True, report, n_requests, meta)
+
+
+def measurement_pass(ctx, client=None,
+                     server_window: int = dry_run.DEFAULT_WINDOW) -> int:
+    """Baseline Ticket 10 wrapper: immutable arm-A seed, send arms B/C."""
+    require(server_window == dry_run.DEFAULT_WINDOW,
+            f"the confirmation window is {dry_run.DEFAULT_WINDOW} "
+            f"(plan section 8); got {server_window}")
+    out = ctx.out_dir
+    plan = build_plan(ctx)
+    gate_meta = plan["gate"]
+    disc = plan["discovery"]
+    run_context = MatrixRunContext(
+        ctx=ctx,
+        working_source_dir=out,
+        output_dir=out,
+        manifest=plan["manifest"],
+        split=plan["split"],
+        manifest_sha256=plan["manifest_sha256"],
+        prompt_sha256=dict(plan["prompt_sha256"]),
+        texts=plan["texts"],
+        prompts=plan["prompts"],
+        prep=plan["prep"],
+        ticket=TICKET,
+        purpose=NO_RATES_NOTE,
+        owner_decisions={
+            "server_go": {
+                "gate": dry_run.SERVER_GO_GATE,
+                "answers": gate_meta.get("answers", {}),
+                "answer_file_sha256": gate_meta.get("answer_file_sha256"),
+                "answer_channel": gate_meta.get("answer_channel"),
+                "answered": gate_meta.get("answered"),
+                "note": "read directly from the gate file before any send; "
+                        "recorded verbatim (R7)",
+            },
+            "discovery_go": disc["owner_decision"],
+            "discovery_decision": disc["discovery_decision"],
+        },
+        seed_metadata={
+            "source": "discovery.jsonl",
+            "records": len(plan["seed"]),
+            "verbatim": True,
+            "resent": False,
+            "prompt_sha256_matches_locked": True,
+            "manifest_sha256_matches_current": True,
+            "note": "the owner chose proceed at 03c: every record is "
+                    "appended byte-for-byte (json round-trip of the "
+                    "discovery dict, no added fields); hash equality "
+                    "against the locked arm-A prompt and the current "
+                    "working manifest was proven by code before any send",
+        },
+    )
+    result = run_matrix(run_context, SEND_ARMS, plan["seed"], client,
+                        server_window)
+    return 0 if result.success else 1
 
 
 # ----------------------------------------------------------------- preflight
