@@ -1,0 +1,72 @@
+{
+  "ticket": "14b-sealed-run",
+  "class": "concrete_mixer_truck",
+  "purpose": "diagnostic sealed opening (owner plan-§7 override); the verdict stays REFUSED and the sealed number is informational",
+  "started_at": "2026-11-12T14:54:22+00:00",
+  "finished_at": "2026-11-12T14:56:37+00:00",
+  "model": "qwen3-vl-verification",
+  "url": "http://192.168.55.23:9013/v1",
+  "temperature": 0.1,
+  "max_tokens": 512,
+  "max_model_len": 8192,
+  "image_policy": {
+    "max_side": 0,
+    "native": true,
+    "fixed_by": "ticket 08 dry_run_summary.json"
+  },
+  "owner_decisions": {
+    "sealed_go": {
+      "gate": "06-sealed-go",
+      "answers": {
+        "Q1": "the owner authorizes opening the sealed 82 ONCE as a DIAGNOSTIC, not a certification — they have abundant unannotated data and will validate the next card on fresh data, so the 82 are expendable. This consciously overrides plan §7 ('no sealed opening on separation failure'). The verdict stays REFUSED; the sealed number is informational.",
+        "Q2": "Score the refused CANDIDATE arm-a @ dial 0.0 (kept as evidence in hitl/freeze.json); there is no carry_forward.json."
+      },
+      "answer_file_sha256": "d4e634a99cd16c2965d6b7f99b0b34a622a07c1ca34f7764a5a48b4980559291",
+      "answer_channel": "disk",
+      "answered": "2026-11-12T14:52:16+00:00",
+      "note": "the owner's §7 override, read from the gate file and hash-verified before any send; recorded verbatim (R7)"
+    }
+  },
+  "arm_a_seed": {
+    "source": null,
+    "records": 0,
+    "verbatim": false,
+    "resent": false,
+    "prompt_sha256_matches_locked": true,
+    "manifest_sha256_matches_current": true,
+    "note": "no seed; the refused candidate arm is sent once per held crop under the frozen card bundle"
+  },
+  "held_back_boxes": 82,
+  "working_boxes_not_resent": 246,
+  "manifest_sha256": "fbee075e3a935cf31b550dfb87e032e8abc2e2714e0697047ae5f302ddb8f3cc",
+  "prompt_sha256": {
+    "arm-a": "e067de94c2196c9b37d2a16d3accd0a6108bea4f779725af5021a256f9ad1929",
+    "arm-b": "f9068c753ccf0b8683a887c2713a4ab551a2bf117ffd6465a0fcb643c452cdd0",
+    "arm-c": "9991262dc5cf3a2586ccd75c1ef95d102ffeb85995f6005de441608369bfb3b4"
+  },
+  "matrix": {
+    "held_crops": 82,
+    "arms": [
+      "arm-a"
+    ],
+    "expected_pairs": 82,
+    "seeded_pairs": 0,
+    "to_send_pairs": 82,
+    "logged_pairs": 82,
+    "remaining_pairs": 0,
+    "missing_pairs": 0,
+    "duplicate_rows": 0,
+    "pairs_outside_matrix": [],
+    "complete": true
+  },
+  "records": 82,
+  "requests_this_invocation": 82,
+  "invalid_json_replies": 0,
+  "downscaled": [],
+  "all_fit": true,
+  "prompt_tokens_max": 3138,
+  "prompt_tokens_avg": 1182.0,
+  "latency_avg_s": 1.61,
+  "latency_max_s": 21.6784,
+  "log": "sealed.jsonl"
+}
