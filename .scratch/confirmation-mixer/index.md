@@ -4,7 +4,7 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–13b are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–14a are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
 discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
@@ -17,8 +17,11 @@ v02 published); the round-2 re-run was scored 2026-11-12 (ticket 13b: 738/738
 under v02, selection arm-b → arm-a at dial 0.0, separation FAILS on c0127 —
 carry-forward REFUSED at the round cap, card frozen at v02, GPU release
 VERIFIED) and the owner APPROVED the re-score + freeze the same day
-("Approve — commit 13b"). Remaining human gates: the owner review (ticket
-15).**
+("Approve — commit 13b"). The owner then authorized a ONE-TIME DIAGNOSTIC
+sealed opening (2026-11-12, ticket 14: conscious plan-§7 override, verdict
+stays REFUSED, the 82 are expendable — next card validates on fresh data).
+Remaining human gates: sealed-go recording + opening (14b) and the owner
+review (15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -27,7 +30,8 @@ with human pauses. Every stage stays independently runnable as the fallback.
 
 **Split record (owner-approved 2026-11-11, R9):** the heavy tickets are split
 so a chat either BUILDS code or RUNS the machine — never both. 10 → 10a/10b,
-12 → 12a/12b/12c, 13 → 13a/13b. Tickets 09, 11, 14, 15 stay whole (owner chose
+12 → 12a/12b/12c, 13 → 13a/13b, 14 → 14a/14b (owner-authorized 2026-11-12 in
+the ticket-14 kickoff). Tickets 09, 11, 15 stay whole (owner chose
 "split only the heavy tickets"). No acceptance criterion changed — criteria
 were only distributed across the lettered tickets. Each lettered ticket is one
 fresh chat and one commit (`10a:`, `10b:`, …). Build tickets never send; run
@@ -52,14 +56,34 @@ tickets write no new code.
 | 12c | Round-1 re-run + re-score | resolved — separation FAIL (c0107 at dial); owner elected round 2 | 12b |
 | 13a | Round-2 prep: answers + card (conditional) | resolved (election yes, card v02) | 12c |
 | 13b | Round-2 re-run + freeze record (conditional) | resolved — separation FAIL (c0127 at dial 0.0); carry-forward refused; freeze written (round-cap); owner approved | 13a |
-| 14 | Open the sealed box, once | blocked — carry-forward refused at round cap; does not run (plan §7: stop and report) | 11, 13b (or 13 skipped-with-record) |
-| 15 | Report + owner review | ready-for-agent | 14 |
+| 14a | Sealed opening BUILD: mixer runner + scorer + plug-in, no sends | resolved — zero sends; 296 tests; Phase 0 re-score byte-identical; owner §7 override | 11, 13b |
+| 14b | Sealed opening RUN: gate verbatim, 82 × arm-a once, diagnostic score | ready-for-agent | 14a |
+| 15 | Report + owner review | blocked — report drafted on the refused working outcome; finalizes after 14b | 14b |
 
 Roles: the orchestrator does the mechanical work; the agent supervises (launch,
 monitor, present gates, record answers, verify outputs, handle halts); the owner
 decides at the five human gates and nowhere else.
 
 ## Frontier right now
+
+**Ticket 14b — SEALED OPENING RUN (owner override, 2026-11-12).** 14a is
+resolved (build, zero sends). The owner authorized opening the sealed 82 ONCE
+as a DIAGNOSTIC, not a certification — they have abundant unannotated data and
+will validate the next card on fresh data, so the 82 are expendable. This
+consciously overrides plan §7 ("no sealed opening on separation failure"). The
+verdict stays REFUSED; the sealed number is informational. Score the refused
+CANDIDATE arm-a @ dial 0.0 (kept as evidence in `hitl/freeze.json`); there is no
+`carry_forward.json`. 14b is a fresh chat, NO new code: record gate
+`06-sealed-go` verbatim (the real dir has no orchestrator state, so use
+`orch.ensure_gate` → fill `answers.txt` → `orch.read_gate`, as ticket 09 did for
+`03c`), then run the committed 14a script under the ticket-02 wrapper
+(`run_safety.py … --manage-server -- run_sealed_confirmation.py run`): 82 held
+crops × arm-a exactly once, temp 0.1, native bytes, MAXLEN 8192; labels join
+LOCALLY hash-verified; `box_opened.json` written after 82/82; downgrade rules
+verbatim, twins-allowed AND strict; verdict REFUSED. Then TEST the re-open
+refusal live (FATAL rc 1, zero sends) and paste the automatic GPU-release proof
+(GPUs 1,2 idle, port 9013 refused). Full procedure + fallback command in the
+14b ticket file.
 
 **Ticket 15 — REPORT + OWNER REVIEW on the refused outcome.** Ticket 13b is
 resolved (2026-11-12, owner approved: "Approve — commit 13b"): all three arms
@@ -83,12 +107,19 @@ review chat). GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port
 9013 refused); 262 tests pass. NO new code. Evidence pasted in the ticket
 file.
 
-**Ticket 14 does NOT run** — carry-forward refused at the round cap (plan
-§7: stop and report, no sealed opening; the card is frozen and the final
-measurement stands, plan §6). The board row stays `blocked` as the record
-of why the sealed box never opened for this class.
+**Ticket 14 runs as a DIAGNOSTIC by owner override** — the default plan-§7
+consequence (no sealed opening on separation failure) was consciously
+overridden by the owner on 2026-11-12; the REFUSED verdict and the frozen card
+are unchanged, and the sealed number can never promote the verdict. The
+override is recorded verbatim at gate `06-sealed-go` and in `box_opened.json`.
 
-**History:** 13a (`dbb7684`, 2026-11-12) ran the round-2 owner session
+**History:** 14a (2026-11-12) BUILT the mixer sealed runner + local scorer on
+the `run_matrix` seam (arm-a only, temp 0.1, native bytes, MAXLEN 8192; identity
+re-derived from split seed 20261110, labels joined locally hash-verified,
+downgrade rules verbatim, twins-allowed AND strict) + orchestrator `sealed-open`
+plug-in; ZERO sends; 296 tests pass (22 new); Phase 0 re-score byte-identical;
+real-dir preflight fail-closed at the unanswered `06-sealed-go` gate (exit 1).
+13a (`dbb7684`, 2026-11-12) ran the round-2 owner session
 (election yes, 4 directives, card v02). 12c (2026-11-12) re-ran round 1 under
 v01 (738/738), selection arm-c → arm-b at dial 0.9, separation STILL failed on
 c0107 → carry-forward refused, owner elected round 2. 12b (`47dfb65`) ran the
@@ -96,10 +127,10 @@ round-1 owner session (election yes, 9 directives, card v01). 12a (`39e3171`)
 built the round machinery (262 tests, zero sends). 11 (`bc5167b`+`462be5e`)
 first refused carry-forward on c0107.
 
-**Sequence after 13b:** ticket 15 (report + owner review) on the refused
-outcome — the confirmation verdict with the evidence boundary stated. Any
-further improvement is a NEW experiment decision for the owner, never a
-round 3.
+**Sequence after 14a:** 14b (diagnostic sealed opening, owner override) →
+ticket 15 finalizes (sealed section + owner-review addendum + HANDOFF). Any
+further improvement is a NEW experiment decision for the owner on fresh data,
+never a round 3.
 
 ## Status vocabulary
 

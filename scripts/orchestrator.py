@@ -178,7 +178,10 @@ STAGES = {
             "hitl/freeze.json",
         ), wired=True),
     "sealed-open": StageSpec(
-        "sealed-open", "14", "scripts/run_sealed.py", manage_server=True),
+        "sealed-open", "14", "scripts/run_sealed_confirmation.py",
+        subcommand="run", manage_server=True,
+        produces=("sealed_run.json", "box_opened.json", "sealed_scores.json"),
+        wired=True),
     "report": StageSpec("report", "15", "scripts/build_report.py",
                         produces=("REPORT.md",), wired=True),
 }

@@ -82,6 +82,15 @@ class MatrixRunContext:
     purpose: str
     owner_decisions: dict
     seed_metadata: dict | None = None
+    # Ticket 14a: the same sender serves the sealed diagnostic opening
+    # (held manifest, one arm, its own log/meta names). Defaults keep every
+    # working-matrix caller byte-identical.
+    matrix_arms: tuple = dry_run.ARMS
+    manifest_name: str = "manifest_working.jsonl"
+    split_side: str = "working"
+    log_name: str = "measurement.jsonl"
+    meta_name: str = "measurement_run.json"
+    crops_key: str = "working_crops"
 
 
 class RunResult(NamedTuple):
@@ -103,19 +112,20 @@ def now():
 # --------------------------------------------------------- matrix arithmetic
 
 
-def expected_pairs(manifest) -> set:
-    """The complete matrix: every working crop x every arm, exactly once."""
-    return {(e["crop_id"], arm) for e in manifest for arm in dry_run.ARMS}
+def expected_pairs(manifest, arms=dry_run.ARMS) -> set:
+    """The complete matrix: every crop x every arm, exactly once."""
+    return {(e["crop_id"], arm) for e in manifest for arm in arms}
 
 
-def matrix_report(manifest, seed_rows, log_rows) -> dict:
+def matrix_report(manifest, seed_rows, log_rows, arms=dry_run.ARMS,
+                  crops_key="working_crops") -> dict:
     """Count the matrix: seeded, to send, logged, remaining, retries, outsiders.
 
     Retried pairs (duplicate rows) and pairs outside the matrix are counted,
     never skipped: completeness means exactly the expected pairs, no
     duplicates, no outsiders.
     """
-    expected = expected_pairs(manifest)
+    expected = expected_pairs(manifest, arms)
     seeded = {(r["crop_id"], r["arm"]) for r in seed_rows} & expected
     logged: set = set()
     duplicates = 0
@@ -129,8 +139,8 @@ def matrix_report(manifest, seed_rows, log_rows) -> dict:
         else:
             logged.add(key)
     return {
-        "working_crops": len(manifest),
-        "arms": list(dry_run.ARMS),
+        crops_key: len(manifest),
+        "arms": list(arms),
         "expected_pairs": len(expected),
         "seeded_pairs": len(seeded),
         "to_send_pairs": len(expected - seeded),
@@ -276,14 +286,15 @@ def build_plan(ctx) -> dict:
 def _validate_log(run_context: MatrixRunContext, send_arms, seed_rows,
                   rows) -> set:
     """Fail-closed resume validation for seeded and unseeded matrices."""
-    expected = expected_pairs(run_context.manifest)
+    expected = expected_pairs(run_context.manifest, run_context.matrix_arms)
+    log_name = run_context.log_name
     done, _earliest, duplicates = safety.completed_pairs(rows)
     require(not duplicates,
             f"{len(duplicates)} duplicate (crop, arm) rows in "
-            "measurement.jsonl; run scripts/run_safety.py dedupe first")
+            f"{log_name}; run scripts/run_safety.py dedupe first")
     outside = sorted({(r["crop_id"], r["arm"]) for r in rows} - expected)
     require(not outside,
-            "measurement.jsonl holds pairs outside the working matrix: "
+            f"{log_name} holds pairs outside the matrix: "
             f"{outside[:5]}; quarantine the log")
 
     seed_by_pair = {(r["crop_id"], r["arm"]): r for r in seed_rows}
@@ -293,32 +304,32 @@ def _validate_log(run_context: MatrixRunContext, send_arms, seed_rows,
         source = seed_by_pair.get(pair)
         if source is not None:
             require(row == source,
-                    f"measurement.jsonl seeded row {row['crop_id']} {arm} is "
+                    f"{log_name} seeded row {row['crop_id']} {arm} is "
                     "not the verbatim source record; quarantine the log")
         else:
             require(arm in send_arms,
-                    f"measurement.jsonl row {row['crop_id']} has unknown arm "
+                    f"{log_name} row {row['crop_id']} has unknown arm "
                     f"{arm!r}; quarantine the log")
             require(row.get("prompt_sha256")
                     == run_context.prompt_sha256[arm],
-                    f"measurement.jsonl {arm} row {row['crop_id']} does not "
+                    f"{log_name} {arm} row {row['crop_id']} does not "
                     "match the locked prompt hash; quarantine the log")
             require(row.get("temperature") == dry_run.TEMPERATURE,
-                    f"measurement.jsonl {arm} row {row['crop_id']} "
+                    f"{log_name} {arm} row {row['crop_id']} "
                     f"temperature {row.get('temperature')} != "
                     f"{dry_run.TEMPERATURE}")
         require(row.get("image_max_side") == MAX_SIDE,
-                f"measurement.jsonl row {row['crop_id']} has image_max_side "
+                f"{log_name} row {row['crop_id']} has image_max_side "
                 f"{row.get('image_max_side')} != {MAX_SIDE}; the native "
                 "policy is binding. Quarantine the log to change policy.")
         require(row.get("reply_json_ok") is True
                 and row.get("fits_context") is True,
-                f"measurement.jsonl row {row['crop_id']} {arm} is invalid or "
+                f"{log_name} row {row['crop_id']} {arm} is invalid or "
                 "overflows the window; quarantine the log")
 
     missing = set(seed_by_pair) - done
     require(not missing,
-            f"measurement.jsonl is missing {len(missing)} seeded rows; "
+            f"{log_name} is missing {len(missing)} seeded rows; "
             "seeding is append-only — quarantine the log")
     return done
 
@@ -353,7 +364,8 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
             f"duplicate send arms: {send_arms}")
     require(set(send_arms) <= set(dry_run.ARMS),
             f"unknown send arms: {sorted(set(send_arms) - set(dry_run.ARMS))}")
-    expected = expected_pairs(manifest)
+    arms = tuple(run_context.matrix_arms)
+    expected = expected_pairs(manifest, arms)
     seed_pairs = [(r.get("crop_id"), r.get("arm")) for r in seed]
     require(len(seed_pairs) == len(set(seed_pairs)),
             "duplicate (crop, arm) rows in seed_rows")
@@ -362,18 +374,19 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
     covered = set(seed_pairs) | {
         (entry["crop_id"], arm) for entry in manifest for arm in send_arms}
     require(covered == expected,
-            "send_arms plus seed_rows do not cover the complete A/B/C matrix")
+            "send_arms plus seed_rows do not cover the complete matrix "
+            f"({', '.join(arms)})")
 
-    manifest_path = source_dir / "manifest_working.jsonl"
+    manifest_path = source_dir / run_context.manifest_name
     require(manifest_path.is_file(),
-            f"missing working manifest: {manifest_path}")
+            f"missing matrix manifest: {manifest_path}")
     require(hashlib.sha256(manifest_path.read_bytes()).hexdigest()
             == run_context.manifest_sha256,
-            "working manifest hash differs from the matrix run context")
-    require(len(manifest) == split["working"]["boxes"],
+            "matrix manifest hash differs from the matrix run context")
+    require(len(manifest) == split[run_context.split_side]["boxes"],
             "manifest/split count drift")
     rd.verify_fixed_policy(source_dir)
-    for arm in dry_run.ARMS:
+    for arm in sorted(run_context.prompt_sha256):
         raw = texts[arm].encode("utf-8")
         digest = hashlib.sha256(raw).hexdigest()
         require(digest == run_context.prompt_sha256[arm],
@@ -386,12 +399,12 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
     slots_for = {"arm-a": [], "arm-b": b_slots, "arm-c": c_slots}
 
     out.mkdir(parents=True, exist_ok=True)
-    log_path = out / "measurement.jsonl"
+    log_path = out / run_context.log_name
     rows = safety.read_log(log_path)
     if rows:
         done = _validate_log(run_context, send_arms, seed, rows)
         print(f"Resuming: {len(done)}/"
-              f"{len(manifest) * len(dry_run.ARMS)} pairs already logged")
+              f"{len(manifest) * len(arms)} pairs already logged")
     elif seed:
         # Seed rows are written FIRST and verbatim. One write prevents a crash
         # from splicing half a record (read_log drops an unterminated tail).
@@ -410,7 +423,7 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
 
     started = now()
     n_requests = 0
-    expected_total = len(manifest) * len(dry_run.ARMS)
+    expected_total = len(manifest) * len(arms)
     for e in manifest:
         for arm in send_arms:
             if (e["crop_id"], arm) in done:
@@ -434,14 +447,16 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
                 print("Measurement stopped; fix the cause and rerun "
                       "(completed pairs are skipped).", file=sys.stderr)
                 return RunResult(False, matrix_report(manifest, seed,
-                                                       safety.read_log(log_path)),
+                                                       safety.read_log(log_path),
+                                                       arms,
+                                                       run_context.crops_key),
                                  n_requests, None)
             fits = dry_run.fits_window(info["prompt_tokens"],
                                        dry_run.MAX_TOKENS, server_window)
             try:
                 json.loads(info["raw"])
             except (ValueError, TypeError):
-                qpath = out / "measurement_invalid.jsonl"
+                qpath = out / f"{Path(run_context.log_name).stem}_invalid.jsonl"
                 with open(qpath, "a", encoding="utf-8") as handle:
                     handle.write(json.dumps({
                         "ts": now(), "crop_id": e["crop_id"], "arm": arm,
@@ -456,7 +471,9 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
                       "Raw reply:", file=sys.stderr)
                 print(info["raw"], file=sys.stderr)
                 return RunResult(False, matrix_report(manifest, seed,
-                                                       safety.read_log(log_path)),
+                                                       safety.read_log(log_path),
+                                                       arms,
+                                                       run_context.crops_key),
                                  n_requests, None)
             row = {
                 "crop_id": e["crop_id"], "file": e["file"],
@@ -497,12 +514,15 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
                       "log and report; never a silent downscale or "
                       "truncation.", file=sys.stderr)
                 return RunResult(False, matrix_report(manifest, seed,
-                                                       safety.read_log(log_path)),
+                                                       safety.read_log(log_path),
+                                                       arms,
+                                                       run_context.crops_key),
                                  n_requests, None)
 
     # Completion proof over the final log, not the loop counter.
     final_rows = safety.read_log(log_path)
-    report = matrix_report(manifest, seed, final_rows)
+    report = matrix_report(manifest, seed, final_rows, arms,
+                           run_context.crops_key)
     require(report["complete"],
             f"measurement matrix incomplete: {report['missing_pairs']} "
             f"pairs missing, {report['duplicate_rows']} duplicate rows, "
@@ -511,6 +531,16 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
 
     pt = [r["prompt_tokens"] for r in final_rows]
     lat = [r["latency_s"] for r in final_rows]
+    if run_context.split_side == "working":
+        side_counts = {
+            "working_boxes": split["working"]["boxes"],
+            "held_back_boxes_never_read": split["held_back"]["boxes"],
+        }
+    else:
+        side_counts = {
+            "held_back_boxes": split["held_back"]["boxes"],
+            "working_boxes_not_resent": split["working"]["boxes"],
+        }
     meta = {
         "ticket": run_context.ticket,
         "class": ctx.class_name,
@@ -534,8 +564,7 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
             "manifest_sha256_matches_current": True,
             "note": "no seed; arm A was sent under this run's prompt bundle",
         },
-        "working_boxes": split["working"]["boxes"],
-        "held_back_boxes_never_read": split["held_back"]["boxes"],
+        **side_counts,
         "manifest_sha256": run_context.manifest_sha256,
         "prompt_sha256": dict(run_context.prompt_sha256),
         "matrix": report,
@@ -550,11 +579,13 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
         "latency_max_s": max(lat),
         "log": log_path.name,
     }
-    stage.write_json(out / "measurement_run.json", meta)
+    stage.write_json(out / run_context.meta_name, meta)
+    crops_label = ("working crops" if run_context.split_side == "working"
+                   else "held crops")
     print("\n=== MEASUREMENT SUMMARY (no rates — error analysis only) ===")
     print(f"Matrix complete: {report['expected_pairs']}/"
-          f"{report['expected_pairs']} pairs ({report['working_crops']} "
-          f"working crops x {len(dry_run.ARMS)} arms)")
+          f"{report['expected_pairs']} pairs ({report[run_context.crops_key]} "
+          f"{crops_label} x {len(arms)} arms)")
     if seed:
         print(f"Arm A: {report['seeded_pairs']} rows seeded VERBATIM from "
               "discovery.jsonl (never re-sent)")
@@ -566,11 +597,17 @@ def run_matrix(run_context: MatrixRunContext, send_arms, seed_rows,
           f"avg={meta['prompt_tokens_avg']}; latency "
           f"avg={meta['latency_avg_s']}s max={meta['latency_max_s']}s; "
           f"all_fit={meta['all_fit']}")
-    print("Owner decisions recorded verbatim (server_go, discovery_go, "
-          "discovery_decision)")
-    print(f"Metadata: {out / 'measurement_run.json'}")
-    print("Next: scripts/score_phase0.py (ticket 11) joins labels locally "
-          "and reports the numbers.")
+    if run_context.split_side == "working":
+        print("Owner decisions recorded verbatim (server_go, discovery_go, "
+              "discovery_decision)")
+        print(f"Metadata: {out / run_context.meta_name}")
+        print("Next: scripts/score_phase0.py (ticket 11) joins labels locally "
+              "and reports the numbers.")
+    else:
+        print("Owner decisions recorded verbatim (sealed_go override)")
+        print(f"Metadata: {out / run_context.meta_name}")
+        print("Next: local sealed scoring joins labels hash-verified and "
+              "reports the diagnostic numbers (verdict stays REFUSED).")
     return RunResult(True, report, n_requests, meta)
 
 
