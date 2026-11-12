@@ -74,26 +74,38 @@ owner-approved agent-improved card targeting c0107; `apply-card --round 2`
 published immutable v02, card `f7061f6a…`→`cb41fb7b…`, all three prompt hashes
 changed, 19 example slots unchanged, `accept`/`confusable` untouched, chain head
 v02 verified; round-2 preflight ready_to_run=true; no new code, server stayed
-stopped; 262 tests).
+stopped; 262 tests); 2026-11-12, **mixer ticket 13b resolved** (round-2 re-run
++ re-score + round-cap freeze — commit `a1b2e3d`: 738/738 pairs under card v02,
+NO discovery seed, one invocation, no incidents; selection arm-b → **arm-a**,
+dial 0.9 → **0.0**, touches 3/246 = 1.22%, FA 1/161 = 0.62%, FR 1/85 = 1.18% —
+all rate gates PASS; **SEPARATION FAILS on c0127@0.85 vs dial 0.0** (the dial
+collapsed to 0.0 because raw FA is already ≤1% at threshold 0 — fixed plan-§8
+mechanics); c0107 CLEARED in arm-a, persists in arm-b/arm-c; carry-forward
+REFUSED at the round cap, terminal `freeze.json` written, card frozen at v02,
+post-freeze mutation refusal active; GPU release VERIFIED; **owner approved
+the re-score + freeze verbatim "Approve — commit 13b"**; ticket 14 does NOT
+run — plan §7 stop-and-report, the sealed box stays shut for this class).
 **Phase 0 is complete and reviewed.**
-**Resume point:** mixer confirmation ticket **13b** (round-2 re-run + re-score +
-freeze record + GPU release — re-send all three arms on the 246 working crops
-under card v02, 738 pairs, NO discovery seed; re-score via the ticket-11 seam;
-write the terminal round-cap freeze; NO new code). Precondition: 13a published
-card v02 and gate `05-round-2` is answered yes; round-2 preflight
-`ready_to_run=true`. Board
+**Resume point:** mixer confirmation ticket **15** (report + owner review on
+the REFUSED outcome — carry-forward refused at the round cap, card frozen at
+v02; ticket 14 does NOT run: plan §7 stop-and-report, no sealed opening).
+Precondition: 13b resolved (commit `a1b2e3d`), owner approved the re-score +
+freeze verbatim "Approve — commit 13b" (2026-11-12). Board
 `.scratch/confirmation-mixer/index.md`; ticket file
-`.scratch/confirmation-mixer/issues/13b-round-2-rerun-freeze.md`. One ticket
-per fresh chat (R9). Inputs on disk:
-`reports/confirmation/concrete_mixer_truck/hitl/cards/v02/` (the current card +
-prompts + raw-byte hashes + chain record), `hitl/round-01/` (the completed
-round-1 re-run: `measurement.jsonl` 738 rows, `scores.json`, `round.json`,
-`curve.csv`, `measurement_run.json`), `hitl/round-02/` (card draft + disk-only
-contact sheet), `hitl_round2_queue.csv` (4 answered rows), `gates/05-round-2/`
-(answered yes, disk-only).
-**Repo:** git, branch `main`. Latest ticket commit `cbf1dc3` (mixer 12c);
-13a's commit is the next one (message starts `13a:`). Phase 0 report `a642620`,
-review addendum `58606b5`.
+`.scratch/confirmation-mixer/issues/15-report-review.md`. One ticket
+per fresh chat (R9). Inputs on disk (all committed):
+`reports/confirmation/concrete_mixer_truck/hitl/freeze.json` (terminal
+round-cap freeze; refused carry-forward, candidate arm-a @ 0.0 kept as
+evidence), `hitl/round-02/` (`measurement.jsonl` 738 rows, `scores.json`,
+`round.json`, `curve.csv`, `measurement_run.json`), `hitl/round-01/` (round-1
+evidence, same file set), `hitl/cards/v00–v02/` (the full hash-chained card
+history incl. owner answers + diffs), `hitl_round1_queue.csv` /
+`hitl_round2_queue.csv` (answered), and the run-root baselines: `scores.json`
++ `curve.csv` (ticket 11), `measurement.jsonl` + `measurement_run.json`
+(ticket 10b), `discovery.jsonl` + `discovery_run.json` (ticket 09),
+`preflight.json`, `split.json`, `dry_run_summary.json`.
+**Repo:** git, branch `main`. Latest ticket commit `a1b2e3d` (mixer 13b).
+Phase 0 report `a642620`, review addendum `58606b5`.
 Working tree at handoff: clean apart from untracked `.opencode/` and
 `.planning/` (do not add); gitignored scratch/dry dirs exist on disk only.
 
@@ -141,7 +153,7 @@ ceiling (131,072 tokens on GPUs 1,2) and the preserved arm-B prompt/example bund
 | 10 Report | resolved | `a642620` |
 
 Mixer confirmation (board `.scratch/confirmation-mixer/index.md`): tickets
-01–13a resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
+01–13b resolved — 01 `6bc44a3`, 02 `175638a`, 03 `610ba08`,
 04 `64f54be`, 05 `abb5cd2`, 06 `aab987b` (definition approved + hash-locked,
 arm A `a7072c81…`), 07 `2b3d168`, 08 `20d63d2`, 09 `adde854` (2026-11-11),
 10a `f856e1f` (2026-11-11, measurement build, zero sends), 10b `d05e110`
@@ -155,9 +167,15 @@ session: election yes, 9 verbatim directives, card v01 published, zero sends),
 arm-c → arm-b at dial 0.9, touches 5.69%, FA 0.62%, FR 0%; **separation STILL
 FAILED on c0107 → carry-forward refused again**; owner elected round 2),
 13a (2026-11-12, round-2 owner session: election yes, 4 verbatim directives,
-card v02 published, zero sends);
-frontier is ticket 13b (round-2 re-run + re-score + freeze record). After 13b:
-14 → 15 —
+card v02 published, zero sends),
+13b `a1b2e3d` (2026-11-12, round-2 re-run + re-score + round-cap freeze:
+738/738 under v02, selection arm-a @ dial 0.0, touches 1.22%, FA 0.62%,
+FR 1.18% — all rate gates PASS; **separation FAILS on c0127@0.85 vs dial
+0.0 → carry-forward REFUSED at the round cap**, card frozen at v02, owner
+approved "Approve — commit 13b");
+frontier is ticket 15 (report + owner review on the refused outcome).
+Ticket 14 does NOT run — carry-forward refused at the round cap (plan §7:
+stop and report, no sealed opening) —
 owner-approved R9 split 2026-11-11 (build and run live in separate chats;
 each lettered ticket = one fresh chat, one commit). The Phase 0 table above is history — nothing in it
 may be re-run or re-tuned. Ticket 07 in one line: `scripts/stage_split.py`
@@ -354,6 +372,39 @@ crop hashes, current_card_verified=v02. Server stayed stopped (port 9013
 refused); 262 tests pass. The gate folder + contact sheet are disk-only
 (gitignored); the owner's words are committed via v02/owner-answers.* +
 record.json.
+Ticket 13b (mixer) in one paragraph (2026-11-12, live re-run + re-score +
+freeze, NO new code): launched by the independent-fallback command under the
+ticket-02 wrapper (`run_safety.py run --manage-server -- hitl_round.py run
+--round 2`); all three arms re-sent on the 246 working crops under card v02,
+**738/738 pairs, NO discovery seed, one invocation, no incidents**, 0 invalid
+JSON, 0 downscaled, all_fit (prompt tokens max 5737 avg 2359.3; latency avg
+1.38 s, max 22.85 s warmup; run 17 min 01 s incl. 106 s server start).
+Re-score via the ticket-11 seam (local label join): mechanical selection
+changed **arm-b → arm-a**, dial **0.9 → 0.0** — touches 3/246 = 1.22% (PASS),
+FA 1/161 = 0.62% (≤1%), FR 1/85 = 1.18% (≤10%; c0023 is a new arm-a false
+reject). **SEPARATION FAILS**: arm-a's single raw FA c0127@0.85 sits at/above
+the dial 0.0 — the dial collapsed to 0.0 because arm-a's raw FA is already
+≤1% at threshold 0 (fixed plan-§8 mechanics: minimum-touches dial with FA
+≤1%), and no confidence can be strictly below 0.0; reported as-is, full curve
+committed (39 rows). **c0107 — the round-2 target — CLEARED in arm-a**
+(verdict bad, conf 0.95, seen_class concrete_pump_truck: the card's
+pump-truck rule worked); it persists in arm-b @0.95 and arm-c @0.9 = each
+dial. c0243/c0318 cleared in all arms; c0237 persists in b/c @0.85 (below
+their dials). Net: arm-a raw FAs 4 → 1, arm-b 4 → 2, arm-c 4 → 2.
+Carry-forward REFUSED (`carry_forward.json` absent, refusals ["separation:
+1 raw false accept(s) at/above the dial 0.0"]); the terminal **freeze.json**
+auto-wrote (reason round-cap, final card v02 `cb41fb7b…`, final v02 prompt
+hashes, refused carry-forward with candidate arm-a @ 0.0 kept as evidence).
+Post-freeze mutation refusal proven by code: preflight blocked ("freeze
+record exists"), apply-card FATAL, round 3 rejected by the CLI (choices 1, 2).
+`verify --round 2` rebuilds round.json byte-identical (sha256 `f12ddcd4…`,
+re-verified in the review chat); round-02 `next_decision="freeze"` (terminal).
+GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port 9013 refused);
+262 tests pass. **Owner review APPROVED 2026-11-12, verbatim "Approve —
+commit 13b"** — one commit `a1b2e3d`. Ticket 14 does NOT run on a refused
+carry-forward (plan §7); next is ticket 15 (report + owner review). Any
+further improvement is a NEW experiment decision for the owner, never a
+round 3.
 Ticket 02 in one line: `scripts/run_safety.py` holds one
 machine-wide OS byte lock (second runner FATAL, even into a different out-dir;
 the kernel drops it on process death, so there is no stale-lock reclaim at all),
@@ -500,7 +551,7 @@ FR ceiling ≤ 10%; global gate OPEN**. Execution breakdown:
 `.scratch/confirmation-mixer/index.md` — 15 tickets, option B
 (conductor first); heavy tickets split into lettered build/run chats
 (owner-approved 2026-11-11: 10a/10b, 12a/12b/12c, 13a/13b): orchestrator is ticket 03, later stages plug into it; the
-agent acts as supervisor. **Tickets 01–13a are resolved.**
+agent acts as supervisor. **Tickets 01–13b are resolved.**
 01 class-agnostic pipeline (`6bc44a3`), 02 runner safety (`175638a`),
 03 orchestrator (`610ba08`), 04 integrity preflight (`64f54be`), 05 design
 screening (`abb5cd2`), 06 definition approved + hash-locked (`aab987b`, arm A
@@ -540,12 +591,20 @@ round 2** verbatim "Round 2 (target c0107)"), 13a round-2 owner session
 `label_directive`s, owner-approved agent-improved card targeting c0107;
 `apply-card --round 2` published immutable v02 — card `f7061f6a…`→`cb41fb7b…`,
 all three prompt hashes changed, 19 example slots unchanged, chain head v02
-verified; ZERO sends, no new code, server stayed stopped; 262 tests).
-**Next chat starts ticket 13b** (round-2 re-run + re-score + freeze record +
-GPU release — re-send all three arms on the 246 working crops under card v02,
-738 pairs, NO discovery seed; re-score via the ticket-11 seam; write the
-terminal round-cap freeze; NO new code; precondition verified: v02 published,
-gate `05-round-2` answered yes, preflight ready_to_run=true).
+verified; ZERO sends, no new code, server stayed stopped; 262 tests), 13b
+round-2 re-run + re-score + freeze (`a1b2e3d`, 2026-11-12: 738/738 under v02,
+no discovery seed, one invocation; selection arm-b → arm-a at dial 0.0,
+touches 3/246 = 1.22%, FA 1/161 = 0.62%, FR 1/85 = 1.18% — all rate gates
+PASS; **SEPARATION FAILS on c0127@0.85 vs dial 0.0 → carry-forward REFUSED
+at the round cap**; c0107 cleared in arm-a, persists in arm-b/arm-c; terminal
+freeze.json written, card frozen at v02, mutation refusal active; GPU release
+VERIFIED; owner approved verbatim "Approve — commit 13b"; NO new code).
+**Next chat starts ticket 15** (report + owner review on the REFUSED outcome —
+the confirmation verdict from committed artifacts only, no new sends, no
+re-tuning; ticket 14 does NOT run: carry-forward refused at the round cap,
+plan §7 stop-and-report, the sealed box stays shut for this class; the report
+states the evidence boundary — one site, one scene, no pooling, and what the
+unopened 25% held-back side cannot certify).
 The
 definition-approval human gate is DONE (ticket 06); the server go-ahead for
 the first send is DONE (ticket 08, gate `03-server-go`, owner "yes" recorded
@@ -555,11 +614,11 @@ records seed the measurement verbatim, no special instruction). The
 measurement itself is DONE (ticket 10b ran under those recorded decisions —
 no new gate was needed; the runner re-checked `03-server-go` + `03c`
 proceed + the prompt hashes/policy by code, fail-closed, before the first
-send). Remaining human gates are inside the run:
-the round-2-or-freeze decision after the re-run (ticket 13b), and the owner
-review (ticket 15). The round-1 election (12b), the round-1 re-run decision
-(12c: round 2 elected), and the round-2 election + confusions (13a, gate
-`05-round-2` answered yes) are DONE.
+send). Remaining human gates: the owner
+review (ticket 15) only. The round-1 election (12b), the round-1 re-run
+decision (12c: round 2 elected), the round-2 election + confusions (13a, gate
+`05-round-2` answered yes), and the round-2 re-score + freeze review (13b:
+"Approve — commit 13b") are DONE.
 Grouping
 (Experiment 01) is parked pending a densely-sampled export. The front-end
 loader dataset is a separate experiment, out of scope.
@@ -568,8 +627,8 @@ loader dataset is a separate experiment, out of scope.
 
 ## 6. Paste-ready prompt for the next chat
 
-*(The previous prompt — start ticket 13a — is void; ticket 13a is resolved,
-card v02 published, gate `05-round-2` answered yes.)*
+*(The previous prompt — start ticket 13b — is void; ticket 13b is resolved,
+commit `a1b2e3d`, owner approved "Approve — commit 13b", card frozen at v02.)*
 
 > Continuing `G:\Project\Insite\Auto_annotate`. **Phase 0 telehandler is complete
 > and reviewed** (verdict MARGINAL, provisional; sealed box open, never re-opens;
@@ -577,83 +636,83 @@ card v02 published, gate `05-round-2` answered yes.)*
 > confirmation**: plan `docs/verification/CONFIRMATION-PLAN.md` **APPROVED as
 > drafted 2026-11-10, FR ceiling ≤ 10%**; board
 > `.scratch/confirmation-mixer/index.md`, option B (conductor first), agent =
-> supervisor, owner decides at the human gates. **Tickets 01–13a are resolved.**
-> **The blocker:** the selected arm's confidence-separation gate keeps failing on
-> one crop, **c0107** (a pump truck in focus that the model accepts as a mixer at
-> conf = the dial). Ticket 11 refused carry-forward; round 1 (card v01) cleared
-> c0107 in arm-a but it persisted in arm-b/arm-c; ticket 12c refused carry-forward
-> again and the owner elected **round 2** ("Round 2 (target c0107)") — the second
-> and FINAL improvement round.
-> **Ticket 13a (round-2 owner session, zero sends, 2026-11-12):** gate
-> `05-round-2` answered **yes** verbatim (elected), Q2 = the owner's four confusion
-> statements verbatim (answer-file sha256 `312bb8ac…`); 4 verbatim
-> `label_directive`s in `hitl_round2_queue.csv` (c0107, c0237, c0243, c0318; queue
-> sha256 `5a354cd0…`, no field drift); owner-approved agent-improved card targeting
-> c0107; `apply-card --round 2` published immutable **v02** — card
-> `f7061f6a…`→`cb41fb7b…`, prompt arm-a `6794d98d…`→`e067de94…`, arm-b
-> `8ea434cf…`→`f9068c75…`, arm-c `336a567c…`→`9991262d…`; 19 example slots
-> unchanged; `accept`/`confusable` untouched; chain head v02 VERIFIED, v01 intact.
-> Round-2 preflight: `ready_to_run=true`, zero-send, 738 pairs, 246/246 crop
-> hashes. NO sends, NO new code, server stayed stopped; 262 tests.
-> **Board shape (owner-approved split 2026-11-11, R9):** 10a/10b, 12a/12b/12c,
-> 13a/13b; 11/14/15 whole. Each lettered ticket = one fresh chat, one commit.
-> Build tickets never send; run tickets write no new code; **13b is a RUN ticket
-> — NO new code (12a tooling, ticket-10 mechanics, ticket-11 gates).**
+> supervisor, owner decides at the human gates. **Tickets 01–13b are resolved.**
+> **The outcome:** carry-forward is **REFUSED at the round cap** and the card is
+> **frozen at v02** (`hitl/freeze.json`, reason round-cap; post-freeze mutation
+> refusal active — any card edit is FATAL, no round 3 interface exists). The
+> final measurement (13b, commit `a1b2e3d`): 738/738 pairs under v02, selection
+> **arm-a at dial 0.0** — touches 3/246 = 1.22%, FA 1/161 = 0.62%, FR 1/85 =
+> 1.18%, all rate gates PASS; **separation FAILS** — arm-a's one raw FA
+> c0127@0.85 sits at/above the dial 0.0 (the dial collapsed to 0.0 because raw
+> FA is already ≤1% at threshold 0 — fixed plan-§8 mechanics, reported as-is).
+> c0107 (the round-2 target) is cleared in arm-a, persists in arm-b/arm-c.
+> **Ticket 14 does NOT run** — plan §7: stop and report, no sealed opening; the
+> held-back 82 boxes were never read or sent. The owner approved the 13b
+> re-score + freeze verbatim "Approve — commit 13b" (2026-11-12).
 >
-> **START ticket 13b — round-2 re-run + re-score + freeze record + GPU release.**
+> **START ticket 15 — REPORT + OWNER REVIEW on the refused outcome.**
 > Ticket file (read it first):
-> `.scratch/confirmation-mixer/issues/13b-round-2-rerun-freeze.md`. The agent
-> SUPERVISES the run; the owner reviews the result. Steps:
-> 1. **Verify the precondition** (read-only): card v02 is the chain head, gate
->    `05-round-2` answered yes/elected, no `freeze.json` yet. Read the 13a ticket
->    and `hitl/round-01/` (the round-1 evidence). 
-> 2. **Preflight** (read-only, zero-send):
->    `python scripts/hitl_round.py preflight --round 2 --class concrete_mixer_truck`
->    → `ready_to_run=true`, 738 planned pairs, current_card_verified=v02, the three
->    v02 prompt hashes, ticket-08 policy (temp 0.1, max_side=0, 8192). Paste it.
->    One-shot port 9013 check before launch (refused — server stopped).
-> 3. **Live re-run** (independent fallback, ticket-02 wrapper — the 12c pattern;
->    the real dir has no orchestrator state):
->    `python scripts/run_safety.py run --out-dir reports/confirmation/concrete_mixer_truck --manage-server -- python scripts/hitl_round.py run --round 2 --class concrete_mixer_truck`.
->    This re-sends ALL three arms on the 246 working crops under v02 (738 pairs,
->    NO discovery seed), re-scores via the ticket-11 seam (local label join),
->    publishes `hitl/round-02/round.json`, and — because round 2 is the limit —
->    AUTO-writes the terminal `freeze.json` (reason `round-cap`). Resume sends only
->    missing pairs; invalid JSON / overflow / incomplete matrix are FATAL.
-> 4. **Re-score result:** report all ticket-11 gates at the mechanical dial
->    (touches ≤30% PASS / 30–50% MARGINAL, FA ≤1%, FR ≤10%, separation = all raw
->    FAs strictly below the dial, C-arm rule). State plainly whether c0107 is
->    cleared and whether carry-forward is now **eligible** or still **refused**.
->    No cherry-picking; paste the scores/curve.
-> 5. **Freeze record:** verify `freeze.json` (round-cap; final card v02 hash, final
->    prompt hashes, final carry-forward arm+dial — eligible, or honestly refused
->    with the candidate kept as evidence). Post-freeze mutation refusal is active;
->    no round 3 exists. `verify --round 2` rebuilds `round.json` byte-identical.
-> 6. **AUTOMATIC GPU RELEASE (R6):** the wrapper stops the server and proves GPUs
->    1,2 at idle baseline + port 9013 refused, on completion AND failure. Paste the
->    `gpu_release.json` + nvidia-smi output. The ticket cannot resolve without it.
-> 7. **Owner review** of the re-score + freeze (human gate). Then ONE commit,
->    message starts `13b:`, only on the owner's word.
+> `.scratch/confirmation-mixer/issues/15-report-review.md`. Steps:
+> 1. **Read** the ticket file, plan §12 (report structure) + §11 (the bar) +
+>    §6/§7 (round cap, stop-and-report), and `reports/phase0/telehandler/REPORT.md`
+>    as the pattern. Inputs are ALL committed: run-root `scores.json`/`curve.csv`
+>    (ticket-11 baseline), `measurement.jsonl`/`measurement_run.json` (10b),
+>    `discovery.jsonl`/`discovery_run.json` (09), `preflight.json`, `split.json`,
+>    `dry_run_summary.json`; `hitl/round-01/` and `hitl/round-02/` (each:
+>    measurement.jsonl 738 rows, scores.json, round.json, curve.csv,
+>    measurement_run.json); `hitl/cards/v00–v02/` (hash-chained history, owner
+>    answers, diffs); `hitl/freeze.json`; both answered queue CSVs.
+> 2. **Write the report** — NOTE: the ticket file's `reports/confirmation/mixer/`
+>    path is the stale pre-rename placeholder; the class-dir convention (rule 3)
+>    wins: `reports/confirmation/concrete_mixer_truck/REPORT.md`. Committed
+>    artifacts ONLY — no new sends, no re-tuning, no recomputation from
+>    uncommitted sources. Section order per the ticket: verdict first (the
+>    template-transfer question answered EXPLICITLY with the evidence boundary
+>    — one site, one scene, no pooling; carry-forward refused at the round cap;
+>    provisional), full curves (all rows, all three measurements), arms A/B/C
+>    comparison incl. the C-arm rule outcome per round, twins-vs-strict,
+>    baselines, false accepts by category, limits (the sealed box NEVER opened
+>    for this class — what the unopened 25% cannot certify), integrity (every
+>    exclusion/drop/incident — incl. 12c's orphaned-server + NULL crash-tail
+>    repair; 13b ran clean). Confirmation extras: FR at the dial vs the ≤10%
+>    ceiling; the HITL round log (elections, verbatim answers, card diffs,
+>    hashes, per-round rates); the separation-gate output per round.
+> 3. **Spot-check ≥5 numbers** by re-deriving read-only from the committed logs
+>    (labels join locally); paste the checks.
+> 4. **Server state**: verify stopped — one-shot port 9013 check (refused),
+>    13b's `gpu_release.json` (released=true, GPUs 1,2 at 4 MiB); GPUs 0/5 are
+>    miraz's, never touch. No run needs the server; do not start it.
+> 5. **Orchestrator plug-in** (ticket criterion): wire the report step into
+>    ticket 03's state machine as a named stage invoking this ticket's committed
+>    script (no duplicated math); `--dry` exercise covers the stage; the
+>    independent fallback command still resolves the criteria. TDD at the
+>    deterministic seam; keep the Phase 0 re-score byte-identical; all tests
+>    green (262 at 13b).
+> 6. **OWNER REVIEW (HUMAN GATE)**: present the report; the Phase 0 addendum
+>    pattern applies — the owner approves wording by pasting it back; append
+>    their exact text; commit per artifact, messages start `15:`.
+> 7. **HANDOFF.md refreshed** at close: resume point, ticket table, paste-ready
+>    prompt; separate `handoff:` commit.
 >
-> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-13b file, the
-> ticket-13a file (card v02 + gate record), the ticket-12c file (the run mechanics
-> + the two crash incidents), the board index (R1–R9), the 12a design
-> (`docs/superpowers/specs/2026-11-11-ticket-12a-hitl-round-tooling-design.md`).
-> Keep the work inside this chat's context (R9).
+> Read, in this order: `HANDOFF.md` (§3 rules, §5), the ticket-15 file, the
+> ticket-13b file (the final measurement + freeze + owner approval), the board
+> index (R1–R9), plan §6/§7/§11/§12, the Phase 0 REPORT.md (pattern). Keep the
+> work inside this chat's context (R9) — if it balloons, stop and split on the
+> board before continuing.
 >
-> Constraints: never pool classes; the held-back side stays label-free and UNREAD
-> until ticket 14 (R5 — the tooling rejects sealed paths); never add `ssh.json`,
-> `.opencode/`, or `.planning/`; quote real output for every claim; the bar
-> (FA ≤ 1%, touches ≤ 30% / 30–50%, FR ≤ 10%) is fixed; image policy native bytes
-> `max_side=0`, 8192 window fail-closed; do not poll SSH; httpx `trust_env=False`;
-> one runner instance (OS lock); NO new code in 13b; commit only on the owner's
-> word, message starts `13b:`.
+> Constraints: never pool classes; the held-back side stays label-free and
+> UNREAD (ticket 14 never ran — no sealed numbers exist for this class); the
+> freeze is ACTIVE — never attempt a card edit or a round 3 (any further
+> improvement is a NEW experiment decision for the owner); never add
+> `ssh.json`, `.opencode/`, or `.planning/`; quote real output for every claim;
+> the bar (FA ≤ 1%, touches ≤ 30% / 30–50%, FR ≤ 10%) is fixed; do not poll
+> SSH; httpx `trust_env=False`; one runner instance (OS lock); commit per
+> artifact, messages start `15:`.
 >
-> Note (separate decision, NOT part of 13b): 12c recorded a pending owner-requested
-> "crash recovery" BUILD ticket (orphaned-server detection + corrupt-tail
-> truncation). It is new code, so per R9 it is its own fresh chat — drafted only on
-> the owner's word. 13b is run-only; if the owner wants the restart-proofing first,
-> that build ticket goes before 13b.
+> Note (separate decision, NOT part of 15): 12c recorded a pending
+> owner-requested "crash recovery" BUILD ticket (orphaned-server detection +
+> corrupt-tail truncation). It is new code, so per R9 it is its own fresh chat
+> — drafted only on the owner's word.
 
 ---
 
@@ -667,5 +726,5 @@ card v02 published, gate `05-round-2` answered yes.)*
 | `max_model_len` / `max_tokens` | launcher default 4096 / 512; all Phase 0 runs used 4096. Mixer run uses `MAXLEN=8192` (plan §8; `run_safety.py` default). Verified 2026-11-10: works up to 131,072; 262,144 fails on KV memory — see `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | Temperature used in all runs | 0.1 (owner decision; recorded per row and in run metadata) |
 | Local Python | 3.14, Pillow 12.2.0, httpx, openai, pytest 9.0.3 |
-| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, the ticket-08 dry run (2026-11-11, 48 requests), the ticket-09 discovery run (2026-11-11, 246 requests), the ticket-10b measurement run (2026-11-11, 492 requests), and the ticket-12c round-1 re-run (2026-11-12, 738 requests across three invocations after a PC-restart recovery), stopped and verified after each; tickets 11, 12a, 12b and 13a sent NOTHING (12a/12b/13a re-confirmed port 9013 refused); 12c ended with GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port 9013 refused); GPU 0 and GPU 5 are miraz's (untouched; latest 12c reading 4 MiB / 2900 MiB) |
+| Server state | **Stopped** — released after ticket 10 (2026-11-08), restarted only for the 2026-11-10 window-ceiling test (text-only), the three ticket-02 GPU-release demos, the ticket-08 dry run (2026-11-11, 48 requests), the ticket-09 discovery run (2026-11-11, 246 requests), the ticket-10b measurement run (2026-11-11, 492 requests), the ticket-12c round-1 re-run (2026-11-12, 738 requests across three invocations after a PC-restart recovery), and the ticket-13b round-2 re-run (2026-11-12, 738 requests, ONE invocation, no incidents), stopped and verified after each; tickets 11, 12a, 12b and 13a sent NOTHING (12a/12b/13a re-confirmed port 9013 refused); 13b ended with GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port 9013 refused); GPU 0 and GPU 5 are miraz's (untouched; latest 13b reading 4 MiB / 3308 MiB) |
 | Measured speed | ~1.25 s/crop serial, ~48 crops/min (Phase 0); mixer dry run steady-state 1.2–2.4 s/request at 8192 (first request 22.8 s warmup); discovery full pass 246 arm-A requests: avg 1.35 s, max 23.2 s warmup (run 5 min 52 s incl. 106 s server start); measurement full pass 492 arm-B/C requests (10b): avg 1.35 s, max 23.23 s warmup (sending 11 min 17 s + 105 s server start); latency tracks completion tokens, not pixels |
