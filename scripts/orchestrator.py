@@ -179,7 +179,8 @@ STAGES = {
         ), wired=True),
     "sealed-open": StageSpec(
         "sealed-open", "14", "scripts/run_sealed.py", manage_server=True),
-    "report": StageSpec("report", "15", None, produces=("REPORT.md",)),
+    "report": StageSpec("report", "15", "scripts/build_report.py",
+                        produces=("REPORT.md",), wired=True),
 }
 
 GATES = {

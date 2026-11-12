@@ -601,6 +601,39 @@ def test_measurement_stage_is_wired_to_committed_script(tmp_path):
                         "--experiment", EXPERIMENT]
 
 
+def test_report_stage_is_wired_to_committed_script(tmp_path):
+    rep = orch.STAGES["report"]
+    assert rep.wired and rep.ticket == "15"
+    assert rep.script == "scripts/build_report.py"
+    assert rep.produces == ("REPORT.md",)
+    assert not rep.manage_server
+
+    keys = [s.key for s in orch.FLOW]
+    assert keys.index("sealed-open") < keys.index("report") < keys.index("07-verdict")
+
+    cmd = orch.build_wrapped_command(rep, CLASS, EXPERIMENT, tmp_path)
+    assert "--manage-server" not in cmd
+    tail = cmd[cmd.index("--") + 1:]
+    assert tail[1].endswith("build_report.py")
+    assert tail[2:] == ["--class", CLASS, "--experiment", EXPERIMENT]
+
+
+def test_dry_mode_simulates_the_report_stage(tmp_path):
+    calls = []
+
+    def runner(cmd, out_dir):
+        calls.append(cmd)
+        return 0
+
+    engine = _engine(tmp_path, stage_runner=runner)  # dry=True by default
+    state = engine._new_state()
+    rc = engine._run_stage(state, orch.Step("stage", "report"))
+    assert rc is None
+    assert calls == []  # --dry never invokes the report script
+    assert state["steps"]["report"]["status"] == "simulated"
+    assert state["steps"]["report"]["ticket"] == "15"
+
+
 def test_declined_discovery_go_halts_the_run(tmp_path):
     engine = _engine(tmp_path)
     assert engine.run() == orch.EXIT_GATE
