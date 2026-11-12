@@ -4,13 +4,16 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–10b are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–12c are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
 discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
 proceed); the round-1 election was answered 2026-11-11 (ticket 12b: `04-round-1`
-yes, card v01 published). Remaining in-run human gates: the round-2-or-freeze
-decision (tickets 12c–13b) and the owner review (ticket 15).**
+yes, card v01 published); the round-1 re-run was scored 2026-11-12 (ticket 12c:
+separation STILL fails on c0107, carry-forward refused) and the owner elected
+**round 2** ("Round 2 (target c0107)"). Remaining in-run human gates: the
+round-2 election + confusions (ticket 13a, gate `05-round-2`), the round-2-or-
+freeze decision after the re-run (ticket 13b), and the owner review (ticket 15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -41,7 +44,7 @@ tickets write no new code.
 | 11 | Score, curves, arm selection — hard gates | resolved — separation FAIL (c0107 at dial); carry-forward refused | 10b |
 | 12a | Round-1 tooling build (no sends, no election yet) | resolved (39e3171) | 11 |
 | 12b | Round-1 owner session: election, answers, card | resolved (election yes, card v01) | 12a |
-| 12c | Round-1 re-run + re-score | ready-for-agent | 12b |
+| 12c | Round-1 re-run + re-score | resolved — separation FAIL (c0107 at dial); owner elected round 2 | 12b |
 | 13a | Round-2 prep: answers + card (conditional) | ready-for-agent | 12c |
 | 13b | Round-2 re-run + freeze record (conditional) | ready-for-agent | 13a |
 | 14 | Open the sealed box, once | ready-for-agent | 11, 13b (or 13 skipped-with-record) |
@@ -53,38 +56,41 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 12a — HITL round tooling build: RESOLVED 2026-11-11 (`39e3171`).**
-Ticket 11 is resolved (`bc5167b`, `462be5e`): arm-c selected at dial 0.9
-(touches 13/246 = 5.28%, FA 1/161 = 0.62%, FR 0/85 = 0%), but the SEPARATION
-GATE FAILED — c0107 sits at the dial (conf 0.9) — so carry-forward is refused
-and the sealed box may NOT open until a HITL round fixes it. 12a built the
-full round machinery (`scripts/hitl_round.py` + `view_crop.py`, runner/scorer
-seams, orchestrator round stages, freeze delegation): 262 tests green,
-baseline re-score byte-identical, real-dir prepare/preflight proven (9-row
-queue = ticket-11 arm-A raw FAs, c0107 marked; v00 reproduces the locked
-prompt hashes; 738 planned pairs; 246/246 crop hashes valid),
-apply-card/run/verify refuse fail-closed before the election, zero sends,
-server stopped (port 9013 refused). Evidence pasted in the ticket file.
+**Ticket 12c — round-1 RE-RUN + RE-SCORE: RESOLVED 2026-11-12.** All three arms
+re-sent on the 246 working crops under card v01 (738/738 pairs, NO discovery
+seed), re-scored via the ticket-11 seam. Mechanical selection changed
+**arm-c → arm-b**, dial **0.9**: touches 14/246 = 5.69% (PASS), FA 1/161 = 0.62%
+(≤1%), FR 0/85 = 0% (≤10%). But the **SEPARATION GATE STILL FAILS** — c0107
+sits at conf 0.9 = the dial in arm-b (and 0.95 = the dial in arm-c). Card v01
+fixed 5 of the 9 round-1 arm-a confusions (arm-a raw FAs 9 → 4, c0107 cleared
+in arm-a), but **c0107 persists in arm-b and arm-c exactly at each arm's dial**
+— the entire blocker is now one crop. Carry-forward REFUSED again
+(`carry_forward.json` absent, `carry_forward: null`); the sealed box stays shut.
+GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port 9013 refused);
+`round.json` rebuilds byte-identical (verify, sha256 `aa1b36fb…`). Two incidents
+recorded for ticket 15: (A) the owner's PC restart orphaned the remote server —
+stopped via the wrapper's own mechanism; (B) a NULL crash-tail merged on resume —
+repaired data-only (737 valid rows preserved byte-for-byte, the one missing pair
+re-sent), no rate or reply hand-edited. **Owner elected round 2** verbatim:
+"Round 2 (target c0107)". Evidence pasted in the ticket file.
 
-**Ticket 12b — round-1 OWNER SESSION: RESOLVED 2026-11-11.** Election at gate
-`04-round-1` answered **yes** (verbatim, `elected=true`, answer hash
-`f9ff7cb4…`); the owner reviewed all 9 confusions from the contact sheet
-(owner-approved sheet-first tweak) and wrote a verbatim `label_directive` per
-row; the owner asked the agent to improve the card wording for the model and
-approved the draft. `apply-card --round 1` published immutable **v01**
-(card `944b8c47…`→`f7061f6a…`; all three prompt hashes changed, arm-a
-`a7072c81…`→`6794d98d…`; 19 example slots unchanged; chain head v01 VERIFIED;
-diff + raw-byte hashes recorded). ZERO sends, NO new code, server stayed
-stopped (port 9013 refused); 262 tests green. Evidence in the ticket file.
+**History:** 12a (`39e3171`) built the round machinery (262 tests, zero sends);
+12b (`47dfb65`) ran the owner session — election `04-round-1` yes, 9 verbatim
+directives, immutable card v01 published (`944b8c47…`→`f7061f6a…`, chain head
+v01 verified). 11 (`bc5167b`+`462be5e`) first refused carry-forward on c0107.
 
-**Next chat starts ticket 12c — the round-1 RE-RUN + RE-SCORE** (run ticket, no
-new code): `hitl_round.py run --round 1` reruns ALL three arms on the 246
-working crops under the v01 prompts (738 pairs, no discovery seed), re-scores
-via the ticket-11 seam, writes `hitl/round-01/round.json`, and releases the
-GPUs. The owner then decides round-2-or-freeze. If every hard gate passes,
-`carry_forward.json` is written and the sealed box may open at ticket 14.
+**Next chat starts ticket 13a — round-2 PREP: owner answers + card v02** (build-
+style owner session, NO sends, NO new code — 12a tooling). Precondition verified
+from 12c's log: the owner elected round 2. 13a creates and answers gate
+`05-round-2` (election + the confusions to fix in this last round + the round-2
+contact sheet), records the owner's answers verbatim, and publishes immutable
+card **v02** via `apply-card --round 2` (diff + new raw-byte prompt hashes
+committed together; v01 stays in history). The server stays stopped. 13a/13b are
+NOT skipped (round 2 was elected). `round.json.next_decision` stays `"pending"`
+until 13a formalizes gate `05-round-2`.
 
-**Sequence after 12c:** [13a → 13b, only if round 2 elected] → 14 → 15.
+**Sequence after 13a:** 13b (round-2 re-run + freeze record, GPU release) →
+14 (sealed opening, only if carry-forward becomes eligible) → 15 (report).
 
 ## Status vocabulary
 
