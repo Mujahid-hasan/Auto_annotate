@@ -4,7 +4,7 @@ Plan: `docs/verification/CONFIRMATION-PLAN.md` (APPROVED 2026-11-10, FR ceiling 
 One line per ticket. Update the ticket's own file first, then this board.
 
 **GLOBAL GATE: OPEN — the owner approved the plan as drafted on 2026-11-10
-(FR ceiling ≤ 10%). Tickets 01–13a are resolved; the mixer definition is
+(FR ceiling ≤ 10%). Tickets 01–13b are resolved; the mixer definition is
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
 discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
@@ -13,8 +13,12 @@ yes, card v01 published); the round-1 re-run was scored 2026-11-12 (ticket 12c:
 separation STILL fails on c0107, carry-forward refused) and the owner elected
 **round 2** ("Round 2 (target c0107)"); the round-2 election + confusions were
 answered 2026-11-12 (ticket 13a: `05-round-2` yes, 4 verbatim directives, card
-v02 published). Remaining in-run human gates: the round-2-or-freeze decision
-after the re-run (ticket 13b), and the owner review (ticket 15).**
+v02 published); the round-2 re-run was scored 2026-11-12 (ticket 13b: 738/738
+under v02, selection arm-b → arm-a at dial 0.0, separation FAILS on c0127 —
+carry-forward REFUSED at the round cap, card frozen at v02, GPU release
+VERIFIED) and the owner APPROVED the re-score + freeze the same day
+("Approve — commit 13b"). Remaining human gates: the owner review (ticket
+15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -47,8 +51,8 @@ tickets write no new code.
 | 12b | Round-1 owner session: election, answers, card | resolved (election yes, card v01) | 12a |
 | 12c | Round-1 re-run + re-score | resolved — separation FAIL (c0107 at dial); owner elected round 2 | 12b |
 | 13a | Round-2 prep: answers + card (conditional) | resolved (election yes, card v02) | 12c |
-| 13b | Round-2 re-run + freeze record (conditional) | ready-for-agent | 13a |
-| 14 | Open the sealed box, once | ready-for-agent | 11, 13b (or 13 skipped-with-record) |
+| 13b | Round-2 re-run + freeze record (conditional) | resolved — separation FAIL (c0127 at dial 0.0); carry-forward refused; freeze written (round-cap); owner approved | 13a |
+| 14 | Open the sealed box, once | blocked — carry-forward refused at round cap; does not run (plan §7: stop and report) | 11, 13b (or 13 skipped-with-record) |
 | 15 | Report + owner review | ready-for-agent | 14 |
 
 Roles: the orchestrator does the mechanical work; the agent supervises (launch,
@@ -57,47 +61,45 @@ decides at the five human gates and nowhere else.
 
 ## Frontier right now
 
-**Ticket 13a — round-2 PREP: owner answers + card v02: RESOLVED 2026-11-12.**
-Precondition verified from 12c's log (owner elected round 2, "Round 2 (target
-c0107)"). The round-2 confusion queue (4 arm-b raw false accepts: c0107, c0237,
-c0243, c0318; c0107 the gate violation) was reviewed by the owner from the
-contact sheet. Gate `05-round-2` created via `orch.ensure_gate` and answered via
-`orch.read_gate`: Q1 yes (elected), Q2 the owner's four confusion statements
-verbatim (answer-file sha256 `312bb8ac…`). Four verbatim `label_directive`s
-transcribed into `hitl_round2_queue.csv` (only that column changed; every other
-field byte-preserved; queue sha256 `5a354cd0…`). The agent drafted the
-model-facing card from the owner's directives (targeting c0107: pump truck in
-focus = bad even with a background mixer drum; vertical ring stack / no truck /
-too small = bad; over-zoomed / no tilted cylinder / no truck in view = bad); the
-owner approved the wording explicitly. `apply-card --round 2` published
-immutable **v02** — card `f7061f6a…`→`cb41fb7b…`, all three prompt hashes changed
-(arm-a `e067de94…`, arm-b `f9068c75…`, arm-c `9991262d…`), 19 example slots
-unchanged, `accept`/`confusable` untouched; chain head v02 VERIFIED, v01 intact
-in history. Round-2 preflight: `ready_to_run=true`, zero-send, 738 pairs, 246/246
-crop hashes. ZERO sends, NO new code, server stayed stopped (port 9013 refused);
-262 tests pass. Evidence pasted in the ticket file.
+**Ticket 15 — REPORT + OWNER REVIEW on the refused outcome.** Ticket 13b is
+resolved (2026-11-12, owner approved: "Approve — commit 13b"): all three arms
+re-sent on the 246 working crops under card v02 (738/738 pairs, NO discovery
+seed, one invocation, 0 invalid JSON, 0 downscaled, all_fit; prompt max 5737
+avg 2359.3, latency avg 1.38 s). Re-score via the ticket-11 seam: selection
+**arm-b → arm-a**, dial **0.9 → 0.0** — touches 3/246 = 1.22% (PASS), FA
+1/161 = 0.62% (PASS), FR 1/85 = 1.18% (≤10%, PASS; c0023 new). **SEPARATION
+FAILS**: arm-a's one raw FA c0127@0.85 sits at/above the dial 0.0 (the dial
+collapsed to 0.0 because raw FA is already ≤1% at threshold 0 — fixed
+plan-§8 mechanics). **c0107 (the round-2 target) is CLEARED in arm-a**
+(verdict bad, seen_class concrete_pump_truck) but persists in arm-b @0.95
+and arm-c @0.9 = each dial. c0243/c0318 cleared everywhere; c0237 persists
+in b/c @0.85 (below dials). Carry-forward REFUSED (`carry_forward.json`
+absent); terminal **freeze.json written (round-cap)** — final card v02
+`cb41fb7b…`, final prompts v02, refused carry-forward with the candidate
+arm-a @ 0.0 kept as evidence. Post-freeze mutation refusal proven
+(apply-card FATAL, preflight blocked, round 3 rejected by the CLI);
+`verify --round 2` byte-identical (sha256 `f12ddcd4…`, re-verified in the
+review chat). GPU release VERIFIED (completion, GPUs 1,2 at 4 MiB, port
+9013 refused); 262 tests pass. NO new code. Evidence pasted in the ticket
+file.
 
-**History:** 12c (2026-11-12) re-ran round 1 under v01 (738/738), selection
-arm-c → arm-b at dial 0.9, separation STILL failed on c0107 → carry-forward
-refused, owner elected round 2. 12b (`47dfb65`) ran the round-1 owner session
-(election yes, 9 directives, card v01). 12a (`39e3171`) built the round machinery
-(262 tests, zero sends). 11 (`bc5167b`+`462be5e`) first refused carry-forward on
-c0107.
+**Ticket 14 does NOT run** — carry-forward refused at the round cap (plan
+§7: stop and report, no sealed opening; the card is frozen and the final
+measurement stands, plan §6). The board row stays `blocked` as the record
+of why the sealed box never opened for this class.
 
-**Next chat starts ticket 13b — round-2 RE-RUN + RE-SCORE + FREEZE record** (run
-ticket, NO new code — 12a tooling, ticket-10 mechanics, ticket-11 gates).
-Precondition verified: card v02 published, gate `05-round-2` answered yes,
-preflight `ready_to_run=true`. 13b re-sends all three arms on the 246 working
-crops under v02 (738 pairs, NO discovery seed), re-scores via the ticket-11 seam,
-re-applies all ticket-11 gates, and writes the terminal FREEZE record (round-cap:
-final card hash, final prompt hashes, final carry-forward arm + dial — eligible
-or honestly refused). After freeze, no further tuning before the sealed box
-opens; no round 3 exists. AUTOMATIC GPU RELEASE required (server stopped, GPUs
-1,2 idle baseline pasted). The server starts only for this run, under the
-ticket-02 wrapper.
+**History:** 13a (`dbb7684`, 2026-11-12) ran the round-2 owner session
+(election yes, 4 directives, card v02). 12c (2026-11-12) re-ran round 1 under
+v01 (738/738), selection arm-c → arm-b at dial 0.9, separation STILL failed on
+c0107 → carry-forward refused, owner elected round 2. 12b (`47dfb65`) ran the
+round-1 owner session (election yes, 9 directives, card v01). 12a (`39e3171`)
+built the round machinery (262 tests, zero sends). 11 (`bc5167b`+`462be5e`)
+first refused carry-forward on c0107.
 
-**Sequence after 13b:** 14 (sealed opening, only if carry-forward becomes
-eligible) → 15 (report + owner review).
+**Sequence after 13b:** ticket 15 (report + owner review) on the refused
+outcome — the confirmation verdict with the evidence boundary stated. Any
+further improvement is a NEW experiment decision for the owner, never a
+round 3.
 
 ## Status vocabulary
 

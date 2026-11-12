@@ -3031,7 +3031,7 @@
       "token_cost": 1937.6829268292684
     }
   },
-  "next_decision": "pending",
+  "next_decision": "round-2",
   "source_hashes": {
     "queue_sha256": "d79ef92fb4e3635fb3542ef09b0191697ee3a91d85674ee0d7c84cc8fb9609bd",
     "owner_answers_csv_sha256": "d79ef92fb4e3635fb3542ef09b0191697ee3a91d85674ee0d7c84cc8fb9609bd",
