@@ -8,8 +8,9 @@ One line per ticket. Update the ticket's own file first, then this board.
 approved and hash-locked (06, arm A `a7072c81…`). The server go-ahead for the
 first send was given 2026-11-11 (ticket 08, gate `03-server-go`); the
 discovery gates were answered 2026-11-11 (ticket 09: `03b` yes, `03c`
-proceed). Remaining in-run human gates: round elections (tickets 12b–13b)
-and the owner review (ticket 15).**
+proceed); the round-1 election was answered 2026-11-11 (ticket 12b: `04-round-1`
+yes, card v01 published). Remaining in-run human gates: the round-2-or-freeze
+decision (tickets 12c–13b) and the owner review (ticket 15).**
 
 **Order: option B (owner-approved 2026-11-10) — conductor first.** The
 orchestrator (03) is built right after the prefactor and safety wrapper; every
@@ -39,7 +40,7 @@ tickets write no new code.
 | 10b | Measurement live run: all 3 arms, working set | resolved | 10a |
 | 11 | Score, curves, arm selection — hard gates | resolved — separation FAIL (c0107 at dial); carry-forward refused | 10b |
 | 12a | Round-1 tooling build (no sends, no election yet) | resolved (39e3171) | 11 |
-| 12b | Round-1 owner session: election, answers, card | ready-for-agent | 12a |
+| 12b | Round-1 owner session: election, answers, card | resolved (election yes, card v01) | 12a |
 | 12c | Round-1 re-run + re-score | ready-for-agent | 12b |
 | 13a | Round-2 prep: answers + card (conditional) | ready-for-agent | 12c |
 | 13b | Round-2 re-run + freeze record (conditional) | ready-for-agent | 13a |
@@ -65,16 +66,25 @@ prompt hashes; 738 planned pairs; 246/246 crop hashes valid),
 apply-card/run/verify refuse fail-closed before the election, zero sends,
 server stopped (port 9013 refused). Evidence pasted in the ticket file.
 
-**Next chat starts ticket 12b — the round-1 OWNER SESSION** (no sends, no new
-code): election at gate `04-round-1` (owner decides after seeing ticket 11's
-separation failure); if yes, review the 9 confusions via
-`hitl_round1_queue.csv` + `view_crop.py`, write a verbatim `label_directive`
-per row, edit `hitl/round-01/card-draft.json`, then `apply-card` → immutable
-v01 (card diff + new raw-byte prompt hashes committed together); if no,
-`freeze --reason owner-skip` and close 12c/13a/13b skipped-with-record.
+**Ticket 12b — round-1 OWNER SESSION: RESOLVED 2026-11-11.** Election at gate
+`04-round-1` answered **yes** (verbatim, `elected=true`, answer hash
+`f9ff7cb4…`); the owner reviewed all 9 confusions from the contact sheet
+(owner-approved sheet-first tweak) and wrote a verbatim `label_directive` per
+row; the owner asked the agent to improve the card wording for the model and
+approved the draft. `apply-card --round 1` published immutable **v01**
+(card `944b8c47…`→`f7061f6a…`; all three prompt hashes changed, arm-a
+`a7072c81…`→`6794d98d…`; 19 example slots unchanged; chain head v01 VERIFIED;
+diff + raw-byte hashes recorded). ZERO sends, NO new code, server stayed
+stopped (port 9013 refused); 262 tests green. Evidence in the ticket file.
 
-**Sequence after 12b:** 12c (run) → [13a → 13b, only if round 2 elected] →
-14 → 15.
+**Next chat starts ticket 12c — the round-1 RE-RUN + RE-SCORE** (run ticket, no
+new code): `hitl_round.py run --round 1` reruns ALL three arms on the 246
+working crops under the v01 prompts (738 pairs, no discovery seed), re-scores
+via the ticket-11 seam, writes `hitl/round-01/round.json`, and releases the
+GPUs. The owner then decides round-2-or-freeze. If every hard gate passes,
+`carry_forward.json` is written and the sealed box may open at ticket 14.
+
+**Sequence after 12c:** [13a → 13b, only if round 2 elected] → 14 → 15.
 
 ## Status vocabulary
 

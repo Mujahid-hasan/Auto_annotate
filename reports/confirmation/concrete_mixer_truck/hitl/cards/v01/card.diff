@@ -1,0 +1,23 @@
+--- v00/card.json
++++ v01/card.json
+@@ -1,8 +1,8 @@
+ {
+   "display_name": "Concrete Mixer Truck",
+-  "must_have": "a large rotating mixing drum mounted on the truck chassis, usually behind the cab, carried at an angle and often with a ladder, chute or visible rear opening\n",
+-  "accept": "- the drum is visible from the front, side or rear, including a partial view\n- a rear view that shows the drum's opening, chute or discharge funnel\n- the drum is partly occluded (by a wall, another vehicle, the frame edge) but its\n  shape and mounting are still identifiable\n- the crop is small or slightly blurry but the drum is still recognizable\n",
+-  "reject": "- a concrete pump truck: boom arm and pipeline, no rotating drum\n- a dump/tipper truck: open box body that tilts\n- a flatbed, chassis cab, tanker, box van or trailer\n- a mobile crane, excavator, loader, roller or forklift\n- a person, an animal, or a structure with no vehicle\n- an unrecognizable fragment, or a crop that is mostly ground / sky / background\n- the vehicle is there but the crop cuts off the drum entirely\n",
++  "must_have": "A concrete mixer truck carries a large rotating mixing drum on its chassis, usually behind the cab. The drum is a cylinder mounted at a tilt — angled upward toward the rear — with a round opening at the back, often a ladder on its side and a discharge chute under the opening. This tilted cylindrical drum is the defining feature. If you cannot clearly see it on the vehicle in focus, the answer is not a concrete mixer truck.\n",
++  "accept": "- the tilted drum is visible from the front, side or rear, even if partly occluded, provided its angled cylindrical shape AND its mounting on the vehicle in focus are both clear\n- a rear view that shows the drum's round opening, chute or discharge funnel\n- the drum is in focus and belongs to the main vehicle of the crop, not a background truck\n- a small or slightly blurry crop counts only if the tilted drum is still recognizable on the main vehicle\n",
++  "reject": "- a concrete pump truck: a long articulated boom arm with a pipeline and hydraulic stabilizer legs extended from the sides of the chassis, and NO tilted drum; the chassis above the wheels is empty when the boom is raised, full when folded. A pump truck often parks directly behind a mixer truck — judge the vehicle in focus, not its neighbour\n- a vacuum excavation or tanker truck: a large stationary horizontal or boxy storage tank, sometimes with an articulated suction hose; a stationary tank is not a tilted rotating drum\n- a dump/tipper truck (open box that tilts), flatbed, chassis cab, box van or trailer\n- a mobile crane, excavator, loader, roller or forklift\n- only a tiny out-of-focus sliver of another truck's drum in the background\n- the drum is out of focus, or cut off entirely by the crop\n- manhole rings, construction materials, a person, an animal, or any non-vehicle structure\n- a crop too small or fragmentary to identify a truck\n",
+   "confusable": [
+     "concrete_pump_truck",
+     "dump_truck",
+@@ -19,7 +19,7 @@
+     },
+     {
+       "key": "competing_structure",
+-      "question": "is a pump boom, tipping body, flat bed or crane jib visible instead?"
++      "question": "is a pump boom, suction hose, stationary tank, tipping body, flat bed or crane jib visible instead?"
+     },
+     {
+       "key": "crop_quality",
