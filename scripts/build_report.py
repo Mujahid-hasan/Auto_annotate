@@ -129,6 +129,13 @@ def _dial(scores: dict, arm: str, column: str = CARRIED) -> dict:
     return scores["arms"][arm][column]["dial"]["decision_1pct"]
 
 
+def _curve_row(curve: list, arm: str, threshold: str, column: str = CARRIED) -> dict:
+    for r in curve:
+        if r["arm"] == arm and r["column"] == column and r["threshold"] == threshold:
+            return r
+    raise ReportError(f"curve row not found: {arm} {column} t={threshold}")
+
+
 def _curve_metric(r: dict, prefix: str) -> tuple[str, str]:
     num = r[prefix + "_num"]
     den = r[prefix + "_den"]
@@ -267,9 +274,11 @@ def _verdict(d) -> str:
         "configuration meets **every rate bar** but **fails the pre-registered "
         "confidence-separation gate**, so plan §7 stop-and-report fires and no "
         "carry-forward record exists. The shape is **not confirmed transferable** "
-        "here: the dial collapsed to 0.0 because raw FA was already ≤1% at "
-        "threshold 0, leaving no confidence headroom to defer the single "
-        "high-confidence false accept.",
+        "here: the mechanical dial (minimum touches, plan §8) collapsed to 0.0 "
+        "because raw FA was already ≤1% at threshold 0, and at that dial the "
+        "single high-confidence false accept c0127@0.85 is auto-accepted. A "
+        "higher dial would defer it, but plan §7 forbids re-tuning the "
+        "mechanical dial to satisfy separation (\"no silent tuning\").",
         "",
         f"Final selection (round 2, card v02, twins-allowed): **{sel['arm']}** at "
         f"the mechanically derived dial **t={sel['threshold']}**:",
@@ -402,7 +411,9 @@ def _arms(d) -> str:
               f"and touch more crops. The card v02 wording cleared the round-2 "
               f"target c0107 in arm A (verdict bad, seen_class concrete_pump_truck), "
               f"but c0107 persists as a raw FA in arms B and C. The single arm-A "
-              f"false accept c0127@0.85 is what the separation gate cannot defer.",
+              f"false accept c0127@0.85 sits above the mechanical dial 0.0, so "
+              f"the separation gate fails there; a higher dial would defer it, "
+              f"but §7 forbids re-tuning.",
               "```"]
     for a in ARMS:
         dd = _dial(r2, a)
@@ -517,6 +528,16 @@ def _fa_category(d) -> str:
             ids = ", ".join(f"{f['crop_id']}@{f['confidence']}" for f in fas) or "—"
             lines.append(f"| {label} | {a} | {len(fas)} | {catstr} | {ids} |")
     disc = d["discovery_fa"]
+    r09 = _curve_row(d["rounds"]["round-02"]["curve"], "arm-a", "0.9")
+    r09_phrase = (
+        "Raising the dial to 0.9 would defer it and still pass the rate bars "
+        "(FA " + r09["false_accept_num"] + "/" + r09["false_accept_den"] + " = "
+        + _pct(r09["false_accept_rate"]) + "%, touches " + r09["touches_num"]
+        + "/" + r09["touches_den"] + " = " + _pct(r09["touches_rate"])
+        + "% PASS — §2c), but the dial is pre-registered as mechanical (minimum "
+        "touches, plan §8) and §7 forbids re-tuning it to satisfy separation "
+        "(\"no silent tuning\"). "
+    )
     lines += ["",
               f"**Discovery (ticket 09, arm A, card v00):** {disc['n_false_accepts']} "
               f"false accepts, all self-reporting the target class — the model "
@@ -528,7 +549,8 @@ def _fa_category(d) -> str:
               "**Round-2 residual.** Arm A is down to a single raw false accept, "
               "c0127@0.85 — a concrete pump truck the owner labelled bad (visible "
               "stabilizer leg, no drum). It sits at confidence 0.85, above the "
-              "collapsed dial 0.0, so no dial that keeps FA ≤1% can defer it. Arms "
+              "mechanical dial 0.0, so at that dial it is auto-accepted and the "
+              "separation gate fails. " + r09_phrase + "Arms "
               "B and C each retain c0107 (the round-2 target) as a raw FA at/above "
               "their 0.9 dial (B: c0107@0.95; C: c0107@0.9). The card fixed the "
               "target in arm A but not in the example arms.",
@@ -698,9 +720,10 @@ def _limits(d) -> str:
         f"- **Single class, single site, single scene.** Nothing here transfers to "
         f"another class or site without its own run and its own dial. No pooling.",
         f"- **The separation gate is the binding result.** The rate bar passes but "
-        f"the one false accept (c0127@0.85) sits above the collapsed dial 0.0. The "
-        f"dial found on the working set has no confidence headroom to defer it; "
-        f"this is a stop-and-report, not a PASS.",
+        f"the one false accept (c0127@0.85) sits above the mechanical dial 0.0. A "
+        f"higher dial (0.9) would defer it and still pass the rate bars, but the "
+        f"dial is mechanically derived (minimum touches, plan §8) and §7 forbids "
+        f"re-tuning it to satisfy separation; this is a stop-and-report, not a PASS.",
         f"- **The dial was found on the working set.** t=0.0 is the mechanical "
         f"minimum-touches point, not a re-validated optimum; no re-tuning after the "
         f"freeze.",

@@ -8,7 +8,7 @@
 
 **REFUSED at the round cap — provisional; no configuration carried forward, the sealed box stays shut.**
 
-**The template-transfer question.** Does the Phase-0 telehandler definition shape (definition + examples + mechanical dial + hard gates) transfer to `concrete_mixer_truck`? On this evidence the mechanical pipeline ran end to end — three full measurements, two owner-elected HITL rounds, a hash-chained card v00→v01→v02 — and the final selected configuration meets **every rate bar** but **fails the pre-registered confidence-separation gate**, so plan §7 stop-and-report fires and no carry-forward record exists. The shape is **not confirmed transferable** here: the dial collapsed to 0.0 because raw FA was already ≤1% at threshold 0, leaving no confidence headroom to defer the single high-confidence false accept.
+**The template-transfer question.** Does the Phase-0 telehandler definition shape (definition + examples + mechanical dial + hard gates) transfer to `concrete_mixer_truck`? On this evidence the mechanical pipeline ran end to end — three full measurements, two owner-elected HITL rounds, a hash-chained card v00→v01→v02 — and the final selected configuration meets **every rate bar** but **fails the pre-registered confidence-separation gate**, so plan §7 stop-and-report fires and no carry-forward record exists. The shape is **not confirmed transferable** here: the mechanical dial (minimum touches, plan §8) collapsed to 0.0 because raw FA was already ≤1% at threshold 0, and at that dial the single high-confidence false accept c0127@0.85 is auto-accepted. A higher dial would defer it, but plan §7 forbids re-tuning the mechanical dial to satisfy separation ("no silent tuning").
 
 Final selection (round 2, card v02, twins-allowed): **arm-a** at the mechanically derived dial **t=0.0**:
 
@@ -189,7 +189,7 @@ At each arm's own twins-allowed 1% dial. The C-arm rule (plan §4, informational
 - round 1 (v01): arm-a 958.7, arm-b 1937.7, arm-c 3557.7.
 - round 2 (v02): arm-a 1166.7, arm-b 2145.7, arm-c 3765.7.
 
-**Round-2 reading.** Arm A (definition only) wins on touches (3/246 = 1.22% [0.42, 3.52]) at dial 0.0 and is the selected arm; the example arms B/C need a 0.9 dial to hold FA ≤1% and touch more crops. The card v02 wording cleared the round-2 target c0107 in arm A (verdict bad, seen_class concrete_pump_truck), but c0107 persists as a raw FA in arms B and C. The single arm-A false accept c0127@0.85 is what the separation gate cannot defer.
+**Round-2 reading.** Arm A (definition only) wins on touches (3/246 = 1.22% [0.42, 3.52]) at dial 0.0 and is the selected arm; the example arms B/C need a 0.9 dial to hold FA ≤1% and touch more crops. The card v02 wording cleared the round-2 target c0107 in arm A (verdict bad, seen_class concrete_pump_truck), but c0107 persists as a raw FA in arms B and C. The single arm-A false accept c0127@0.85 sits above the mechanical dial 0.0, so the separation gate fails there; a higher dial would defer it, but §7 forbids re-tuning.
 ```
 arm-a twins-allowed: n=246 rawFA=1 | dial@1%: t=0.0 PASS touches=3/246 FA=1/161
 arm-b twins-allowed: n=246 rawFA=2 | dial@1%: t=0.9 PASS touches=17/246 FA=1/161
@@ -252,7 +252,7 @@ always-uncertain: touches=246/246
 
 **Discovery (ticket 09, arm A, card v00):** 9 false accepts, all self-reporting the target class — the model invents `concrete mixer truck` on non-target crops (pump trucks, vacuum excavation, manhole rings, fragmentary crops). This is misidentification, not usability write-offs, and it is the failure mode the two HITL rounds targeted.
 
-**Round-2 residual.** Arm A is down to a single raw false accept, c0127@0.85 — a concrete pump truck the owner labelled bad (visible stabilizer leg, no drum). It sits at confidence 0.85, above the collapsed dial 0.0, so no dial that keeps FA ≤1% can defer it. Arms B and C each retain c0107 (the round-2 target) as a raw FA at/above their 0.9 dial (B: c0107@0.95; C: c0107@0.9). The card fixed the target in arm A but not in the example arms.
+**Round-2 residual.** Arm A is down to a single raw false accept, c0127@0.85 — a concrete pump truck the owner labelled bad (visible stabilizer leg, no drum). It sits at confidence 0.85, above the mechanical dial 0.0, so at that dial it is auto-accepted and the separation gate fails. Raising the dial to 0.9 would defer it and still pass the rate bars (FA 0/161 = 0.00%, touches 48/246 = 19.51% PASS — §2c), but the dial is pre-registered as mechanical (minimum touches, plan §8) and §7 forbids re-tuning it to satisfy separation ("no silent tuning"). Arms B and C each retain c0107 (the round-2 target) as a raw FA at/above their 0.9 dial (B: c0107@0.95; C: c0107@0.9). The card fixed the target in arm A but not in the example arms.
 
 ```
 discovery_false_accepts.json: n_false_accepts=9
@@ -418,7 +418,7 @@ Post-freeze mutation refusal is active: any card edit is FATAL and there is no r
 - **1% is not certified.** The selected arm's FA is 1/161 = 0.62% with a Wilson ceiling of 3.43%; a single false accept on 161 bad crops cannot establish ≤1%. The sealed box was never opened, so there is no independent confirmation.
 - **The sealed 25% is unread.** 82 held-back boxes are label-free and were never sent or read (ticket 14 did not run, by plan §7). They cannot certify anything; no sealed number exists for this class.
 - **Single class, single site, single scene.** Nothing here transfers to another class or site without its own run and its own dial. No pooling.
-- **The separation gate is the binding result.** The rate bar passes but the one false accept (c0127@0.85) sits above the collapsed dial 0.0. The dial found on the working set has no confidence headroom to defer it; this is a stop-and-report, not a PASS.
+- **The separation gate is the binding result.** The rate bar passes but the one false accept (c0127@0.85) sits above the mechanical dial 0.0. A higher dial (0.9) would defer it and still pass the rate bars, but the dial is mechanically derived (minimum touches, plan §8) and §7 forbids re-tuning it to satisfy separation; this is a stop-and-report, not a PASS.
 - **The dial was found on the working set.** t=0.0 is the mechanical minimum-touches point, not a re-validated optimum; no re-tuning after the freeze.
 - **Temp 0.1 is not fully deterministic.** Rates carry reply noise; the card fixed c0107 in arm A but not in arms B/C, so the example arms still misidentify the round-2 target.
 - **FR is bounded by the owner ceiling, not the bar.** 1/85 = 1.18% at the dial is under 10%, but the bar itself does not limit FR.
