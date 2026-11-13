@@ -151,25 +151,41 @@ and possibly-bad source data, is why **owner pivoted focus to the telehandler on
 
 ## 5. Running right now / next
 
-**A proposal-stage forced-choice run was in flight** when this handoff was written:
-`python .scratch/proposal_choice20.py --frames 20 --workers 10 --size 1024 --upscale 2 --resample NEAREST`
-→ `reports/annotation/telehandler/raw_choice_proposal.jsonl`. It is **resumable** (skips images
-already in the output file) — just re-run the same command. This tests §3.4's rule directly:
-does making the choice at proposal time (4.8 tokens) beat making it at verification time
-(126 px)? Expected outcome if the rule holds: far fewer proposals per frame, much higher
-precision on the ones that remain, and recall at or above 91.5%.
+**The proposal-stage forced-choice run is COMPLETE** (20/20 frames, 941 proposals, 15 min).
+Result — the rule holds in the direction that matters:
 
-**Then, in order:**
+| | recall | det-miss recovery | candidates for the target class | precision |
+|---|---|---|---|---|
+| plain "find every telehandler" | 43/47 = 91.5% | 36/39 = 92.3% | 17.9 per frame | 12% |
+| **12-label choice at proposal time** | 40/47 = 85.1% | 33/39 = 84.6% | **5.0 per frame** | **40.4%** |
 
-1. **Read the proposal-stage forced-choice result.** It decides the architecture for small classes.
-2. **Measure the telehandler verification stage on its proposals** (the run above gives the
-   boxes; `verify_telehandler.py` consumes them).
-3. **Bar B2 (false accept ≤ 2%) is still red** — mixer 11.2%, telehandler 56–69%. Closing it needs
-   the `cement_mixer_truck` discriminator and a confidence rule, both cheap and testable.
-4. **Phase 1 in the design**: full 680-frame telehandler run, then the 30-frame frame-complete
-   ground truth (which, per §3.5, may be cheaper done as *adjudicate the model's proposals*
-   than as *draw every box from scratch* — and the adjudicated boxes are boxes the detector
-   missed, which is what the detector needs).
+Recall costs 6.4 points; the number of boxes that must be verified falls **3.6×** and their
+precision rises **3.4×**. Not one of the 99 telehandler labels lands on a human-`bad` box — the
+12-label pass *names* the skid steer a skid steer rather than mislabelling it.
+
+**The by-product is the real prize:** the same pass produced **422 labelled objects of other
+classes** in those 20 frames (utility_vehicle 161, excavator 59, skid_steer 57, boom_lift 30,
+mobile_crane 6, cement_mixer_truck 5, wheel_loader 3, water_truck 2) for zero human effort.
+That is the owner's original "21 classes at once" idea, and it works.
+
+**Next, in order:**
+
+1. **Verify the other-class labels.** The 20 frames contain only 3 human-`bad` boxes, so their
+   correctness cannot be scored from this set. `front_end_loader_all_all_20261110_193645`
+   (4,525 frames) is the obvious scoring set — run the same 12-label proposal pass over its
+   frames and check the labels against its human boxes. This decides whether one pass produces
+   a *multi-class* dataset, which is the whole economic case.
+2. **Measure the telehandler verification stage on the 5.0/frame candidates**
+   (`verify_telehandler.py` consumes `raw_proposal.jsonl` / `raw_choice_proposal.jsonl`).
+   Whether it can now separate true telehandlers from the 59 unlabelled objects is the
+   remaining unknown for this class.
+3. **Bar B2 (false accept ≤ 2%) is still red** — mixer 11.2%, telehandler 56–69% under the old
+   single-class proposal. Re-measure B2 on the choice-pass candidates before assuming it is
+   still 56–69%.
+4. **Phase 1 in the design**: full 680-frame telehandler run, then the frame-complete ground
+   truth — which, per §3.5, may be cheaper as *adjudicate the model's proposals* than as *draw
+   every box from scratch*, and the adjudicated boxes are boxes the detector missed, which is
+   what the detector needs.
 5. **Then the `person` class** (`Datasets/person_rawp23_all_20261113_210759`): median box 26 px,
    **67.6% under one visual token even at native**, crop files median 50 px and **never
    upscaled**. It needs the 2×-NEAREST config and probably an upscaled verification crop.

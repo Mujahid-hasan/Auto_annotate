@@ -137,11 +137,11 @@
     }
   ],
   "server_state": {
-    "status": "running",
+    "status": "stopped",
     "port": 9013,
     "gpus": [1, 2],
     "max_model_len": 65536,
-    "release_command": "HANDOFF-ANNOTATION.md section 8 - kill by --port 9013, never pkill -f 'vllm serve'"
+    "release_command": "HANDOFF-ANNOTATION.md section 8 - kill by --port 9013, never pkill -f 'vllm serve'", "relaunch_command": "GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh"
   },
   "next_action": "Resume the proposal-stage forced-choice run, then read its result: does choosing the class at proposal time beat choosing it at verification time?",
   "context_notes": "Everything is measured rather than asserted. No claim in the design doc lacks pasted output behind it. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."

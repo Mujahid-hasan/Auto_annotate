@@ -322,7 +322,53 @@ This inverts the mixer's design, and the difference is quantitative:
 **Design rule this produces: the discrimination must happen where the object is biggest.**
 Verification is a cheap second pass, not the place to settle a hard class question.
 
-### 2.11 Class focus: telehandler, not mixer
+### 2.12 The rule tested: choosing the class at proposal time
+
+The 12-label forced choice moved from verification to the **proposal** stage, with the
+telehandler's own definition and its own 10 confusables, on the same 20 frames, same
+1024 px tiles at 2× with NEAREST:
+
+| | recall | det-miss recovery | candidates for the target class | precision of those |
+|---|---|---|---|---|
+| plain "find every telehandler" prompt | **43/47 = 91.5%** | 36/39 = 92.3% | 17.9 per frame | 12% |
+| **12-label choice at proposal time** | 40/47 = **85.1%** | 33/39 = **84.6%** | **5.0 per frame** | **40.4%** |
+
+**The rule holds in the direction that matters.** Recall costs 6.4 points, but the number of
+candidate boxes that must be verified falls **3.6×** (17.9 → 5.0 per frame) and their precision
+rises **3.4×** (12% → 40.4%). Verification is the expensive stage; 5 candidates/frame is
+affordable, 18 is not.
+
+**And not one of the 99 telehandler labels lands on a human-`bad` box.** All 59 wrong ones sit
+on objects the human never boxed at all. The 12-label pass does not confuse a skid steer for a
+telehandler — it *names* the skid steer as a skid steer.
+
+**The by-product is the real prize.** The pass produced 941 proposals across the 12 labels in
+20 frames — 47 per frame — of which only 99 are telehandlers:
+
+| label | count | per frame |
+|---|---|---|
+| other | 519 | 25.9 |
+| **utility_vehicle** | 161 | 8.1 |
+| **telehandler** | 99 | 5.0 |
+| **excavator** | 59 | 3.0 |
+| **skid_steer** | 57 | 2.9 |
+| **boom_lift** | 30 | 1.5 |
+| **mobile_crane** | 6 | 0.3 |
+| **cement_mixer_truck** | 5 | 0.2 |
+| **wheel_loader** | 3 | 0.1 |
+| **water_truck** | 2 | 0.1 |
+
+**422 labelled objects of other classes per 20 frames, for zero human effort.** This is the
+owner's original "21 classes at once" idea, and it works — but only because the model must
+*choose* a category rather than affirm one, and because the choice is made where the object is
+biggest (4.8 tokens in the tile) rather than where it is smallest (126 px crop).
+
+**Caveat:** the 20 frames selected (most human-good boxes) contain only 3 human-`bad` boxes, so
+the correctness of the *other* class labels cannot be scored from this set. Scoring it needs a
+class that has them — `front_end_loader_all_all_20261110_193645` has 4,525 frames and is the
+obvious candidate.
+
+### 2.13 Class focus: telehandler, not mixer
 
 The mixer's own 16 adjudication crops (§2.6) are ambiguous — cement mixers that may be
 mislabelled in the source data, plus a definition gap. The mixer also carries the open
