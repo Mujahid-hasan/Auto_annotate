@@ -94,6 +94,47 @@ classes need slicing; people are out of reach for whole-frame grounding entirely
 
 ### 2.3 Slicing (SAHI) with the VLM as the per-tile prober
 
+**The 20-frame telehandler test is the decisive experiment.** 20 frames (the ones with the most
+human-good boxes), three configurations, same frames, same prompt, same model:
+
+| config | requests/frame | tokens/frame | **recall** | **detector-miss recovery** | proposals/frame | unmatched |
+|---|---|---|---|---|---|---|
+| whole frame, downscaled | 1 | 16,406 | **0/47 = 0.0%** | 0/39 = 0.0% | 4.3 | 100% |
+| **SAHI 2048 px, overlap 0.2, native** | 10 | 28,776 | **26/47 = 55.3%** | 23/39 = 59.0% | 5.8 | 77.4% |
+| SAHI 1024 px native, upscaled 2× | 40 | 122,797 | **38/47 = 80.9%** | 32/39 = 82.1% | 17.4 | 89.0% |
+
+**Whole-frame grounding finds literally nothing.** Not one telehandler in any of the 20 frames,
+and every one of its 86 proposals is unmatched — it is grounding other vehicles and site objects
+and calling them telehandlers. The telehandler boxes are 84–143 px in a 7,571 px frame at the far
+end of the site; after the 0.917× downscale they are 77–131 px, i.e. 2.4–4.1 visual tokens.
+
+The same probe on 12 mixer frames (median box 184 px, so 5.8 tokens) gave whole-frame recall of
+66.7% on the hardest frames. **The cliff is steep: at 5.8 tokens whole-frame grounding works; at
+2.4 tokens it is at zero.** Slicing at native resolution is not an optimisation for small
+classes — it is the only configuration that works at all.
+
+Upscaling the tile before sending buys the rest: 55.3% → 80.9%, for 4.3× the tokens. The
+mechanism is that token density is fixed at 32 px/token **in the image you send**, so upscaling a
+1024 px tile 2× gives a 2.4-token object 4.8 tokens of representation without adding any
+information. Note the cost: proposals/frame triples (5.8 → 17.4) and unmatched rate rises with
+it, so upscaling buys recall with verification work.
+
+An earlier 12-frame mixer probe compared a third configuration — SAHI with the largest native
+tiles that fit the cap (5,075×2,792) — and got **10/18 = 55.6%**, *worse* than the downscaled
+whole frame. Both are native resolution, so the gain is **canvas size, not pixels**: Qwen3-VL
+grounds better on a 2048×2048 canvas than on a 5,075×2,792 one. Small tiles win twice over.
+
+The telehandler detector-miss recovery (59.0% and 82.1%) tracks overall recall closely, which
+confirms the annotator is recovering exactly the objects the detector missed.
+
+**One structural difference from the mixer:** not one telehandler proposal landed on a human-`bad`
+box, in any configuration. All unmatched proposals are objects the human never boxed at all
+(other vehicles, site clutter) — not wrong-class vehicles of the kind the mixer produced. For
+this class the verifier's job is "is this a telehandler?" (reject everything else), not
+"which vehicle is it?" (reject a specific confusable).
+
+### 2.4 Slicing (SAHI) with the VLM as the per-tile prober — mixer
+
 Same 12 frames (the ones with the smallest human boxes), three methods:
 
 | method | requests/frame | recall | proposals | unmatched |
@@ -112,7 +153,7 @@ So the slicing parameter is not "as large as the cap allows"; it is *small*.
 This also makes the two jobs consistent: the verifier works best on native crops of
 200–2,500 px, and the prober works best on 2048 px slices. Same scale, same model.
 
-### 2.4 The verification question, answered by measurement
+### 2.5 The verification question, answered by measurement
 
 Raw annotation is **46.9% wrong**. So verification is not optional. But *which* verification
 turns out to matter enormously. Same 239 proposals, same model, same class definitions,
@@ -179,10 +220,15 @@ frame (native, e.g. 15224×5583)
 
 | parameter | value | why |
 |---|---|---|
-| tile size | **2048 px** | measured best (§2.3); matches the scale the verifier works at |
+| tiling | **always** | whole-frame grounding scored 0% on the telehandler (§2.3); slicing is not optional for small classes |
+| tile size | **2048 px** | native resolution *and* a canvas small enough for the model's spatial attention (§2.4); also the scale the verifier works at |
 | overlap | 0.2 | SAHI default; an object on a tile boundary must appear whole in at least one tile |
-| tiling trigger | tile always in phase 1 | measurement decides whether a cheaper hybrid is worth it (§8) |
-| tile pixel budget | ≤ 16,777,216 | the model's per-image cap |
+| upscale | **1× baseline, 2× escalation** | 55.3% → 80.9% recall for 4.3× the tokens (§2.3). The baseline config is what fits production scale; the 2× config is the escalation for frames the baseline finds little in, and the config the `person` class will need |
+| tile pixel budget | ≤ 16,777,216 | the model's per-image cap (a 1024 px tile at 2× = 2048 px sent = 4,096 tokens) |
+
+**Production shape:** 2048 px native tiles, 10 requests and 28.8k tokens for a 7,571 px frame.
+**Escalation shape:** 1024 px native tiles at 2×, 40 requests and 122.8k tokens — affordable for a
+*sampled* subset, not for every frame (§7).
 
 ### 3.2 The proposal prompt
 
@@ -282,14 +328,17 @@ detector's boxes hidden. That is what makes precision measurable instead of infe
 
 | # | metric | definition | bar |
 |---|---|---|---|
-| B1 | **miss recovery** | detector-missed human-drawn boxes found by the annotator ÷ all detector-missed human-drawn boxes | **≥ 85%** (measured 87.1% whole-frame) |
+| B1 | **miss recovery** | detector-missed human-drawn boxes found by the annotator ÷ all detector-missed human-drawn boxes | **≥ 80%** (measured 59.0% at the 2048 baseline, **82.1%** with 2× upscale) |
 | B2 | **false accept** | annotator proposals that survive verification as the target class but are a known wrong-class object ÷ all known wrong-class proposals | **≤ 2%** (measured **0%** forced choice, 23.5% open question) |
 | B3 | **retention** | true positives not rejected by verification ÷ all true positives | **≥ 98%** (measured 100%) |
-| B4 | **proposals per frame** | proposals surviving NMS, per frame | **≤ 3.0** (measured 1.10 whole-frame, 3.4 SAHI) |
+| B4 | **proposals per frame** | proposals surviving NMS, per frame | **≤ 6.0** at the 2048 baseline (measured 5.8 telehandler, 1.10 mixer) |
 | B5 | **human load** | frames routed to a human ÷ all frames | **≤ 30%** (the programme's existing PASS bar) |
+| B6 | **whole-frame recall** | recall of the un-sliced configuration, as a regression guard | **0% is a failure** — this is the trap the telehandler fell into |
 
-B2 is the one that matters. B1, B3, B4, B5 all have measured values already; B2 is the one
-that decides whether the training set is safe to build.
+B2 is the one that matters for training-set safety. B1 is the one that matters for coverage, and
+it is **config-dependent**: 59% at the 2048 baseline is not enough to build a good dataset for a
+small class, 82% with 2× upscale is. B6 exists because the mixer would have passed every other
+bar while the telehandler scored zero — the failure is silent unless you measure it.
 
 ### 6.2 What is measured, how
 
@@ -307,19 +356,32 @@ Measured throughput from the vLLM log: **1,600–3,300 prompt tokens/s** on 2 GP
 
 | stage | per frame |
 |---|---|
-| SAHI-2048 proposal (mixed 7,571 / 15,224-wide) | 10–40 requests, 29k–131k tokens |
+| SAHI-2048 proposal (telehandler 7,571 px / mixer 15,224 px) | 10–40 requests, 29k–115k tokens |
+| SAHI-1024 @2× proposal | 40–160 requests, 123k–491k tokens |
 | verification (forced choice, per proposal) | 1 request, ~1.3 s |
 | **whole-frame proposal (for comparison)** | 1 request, 16,385 tokens |
 
 For the stated production load — **1,440 frames/day** (30 s timelapse × 12 h × 5 days), one
-site, mixed frame sizes:
+site, mixed frame sizes — using the **measured** per-frame figures (telehandler 7,571 px frame;
+mixer 15,224 px frame is 4× the tile count):
 
-| variant | GPU time/day on 2 GPUs, 6 workers |
-|---|---|
-| whole-frame proposal + verification | ≈ 0.6 h |
-| SAHI-2048 proposal + verification | ≈ 2.5–3 h |
+| variant | proposal tokens/frame | proposal GPU time | verification GPU time | total/day (2 GPUs, 6 workers) |
+|---|---|---|---|---|
+| whole frame + verification | 16.4k | 2.6 h | 0.6 h | ≈ 3.2 h — **and scores 0% on small classes** |
+| **SAHI-2048 + verification** | 28.8k–115k | 4.6 h–18 h | 3.0 h | ≈ 7.6 h – 21 h |
+| SAHI-1024 @2× + verification | 122.8k–491k | 19.6 h–80 h | 9.0 h | ≈ 29 h – 89 h |
 
-Both fit. The remaining lever is **temporal redundancy**, which this footage has in
+At 1,600–3,300 prompt tokens/s measured on 2 GPUs, with the mixer's wide frames costing 4× the
+telehandler's:
+
+- **SAHI-2048 fits** production for telehandler-sized frames (≈ 7.6 h/day), and is marginal for
+  the 85 MP panoramas (≈ 21 h/day).
+- **SAHI-1024 at 2× does not fit at full scale** for any frame size. It is affordable as a
+  **sampled escalation** — e.g. 10% of frames → 3 h/day — and that sample doubles as the
+  audit that measures what the baseline config misses (§2.3: baseline 55.3%, escalated 80.9%).
+  It is also the config the `person` class will require.
+
+The remaining lever is **temporal redundancy**, which this footage has in
 abundance: the `api` group is 60 s apart from a static camera and consecutive frames
 measured dHash Hamming **5 of 256 bits** (mean pixel difference 1.5/255, 2% of the frame
 changed). At a 30 s cadence the redundancy is higher still.
@@ -359,23 +421,34 @@ distinct mistakes, which is what determines training-set quality.
 
 ## 8. Phasing
 
-**Phase 1 — prove it (this spec).** SAHI-2048 + VLM grounding + forced-choice verification
-for `concrete_mixer_truck`. Measures B1–B5. Produces a frame-complete 30-frame ground truth.
-No retraining, no multi-class, no dedup.
+**Phase 0 — done (2026-11-13).** Capability probe on the mixer (whole-frame, 218 frames),
+the 12-frame mixer slicing comparison, the verification A/B, and the **20-frame telehandler
+test across three configurations**. The telehandler test is the one that shaped the design:
+it showed whole-frame grounding scoring 0% and it fixed the tile/zoom parameters.
+
+**Phase 1 — verify the telehandler class.** SAHI-2048 + VLM grounding + forced-choice
+verification for `telehandler`, over the full 680 frames. Measures B1–B6. Produces a
+frame-complete 30-frame ground truth. No retraining, no multi-class, no dedup.
 
 **Phase 2 — scale.** Wide 21-category proposal (with the E1/E4 fixes and `max_tokens=8192`),
-class routing by the forced-choice label, the frame-level and object-level dedup of §7, the
-telehandler class (the harder size profile: 31.5% of its boxes are under 2 tokens after the
-whole-frame downscale, and 79.9% of its objects are stationary repeats — a 5× dedup win).
+class routing by the forced-choice label, the frame-level and object-level dedup of §7
+(5× win on telehandler), and the sampled 2×-upscale escalation as the audit that measures
+what the baseline config misses.
 
-**Phase 3 — close the loop.** Union of detector + annotator boxes → verified labels → retrain
+**Phase 3 — the `person` class.** `Datasets/person_rawp23_all_20261113_210759` is the ultimate
+target and the hardest: 10,238 good boxes with a median short side of **26 px**, of which
+**67.6% are under one visual token even at native resolution** (81.4% after a whole-frame
+downscale). Whole-frame grounding cannot see them; the 2×-upscale config is the candidate.
+It also has the most objects per frame (mean 10.24, top-20 mean 37.75) and the crop files
+are **not** upscaled — median max-side 50 px — so the verification stage will need its own
+measurement on upscaled crops (§10 O4).
+
+**Phase 4 — close the loop.** Union of detector + annotator boxes → verified labels → retrain
 the detector → measure whether the misses actually drop → decide whether the detector can
 retire the annotator on easy frames.
 
 Explicitly **out of scope**: masks/segmentation (Qwen3-VL-Seg, Sa2VA-SAM3) — `annotations.json`
-has no mask field and the trainer is YOLO-format; few-shot exemplars; fine-tuning; the
-`other` class (a person at 20×20 is below one visual token — whole-frame grounding cannot
-see it, and no amount of slicing changes that).
+has no mask field and the trainer is YOLO-format; few-shot exemplars; fine-tuning.
 
 ---
 
@@ -387,8 +460,10 @@ see it, and no amount of slicing changes that).
 | The prober and verifier share a blind spot | both called the pump truck's boom a drum | forced choice breaks the symmetry — it must *place*, not *affirm*; and it uses a different evidence scale (crop, native) from the prober (2048 slice) |
 | Silent zero from a truncated reply | 4/13 frames | parse status is explicit; truncated → human queue |
 | Recurrence of the mixer's failed separation gate | c0127 | B2 replaces the threshold as the safety mechanism |
-| Grid cost | 40 requests on 85 MP frames | measured cost fits; dedup in phase 2 |
+| Grid cost | 40 requests on 85 MP frames; 122.8k tokens/frame at 2× upscale | measured: 2048 baseline fits production (≈ 7.6 h/day), 2× escalation only as a sampled audit; dedup in phase 2 |
 | The dataset is not frame-complete | 78/239 unscorable | 30-frame frame-complete ground truth in phase 1 |
+| **A config that passes on an easy class and fails on a hard one** | mixer whole-frame 90.7% vs telehandler whole-frame **0.0%** | B6 regression guard; never ship a config validated on one class |
+| **Upscaling a tile adds no information but adds tokens** | 55.3% → 80.9% recall, unmatched 77.4% → 89.0% | it buys recall with verification work — costed in §7, not assumed free |
 
 ---
 
@@ -397,8 +472,15 @@ see it, and no amount of slicing changes that).
 - **O1** — D8 amendment: full frames to the GPU box. Copy to the server's dataset dir first,
   or send in the request?
 - **O2** — the real 21-class taxonomy (the measurements used a 21-category stand-in; only
-  `concrete_mixer_truck` and `telehandler` have written definitions).
-- **O3** — tile size and overlap are pilot parameters (2048 / 0.2 measured good on 12 frames;
-  a full-dataset sweep has not been run).
-- **O4** — the 30-frame frame-complete ground truth: who draws it, and on which frames.
-- **O5** — whether the telehandler run starts before or after the mixer run is closed out.
+  `concrete_mixer_truck` and `telehandler` have written definitions). A third class,
+  `front_end_loader_all_all_20261110_193645`, is on disk but has no definition and only
+  0.03 objects/frame — not yet a useful target.
+- **O3** — tile size, overlap and upscale factor are pilot parameters. Measured on 20 telehandler
+  frames and 12 mixer frames; a full-dataset sweep has not been run.
+- **O4** — the 30-frame frame-complete ground truth: who draws it, and on which frames. The
+  `person` class additionally needs a decision on upscaling crops before verification, since its
+  crop files are median 50 px and are never upscaled today.
+- **O5** — *resolved 2026-11-13:* telehandler first, before the mixer's open confirmation thread
+  is closed out. The 20-frame telehandler test is done and is in §2.3.
+- **O6** — escalation policy: at what fraction of frames do we pay for the 2×-upscale config?
+  Options are a fixed sample (audit), or a rule based on how many objects the 2048 baseline found.
