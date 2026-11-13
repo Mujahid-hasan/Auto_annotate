@@ -177,12 +177,171 @@ accepted at 0.85). The brief's own decision 10 proposed raising the threshold or
 second opinion; **forced choice is that second opinion, and it is strictly better than a
 threshold.**
 
-On the 78 proposals matching nothing the human labelled, forced choice says
-`concrete_pump_truck` 21, `concrete_mixer_truck` 16, `other` 14, `flatbed_truck` 10,
-`tanker_truck` 6 — i.e. it removes 10 more would-be-wrong labels from the training set.
-
 **Conclusion: keep the two jobs, but make verification a forced choice against the class's
 confusable set, not an open question.**
+
+### 2.6 The taxonomy gap the measurement exposed
+
+The 16 proposals that forced choice still accepts but the human's full-frame review rejected
+were cut out and inspected at 4× (`reports/annotation/mixer/inspect/fc_accepted_16.jpg`):
+
+| what they actually are | n | the model's read |
+|---|---|---|
+| **concrete mixer trucks the human's scan missed** | 2 | "large rotating mixing drum on its chassis", conf 0.95 |
+| **cement mixer trucks** | 5 | "large rotating mixing drum on its chassis", conf 0.95 |
+| McNeilly telehandlers | 3 | "large rotating mixing drum…", conf 0.85–0.90 |
+| mobile cranes / flatbed | 4 | same |
+| unclear (blur) | 2 | same |
+
+Two consequences:
+
+1. **The mixer's class definition has a hole.** `classes.yaml` lists
+   `confusable: [concrete_pump_truck, dump_truck, flatbed_truck, tanker_truck,
+   mobile_crane, road_roller, excavator]` — **`cement_mixer_truck` is not on it.** A cement
+   mixer has a rotating drum mounted on a chassis, which is precisely what `must_have` asks
+   for, so the verifier has no basis to reject it. The forced-choice menu did contain
+   `cement_mixer_truck`, but the discriminator text for it was weak and the model still chose
+   the target at 0.95. **Fix: add `cement_mixer_truck` to the confusable list and write a real
+   discriminator** (barrel drum with a ladder and no discharge chute, vs a tilted drum with a
+   chute and spiral). This is the single highest-value edit to the class definition found so far.
+
+2. **The human's full-frame review, while thorough, is not exhaustive** — it missed at least
+   two real concrete mixer trucks. So the 78 "unmatched" proposals are a mixture of genuine
+   misses by the human, a different class the definition does not exclude, and real clutter.
+   Precision numbers must be reported with that caveat rather than as a single figure.
+
+**The loop this implies is cheaper than drawing ground truth from scratch:** the model
+proposes, the human adjudicates the proposals it is unsure about, and the adjudicated boxes
+are added to the dataset. 16 small crops is minutes of work; drawing 30 whole frames is hours —
+and the boxes the human adds this way are boxes the detector missed, which is exactly what the
+detector needs to learn.
+
+### 2.7 What the mixer verification leaves behind
+
+Precision, stated honestly, with the human's full-frame review as the reference:
+
+| | accepted as "mixer truck" | precision | false accept rate |
+|---|---|---|---|
+| raw proposal (no verification) | 239 | 53.1% | — |
+| open question | 161 | 78.9% | **21.1%** |
+| forced choice | 143 | 88.8% | **11.2%** |
+
+Forced choice eliminates the wrong-vehicle contamination entirely (8 → 0). The residual 11.2%
+is the 16 proposals of §2.6: cement mixer trucks (a taxonomy gap), telehandlers and cranes
+(the model over-fires on "a big cylinder on a chassis"), and two genuinely missed real
+mixers. The first two are fixed by a better class definition; the third is a gain, not a loss.
+
+The bar in §6.1 (B2 ≤ 2%) is **not yet met** — 11.2% against 2%. Closing the gap needs the
+`cement_mixer_truck` discriminator and a rule that rejects anything whose forced-choice
+confidence is low, both of which are cheap and testable. B2 is the gate that says whether the
+training set is safe to build, and it is deliberately still red.
+
+### 2.8 Upscaling: does the resampler matter?
+
+Token density is fixed at 32 px/token *in the image you send*, so a 1024 px tile sent at 2×
+gives a 2.4-token object 4.8 tokens of representation. Upscaling adds no information, so the
+resampler's interpolation artifacts are a fair question: a smooth filter softens edges and
+rings, and a blurry image can *suggest* structure that is not there — which is precisely how a
+model convinces itself it sees a mixing drum on a shape that has none.
+
+Tested on the same 20 telehandler frames, same 1024 px-tile-at-2× config, only the resampler
+changed:
+
+| resampler | recall | detector-miss recovery | proposals | unmatched |
+|---|---|---|---|---|
+| LANCZOS | 38/47 = 80.9% | 32/39 = 82.1% | 347 | 89.0% |
+| BICUBIC | 41/47 = 87.2% | 33/39 = 84.6% | 324 | 87.3% |
+| **NEAREST** | **43/47 = 91.5%** | **36/39 = 92.3%** | 358 | 88.0% |
+
+**The answer to "would upscaling add unwanted artifacts" is yes — and avoiding them is worth
+more than any other tuning in this pipeline.** NEAREST, the blocky, artifact-free resampler
+that interpolates nothing, beats both smooth resamplers by 10.6 points of recall, and it wins
+on detector-miss recovery by 10.2 points.
+
+The mechanism is straightforward once stated: LANCZOS and BICUBIC *invent* edge information
+that is not in the source pixels — a soft, waxy, out-of-distribution edge that the model has
+never seen in real imagery. NEAREST adds nothing at all, so the model receives honest pixels
+at the cost of blockiness. The general rule this gives: **when upscaling for a vision model,
+interpolate as little as possible.**
+
+That also settles the resampler question for the 2048-native config: it never upscales, so it
+has no resampler at all, and its problem is a different one (too few tokens on the object).
+
+### 2.10 The mixer result does not generalise: telehandler verification
+
+The forced choice was run over the 20-frame telehandler proposals, using the telehandler's
+**own** written definition (its 10 `confusable` classes, its `must_have`, its `reject` list and
+its `notes`, which already call out the cement-mixer overlap). 12 labels: the class, its 10
+confusables, and `other`.
+
+| config | proposals | accepted | precision of accepted | false accept | retention |
+|---|---|---|---|---|---|
+| s2048 | 115 | 55 | 43.6% | **56.4%** | 24/25 = 96.0% |
+| s1024u2 | 360 | 132 | 31.1% | **68.9%** | 41/44 = 93.2% |
+
+**Against the mixer's 11.2%, this is far worse.** The forced choice that removed 100% of the
+mixer's wrong-class false accepts does not transfer. Two measurements say why:
+
+1. **The reasons are the discriminator text being parroted back.** Every false accept reads
+   *"The machine has a long telescopic boom pivoted low at the rear of a wheeled chassis"* —
+   which is my discriminator sentence, echoed. The model applies the telehandler description
+   to anything with an arm, because the description *is* "a thing with a long arm".
+2. **The false accepts are the small crops.** Box aspect ratio is *identical* to the true
+   telehandlers (p50 1.42 vs 1.41), so these are not bare-boom boxes. But the crop the
+   verifier actually saw is much smaller:
+
+   | crop short side | true telehandlers | false accepts |
+   |---|---|---|
+   | s2048 | p50 147 px | p50 **86 px** |
+   | s1024u2 | p50 126 px | p50 **82 px**, p10 31 px |
+
+   At 80 px a telehandler, a skid steer, an excavator and a boom lift are all "a small machine
+   with an arm". The verifier is being asked to discriminate below its resolution limit.
+
+**And the real weakness is upstream, not in the verifier.** The telehandler proposal stage has
+**12% precision** (44 true telehandlers in 360 proposals, s1024u2), against the mixer's 53%
+raw precision. The model was told "locate every instance of a telehandler" and it did — it
+boxed every arm-shaped machine: skid steers (41), excavators (11), boom lifts (20), and 144
+plain `other`. The verifier then has to clean up 316 wrong proposals, and at 82 px it cannot.
+
+**So for the telehandler the forced choice belongs in the proposal stage, not in verification.**
+In the proposal stage the machine is seen in a 1024 px tile upscaled 2× — 4.8 visual tokens —
+and the model must *choose* a category rather than affirm one. The verification crop is the
+*smaller* evidence, and the wrong place to make a hard discrimination.
+
+This inverts the mixer's design, and the difference is quantitative:
+
+| | mixer | telehandler |
+|---|---|---|
+| object size | 184 px = 5.8 tokens | 74 px = 2.4 tokens |
+| confusion set | narrow (pump trucks) | broad (10 classes) |
+| proposal precision | 53% | 12% |
+| where the choice must happen | verification crop (126 px+ is enough) | **proposal tile** |
+| forced choice in verification | 11.2% false accept | 56–69% false accept |
+
+**Design rule this produces: the discrimination must happen where the object is biggest.**
+Verification is a cheap second pass, not the place to settle a hard class question.
+
+### 2.11 Class focus: telehandler, not mixer
+
+The mixer's own 16 adjudication crops (§2.6) are ambiguous — cement mixers that may be
+mislabelled in the source data, plus a definition gap. The mixer also carries the open
+confirmation thread (ticket 15, sealed box shut, verdict REFUSED). **Owner decision
+2026-11-13: move focus to the telehandler class.** Its definition is in better shape for the
+exact problem this design hits:
+
+| | mixer | telehandler |
+|---|---|---|
+| `confusable` entries | 7 | **10** |
+| `cement_mixer_truck` on the list | **no** | **yes** |
+| reject list names the cement-mixer overlap | no | yes — *"This class exists separately in this repository, so the overlap is real, not hypothetical"* |
+| objects per frame (mean) | 0.64 | 1.26 |
+| frames containing the class | 44% | 95% |
+| Phase 0 / confirmation state | open, REFUSED | closed (MARGINAL, provisional) |
+
+The telehandler's own written definition already encodes the distinctions the forced-choice
+menu needs, so its discriminators can be built from `must_have` + `reject` + `notes` rather
+than invented.
 
 ---
 
@@ -223,7 +382,8 @@ frame (native, e.g. 15224×5583)
 | tiling | **always** | whole-frame grounding scored 0% on the telehandler (§2.3); slicing is not optional for small classes |
 | tile size | **2048 px** | native resolution *and* a canvas small enough for the model's spatial attention (§2.4); also the scale the verifier works at |
 | overlap | 0.2 | SAHI default; an object on a tile boundary must appear whole in at least one tile |
-| upscale | **1× baseline, 2× escalation** | 55.3% → 80.9% recall for 4.3× the tokens (§2.3). The baseline config is what fits production scale; the 2× config is the escalation for frames the baseline finds little in, and the config the `person` class will need |
+| upscale | **1× baseline, 2× escalation** | 55.3% → 91.5% recall for 4.3× the tokens (§2.3, §2.8). The baseline config is what fits production scale; the 2× config is the escalation for frames the baseline finds little in, and the config the `person` class will need |
+| resampler | **NEAREST** | smooth resamplers invent edge information the source does not have, and the model reads that blur as structure: NEAREST beats BICUBIC by 4.3 points and LANCZOS by 10.6 (§2.8). Only matters when upscaling |
 | tile pixel budget | ≤ 16,777,216 | the model's per-image cap (a 1024 px tile at 2× = 2048 px sent = 4,096 tokens) |
 
 **Production shape:** 2048 px native tiles, 10 requests and 28.8k tokens for a 7,571 px frame.
@@ -267,9 +427,23 @@ Pay attention to what distinguishes them:
   concrete_pump_truck  = a truck with a long BOOM ARM and a PIPELINE folded on the deck;
                          it has NO mixing drum … A folded boom looks like a row of pipes,
                          not a drum.
+  cement_mixer_truck   = a BARREL drum, smooth cylinder, ladder up the side and a
+                         discharge chute at the rear; the drum sits nearly HORIZONTAL
+                         on the chassis and the cab is a rigid truck cab. It is a
+                         CEMENT mixer, not a concrete mixer.
+  concrete_mixer_truck vs cement_mixer_truck: the concrete mixer has a drum TILTED
+                         back at an angle, a wide discharge chute / funnel at the rear,
+                         and usually a spiral ladder wrapped around the drum; the
+                         cement mixer's barrel is smooth, near-horizontal and its drum
+                         sits behind a separate cab.
   …
 Reply with JSON only: {"label": "<one label>", "confidence": <0.0-1.0>, "reason": "…"}
 ```
+
+**The `cement_mixer_truck` discriminator is the part that was missing.** §2.6 shows five
+cement mixers accepted as concrete mixers at 0.95 confidence with a weak discriminator; the
+fix is both a proper description above **and** adding `cement_mixer_truck` to
+`classes.yaml` → `classes.concrete_mixer_truck.confusable`, which today omits it.
 
 The label set is derived from `classes.yaml` — `confusable` already lists
 `concrete_pump_truck, dump_truck, flatbed_truck, tanker_truck, mobile_crane, road_roller,

@@ -71,7 +71,7 @@ def match(pred, good, thr=0.5):
     return found
 
 
-def run_config(path, W, H, prompt, cfg, workers):
+def run_config(path, W, H, prompt, cfg, workers, resample="LANCZOS"):
     """cfg = dict(kind, size, overlap, upscale). Returns (pred, n_req, tokens, n_bad)."""
     pred, ntok, nbad, nreq = [], 0, 0, 0
     if cfg["kind"] == "whole":
@@ -105,7 +105,7 @@ def run_config(path, W, H, prompt, cfg, workers):
         if cw0 * ch0 * up * up > MAX_PIXELS:
             return []
         if up != 1:
-            c = c.resize((cw0 * up, ch0 * up), Image.LANCZOS)
+            c = c.resize((cw0 * up, ch0 * up), getattr(Image, resample))
         buf = io.BytesIO()
         c.save(buf, format="JPEG", quality=92)
         b64 = base64.b64encode(buf.getvalue()).decode()
@@ -136,8 +136,10 @@ def main():
     ap.add_argument("--frames", type=int, default=20)
     ap.add_argument("--pick", default="top", choices=["top", "hardest"])
     ap.add_argument("--workers", type=int, default=10)
-    ap.add_argument("--out", default=os.path.join(REPO, "reports", "annotation",
-                                                  "telehandler", "raw_class_test20.jsonl"))
+    ap.add_argument("--resample", default="BICUBIC", choices=["LANCZOS","BICUBIC","NEAREST","BILINEAR"])
+    ap.add_argument("--tag", default="")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--out", default=os.path.join(REPO, "reports", "annotation", "telehandler", "raw_class_test20.jsonl"))
     args = ap.parse_args()
 
     base = os.path.join(DATASETS, args.dataset)
@@ -180,17 +182,19 @@ def main():
     if os.path.exists(args.out):
         for l in open(args.out, encoding="utf-8"):
             try:
-                done.add(json.loads(l)["image"] + "|" + json.loads(l)["config"])
+                done.add(json.loads(l)["key"])
             except Exception:
                 pass
     fh = open(args.out, "a", encoding="utf-8")
     t0 = time.time()
 
+    if args.only:
+        CONFIGS[:] = [c for c in CONFIGS if c["name"] in args.only.split(",")]
     for cfg in CONFIGS:
         print("=== config %s ===" % cfg["name"], flush=True)
 
         def work(entry):
-            key = entry["image"] + "|" + cfg["name"]
+            key = entry["image"] + "|" + cfg["name"] + ("|" + args.tag if args.tag else "")
             if key in done:
                 return
             path = os.path.join(base, entry["image"])
@@ -200,7 +204,7 @@ def main():
             drawn = [b["box_xyxy"] for b in entry["boxes"]
                      if b["status"] == "good" and b.get("drawn")]
             raw, nreq, ntok, nbad = run_config(path, entry["width"], entry["height"],
-                                                prompt, cfg, args.workers)
+                                                prompt, cfg, args.workers, args.resample)
             kept = nms(raw)
             found = match(kept, good)
             matched = {a for a, _ in found}
@@ -216,8 +220,9 @@ def main():
                    "n_det_missed": len(missed),
                    "n_det_missed_found": sum(
                        1 for g in missed if any(iou(g, p) >= 0.5 for p in kept)),
-                   "requests": nreq, "prompt_tokens": ntok, "n_bad_status": nbad,
-                   "ious": sorted([round(v, 3) for _, v in found], reverse=True)}
+                   "requests": nreq, "prompt_tokens": ntok, "n_bad_status": nbad, "resample": args.resample, "tag": args.tag,
+                   "ious": sorted([round(v, 3) for _, v in found], reverse=True),
+                   "pred": [[round(v, 1) for v in p] for p in kept]}
             with _lock:
                 fh.write(json.dumps(rec) + "\n")
                 fh.flush()

@@ -1,0 +1,148 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-11-13T22:10:00+06:00",
+  "phase": "annotation-vlm",
+  "phase_name": "vlm-whole-frame-annotation",
+  "phase_dir": "reports/annotation",
+  "plan": "docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md",
+  "task": 3,
+  "total_tasks": 5,
+  "status": "paused",
+  "handoff": "HANDOFF-ANNOTATION.md",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Measure the whole-frame grounding capability on the mixer class",
+      "status": "done",
+      "artifact": "reports/annotation/mixer/RESULTS.md",
+      "result": "recall 127/140 = 90.7% over all 218 frames, from the image alone; raw unmatched proposal rate 46.9%"
+    },
+    {
+      "id": 2,
+      "name": "Run the 20-frame telehandler test across three slicing configurations",
+      "status": "done",
+      "artifact": "reports/annotation/telehandler/RESULTS.md",
+      "result": "whole frame 0/47 = 0.0%; SAHI-2048 native 26/47 = 55.3%; SAHI-1024 @2x 43/47 = 91.5% with NEAREST. Whole-frame grounding is a trap for small classes."
+    },
+    {
+      "id": 3,
+      "name": "Measure verification: open question vs forced choice",
+      "status": "done",
+      "artifact": "reports/annotation/mixer/inspect/fc_accepted_16.jpg",
+      "result": "mixer: forced choice removes all 8 wrong-class false accepts (21.1% -> 11.2%). telehandler: forced choice does NOT generalise (56-69% false accept) - the discrimination must happen at proposal time, not verification time."
+    },
+    {
+      "id": 4,
+      "name": "Proposal-stage forced choice on the telehandler",
+      "status": "in_progress",
+      "artifact": "reports/annotation/telehandler/raw_choice_proposal.jsonl",
+      "result": "resumable: python .scratch/proposal_choice20.py --frames 20 --workers 10 --size 1024 --upscale 2 --resample NEAREST"
+    },
+    {
+      "id": 5,
+      "name": "Phase 1: full 680-frame telehandler run plus the frame-complete ground truth",
+      "status": "not_started"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 4,
+      "name": "Read the proposal-stage forced-choice result and settle the architecture for small classes",
+      "status": "not_started"
+    },
+    {
+      "id": 5,
+      "name": "Measure the telehandler verification stage on its proposals",
+      "status": "not_started"
+    },
+    {
+      "id": 6,
+      "name": "Close bar B2 (false accept <= 2%): cement_mixer_truck discriminator plus a confidence rule",
+      "status": "not_started"
+    },
+    {
+      "id": 7,
+      "name": "Phase 1: full 680-frame telehandler run and the frame-complete ground truth",
+      "status": "not_started"
+    },
+    {
+      "id": 8,
+      "name": "Phase 3: the person class (person_rawp23_all_20261113_210759) - median box 26px, 67.6% under one visual token, crop files never upscaled",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Bar B2 (false accept <= 2%) is still red: mixer 11.2%, telehandler 56-69%. The training set is not safe to build yet.",
+      "type": "technical",
+      "workaround": "The proposal-stage forced choice is the designed fix; the cement_mixer_truck discriminator and a confidence rule are the other two cheap levers."
+    },
+    {
+      "description": "The mixer's class definition omits cement_mixer_truck from its confusable list, so the verifier has no basis to reject a vehicle with a rotating drum on a chassis.",
+      "type": "technical",
+      "workaround": "Add it to configs/classes.yaml and write a real discriminator. The telehandler's list already includes it."
+    }
+  ],
+  "async_jobs": [
+    {
+      "name": "proposal-stage forced choice, telehandler",
+      "command": "python .scratch/proposal_choice20.py --frames 20 --workers 10 --size 1024 --upscale 2 --resample NEAREST",
+      "output": "reports/annotation/telehandler/raw_choice_proposal.jsonl",
+      "resumable": true
+    }
+  ],
+  "human_actions_pending": [
+    {
+      "id": "O1",
+      "question": "D8 amendment: full frames to the GPU box - copy to the server's dataset dir first, or send in the request?"
+    },
+    {
+      "id": "O2",
+      "question": "The real 21-class taxonomy. Only mixer and telehandler have written definitions."
+    },
+    {
+      "id": "O4",
+      "question": "The frame-complete ground truth: who draws it, and does the person class get upscaled crops before verification?"
+    },
+    {
+      "id": "O6",
+      "question": "Escalation policy: at what fraction of frames do we pay for the 2x-upscale config?"
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Tile every frame. Whole-frame grounding scored 0% on the telehandler and is not an option for small classes.",
+      "rationale": "Measured on 20 frames: 0/47 whole-frame vs 43/47 at SAHI-1024 @2x with NEAREST.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "Use NEAREST for any upscaling.",
+      "rationale": "It beats BICUBIC by 4.3 points and LANCZOS by 10.6 points of recall. Smooth resamplers invent edge information the source does not have and the model reads that softness as structure.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "Move class focus from mixer to telehandler.",
+      "rationale": "Owner decision 2026-11-13: the mixer may have bad source data and carries the open confirmation thread. The telehandler's confusable list (10 entries, including cement_mixer_truck) is in better shape and it has 2x the objects per frame.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "No detector input in the proposal stage.",
+      "rationale": "The annotation job has no prior to anchor to, and it matches the existing D1 rule that a detector claim anchors the model into agreeing.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "Object identity is keyed by box position, not by a crop hash.",
+      "rationale": "Crop perceptual hashes never match the same object twice (Hamming p50 403/992); box position does (same-object centre gap p50 6px) because the camera is static.",
+      "phase": "annotation-vlm"
+    }
+  ],
+  "server_state": {
+    "status": "running",
+    "port": 9013,
+    "gpus": [1, 2],
+    "max_model_len": 65536,
+    "release_command": "HANDOFF-ANNOTATION.md section 8 - kill by --port 9013, never pkill -f 'vllm serve'"
+  },
+  "next_action": "Resume the proposal-stage forced-choice run, then read its result: does choosing the class at proposal time beat choosing it at verification time?",
+  "context_notes": "Everything is measured rather than asserted. No claim in the design doc lacks pasted output behind it. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."
+}
