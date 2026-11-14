@@ -1,0 +1,72 @@
+{
+  "ticket": "13b-round-2-rerun",
+  "class": "concrete_mixer_truck",
+  "purpose": "HITL round 2: rerun all working crops under card v02; no discovery seed",
+  "started_at": "2026-11-12T08:56:54+00:00",
+  "finished_at": "2026-11-12T09:13:55+00:00",
+  "model": "qwen3-vl-verification",
+  "url": "http://192.168.55.23:9013/v1",
+  "temperature": 0.1,
+  "max_tokens": 512,
+  "max_model_len": 8192,
+  "image_policy": {
+    "max_side": 0,
+    "native": true,
+    "fixed_by": "ticket 08 dry_run_summary.json"
+  },
+  "owner_decisions": {
+    "round_election": {
+      "gate": "05-round-2",
+      "answers": {
+        "Q1": "yes",
+        "Q2": "this is pump truck in focus so verdict bad this is pump truck in focus so verdict bad this is drum alright but one it is partial, two it is vertical not titled, three no truck attached, four size is too small, five partial crop and finally this is a manhole rings might be back part of a truck. this is bad because too zoomed in, no titled solid cylinder, no truck is within view."
+      },
+      "answer_file": "gates/05-round-2/answers.txt",
+      "answer_file_sha256": "312bb8ac1fe51c62b6db37bb3fec2c77bf29c502b278393d0a017a51b798eb06"
+    }
+  },
+  "arm_a_seed": {
+    "source": null,
+    "records": 0,
+    "verbatim": false,
+    "resent": true,
+    "prompt_sha256_matches_locked": true,
+    "manifest_sha256_matches_current": true,
+    "note": "no seed; arm A was sent under this run's prompt bundle"
+  },
+  "working_boxes": 246,
+  "held_back_boxes_never_read": 82,
+  "manifest_sha256": "2c2a477e20fd3a967c91bc6ccec5ba74862e3b6b11c735d761364d5d7e9abb46",
+  "prompt_sha256": {
+    "arm-a": "e067de94c2196c9b37d2a16d3accd0a6108bea4f779725af5021a256f9ad1929",
+    "arm-b": "f9068c753ccf0b8683a887c2713a4ab551a2bf117ffd6465a0fcb643c452cdd0",
+    "arm-c": "9991262dc5cf3a2586ccd75c1ef95d102ffeb85995f6005de441608369bfb3b4"
+  },
+  "matrix": {
+    "working_crops": 246,
+    "arms": [
+      "arm-a",
+      "arm-b",
+      "arm-c"
+    ],
+    "expected_pairs": 738,
+    "seeded_pairs": 0,
+    "to_send_pairs": 738,
+    "logged_pairs": 738,
+    "remaining_pairs": 0,
+    "missing_pairs": 0,
+    "duplicate_rows": 0,
+    "pairs_outside_matrix": [],
+    "complete": true
+  },
+  "records": 738,
+  "requests_this_invocation": 738,
+  "invalid_json_replies": 0,
+  "downscaled": [],
+  "all_fit": true,
+  "prompt_tokens_max": 5737,
+  "prompt_tokens_avg": 2359.3,
+  "latency_avg_s": 1.38,
+  "latency_max_s": 22.8487,
+  "log": "measurement.jsonl"
+}

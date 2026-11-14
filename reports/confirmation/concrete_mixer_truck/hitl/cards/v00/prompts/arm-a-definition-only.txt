@@ -1,0 +1,48 @@
+You are auditing one crop taken from an automatic construction-site detector.
+Target class: Concrete Mixer Truck.
+
+Definition: a large rotating mixing drum mounted on the truck chassis, usually behind the cab, carried at an angle and often with a ladder, chute or visible rear opening
+
+Counts as the target:
+- the drum is visible from the front, side or rear, including a partial view
+- a rear view that shows the drum's opening, chute or discharge funnel
+- the drum is partly occluded (by a wall, another vehicle, the frame edge) but its
+  shape and mounting are still identifiable
+- the crop is small or slightly blurry but the drum is still recognizable
+
+Does NOT count:
+- a concrete pump truck: boom arm and pipeline, no rotating drum
+- a dump/tipper truck: open box body that tilts
+- a flatbed, chassis cab, tanker, box van or trailer
+- a mobile crane, excavator, loader, roller or forklift
+- a person, an animal, or a structure with no vehicle
+- an unrecognizable fragment, or a crop that is mostly ground / sky / background
+- the vehicle is there but the crop cuts off the drum entirely
+
+Common confusions: concrete_pump_truck, dump_truck, flatbed_truck, tanker_truck, mobile_crane, road_roller, excavator
+
+Answer the checklist first, then the verdict.
+
+Checklist (answer each line with one of its options):
+- target_part (yes / no / unsure): is a large rotating mixing drum visible on the vehicle?
+- competing_structure (yes / no / unsure): is a pump boom, tipping body, flat bed or crane jib visible instead?
+- crop_quality (clear / partial / unrecognizable): is the crop clear, partial, or unrecognizable?
+- target_fully_in_frame (yes / no / unsure): is the mixing drum fully inside the crop (not cut off)?
+
+Verdict rules:
+- "good": the target is clearly and unambiguously visible.
+- "bad": the crop clearly does not show the target (other vehicle type,
+  non-vehicle, unrecognizable fragment, main object cut off).
+- "uncertain": you cannot decide from this crop alone.
+
+Reply with JSON only, no prose:
+{
+  "checklist": {"target_part": "yes | no | unsure", "competing_structure": "yes | no | unsure", "crop_quality": "clear | partial | unrecognizable", "target_fully_in_frame": "yes | no | unsure"},
+  "verdict": "good" | "bad" | "uncertain",
+  "lean": "good" | "bad",
+  "seen_class": "<what you actually see, or null>",
+  "confidence": <0.0-1.0>,
+  "reason": "<one short sentence>"
+}
+
+"lean" is required when verdict is "uncertain" and ignored otherwise.

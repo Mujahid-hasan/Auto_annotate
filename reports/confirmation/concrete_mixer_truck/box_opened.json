@@ -1,0 +1,22 @@
+{
+  "ticket": "14b-sealed-run",
+  "class": "concrete_mixer_truck",
+  "opened_at": "2026-11-12T14:56:37+00:00",
+  "opened_by": "scripts/run_sealed_confirmation.py",
+  "owner_decision": {
+    "Q1": "the owner authorizes opening the sealed 82 ONCE as a DIAGNOSTIC, not a certification \u2014 they have abundant unannotated data and will validate the next card on fresh data, so the 82 are expendable. This consciously overrides plan \u00a77 ('no sealed opening on separation failure'). The verdict stays REFUSED; the sealed number is informational.",
+    "Q2": "Score the refused CANDIDATE arm-a @ dial 0.0 (kept as evidence in hitl/freeze.json); there is no carry_forward.json."
+  },
+  "answer_file_sha256": "d4e634a99cd16c2965d6b7f99b0b34a622a07c1ca34f7764a5a48b4980559291",
+  "arm": "arm-a",
+  "dial": 0.0,
+  "card_version": "v02",
+  "freeze_sha256": "dc452692003b27d51ef86e47c9037a0f773cab7e3e134db8238adee714be30bd",
+  "manifest_sha256": "fbee075e3a935cf31b550dfb87e032e8abc2e2714e0697047ae5f302ddb8f3cc",
+  "held_back_boxes": 82,
+  "held_back_images": 47,
+  "records": 82,
+  "requests_this_invocation": 82,
+  "verdict": "REFUSED",
+  "note": "The sealed box opens once. This record is the timestamp; never re-open. Diagnostic only by the owner's plan-\u00a77 override (2026-11-12); the sealed number is informational."
+}

@@ -1,0 +1,26 @@
+Working manifest: 823 crops; held-back 274 boxes are never read or sent
+Prompt hashes verified against prompts.json: arm-a
+  50/823 c0066 arm-a: prompt=938 completion=105 latency=1.2107s json_ok=True
+  100/823 c0132 arm-a: prompt=936 completion=110 latency=1.256s json_ok=True
+  150/823 c0203 arm-a: prompt=943 completion=103 latency=1.1938s json_ok=True
+  200/823 c0261 arm-a: prompt=1556 completion=110 latency=1.3934s json_ok=True
+  250/823 c0325 arm-a: prompt=943 completion=105 latency=1.2117s json_ok=True
+  300/823 c0379 arm-a: prompt=938 completion=108 latency=1.2416s json_ok=True
+  350/823 c0459 arm-a: prompt=938 completion=97 latency=1.1394s json_ok=True
+  400/823 c0531 arm-a: prompt=936 completion=118 latency=1.3334s json_ok=True
+  450/823 c0598 arm-a: prompt=943 completion=111 latency=1.27s json_ok=True
+  500/823 c0662 arm-a: prompt=956 completion=109 latency=1.2565s json_ok=True
+  550/823 c0735 arm-a: prompt=938 completion=109 latency=1.2457s json_ok=True
+  600/823 c0808 arm-a: prompt=936 completion=106 latency=1.2292s json_ok=True
+  650/823 c0882 arm-a: prompt=938 completion=96 latency=1.136s json_ok=True
+  c0919 downscaled (1335, 665) -> (1024, 510)
+  700/823 c0948 arm-a: prompt=938 completion=98 latency=1.1523s json_ok=True
+  750/823 c1006 arm-a: prompt=938 completion=112 latency=1.2761s json_ok=True
+  800/823 c1065 arm-a: prompt=938 completion=112 latency=1.2864s json_ok=True
+
+=== DISCOVERY SUMMARY ===
+Records: 823/823 expected pairs
+arm-a: records=823 prompt_tokens max=1556 avg=944.3 latency avg=1.26s invalid_json=0
+Requests this invocation: 823; retries: 0; failed pairs: 0; still missing: 0
+Decision bar recorded: docs/verification/telehandler-decision-bar.md (dated 2026-11-08, sha256 6aaf84ae883a...)
+Metadata: G:\Project\Insite\Auto_annotate\reports\phase0\telehandler\discovery_run.json

@@ -1,0 +1,59 @@
+{
+  "generated_by": "scripts/stage.py",
+  "class": "telehandler",
+  "definition": "docs/verification/telehandler-definition.md",
+  "template_source": "configs/classes.yaml",
+  "arm_a": {
+    "name": "definition_only",
+    "file": "prompts/arm-a-definition-only.txt",
+    "prompt_sha256": "32156b3f36dc265c477eecaa9587740fd9b35fe9dfe5424385888d189c2df353",
+    "examples": []
+  },
+  "arm_b": {
+    "name": "definition_plus_examples",
+    "file": "prompts/arm-b-definition-plus-examples.txt",
+    "prompt_sha256": "adfbc102e7a75293e25418093b8bf34a186845cc9369e271a45298b3b7b5c63d",
+    "examples": [
+      {
+        "slot": "x01",
+        "sha256": "1bc29c2267b9b46c192c333a774339991245f16a05fff19ec2402f680a669912"
+      },
+      {
+        "slot": "x02",
+        "sha256": "6ca01b7846c15714a9b03d93073add21ff60356f01a49f2af3a0827ae7298a07"
+      },
+      {
+        "slot": "x03",
+        "sha256": "8e5f09462f4d1c8c06f8371746da164b9c37999f46ccb6530165a19c7398260f"
+      },
+      {
+        "slot": "x04",
+        "sha256": "6eab95d9331fdb5c9b95136289245345d4fb8f82d9c67e138cbaa42a9dc35f76"
+      },
+      {
+        "slot": "x05",
+        "sha256": "7f7bbe4dd0c509a8cb956b87a625f2d37766371d16b2f09f5d0d9eb473b1a193"
+      },
+      {
+        "slot": "x06",
+        "sha256": "4dcf754df5a70e0b79e154078e3c70d3761510746dfd918f1dbe2ab33da9fbe3"
+      },
+      {
+        "slot": "x07",
+        "sha256": "86b11131617e518189aa55f2de712758d844b603f457e1af684c776326e0f03f"
+      },
+      {
+        "slot": "x08",
+        "sha256": "2068de2b910b74b63ce7fd0eaf223d879f091ba78423a128f9a8b73002930a8f"
+      },
+      {
+        "slot": "x09",
+        "sha256": "44a0cf8984c815df7e2a540fde63539d5bc5232bf6bcd7a24eba604a35308dc5"
+      },
+      {
+        "slot": "x10",
+        "sha256": "35bf2c1bf9108ff99135104fe846cb9881f8010136cb35b77ed955af0c5c1065"
+      }
+    ]
+  }
+}

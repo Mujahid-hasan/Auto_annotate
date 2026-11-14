@@ -1,0 +1,2746 @@
+{
+  "generated_by": "scripts/stage_held_back.py",
+  "note": "LOCAL ONLY. Never send this file to the inference server.",
+  "entries": [
+    {
+      "crop_id": "c0001",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_211402__3389131.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_211402__3389131.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_211402__3389131__0.jpg",
+      "staged": "staged_held/c0001.jpg",
+      "sha256": "a5a30ec1a9503ff7407e9fbaa229adc1f38db8315d7c234321754981c42cef2e"
+    },
+    {
+      "crop_id": "c0002",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_211502__3389137.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_211502__3389137.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_211502__3389137__0.jpg",
+      "staged": "staged_held/c0002.jpg",
+      "sha256": "029f66807d12d18186b34f56268ead2933cb9371054efa27560e0ab713c05c6d"
+    },
+    {
+      "crop_id": "c0008",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_212103__3389191.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_212103__3389191.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_212103__3389191__0.jpg",
+      "staged": "staged_held/c0008.jpg",
+      "sha256": "dadc2e2188dc7fdca7074a9fc64167e54b8655a2f77a10300818a14ec43b20cf"
+    },
+    {
+      "crop_id": "c0011",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_212403__3389221.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_212403__3389221.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_212403__3389221__0.jpg",
+      "staged": "staged_held/c0011.jpg",
+      "sha256": "3cab2402e601ef0882a414d9a21b1216210c93999431a0b98e43d0347153c2a5"
+    },
+    {
+      "crop_id": "c0013",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_212604__3389239.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_212604__3389239.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_212604__3389239__0.jpg",
+      "staged": "staged_held/c0013.jpg",
+      "sha256": "a9cca90397537c91fd8759670485c5de52d32afa0e850e89556c4db54784777c"
+    },
+    {
+      "crop_id": "c0018",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_213204__3389290.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_213204__3389290.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_213204__3389290__0.jpg",
+      "staged": "staged_held/c0018.jpg",
+      "sha256": "520e08a4b83fad67c2d805ce175aa3a4bfc7e21bbab4f045284120ab4f174f8d"
+    },
+    {
+      "crop_id": "c0028",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_214305__3389392.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_214305__3389392.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_214305__3389392__0.jpg",
+      "staged": "staged_held/c0028.jpg",
+      "sha256": "8dca8c310d976c10e18aface43de4b7da32516af4a6340c7ce80d862a8118646"
+    },
+    {
+      "crop_id": "c0029",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_214405__3389398.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_214405__3389398.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_214405__3389398__0.jpg",
+      "staged": "staged_held/c0029.jpg",
+      "sha256": "369c9ea8a7cdcb191b89b47f85d3b9560960f5b77f5b7a28f85889380e866d3b"
+    },
+    {
+      "crop_id": "c0034",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_214911__3389443.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_214911__3389443.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_214911__3389443__0.jpg",
+      "staged": "staged_held/c0034.jpg",
+      "sha256": "ea9760de2287c9fc6df5d3c8a6f8dab627a0c9d3bd1de38ec1826a572faa01c3"
+    },
+    {
+      "crop_id": "c0036",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_215111__3389461.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_215111__3389461.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_215111__3389461__0.jpg",
+      "staged": "staged_held/c0036.jpg",
+      "sha256": "3dacc4452c3a1817ad1a4b5b6bf055069608dd3a2e2b856da7a5988b0bfaccee"
+    },
+    {
+      "crop_id": "c0038",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_215311__3389479.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_215311__3389479.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_215311__3389479__0.jpg",
+      "staged": "staged_held/c0038.jpg",
+      "sha256": "2bf695236729d4e0f6921d6dcbe2b51bea34bcbc064add6f766dfe4ef03804a1"
+    },
+    {
+      "crop_id": "c0048",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_220512__3389601.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_220512__3389601.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_220512__3389601__0.jpg",
+      "staged": "staged_held/c0048.jpg",
+      "sha256": "9af743971603ba45715431e300a47a6027fad729c6a3f414a74fb362f58f05ad"
+    },
+    {
+      "crop_id": "c0049",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_220612__3389613.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_220612__3389613.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_220612__3389613__0.jpg",
+      "staged": "staged_held/c0049.jpg",
+      "sha256": "39bcf1a8d0cb4f6e74b1395cf12a918592abd11e8be9720eaeb7016348dfe015"
+    },
+    {
+      "crop_id": "c0053",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_221113__3389674.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_221113__3389674.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_221113__3389674__0.jpg",
+      "staged": "staged_held/c0053.jpg",
+      "sha256": "78755a46887463ad07cf6a9c3beed055124ab5247c01251dc62393938760749c"
+    },
+    {
+      "crop_id": "c0056",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_221413__3389710.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_221413__3389710.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_221413__3389710__0.jpg",
+      "staged": "staged_held/c0056.jpg",
+      "sha256": "81e21b2cfac7c16ba7ca380cafe518448487d06248071ad17bda3d860aa53ed2"
+    },
+    {
+      "crop_id": "c0058",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_221613__3389734.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260906_221613__3389734.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_221613__3389734__0.jpg",
+      "staged": "staged_held/c0058.jpg",
+      "sha256": "354f3f7eca3556837f5fbc08bbea070eedb23779d2f1e4522e0d2b1dc52acd50"
+    },
+    {
+      "crop_id": "c0081",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_012141__3391942.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_012141__3391942.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_012141__3391942__0.jpg",
+      "staged": "staged_held/c0081.jpg",
+      "sha256": "9c945bf0cea54a642a31a1aed73972fd8fd2d17384987577b99c60e11c473507"
+    },
+    {
+      "crop_id": "c0087",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030350__3393113.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030350__3393113.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_030350__3393113__0.jpg",
+      "staged": "staged_held/c0087.jpg",
+      "sha256": "514260e979a394fb0639a25e6077e98bf0346020ff25ed91183ca4993c7b25f1"
+    },
+    {
+      "crop_id": "c0089",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030555__3393125.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030555__3393125.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_030555__3393125__0.jpg",
+      "staged": "staged_held/c0089.jpg",
+      "sha256": "08c29fb74b11b12b0ba9c8ad72493f3b496ffee98b5fe2bb727beea52e29da1f"
+    },
+    {
+      "crop_id": "c0090",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030655__3393131.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030655__3393131.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_030655__3393131__0.jpg",
+      "staged": "staged_held/c0090.jpg",
+      "sha256": "50ea37e6a20a9e56d40827b22f54bcf74782dbedaa64a68462aa9c5bc050c36a"
+    },
+    {
+      "crop_id": "c0093",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030955__3393149.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_030955__3393149.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_030955__3393149__0.jpg",
+      "staged": "staged_held/c0093.jpg",
+      "sha256": "f1e90caea8761cc001510adfa50f37caac7fd292928bb89450a67c03dc591768"
+    },
+    {
+      "crop_id": "c0094",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_031256__3393167.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_031256__3393167.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_031256__3393167__0.jpg",
+      "staged": "staged_held/c0094.jpg",
+      "sha256": "dd199ac00a2f3350fc9b14c4fd5292fb4fa15da70e8679a7cc9a21c82b151714"
+    },
+    {
+      "crop_id": "c0095",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_031356__3393173.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_031356__3393173.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_031356__3393173__0.jpg",
+      "staged": "staged_held/c0095.jpg",
+      "sha256": "cd181bda3a09e29e30ee169af0ca45a33708af5f9a140d8b92e2794bf0c1cbcb"
+    },
+    {
+      "crop_id": "c0101",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_090356__3395259.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_090356__3395259.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_090356__3395259__0.jpg",
+      "staged": "staged_held/c0101.jpg",
+      "sha256": "9b85ea6b1524b24dd740a21066c33b888bb01ef26471be7486811633f18cce71"
+    },
+    {
+      "crop_id": "c0103",
+      "box_id": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_090656__3395276.jpg::0",
+      "image": "images/dump/api/p46_c37_2026-09-07_2026-09-09/20260907_090656__3395276.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_090656__3395276__0.jpg",
+      "staged": "staged_held/c0103.jpg",
+      "sha256": "8e51ad3c849e3130228bb93a31d8265e742a97b6815b073cc4caf02ab1fd1bee"
+    },
+    {
+      "crop_id": "c0109",
+      "box_id": "images/dump/grounded/clustered-data/20260205_001024__2078298.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260205_001024__2078298.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260205_001024__2078298__0.jpg",
+      "staged": "staged_held/c0109.jpg",
+      "sha256": "8a7315fbcd4ea777f99c113958ff824305fcc1a9b79b587432188e895736f1f7"
+    },
+    {
+      "crop_id": "c0117",
+      "box_id": "images/dump/grounded/clustered-data/20260207_023019__2087758.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260207_023019__2087758.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260207_023019__2087758__0.jpg",
+      "staged": "staged_held/c0117.jpg",
+      "sha256": "49553f685b2be7cb7311d608b124be26b40d2da8d576758103d3c1cb84a9192e"
+    },
+    {
+      "crop_id": "c0118",
+      "box_id": "images/dump/grounded/clustered-data/20260207_023019__2087758.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260207_023019__2087758.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260207_023019__2087758__1.jpg",
+      "staged": "staged_held/c0118.jpg",
+      "sha256": "d7426a3a8572482a66022465aa12043464970299ae71d64d1748aae65e7e8d72"
+    },
+    {
+      "crop_id": "c0119",
+      "box_id": "images/dump/grounded/clustered-data/20260207_023019__2087758.jpg::2",
+      "image": "images/dump/grounded/clustered-data/20260207_023019__2087758.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260207_023019__2087758__2.jpg",
+      "staged": "staged_held/c0119.jpg",
+      "sha256": "0cd6e643792d1b1e0d22ba9322eaa803fb1af819bb7b7f5ac9e4a15aca4e942d"
+    },
+    {
+      "crop_id": "c0120",
+      "box_id": "images/dump/grounded/clustered-data/20260207_053100__2088839.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260207_053100__2088839.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260207_053100__2088839__0.jpg",
+      "staged": "staged_held/c0120.jpg",
+      "sha256": "38e946b743bb0c0b4052ce3ff19b365ff095580570bd6bd36bbd584d8c71ccc0"
+    },
+    {
+      "crop_id": "c0125",
+      "box_id": "images/dump/grounded/clustered-data/20260207_081120__2089799.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260207_081120__2089799.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260207_081120__2089799__0.jpg",
+      "staged": "staged_held/c0125.jpg",
+      "sha256": "3e790ad8d9bb8824e12982c7fa2f20121c8ca61cbb5aa03b9feb467f7d58a80d"
+    },
+    {
+      "crop_id": "c0126",
+      "box_id": "images/dump/grounded/clustered-data/20260207_081120__2089799.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260207_081120__2089799.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260207_081120__2089799__1.jpg",
+      "staged": "staged_held/c0126.jpg",
+      "sha256": "0b719573b44ddcd38035d6d4c77b76fb1f985dbc2b25bbd328e2ae8bd0bb3afe"
+    },
+    {
+      "crop_id": "c0153",
+      "box_id": "images/dump/grounded/clustered-data/20260212_032051__2109633.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260212_032051__2109633.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260212_032051__2109633__0.jpg",
+      "staged": "staged_held/c0153.jpg",
+      "sha256": "cec02edbdfc5a27665518e52d819e68d7217eded23a80220f0cee0e7820a2f06"
+    },
+    {
+      "crop_id": "c0155",
+      "box_id": "images/dump/grounded/clustered-data/20260212_075105__2111253.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260212_075105__2111253.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260212_075105__2111253__0.jpg",
+      "staged": "staged_held/c0155.jpg",
+      "sha256": "52a31970915b769d4864c21c7f1eb22c20550a865b345b2034d399bb1d1aea48"
+    },
+    {
+      "crop_id": "c0159",
+      "box_id": "images/dump/grounded/clustered-data/20260213_033030__2114007.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260213_033030__2114007.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260213_033030__2114007__0.jpg",
+      "staged": "staged_held/c0159.jpg",
+      "sha256": "1f2395cecfa3d5bba1a8a0a33264a8f077e79c397b12b930337739a2bc8e1aba"
+    },
+    {
+      "crop_id": "c0160",
+      "box_id": "images/dump/grounded/clustered-data/20260213_033030__2114007.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260213_033030__2114007.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260213_033030__2114007__1.jpg",
+      "staged": "staged_held/c0160.jpg",
+      "sha256": "b9f3b5fa0ed2a6361b86b3d44df7e6e652df91583fe79358d59214e715554bec"
+    },
+    {
+      "crop_id": "c0161",
+      "box_id": "images/dump/grounded/clustered-data/20260213_033030__2114007.jpg::2",
+      "image": "images/dump/grounded/clustered-data/20260213_033030__2114007.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260213_033030__2114007__2.jpg",
+      "staged": "staged_held/c0161.jpg",
+      "sha256": "ab135c4dcd3e7010342a5cc8bc6d3734871c243dce90ab17f90acb8ad601d163"
+    },
+    {
+      "crop_id": "c0162",
+      "box_id": "images/dump/grounded/clustered-data/20260213_071047__2115327.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260213_071047__2115327.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260213_071047__2115327__0.jpg",
+      "staged": "staged_held/c0162.jpg",
+      "sha256": "2bfda4a7cb43c7a7309bb9217fed39c58ce18f51b8e845afdad285555b3d251e"
+    },
+    {
+      "crop_id": "c0167",
+      "box_id": "images/dump/grounded/clustered-data/20260214_053056__2119045.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260214_053056__2119045.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260214_053056__2119045__0.jpg",
+      "staged": "staged_held/c0167.jpg",
+      "sha256": "3f4a0a8f11d2b97628c288b82c19d8729d40418bd221fcd2f931833096df2f1c"
+    },
+    {
+      "crop_id": "c0169",
+      "box_id": "images/dump/grounded/clustered-data/20260215_014048__2121980.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260215_014048__2121980.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260215_014048__2121980__0.jpg",
+      "staged": "staged_held/c0169.jpg",
+      "sha256": "5ee12709e32bcaa6e877bbbe856dd6b2b5deb51009ff9fcb052e8c2f4dbcc65a"
+    },
+    {
+      "crop_id": "c0170",
+      "box_id": "images/dump/grounded/clustered-data/20260215_015048__2122040.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260215_015048__2122040.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260215_015048__2122040__0.jpg",
+      "staged": "staged_held/c0170.jpg",
+      "sha256": "eb4edbd7ba4d19ff76b0e4a1f0d632c66b36c63108dac8051b287fd48d27a669"
+    },
+    {
+      "crop_id": "c0177",
+      "box_id": "images/dump/grounded/clustered-data/20260219_015026__2139288.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260219_015026__2139288.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260219_015026__2139288__0.jpg",
+      "staged": "staged_held/c0177.jpg",
+      "sha256": "d2b1b11288ccd4733ee6a63b03d48c6011bddf8dc5acf2653e711aa6d816c71d"
+    },
+    {
+      "crop_id": "c0178",
+      "box_id": "images/dump/grounded/clustered-data/20260219_230011__2142579.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260219_230011__2142579.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260219_230011__2142579__0.jpg",
+      "staged": "staged_held/c0178.jpg",
+      "sha256": "f7024b24d1cf42b8fd57731a458347cec6492171aaa8d653a716799d6826bab9"
+    },
+    {
+      "crop_id": "c0179",
+      "box_id": "images/dump/grounded/clustered-data/20260220_051104__2144799.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260220_051104__2144799.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260220_051104__2144799__0.jpg",
+      "staged": "staged_held/c0179.jpg",
+      "sha256": "44531578d7687796be2d65144e58521c239e4e32a9fbf2910445b76aa4b4f06f"
+    },
+    {
+      "crop_id": "c0182",
+      "box_id": "images/dump/grounded/clustered-data/20260221_030046__2148334.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260221_030046__2148334.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260221_030046__2148334__0.jpg",
+      "staged": "staged_held/c0182.jpg",
+      "sha256": "74b5eb975c55c8299e3905a3b195891c1c6df78245a2939324bb2cbb7c96b2b7"
+    },
+    {
+      "crop_id": "c0184",
+      "box_id": "images/dump/grounded/clustered-data/20260221_222010__2150965.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260221_222010__2150965.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260221_222010__2150965__0.jpg",
+      "staged": "staged_held/c0184.jpg",
+      "sha256": "c8fad5ca9f2cc73bfaafb5d76e1fe636b09c8f8a197ea13bc35f31ed44cc0ea8"
+    },
+    {
+      "crop_id": "c0185",
+      "box_id": "images/dump/grounded/clustered-data/20260222_074037__2154325.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260222_074037__2154325.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260222_074037__2154325__0.jpg",
+      "staged": "staged_held/c0185.jpg",
+      "sha256": "b925b54d4d7eb578e6af6ab95d4e84b08370f05ca840244fea7480e390205f4b"
+    },
+    {
+      "crop_id": "c0186",
+      "box_id": "images/dump/grounded/clustered-data/20260222_222006__2155282.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260222_222006__2155282.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260222_222006__2155282__0.jpg",
+      "staged": "staged_held/c0186.jpg",
+      "sha256": "99f1b7d32f3fc65e1d51b62a6df8fd6f9c1346b6fc9c23393bcae7d1f918d6e3"
+    },
+    {
+      "crop_id": "c0187",
+      "box_id": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260223_031020__2157022__0.jpg",
+      "staged": "staged_held/c0187.jpg",
+      "sha256": "881b0b81ee6b3e4109db1b1d91cc31e70e463484f6e9bd3f7476e4b805b1284f"
+    },
+    {
+      "crop_id": "c0188",
+      "box_id": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260223_031020__2157022.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260223_031020__2157022__1.jpg",
+      "staged": "staged_held/c0188.jpg",
+      "sha256": "c713519557406ba8f58562b85880654c8de48b3a6c11d56bc4a16b1115afd4bd"
+    },
+    {
+      "crop_id": "c0193",
+      "box_id": "images/dump/grounded/clustered-data/20260223_094114__2159363.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260223_094114__2159363.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260223_094114__2159363__0.jpg",
+      "staged": "staged_held/c0193.jpg",
+      "sha256": "599891727ccc5e355606d04ee16e7fa34a57bdf6ca5822fcea4603b1c04a097f"
+    },
+    {
+      "crop_id": "c0194",
+      "box_id": "images/dump/grounded/clustered-data/20260223_094114__2159363.jpg::1",
+      "image": "images/dump/grounded/clustered-data/20260223_094114__2159363.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260223_094114__2159363__1.jpg",
+      "staged": "staged_held/c0194.jpg",
+      "sha256": "3cdedaeb80077eda86e06d98945921c9ba5291d2daff1ff8519f62deeb714619"
+    },
+    {
+      "crop_id": "c0200",
+      "box_id": "images/dump/grounded/clustered-data/20260226_001024__2168885.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260226_001024__2168885.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260226_001024__2168885__0.jpg",
+      "staged": "staged_held/c0200.jpg",
+      "sha256": "8bd6d36bddb801c6b0740a3ac9ba1b1d2f3f78b019e9fd321a6fe7cebb894b40"
+    },
+    {
+      "crop_id": "c0206",
+      "box_id": "images/dump/grounded/clustered-data/20260228_044024__2179136.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260228_044024__2179136.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260228_044024__2179136__0.jpg",
+      "staged": "staged_held/c0206.jpg",
+      "sha256": "c0fac769413893e09ae529155cae2e550f017d7ff5d1900ef0a9820c9495f0c6"
+    },
+    {
+      "crop_id": "c0215",
+      "box_id": "images/dump/grounded/clustered-data/20260303_000009__2201785.jpg::0",
+      "image": "images/dump/grounded/clustered-data/20260303_000009__2201785.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260303_000009__2201785__0.jpg",
+      "staged": "staged_held/c0215.jpg",
+      "sha256": "199ccb9b2b96c339b0045239e69c6ad3cead6ab118c4d84b5560698b711f3604"
+    },
+    {
+      "crop_id": "c0234",
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-10T23-26-14Z_1640456.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-10T23-26-14Z_1640456.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/2025-12-10T23-26-14Z_1640456__0.jpg",
+      "staged": "staged_held/c0234.jpg",
+      "sha256": "f98f2bcbea0b3785b91d8fe7c67813ad1959c109ceb544f5050c7b2adab9256d"
+    },
+    {
+      "crop_id": "c0242",
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-03-56Z_1642121.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-03-56Z_1642121.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/2025-12-11T04-03-56Z_1642121__0.jpg",
+      "staged": "staged_held/c0242.jpg",
+      "sha256": "3c01473ab2087bc9bcf048f631897e5d8568a09b094aff0dd8dca54b557510f5"
+    },
+    {
+      "crop_id": "c0246",
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T04-33-57Z_1642301.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/2025-12-11T04-33-57Z_1642301__0.jpg",
+      "staged": "staged_held/c0246.jpg",
+      "sha256": "3872987c4b9c6682577ce1b9fc33cdc7fbd4368c98f5a6a64145a452c0ddc2aa"
+    },
+    {
+      "crop_id": "c0251",
+      "box_id": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg::0",
+      "image": "images/dump/grounded/construction-site-detection/2025-12-11T05-13-58Z_1642541.jpeg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/2025-12-11T05-13-58Z_1642541__0.jpg",
+      "staged": "staged_held/c0251.jpg",
+      "sha256": "03cfe74edd778330dd43fd3d68c7f72fce0feec3882b9467297794338178e6d7"
+    },
+    {
+      "crop_id": "c0257",
+      "box_id": "images/inf/cv2/20260203_081916__2072595.jpg::0",
+      "image": "images/inf/cv2/20260203_081916__2072595.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260203_081916__2072595__0.jpg",
+      "staged": "staged_held/c0257.jpg",
+      "sha256": "96585369efddda58d43f107897927d0da84a223f385bac91f77ec26b7def0ffb"
+    },
+    {
+      "crop_id": "c0258",
+      "box_id": "images/inf/cv2/20260204_003016__2074101.jpg::0",
+      "image": "images/inf/cv2/20260204_003016__2074101.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260204_003016__2074101__0.jpg",
+      "staged": "staged_held/c0258.jpg",
+      "sha256": "978ff88d3389aa374197b5b3ad21f257699ec4c37367be0b4c8efe502c6a1958"
+    },
+    {
+      "crop_id": "c0269",
+      "box_id": "images/inf/cv2/20260205_021608__2079049.jpg::0",
+      "image": "images/inf/cv2/20260205_021608__2079049.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260205_021608__2079049__0.jpg",
+      "staged": "staged_held/c0269.jpg",
+      "sha256": "c927fdb9ba10b10e6032476f323b56cdfadb33e1196c4544b66d16d1786b0216"
+    },
+    {
+      "crop_id": "c0296",
+      "box_id": "images/inf/cv2/20260210_022550__2100672.jpg::0",
+      "image": "images/inf/cv2/20260210_022550__2100672.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_022550__2100672__0.jpg",
+      "staged": "staged_held/c0296.jpg",
+      "sha256": "63141228572be90ec10cc35dbb9155844bdbcf1bdf71a805de259718c2d1d8ff"
+    },
+    {
+      "crop_id": "c0297",
+      "box_id": "images/inf/cv2/20260210_022550__2100672.jpg::1",
+      "image": "images/inf/cv2/20260210_022550__2100672.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_022550__2100672__1.jpg",
+      "staged": "staged_held/c0297.jpg",
+      "sha256": "c86116fccf01634c83f9f5828f37022b1de26a0aa09f215031e1bcbcc59d3619"
+    },
+    {
+      "crop_id": "c0298",
+      "box_id": "images/inf/cv2/20260210_022550__2100672.jpg::2",
+      "image": "images/inf/cv2/20260210_022550__2100672.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_022550__2100672__2.jpg",
+      "staged": "staged_held/c0298.jpg",
+      "sha256": "7aa72794b8ee6005f72475007f2f8c768d8a146dff6468d3ca92ddfaf483f69b"
+    },
+    {
+      "crop_id": "c0299",
+      "box_id": "images/inf/cv2/20260210_031927__2100993.jpg::0",
+      "image": "images/inf/cv2/20260210_031927__2100993.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_031927__2100993__0.jpg",
+      "staged": "staged_held/c0299.jpg",
+      "sha256": "f42c6c966510d8683f574372d8d64a088b28eb41cbf0a42aee50e08db23051f9"
+    },
+    {
+      "crop_id": "c0300",
+      "box_id": "images/inf/cv2/20260210_031927__2100993.jpg::1",
+      "image": "images/inf/cv2/20260210_031927__2100993.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_031927__2100993__1.jpg",
+      "staged": "staged_held/c0300.jpg",
+      "sha256": "a4c6e4a11b2129e6c69a6051b8763f1ec7e0f0c75528fb9b63a07f3334ed5c46"
+    },
+    {
+      "crop_id": "c0301",
+      "box_id": "images/inf/cv2/20260210_031927__2100993.jpg::2",
+      "image": "images/inf/cv2/20260210_031927__2100993.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_031927__2100993__2.jpg",
+      "staged": "staged_held/c0301.jpg",
+      "sha256": "02ae11304a53b72ff310d918f6c508698e5ce8c2fb1042dbea7f54619b2c15d5"
+    },
+    {
+      "crop_id": "c0302",
+      "box_id": "images/inf/cv2/20260210_071110__2102382.jpg::0",
+      "image": "images/inf/cv2/20260210_071110__2102382.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_071110__2102382__0.jpg",
+      "staged": "staged_held/c0302.jpg",
+      "sha256": "85ba355736362fe0230782705c62da9b92b1365075ca5908feff304b65b878f1"
+    },
+    {
+      "crop_id": "c0303",
+      "box_id": "images/inf/cv2/20260210_071110__2102382.jpg::1",
+      "image": "images/inf/cv2/20260210_071110__2102382.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_071110__2102382__1.jpg",
+      "staged": "staged_held/c0303.jpg",
+      "sha256": "9ebf8cf1b0112c49a37c9de25c2a5ce77859cb2ff2061238c0f6261d2e84671d"
+    },
+    {
+      "crop_id": "c0304",
+      "box_id": "images/inf/cv2/20260210_071110__2102382.jpg::2",
+      "image": "images/inf/cv2/20260210_071110__2102382.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_071110__2102382__2.jpg",
+      "staged": "staged_held/c0304.jpg",
+      "sha256": "27ecf477e0d1294e7b12a88bf942c12a9215e890054873f359f8e5f6cfb5a581"
+    },
+    {
+      "crop_id": "c0310",
+      "box_id": "images/inf/cv2/20260210_230711__2103798.jpg::0",
+      "image": "images/inf/cv2/20260210_230711__2103798.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_230711__2103798__0.jpg",
+      "staged": "staged_held/c0310.jpg",
+      "sha256": "96d1420214823e9055dad4394ddfe2e336c6edb37f78310dcab5162b90a0d5c9"
+    },
+    {
+      "crop_id": "c0311",
+      "box_id": "images/inf/cv2/20260210_230711__2103798.jpg::2",
+      "image": "images/inf/cv2/20260210_230711__2103798.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260210_230711__2103798__2.jpg",
+      "staged": "staged_held/c0311.jpg",
+      "sha256": "1d4b2e25f24c2fca21f5ddd9c9ad45e2ac447042883ecee6a4f64b2070f2916f"
+    },
+    {
+      "crop_id": "c0314",
+      "box_id": "images/inf/cv2/20260211_081855__2107104.jpg::0",
+      "image": "images/inf/cv2/20260211_081855__2107104.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260211_081855__2107104__0.jpg",
+      "staged": "staged_held/c0314.jpg",
+      "sha256": "e4a01061059205e73c3358d2f750ecccbfca3523e99db0a42aae75333a63bd20"
+    },
+    {
+      "crop_id": "c0322",
+      "box_id": "images/inf/cv2/20260212_080806__2111355.jpg::0",
+      "image": "images/inf/cv2/20260212_080806__2111355.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260212_080806__2111355__0.jpg",
+      "staged": "staged_held/c0322.jpg",
+      "sha256": "144faedde7c77f118e656a6747f616074bf6eb41573484b712c5ba0b8def431f"
+    },
+    {
+      "crop_id": "c0336",
+      "box_id": "images/inf/cv2/20260213_085450__2115951.jpg::0",
+      "image": "images/inf/cv2/20260213_085450__2115951.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260213_085450__2115951__0.jpg",
+      "staged": "staged_held/c0336.jpg",
+      "sha256": "13f57295fd959d3e98e8a81a23ec732619ae572cb56ef4a7cc0caecf91837df9"
+    },
+    {
+      "crop_id": "c0352",
+      "box_id": "images/inf/cv2/20260215_234414__2125589.jpg::0",
+      "image": "images/inf/cv2/20260215_234414__2125589.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260215_234414__2125589__0.jpg",
+      "staged": "staged_held/c0352.jpg",
+      "sha256": "840cac489b7dcaf2fefaaeaad9cf973d02ba86cef8139c45d5388b4ca5de642c"
+    },
+    {
+      "crop_id": "c0368",
+      "box_id": "images/inf/cv2/20260217_053654__2132016.jpg::0",
+      "image": "images/inf/cv2/20260217_053654__2132016.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260217_053654__2132016__0.jpg",
+      "staged": "staged_held/c0368.jpg",
+      "sha256": "fb9f5d83404b68c43d588ca01a762fdc77208f5cde255e0a69d3b14208bc8de8"
+    },
+    {
+      "crop_id": "c0369",
+      "box_id": "images/inf/cv2/20260217_053654__2132016.jpg::1",
+      "image": "images/inf/cv2/20260217_053654__2132016.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260217_053654__2132016__1.jpg",
+      "staged": "staged_held/c0369.jpg",
+      "sha256": "c44b9e81c0da57fbed3bff87663a5a920097a97eaa7b802b6b32176300249437"
+    },
+    {
+      "crop_id": "c0380",
+      "box_id": "images/inf/cv2/20260219_003212__2138820.jpg::0",
+      "image": "images/inf/cv2/20260219_003212__2138820.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260219_003212__2138820__0.jpg",
+      "staged": "staged_held/c0380.jpg",
+      "sha256": "9a24068d2168684767a682a35a67cce03fbe755408f6987bca34ce3a0a64ef61"
+    },
+    {
+      "crop_id": "c0381",
+      "box_id": "images/inf/cv2/20260219_042646__2140224.jpg::0",
+      "image": "images/inf/cv2/20260219_042646__2140224.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260219_042646__2140224__0.jpg",
+      "staged": "staged_held/c0381.jpg",
+      "sha256": "78973f35e6f2b7a08bd03b3c60aefb9e0e6f435999d65723cd65264d0f11cca0"
+    },
+    {
+      "crop_id": "c0382",
+      "box_id": "images/inf/cv2/20260219_042646__2140224.jpg::1",
+      "image": "images/inf/cv2/20260219_042646__2140224.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260219_042646__2140224__1.jpg",
+      "staged": "staged_held/c0382.jpg",
+      "sha256": "c5f7d16f48a7b5a1f062a464a1e97c7accbc925dbec4113e6a139a0e90ab1dda"
+    },
+    {
+      "crop_id": "c0383",
+      "box_id": "images/inf/cv2/20260219_042646__2140224.jpg::2",
+      "image": "images/inf/cv2/20260219_042646__2140224.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260219_042646__2140224__2.jpg",
+      "staged": "staged_held/c0383.jpg",
+      "sha256": "e061974f4263472c8321671bb40b34f800cf75acb8d89c693ebacd7e184c58be"
+    },
+    {
+      "crop_id": "c0384",
+      "box_id": "images/inf/cv2/20260219_232211__2142711.jpg::0",
+      "image": "images/inf/cv2/20260219_232211__2142711.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260219_232211__2142711__0.jpg",
+      "staged": "staged_held/c0384.jpg",
+      "sha256": "78a6ee0fce4781781a78f76996537f61a38b7de5fead7e2b14cb9c99934d9a00"
+    },
+    {
+      "crop_id": "c0385",
+      "box_id": "images/inf/cv2/20260219_232211__2142711.jpg::1",
+      "image": "images/inf/cv2/20260219_232211__2142711.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260219_232211__2142711__1.jpg",
+      "staged": "staged_held/c0385.jpg",
+      "sha256": "71298b10501223c14225a44223079faaae5645e4c82580bce0bbb6a1deb9840d"
+    },
+    {
+      "crop_id": "c0386",
+      "box_id": "images/inf/cv2/20260219_233447__2142786.jpg::0",
+      "image": "images/inf/cv2/20260219_233447__2142786.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260219_233447__2142786__0.jpg",
+      "staged": "staged_held/c0386.jpg",
+      "sha256": "d8f9d6be480f18caf0d63f76253b93d1e278022214bc49d20ecc240f196e9efc"
+    },
+    {
+      "crop_id": "c0387",
+      "box_id": "images/inf/cv2/20260219_233447__2142786.jpg::2",
+      "image": "images/inf/cv2/20260219_233447__2142786.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260219_233447__2142786__2.jpg",
+      "staged": "staged_held/c0387.jpg",
+      "sha256": "7a6a809fa2c37bd9e437b7eacb6d504b004a651c55f8e80fec917d0fb4b398c8"
+    },
+    {
+      "crop_id": "c0388",
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::0",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260220_035116__2144322__0.jpg",
+      "staged": "staged_held/c0388.jpg",
+      "sha256": "ef6e3ac9cc0517f57b4bb29a7cc9c8bcbf73c9b2bae241db6821ab4f3722fae5"
+    },
+    {
+      "crop_id": "c0389",
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::1",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260220_035116__2144322__1.jpg",
+      "staged": "staged_held/c0389.jpg",
+      "sha256": "7005fda24b6448ab6d4d06d37f626d9143c5bddd7de411458778686513c05829"
+    },
+    {
+      "crop_id": "c0390",
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::2",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260220_035116__2144322__2.jpg",
+      "staged": "staged_held/c0390.jpg",
+      "sha256": "6b24696aec4367ab93da21ecd1ab35869159388d5335afb68f282ca78ee5d74e"
+    },
+    {
+      "crop_id": "c0391",
+      "box_id": "images/inf/cv2/20260220_035116__2144322.jpg::3",
+      "image": "images/inf/cv2/20260220_035116__2144322.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260220_035116__2144322__3.jpg",
+      "staged": "staged_held/c0391.jpg",
+      "sha256": "9606b6b2054055abfd6a0c403dfdb8053a216c948d568fb9b5cac5302387efc7"
+    },
+    {
+      "crop_id": "c0399",
+      "box_id": "images/inf/cv2/20260221_040729__2148733.jpg::0",
+      "image": "images/inf/cv2/20260221_040729__2148733.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260221_040729__2148733__0.jpg",
+      "staged": "staged_held/c0399.jpg",
+      "sha256": "876f43344bd09fa41f90ebfadaef2ec6d96c015987ed714351f07611eec757c9"
+    },
+    {
+      "crop_id": "c0401",
+      "box_id": "images/inf/cv2/20260221_090541__2150518.jpg::0",
+      "image": "images/inf/cv2/20260221_090541__2150518.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260221_090541__2150518__0.jpg",
+      "staged": "staged_held/c0401.jpg",
+      "sha256": "67f070dea14518aebc99be94a4987ae7ec568ca10541c46dc2c00982c7382659"
+    },
+    {
+      "crop_id": "c0408",
+      "box_id": "images/inf/cv2/20260223_013647__2156461.jpg::0",
+      "image": "images/inf/cv2/20260223_013647__2156461.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260223_013647__2156461__0.jpg",
+      "staged": "staged_held/c0408.jpg",
+      "sha256": "60aaed3c258ebbda5fdcabd8daa86e3ce2e282030f5a5e5dde52014a0140b0fb"
+    },
+    {
+      "crop_id": "c0409",
+      "box_id": "images/inf/cv2/20260223_013647__2156461.jpg::1",
+      "image": "images/inf/cv2/20260223_013647__2156461.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260223_013647__2156461__1.jpg",
+      "staged": "staged_held/c0409.jpg",
+      "sha256": "7d7b6787ace472304599ad09c8d934c016ab44ee5d6a3275e8a999d7023939b2"
+    },
+    {
+      "crop_id": "c0421",
+      "box_id": "images/inf/cv2/20260224_023019__2161095.jpg::0",
+      "image": "images/inf/cv2/20260224_023019__2161095.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260224_023019__2161095__0.jpg",
+      "staged": "staged_held/c0421.jpg",
+      "sha256": "6bb610655722d7947ab08ac915fa58d08c195ce32c493b589a81b9f5ab234edc"
+    },
+    {
+      "crop_id": "c0422",
+      "box_id": "images/inf/cv2/20260224_023019__2161095.jpg::1",
+      "image": "images/inf/cv2/20260224_023019__2161095.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260224_023019__2161095__1.jpg",
+      "staged": "staged_held/c0422.jpg",
+      "sha256": "f0cd9f34fc834e1335b6fed6856b7963cae13b6b158425e1be645592eaad15ee"
+    },
+    {
+      "crop_id": "c0423",
+      "box_id": "images/inf/cv2/20260224_023019__2161095.jpg::2",
+      "image": "images/inf/cv2/20260224_023019__2161095.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260224_023019__2161095__2.jpg",
+      "staged": "staged_held/c0423.jpg",
+      "sha256": "d46c55a4cd690a91cc016c66d1545a93c6d5d1aa775c49b78e42e81493324def"
+    },
+    {
+      "crop_id": "c0436",
+      "box_id": "images/inf/cv2/20260226_035656__2170241.jpg::0",
+      "image": "images/inf/cv2/20260226_035656__2170241.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260226_035656__2170241__0.jpg",
+      "staged": "staged_held/c0436.jpg",
+      "sha256": "31c346fdfba3de9256e08777a2ee6338167b8bf9a35d4d93f64f9c5aa165800d"
+    },
+    {
+      "crop_id": "c0437",
+      "box_id": "images/inf/cv2/20260226_035656__2170241.jpg::1",
+      "image": "images/inf/cv2/20260226_035656__2170241.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260226_035656__2170241__1.jpg",
+      "staged": "staged_held/c0437.jpg",
+      "sha256": "e8a9f6bf5a43ea1aec57a8c484291997cb53abb6ae7d51f9f83d39fbb6074a4d"
+    },
+    {
+      "crop_id": "c0444",
+      "box_id": "images/inf/cv2/20260226_091643__2172158.jpg::0",
+      "image": "images/inf/cv2/20260226_091643__2172158.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260226_091643__2172158__0.jpg",
+      "staged": "staged_held/c0444.jpg",
+      "sha256": "ee5e166999b39771430fb63494ed9e9b14437456f01f87e2867aad80d623fe7f"
+    },
+    {
+      "crop_id": "c0445",
+      "box_id": "images/inf/cv2/20260226_091643__2172158.jpg::1",
+      "image": "images/inf/cv2/20260226_091643__2172158.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260226_091643__2172158__1.jpg",
+      "staged": "staged_held/c0445.jpg",
+      "sha256": "75a39ed7c9513d5c4a489c964804a45d9925b5fb08ace6c0303237c3a7e03822"
+    },
+    {
+      "crop_id": "c0446",
+      "box_id": "images/inf/cv2/20260226_093514__2172269.jpg::0",
+      "image": "images/inf/cv2/20260226_093514__2172269.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260226_093514__2172269__0.jpg",
+      "staged": "staged_held/c0446.jpg",
+      "sha256": "ca8e9fdecf62091359ec27abe36a4380a2ef0b4ab2d1e6ce44d162c05b2f757e"
+    },
+    {
+      "crop_id": "c0447",
+      "box_id": "images/inf/cv2/20260226_093514__2172269.jpg::1",
+      "image": "images/inf/cv2/20260226_093514__2172269.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260226_093514__2172269__1.jpg",
+      "staged": "staged_held/c0447.jpg",
+      "sha256": "ecbcf6a2cae6ba6471f116e7524144d9d0b5ca09a0e8ca58d60673c492cde8f9"
+    },
+    {
+      "crop_id": "c0448",
+      "box_id": "images/inf/cv2/20260227_095622__2176712.jpg::0",
+      "image": "images/inf/cv2/20260227_095622__2176712.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260227_095622__2176712__0.jpg",
+      "staged": "staged_held/c0448.jpg",
+      "sha256": "7a32958471a5dfca58d57d3d8c4c6411c78d65f71a013632df96594a66a412a9"
+    },
+    {
+      "crop_id": "c0449",
+      "box_id": "images/inf/cv2/20260227_095622__2176712.jpg::1",
+      "image": "images/inf/cv2/20260227_095622__2176712.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260227_095622__2176712__1.jpg",
+      "staged": "staged_held/c0449.jpg",
+      "sha256": "920e4e0c47baccc9c2bcb90db14c2df004a16dd0cbfca66fc4e7419606679082"
+    },
+    {
+      "crop_id": "c0452",
+      "box_id": "images/inf/cv2/20260228_052925__2179430.jpg::0",
+      "image": "images/inf/cv2/20260228_052925__2179430.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260228_052925__2179430__0.jpg",
+      "staged": "staged_held/c0452.jpg",
+      "sha256": "95a65d3afb9ef2a9def676df3bfd41010f4a6a3a411ac5a881ef8c326529364e"
+    },
+    {
+      "crop_id": "c0454",
+      "box_id": "images/inf/cv2/20260228_082436__2180987.jpg::0",
+      "image": "images/inf/cv2/20260228_082436__2180987.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260228_082436__2180987__0.jpg",
+      "staged": "staged_held/c0454.jpg",
+      "sha256": "ae513e8c13831a1c228f452b699b343f1a8620d21f4014ae3c40a812a3ae8a06"
+    },
+    {
+      "crop_id": "c0455",
+      "box_id": "images/inf/cv2/20260228_085838__2181395.jpg::0",
+      "image": "images/inf/cv2/20260228_085838__2181395.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260228_085838__2181395__0.jpg",
+      "staged": "staged_held/c0455.jpg",
+      "sha256": "214febca7772bcd3acd91c0a47ac4dd06c62f54be8376b9fb92e553209e129f8"
+    },
+    {
+      "crop_id": "c0460",
+      "box_id": "images/inf/cv2/20260302_002058__2193731.jpg::0",
+      "image": "images/inf/cv2/20260302_002058__2193731.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260302_002058__2193731__0.jpg",
+      "staged": "staged_held/c0460.jpg",
+      "sha256": "b4f4471f239d05e820c3cc5f672556326b74a31c1c39d1381e8716574d2b1649"
+    },
+    {
+      "crop_id": "c0461",
+      "box_id": "images/inf/cv2/20260302_002058__2193731.jpg::1",
+      "image": "images/inf/cv2/20260302_002058__2193731.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260302_002058__2193731__1.jpg",
+      "staged": "staged_held/c0461.jpg",
+      "sha256": "8e605227f12d898d0127178f2d72c87cc6032da1a6ffe96ddb8527777ae19df3"
+    },
+    {
+      "crop_id": "c0462",
+      "box_id": "images/inf/cv2/20260302_230233__2201095.jpg::0",
+      "image": "images/inf/cv2/20260302_230233__2201095.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260302_230233__2201095__0.jpg",
+      "staged": "staged_held/c0462.jpg",
+      "sha256": "e5228baed9d7ac1ba62811af794e04745c518fee82fc119aa1f908ff2cecd605"
+    },
+    {
+      "crop_id": "c0463",
+      "box_id": "images/inf/cv2/20260303_032045__2204185.jpg::0",
+      "image": "images/inf/cv2/20260303_032045__2204185.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260303_032045__2204185__0.jpg",
+      "staged": "staged_held/c0463.jpg",
+      "sha256": "f14e34546e2dc4a3a773a8e988c948fa8d0db21c0b8cc1b89898b4525c0a20f1"
+    },
+    {
+      "crop_id": "c0470",
+      "box_id": "images/inf/cv2/20260304_050042__2214730.jpg::0",
+      "image": "images/inf/cv2/20260304_050042__2214730.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260304_050042__2214730__0.jpg",
+      "staged": "staged_held/c0470.jpg",
+      "sha256": "d256e7c76ed7e4eac4f1cc2f0f84bfff93e470c4f815cb39be5eef92ad718d64"
+    },
+    {
+      "crop_id": "c0471",
+      "box_id": "images/inf/cv2/20260304_075327__2216796.jpg::0",
+      "image": "images/inf/cv2/20260304_075327__2216796.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260304_075327__2216796__0.jpg",
+      "staged": "staged_held/c0471.jpg",
+      "sha256": "6fc3415a7701c900ec5bebb5a48d408e9738365638ed437fee09d1487faecf06"
+    },
+    {
+      "crop_id": "c0472",
+      "box_id": "images/inf/cv2/20260304_225503__2220050.jpg::0",
+      "image": "images/inf/cv2/20260304_225503__2220050.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260304_225503__2220050__0.jpg",
+      "staged": "staged_held/c0472.jpg",
+      "sha256": "f82a39f5a9e5476e5d8e714b2d20d0112d790ac631112755e77298d240831be9"
+    },
+    {
+      "crop_id": "c0473",
+      "box_id": "images/inf/cv2/20260304_225503__2220050.jpg::1",
+      "image": "images/inf/cv2/20260304_225503__2220050.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260304_225503__2220050__1.jpg",
+      "staged": "staged_held/c0473.jpg",
+      "sha256": "c5d0c085f085fbdef76a23f8f3b17c6399af19fc1da20619ba37377f0c9b2a8b"
+    },
+    {
+      "crop_id": "c0474",
+      "box_id": "images/inf/cv2/20260304_225503__2220050.jpg::2",
+      "image": "images/inf/cv2/20260304_225503__2220050.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260304_225503__2220050__2.jpg",
+      "staged": "staged_held/c0474.jpg",
+      "sha256": "7588c34d29a21701b91f732ec769614e95749d75b647ee2a4b5576728e6a61ca"
+    },
+    {
+      "crop_id": "c0475",
+      "box_id": "images/inf/cv2/20260305_001106__2220962.jpg::0",
+      "image": "images/inf/cv2/20260305_001106__2220962.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260305_001106__2220962__0.jpg",
+      "staged": "staged_held/c0475.jpg",
+      "sha256": "61b3856e51aa438ceea7a9dbec37199e65711bd08358edca379ac7844c1c9134"
+    },
+    {
+      "crop_id": "c0478",
+      "box_id": "images/inf/cv2/20260305_095329__2227937.jpg::0",
+      "image": "images/inf/cv2/20260305_095329__2227937.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260305_095329__2227937__0.jpg",
+      "staged": "staged_held/c0478.jpg",
+      "sha256": "defd8506548bf3ccc4242705b30ca0d26102765ba3d2ed62e1a2b6ed9246aa52"
+    },
+    {
+      "crop_id": "c0479",
+      "box_id": "images/inf/cv2/20260305_095329__2227937.jpg::1",
+      "image": "images/inf/cv2/20260305_095329__2227937.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260305_095329__2227937__1.jpg",
+      "staged": "staged_held/c0479.jpg",
+      "sha256": "3fadc8807cb09cfb85638e75456ebb1d921ef7f87a5de236f46d592fe7b39d8a"
+    },
+    {
+      "crop_id": "c0498",
+      "box_id": "images/inf/cv2/20260308_224901__2255537.jpg::0",
+      "image": "images/inf/cv2/20260308_224901__2255537.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260308_224901__2255537__0.jpg",
+      "staged": "staged_held/c0498.jpg",
+      "sha256": "74674c68b8dde501eb511676dd681e172526cbd93ea000729493c7cd4551df5c"
+    },
+    {
+      "crop_id": "c0499",
+      "box_id": "images/inf/cv2/20260308_224901__2255537.jpg::1",
+      "image": "images/inf/cv2/20260308_224901__2255537.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260308_224901__2255537__1.jpg",
+      "staged": "staged_held/c0499.jpg",
+      "sha256": "875424a38acd6f701e8f9546123fbf7a140d276ba8eb42ebaa25eaf120539754"
+    },
+    {
+      "crop_id": "c0500",
+      "box_id": "images/inf/cv2/20260308_224901__2255537.jpg::2",
+      "image": "images/inf/cv2/20260308_224901__2255537.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260308_224901__2255537__2.jpg",
+      "staged": "staged_held/c0500.jpg",
+      "sha256": "6c8a22525313897def62d2593860685c73aac2da3f492e5a1941fd01a324a486"
+    },
+    {
+      "crop_id": "c0501",
+      "box_id": "images/inf/cv2/20260308_233703__2256113.jpg::0",
+      "image": "images/inf/cv2/20260308_233703__2256113.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260308_233703__2256113__0.jpg",
+      "staged": "staged_held/c0501.jpg",
+      "sha256": "6f1639b3f6c3cb189a30f64aea6e4d4436a40ddde428984a3b2a30148f6cf8fc"
+    },
+    {
+      "crop_id": "c0506",
+      "box_id": "images/inf/cv2/20260309_013047__2257475.jpg::0",
+      "image": "images/inf/cv2/20260309_013047__2257475.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260309_013047__2257475__0.jpg",
+      "staged": "staged_held/c0506.jpg",
+      "sha256": "38d9760776c99b7468bba297789b1efe23e0b5f8b8123602bd964c1a05e6c7c6"
+    },
+    {
+      "crop_id": "c0507",
+      "box_id": "images/inf/cv2/20260309_022957__2258181.jpg::0",
+      "image": "images/inf/cv2/20260309_022957__2258181.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260309_022957__2258181__0.jpg",
+      "staged": "staged_held/c0507.jpg",
+      "sha256": "701adaa5abc29e70b9c14b0af7c9684b70ec5c027c477b477ccb44783a6e2bec"
+    },
+    {
+      "crop_id": "c0508",
+      "box_id": "images/inf/cv2/20260309_044051__2259745.jpg::0",
+      "image": "images/inf/cv2/20260309_044051__2259745.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260309_044051__2259745__0.jpg",
+      "staged": "staged_held/c0508.jpg",
+      "sha256": "0c07724698ba63415d79b31c3213f9a3b3376e19ef56f2a0dcc111b0738477c9"
+    },
+    {
+      "crop_id": "c0509",
+      "box_id": "images/inf/cv2/20260309_044051__2259745.jpg::1",
+      "image": "images/inf/cv2/20260309_044051__2259745.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260309_044051__2259745__1.jpg",
+      "staged": "staged_held/c0509.jpg",
+      "sha256": "7a81c63c9030251bc05612f3fed6aa4564f00653cc44548c4640ab88a6a7bb65"
+    },
+    {
+      "crop_id": "c0517",
+      "box_id": "images/inf/cv2/20260310_033626__2268684.jpg::0",
+      "image": "images/inf/cv2/20260310_033626__2268684.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260310_033626__2268684__0.jpg",
+      "staged": "staged_held/c0517.jpg",
+      "sha256": "4cd05ded0cabe9ec8077b9d543ba43ea38b9f52c5e23cae082feaac671c6f67a"
+    },
+    {
+      "crop_id": "c0518",
+      "box_id": "images/inf/cv2/20260310_074250__2271633.jpg::0",
+      "image": "images/inf/cv2/20260310_074250__2271633.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260310_074250__2271633__0.jpg",
+      "staged": "staged_held/c0518.jpg",
+      "sha256": "67f919c079b78465b698895f95d05baf25f7a696fd15e067f7cb5d313d95b9bb"
+    },
+    {
+      "crop_id": "c0541",
+      "box_id": "images/inf/cv2/20260312_022513__2284585.jpg::0",
+      "image": "images/inf/cv2/20260312_022513__2284585.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260312_022513__2284585__0.jpg",
+      "staged": "staged_held/c0541.jpg",
+      "sha256": "dacebc086bf71c61ec8a2fb5623a713912b0417818e46945655f4aa8589679d6"
+    },
+    {
+      "crop_id": "c0558",
+      "box_id": "images/inf/cv2/20260313_070047__2299838.jpg::0",
+      "image": "images/inf/cv2/20260313_070047__2299838.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260313_070047__2299838__0.jpg",
+      "staged": "staged_held/c0558.jpg",
+      "sha256": "8fb84ead131ee486b6d94a275e22b937684d37dd5e40659ed035641b32036891"
+    },
+    {
+      "crop_id": "c0559",
+      "box_id": "images/inf/cv2/20260313_070047__2299838.jpg::1",
+      "image": "images/inf/cv2/20260313_070047__2299838.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260313_070047__2299838__1.jpg",
+      "staged": "staged_held/c0559.jpg",
+      "sha256": "7e0ca38a3ab7391006ebed6627f7bc635a3a9ca04e38b5490af6c71ad0791065"
+    },
+    {
+      "crop_id": "c0564",
+      "box_id": "images/inf/cv2/20260314_230632__2311035.jpg::0",
+      "image": "images/inf/cv2/20260314_230632__2311035.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260314_230632__2311035__0.jpg",
+      "staged": "staged_held/c0564.jpg",
+      "sha256": "7968f04932951c3e85b4473245516ba51f4833aa535ffe3cf7bedf8127b0ca02"
+    },
+    {
+      "crop_id": "c0565",
+      "box_id": "images/inf/cv2/20260314_230632__2311035.jpg::1",
+      "image": "images/inf/cv2/20260314_230632__2311035.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260314_230632__2311035__1.jpg",
+      "staged": "staged_held/c0565.jpg",
+      "sha256": "433e256f5fa69cbfad38cbeb26fdff62a781b07384b7ae45759cb207b396f286"
+    },
+    {
+      "crop_id": "c0571",
+      "box_id": "images/inf/cv2/20260315_073507__2317122.jpg::0",
+      "image": "images/inf/cv2/20260315_073507__2317122.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260315_073507__2317122__0.jpg",
+      "staged": "staged_held/c0571.jpg",
+      "sha256": "14b0ab45976a6304944084976de3fffff73beb5f1ca11ba641ce24c9d7e79dc6"
+    },
+    {
+      "crop_id": "c0572",
+      "box_id": "images/inf/cv2/20260315_073507__2317122.jpg::2",
+      "image": "images/inf/cv2/20260315_073507__2317122.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260315_073507__2317122__2.jpg",
+      "staged": "staged_held/c0572.jpg",
+      "sha256": "308f2b19424ff4667345fd85165a9ae0b80a69053e03ee578a3dd1f30b88562a"
+    },
+    {
+      "crop_id": "c0587",
+      "box_id": "images/inf/cv2/20260316_082730__2321826.jpg::0",
+      "image": "images/inf/cv2/20260316_082730__2321826.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_082730__2321826__0.jpg",
+      "staged": "staged_held/c0587.jpg",
+      "sha256": "4547ebdd9bc964965f0af02f12daefece46a4e2961004e68facc63be1cedd5b7"
+    },
+    {
+      "crop_id": "c0588",
+      "box_id": "images/inf/cv2/20260316_082730__2321826.jpg::1",
+      "image": "images/inf/cv2/20260316_082730__2321826.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_082730__2321826__1.jpg",
+      "staged": "staged_held/c0588.jpg",
+      "sha256": "ff5ac5b250238fb55d67510df153198fb70b3ba0e45386b8ee3b48e52b6fc9cc"
+    },
+    {
+      "crop_id": "c0589",
+      "box_id": "images/inf/cv2/20260316_082730__2321826.jpg::2",
+      "image": "images/inf/cv2/20260316_082730__2321826.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260316_082730__2321826__2.jpg",
+      "staged": "staged_held/c0589.jpg",
+      "sha256": "bfbea94b6e1f4930e7dc163a130b8f9ec1a1254a147cbe35466154c7b328c875"
+    },
+    {
+      "crop_id": "c0590",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::0",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__0.jpg",
+      "staged": "staged_held/c0590.jpg",
+      "sha256": "4371e1b7913edd5137963b6e29b2f622ac324493d9b88fbdaeaa5aa91275d3b3"
+    },
+    {
+      "crop_id": "c0591",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::1",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__1.jpg",
+      "staged": "staged_held/c0591.jpg",
+      "sha256": "73e74a30cfc63fb925cb9b76e5076d56a803dd4af5ceb4c925e8cb141bcfb5a3"
+    },
+    {
+      "crop_id": "c0592",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::2",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__2.jpg",
+      "staged": "staged_held/c0592.jpg",
+      "sha256": "27376f20db77fd0e670526a32672ba6c7adda9bfd189f19f5145c17e9e7fecaa"
+    },
+    {
+      "crop_id": "c0593",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::3",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__3.jpg",
+      "staged": "staged_held/c0593.jpg",
+      "sha256": "945eed0b3a0eb872c083c45375834ab79d1cfe7201fccfc225eaac506680531f"
+    },
+    {
+      "crop_id": "c0594",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::4",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 4,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__4.jpg",
+      "staged": "staged_held/c0594.jpg",
+      "sha256": "8eb3787f4bb24420b9269a6ca24dcefb856b32e7385636626bcdc1d7dc7cfa83"
+    },
+    {
+      "crop_id": "c0595",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::5",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 5,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__5.jpg",
+      "staged": "staged_held/c0595.jpg",
+      "sha256": "81df8162fc0aabb19fb909627063bb05ff0cce2b87c339c98f38b1dafce79599"
+    },
+    {
+      "crop_id": "c0596",
+      "box_id": "images/inf/cv2/20260316_222412__2322525.jpg::6",
+      "image": "images/inf/cv2/20260316_222412__2322525.jpg",
+      "box_index": 6,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260316_222412__2322525__6.jpg",
+      "staged": "staged_held/c0596.jpg",
+      "sha256": "5fe21d33cf1cf0d2a7821b0bcdbca4991cd93391e633cb63c722ed1d07107adc"
+    },
+    {
+      "crop_id": "c0600",
+      "box_id": "images/inf/cv2/20260317_012631__2323617.jpg::0",
+      "image": "images/inf/cv2/20260317_012631__2323617.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260317_012631__2323617__0.jpg",
+      "staged": "staged_held/c0600.jpg",
+      "sha256": "7fdb27a21a5c76ac3dc26e743a691f487eb818bd6c7b4b463ee82327137c66a0"
+    },
+    {
+      "crop_id": "c0601",
+      "box_id": "images/inf/cv2/20260317_012631__2323617.jpg::1",
+      "image": "images/inf/cv2/20260317_012631__2323617.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260317_012631__2323617__1.jpg",
+      "staged": "staged_held/c0601.jpg",
+      "sha256": "aeeabd3eb31f27e2ad8d59b222512301bd6ff3251058e049fe9ff532ebd031d0"
+    },
+    {
+      "crop_id": "c0602",
+      "box_id": "images/inf/cv2/20260317_012631__2323617.jpg::2",
+      "image": "images/inf/cv2/20260317_012631__2323617.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260317_012631__2323617__2.jpg",
+      "staged": "staged_held/c0602.jpg",
+      "sha256": "bb1c3420c8db619803623e11da8dbb8e4748a282cc8f8b706281c55bd7e06eff"
+    },
+    {
+      "crop_id": "c0603",
+      "box_id": "images/inf/cv2/20260317_012631__2323617.jpg::3",
+      "image": "images/inf/cv2/20260317_012631__2323617.jpg",
+      "box_index": 3,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260317_012631__2323617__3.jpg",
+      "staged": "staged_held/c0603.jpg",
+      "sha256": "511ab4097b6314360a8d19f277bad647916b541325e96eafb46e87cd4448fafb"
+    },
+    {
+      "crop_id": "c0610",
+      "box_id": "images/inf/cv2/20260317_053700__2325113.jpg::0",
+      "image": "images/inf/cv2/20260317_053700__2325113.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260317_053700__2325113__0.jpg",
+      "staged": "staged_held/c0610.jpg",
+      "sha256": "fb08ccda0261ece1f8b4a257895cc61d4de9858ec5da2ab9aebfca083c58edfa"
+    },
+    {
+      "crop_id": "c0611",
+      "box_id": "images/inf/cv2/20260317_053700__2325113.jpg::1",
+      "image": "images/inf/cv2/20260317_053700__2325113.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260317_053700__2325113__1.jpg",
+      "staged": "staged_held/c0611.jpg",
+      "sha256": "e78bfc3fcdc9bd94525ead5631db6f8b2932322c199d8eeb3ad1dd18139ec97c"
+    },
+    {
+      "crop_id": "c0612",
+      "box_id": "images/inf/cv2/20260317_053700__2325113.jpg::2",
+      "image": "images/inf/cv2/20260317_053700__2325113.jpg",
+      "box_index": 2,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260317_053700__2325113__2.jpg",
+      "staged": "staged_held/c0612.jpg",
+      "sha256": "659e44ba6984b86942268ad494c2d66f5ab458a9524d23b938731730630c85cb"
+    },
+    {
+      "crop_id": "c0627",
+      "box_id": "images/inf/cv2/20260319_023224__2332637.jpg::0",
+      "image": "images/inf/cv2/20260319_023224__2332637.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260319_023224__2332637__0.jpg",
+      "staged": "staged_held/c0627.jpg",
+      "sha256": "6f1f25d68f0b38ae344b1d66e3b1417f1177d4cce9ad9cb4a023ab27c8653a15"
+    },
+    {
+      "crop_id": "c0629",
+      "box_id": "images/inf/cv2/20260319_032326__2332943.jpg::0",
+      "image": "images/inf/cv2/20260319_032326__2332943.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260319_032326__2332943__0.jpg",
+      "staged": "staged_held/c0629.jpg",
+      "sha256": "70bce3b501fed8b8571be029c0e74263cb1c577006eeebe773e161ed710ba560"
+    },
+    {
+      "crop_id": "c0630",
+      "box_id": "images/inf/cv2/20260319_032326__2332943.jpg::1",
+      "image": "images/inf/cv2/20260319_032326__2332943.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260319_032326__2332943__1.jpg",
+      "staged": "staged_held/c0630.jpg",
+      "sha256": "a1cc66c02d3dec1a40bd38995bd16484769cbbba8b4d5f13a0177ac3d3dd1228"
+    },
+    {
+      "crop_id": "c0638",
+      "box_id": "images/inf/cv2/20260319_073144__2334431.jpg::0",
+      "image": "images/inf/cv2/20260319_073144__2334431.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260319_073144__2334431__0.jpg",
+      "staged": "staged_held/c0638.jpg",
+      "sha256": "8f17014cb2aae45a4c0a0334e1ce5a1acc53312948138b5c8dd4fc92619fe99a"
+    },
+    {
+      "crop_id": "c0644",
+      "box_id": "images/inf/cv2/20260320_072550__2341541.jpg::0",
+      "image": "images/inf/cv2/20260320_072550__2341541.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260320_072550__2341541__0.jpg",
+      "staged": "staged_held/c0644.jpg",
+      "sha256": "839047201e24512ca6c3ad84ec7d40d643b8bb4695ba9e6109604c9086c37690"
+    },
+    {
+      "crop_id": "c0645",
+      "box_id": "images/inf/cv2/20260320_072550__2341541.jpg::1",
+      "image": "images/inf/cv2/20260320_072550__2341541.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260320_072550__2341541__1.jpg",
+      "staged": "staged_held/c0645.jpg",
+      "sha256": "c05ad187a9f66ad431eece659028a826155d717fb1e08ac7330ac5be3aa944b9"
+    },
+    {
+      "crop_id": "c0650",
+      "box_id": "images/inf/cv2/20260321_001106__2357251.jpg::0",
+      "image": "images/inf/cv2/20260321_001106__2357251.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260321_001106__2357251__0.jpg",
+      "staged": "staged_held/c0650.jpg",
+      "sha256": "219930d8396b3e83de99fb7d3374f8689b2b6bf370b911193d62e15d3b50c49a"
+    },
+    {
+      "crop_id": "c0663",
+      "box_id": "images/inf/cv2/20260323_050423__2371464.jpg::0",
+      "image": "images/inf/cv2/20260323_050423__2371464.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260323_050423__2371464__0.jpg",
+      "staged": "staged_held/c0663.jpg",
+      "sha256": "af459888806eb7032af9d9d957c5bbd1b4327bd4e01aef9b71a3ed1cde14b577"
+    },
+    {
+      "crop_id": "c0664",
+      "box_id": "images/inf/cv2/20260323_050423__2371464.jpg::1",
+      "image": "images/inf/cv2/20260323_050423__2371464.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260323_050423__2371464__1.jpg",
+      "staged": "staged_held/c0664.jpg",
+      "sha256": "32340f3f666bc6790ebd51ac68992833c02c44a17316118d41175cc0a0f25ca6"
+    },
+    {
+      "crop_id": "c0665",
+      "box_id": "images/inf/cv2/20260323_050423__2371464.jpg::3",
+      "image": "images/inf/cv2/20260323_050423__2371464.jpg",
+      "box_index": 3,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260323_050423__2371464__3.jpg",
+      "staged": "staged_held/c0665.jpg",
+      "sha256": "d14d012096b553f6a0e0e881b2da907f3837768f24e2d1707e176dac52ef3093"
+    },
+    {
+      "crop_id": "c0673",
+      "box_id": "images/inf/cv2/20260324_091554__2377287.jpg::0",
+      "image": "images/inf/cv2/20260324_091554__2377287.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260324_091554__2377287__0.jpg",
+      "staged": "staged_held/c0673.jpg",
+      "sha256": "b0a48a38b2f4271c6ce4275404ac82f4b173cfaed275388e50c805c1bed5eb76"
+    },
+    {
+      "crop_id": "c0674",
+      "box_id": "images/inf/cv2/20260324_091554__2377287.jpg::1",
+      "image": "images/inf/cv2/20260324_091554__2377287.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260324_091554__2377287__1.jpg",
+      "staged": "staged_held/c0674.jpg",
+      "sha256": "924ffca1ef66b3186ef362c7999bff8c1feed71918f80b64014c61e1a3b24ac5"
+    },
+    {
+      "crop_id": "c0675",
+      "box_id": "images/inf/cv2/20260324_091554__2377287.jpg::2",
+      "image": "images/inf/cv2/20260324_091554__2377287.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260324_091554__2377287__2.jpg",
+      "staged": "staged_held/c0675.jpg",
+      "sha256": "f0b7554b62a37e758dcf35f7d7ddbe7ec31854bb875cd4050aabf37c2f03026b"
+    },
+    {
+      "crop_id": "c0691",
+      "box_id": "images/inf/cv2/20260805_225306__3163680.jpg::0",
+      "image": "images/inf/cv2/20260805_225306__3163680.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260805_225306__3163680__0.jpg",
+      "staged": "staged_held/c0691.jpg",
+      "sha256": "e70c4d499c2717d3b3ba01df389630d1f635b0dcb0bcd37d5d0a0f3cee28d548"
+    },
+    {
+      "crop_id": "c0692",
+      "box_id": "images/inf/cv2/20260805_225306__3163680.jpg::1",
+      "image": "images/inf/cv2/20260805_225306__3163680.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260805_225306__3163680__1.jpg",
+      "staged": "staged_held/c0692.jpg",
+      "sha256": "6b6c4590df56dfd532010e9ed4b6531df4e3fd445a2e928907091861ad2e65f2"
+    },
+    {
+      "crop_id": "c0695",
+      "box_id": "images/inf/cv2/20260805_232407__3163866.jpg::0",
+      "image": "images/inf/cv2/20260805_232407__3163866.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260805_232407__3163866__0.jpg",
+      "staged": "staged_held/c0695.jpg",
+      "sha256": "ce19497979039c2f442c202d21f10af554ed86ae04ff0d747073e59a1276b662"
+    },
+    {
+      "crop_id": "c0696",
+      "box_id": "images/inf/cv2/20260805_232407__3163866.jpg::1",
+      "image": "images/inf/cv2/20260805_232407__3163866.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260805_232407__3163866__1.jpg",
+      "staged": "staged_held/c0696.jpg",
+      "sha256": "611c91fe0e61b0e53115ef88110ab64b56579ee27ec9635a76c090f99658def7"
+    },
+    {
+      "crop_id": "c0697",
+      "box_id": "images/inf/cv2/20260806_001810__3164189.jpg::0",
+      "image": "images/inf/cv2/20260806_001810__3164189.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_001810__3164189__0.jpg",
+      "staged": "staged_held/c0697.jpg",
+      "sha256": "ae6b3e4b253f5b736d56e1d63fdfb94eac6d4f6ff230b1c014551b9d104b2cb3"
+    },
+    {
+      "crop_id": "c0698",
+      "box_id": "images/inf/cv2/20260806_001810__3164189.jpg::1",
+      "image": "images/inf/cv2/20260806_001810__3164189.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_001810__3164189__1.jpg",
+      "staged": "staged_held/c0698.jpg",
+      "sha256": "1cb17387f41c8e2120e95eacab50885079b078fcd6ad4f5cf89ec84e0592628e"
+    },
+    {
+      "crop_id": "c0699",
+      "box_id": "images/inf/cv2/20260806_004711__3164363.jpg::0",
+      "image": "images/inf/cv2/20260806_004711__3164363.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_004711__3164363__0.jpg",
+      "staged": "staged_held/c0699.jpg",
+      "sha256": "23947b8e24fa0a5467a5cd2d6bc1d04f1ad1f18edb5679eb1135e1660223dca2"
+    },
+    {
+      "crop_id": "c0700",
+      "box_id": "images/inf/cv2/20260806_004711__3164363.jpg::1",
+      "image": "images/inf/cv2/20260806_004711__3164363.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_004711__3164363__1.jpg",
+      "staged": "staged_held/c0700.jpg",
+      "sha256": "babcf04830854af7638e6cf7c3c27cc03edfbfd340a9a18f805730b0e10b3acb"
+    },
+    {
+      "crop_id": "c0701",
+      "box_id": "images/inf/cv2/20260806_013113__3164627.jpg::0",
+      "image": "images/inf/cv2/20260806_013113__3164627.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_013113__3164627__0.jpg",
+      "staged": "staged_held/c0701.jpg",
+      "sha256": "044c12f0106d2a9294f6248eb08a8818141e3e083676f2a00cd50c63197f5ed1"
+    },
+    {
+      "crop_id": "c0702",
+      "box_id": "images/inf/cv2/20260806_013113__3164627.jpg::1",
+      "image": "images/inf/cv2/20260806_013113__3164627.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_013113__3164627__1.jpg",
+      "staged": "staged_held/c0702.jpg",
+      "sha256": "2803001c100eaec4d337bec4394f656beaee695366a4fa5e3fa1479c2911ed23"
+    },
+    {
+      "crop_id": "c0703",
+      "box_id": "images/inf/cv2/20260806_013614__3164657.jpg::0",
+      "image": "images/inf/cv2/20260806_013614__3164657.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_013614__3164657__0.jpg",
+      "staged": "staged_held/c0703.jpg",
+      "sha256": "f41b2633374b695c676fc81ce388c5af9731d38176ba916aa2b7eddb7bdf7556"
+    },
+    {
+      "crop_id": "c0704",
+      "box_id": "images/inf/cv2/20260806_013614__3164657.jpg::1",
+      "image": "images/inf/cv2/20260806_013614__3164657.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_013614__3164657__1.jpg",
+      "staged": "staged_held/c0704.jpg",
+      "sha256": "aeb9cb378140213c39ffef192a7673f13d1cd0b4db592f48350ad38c1a6cd8ae"
+    },
+    {
+      "crop_id": "c0715",
+      "box_id": "images/inf/cv2/20260806_062657__3166397.jpg::0",
+      "image": "images/inf/cv2/20260806_062657__3166397.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260806_062657__3166397__0.jpg",
+      "staged": "staged_held/c0715.jpg",
+      "sha256": "b281a3e20c28a37f00a6fa00c854d239961af67641bb825bf457be48597d9e5a"
+    },
+    {
+      "crop_id": "c0716",
+      "box_id": "images/inf/cv2/20260806_062657__3166397.jpg::1",
+      "image": "images/inf/cv2/20260806_062657__3166397.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_062657__3166397__1.jpg",
+      "staged": "staged_held/c0716.jpg",
+      "sha256": "4ac58877d770972f5a2919920c3bf1ec12f99fe608c53fc2897632525506d908"
+    },
+    {
+      "crop_id": "c0717",
+      "box_id": "images/inf/cv2/20260806_062657__3166397.jpg::2",
+      "image": "images/inf/cv2/20260806_062657__3166397.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_062657__3166397__2.jpg",
+      "staged": "staged_held/c0717.jpg",
+      "sha256": "e72aef18bde0be8fb0d4d1c9d2e62530c02552be14a75caaa68bda6097dad605"
+    },
+    {
+      "crop_id": "c0720",
+      "box_id": "images/inf/cv2/20260806_082308__3167093.jpg::0",
+      "image": "images/inf/cv2/20260806_082308__3167093.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_082308__3167093__0.jpg",
+      "staged": "staged_held/c0720.jpg",
+      "sha256": "8955147588d4a7e5fbabcb3be6c80e853c11b71034e4fe0edf2014f9f79a4f55"
+    },
+    {
+      "crop_id": "c0721",
+      "box_id": "images/inf/cv2/20260806_082308__3167093.jpg::1",
+      "image": "images/inf/cv2/20260806_082308__3167093.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260806_082308__3167093__1.jpg",
+      "staged": "staged_held/c0721.jpg",
+      "sha256": "1f1176ab826f0e31f8b003799f36c5568a659952066cca27018324a966459e89"
+    },
+    {
+      "crop_id": "c0738",
+      "box_id": "images/inf/cv2/20260807_013426__3169136.jpg::0",
+      "image": "images/inf/cv2/20260807_013426__3169136.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260807_013426__3169136__0.jpg",
+      "staged": "staged_held/c0738.jpg",
+      "sha256": "535893882c39fff3962889e726bb985e112937d57eba902970fbedc20671a9ff"
+    },
+    {
+      "crop_id": "c0739",
+      "box_id": "images/inf/cv2/20260807_013426__3169136.jpg::1",
+      "image": "images/inf/cv2/20260807_013426__3169136.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260807_013426__3169136__1.jpg",
+      "staged": "staged_held/c0739.jpg",
+      "sha256": "dc8c4770620c34e4de6d99886b73ea76d44c10f05b76cebecf7933edc599902a"
+    },
+    {
+      "crop_id": "c0741",
+      "box_id": "images/inf/cv2/20260807_025630__3169628.jpg::0",
+      "image": "images/inf/cv2/20260807_025630__3169628.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260807_025630__3169628__0.jpg",
+      "staged": "staged_held/c0741.jpg",
+      "sha256": "5a67fc6f06f9c529ef006e40d61ba8f1f13b404f0e0981ab5b92c1363f16f91e"
+    },
+    {
+      "crop_id": "c0746",
+      "box_id": "images/inf/cv2/20260807_061538__3170822.jpg::0",
+      "image": "images/inf/cv2/20260807_061538__3170822.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260807_061538__3170822__0.jpg",
+      "staged": "staged_held/c0746.jpg",
+      "sha256": "d683e4f18241dc60e720eb52a3986816f060201bfaa9b7d2b355430ee3f43770"
+    },
+    {
+      "crop_id": "c0749",
+      "box_id": "images/inf/cv2/20260807_080843__3171497.jpg::0",
+      "image": "images/inf/cv2/20260807_080843__3171497.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260807_080843__3171497__0.jpg",
+      "staged": "staged_held/c0749.jpg",
+      "sha256": "d58a1f9314d5f8aa3dbbd71e7f087f75a94bda6859ed8b8fb40a5b1c10ff8ef8"
+    },
+    {
+      "crop_id": "c0750",
+      "box_id": "images/inf/cv2/20260807_080843__3171497.jpg::1",
+      "image": "images/inf/cv2/20260807_080843__3171497.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260807_080843__3171497__1.jpg",
+      "staged": "staged_held/c0750.jpg",
+      "sha256": "3f19cec8c8a3058d9dea5b9d73cd5c9c81d01ea7fc4f7b567222e2f3ab5a4fcb"
+    },
+    {
+      "crop_id": "c0756",
+      "box_id": "images/inf/cv2/20260807_231418__3172790.jpg::0",
+      "image": "images/inf/cv2/20260807_231418__3172790.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260807_231418__3172790__0.jpg",
+      "staged": "staged_held/c0756.jpg",
+      "sha256": "a7f0ac29eaba7f3fb848e51da62925fb3ea666dcb1a0eb7ab9a8fbed4cfb0950"
+    },
+    {
+      "crop_id": "c0758",
+      "box_id": "images/inf/cv2/20260808_004431__3173329.jpg::0",
+      "image": "images/inf/cv2/20260808_004431__3173329.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260808_004431__3173329__0.jpg",
+      "staged": "staged_held/c0758.jpg",
+      "sha256": "c337dfb35e3ec128fc4a41ea28a51e1a6d9236b7b8050068546035eb3fca065b"
+    },
+    {
+      "crop_id": "c0772",
+      "box_id": "images/inf/cv2/20260808_073421__3175781.jpg::0",
+      "image": "images/inf/cv2/20260808_073421__3175781.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260808_073421__3175781__0.jpg",
+      "staged": "staged_held/c0772.jpg",
+      "sha256": "c380140bded066e3e6d5d82ca99c04a5b5644c0e9c88a78fe551a8903cc3f0e5"
+    },
+    {
+      "crop_id": "c0773",
+      "box_id": "images/inf/cv2/20260808_073421__3175781.jpg::1",
+      "image": "images/inf/cv2/20260808_073421__3175781.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260808_073421__3175781__1.jpg",
+      "staged": "staged_held/c0773.jpg",
+      "sha256": "225bea6f39529ac652d30bd3a3288978b143ae7ae5dd3a2d00150f16d5c67f95"
+    },
+    {
+      "crop_id": "c0774",
+      "box_id": "images/inf/cv2/20260808_073421__3175781.jpg::2",
+      "image": "images/inf/cv2/20260808_073421__3175781.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260808_073421__3175781__2.jpg",
+      "staged": "staged_held/c0774.jpg",
+      "sha256": "27a99960a68d8be5e7e407fb421d2e29d1e5578a7f4a3308ff50f01ba1af5a20"
+    },
+    {
+      "crop_id": "c0775",
+      "box_id": "images/inf/cv2/20260808_084824__3176225.jpg::0",
+      "image": "images/inf/cv2/20260808_084824__3176225.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260808_084824__3176225__0.jpg",
+      "staged": "staged_held/c0775.jpg",
+      "sha256": "1762c5f3f571801196c804b7bbfc5df11d9126c3c57f6c9ca5ee539d43458770"
+    },
+    {
+      "crop_id": "c0776",
+      "box_id": "images/inf/cv2/20260808_084824__3176225.jpg::1",
+      "image": "images/inf/cv2/20260808_084824__3176225.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260808_084824__3176225__1.jpg",
+      "staged": "staged_held/c0776.jpg",
+      "sha256": "7d7800b10a5538a7a6096a88f157dcbf9be402b9e68e09095f8defde546fe043"
+    },
+    {
+      "crop_id": "c0777",
+      "box_id": "images/inf/cv2/20260808_084824__3176225.jpg::2",
+      "image": "images/inf/cv2/20260808_084824__3176225.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260808_084824__3176225__2.jpg",
+      "staged": "staged_held/c0777.jpg",
+      "sha256": "8db124189fe1cfb96ad2a8c05001fd12fe45b9da3af8ec8c113544dfacedd64c"
+    },
+    {
+      "crop_id": "c0785",
+      "box_id": "images/inf/cv2/20260809_003439__3177761.jpg::0",
+      "image": "images/inf/cv2/20260809_003439__3177761.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_003439__3177761__0.jpg",
+      "staged": "staged_held/c0785.jpg",
+      "sha256": "5c5f653c03ae105a33b3dc2c2f23714e2545d90dc712d757429f29b99c999aed"
+    },
+    {
+      "crop_id": "c0786",
+      "box_id": "images/inf/cv2/20260809_003439__3177761.jpg::1",
+      "image": "images/inf/cv2/20260809_003439__3177761.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_003439__3177761__1.jpg",
+      "staged": "staged_held/c0786.jpg",
+      "sha256": "8ae6f80760b9fc81cfcb4a6f8721bea36f35b8ca01034c2dacedf08f36f13612"
+    },
+    {
+      "crop_id": "c0787",
+      "box_id": "images/inf/cv2/20260809_022359__3178415.jpg::0",
+      "image": "images/inf/cv2/20260809_022359__3178415.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_022359__3178415__0.jpg",
+      "staged": "staged_held/c0787.jpg",
+      "sha256": "5c8c5b9933ae5e83a3afdca388c8fa0e7312db88604620e72c05eaf4301e272f"
+    },
+    {
+      "crop_id": "c0790",
+      "box_id": "images/inf/cv2/20260809_035913__3178985.jpg::0",
+      "image": "images/inf/cv2/20260809_035913__3178985.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_035913__3178985__0.jpg",
+      "staged": "staged_held/c0790.jpg",
+      "sha256": "1b6af7236ff8f7f632eef881a40549795d5869353512ce6f34219e78d07ce358"
+    },
+    {
+      "crop_id": "c0791",
+      "box_id": "images/inf/cv2/20260809_035913__3178985.jpg::1",
+      "image": "images/inf/cv2/20260809_035913__3178985.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_035913__3178985__1.jpg",
+      "staged": "staged_held/c0791.jpg",
+      "sha256": "7e20e73f4f0f89948027c96cc0b2821102c6d777ef81aa79a4290b7fca05c719"
+    },
+    {
+      "crop_id": "c0794",
+      "box_id": "images/inf/cv2/20260809_052216__3179483.jpg::0",
+      "image": "images/inf/cv2/20260809_052216__3179483.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_052216__3179483__0.jpg",
+      "staged": "staged_held/c0794.jpg",
+      "sha256": "b30c1ccc026b127bbb5462ede28480c1da4b63f06f75c0e1dcdb4f16d24977a2"
+    },
+    {
+      "crop_id": "c0795",
+      "box_id": "images/inf/cv2/20260809_052216__3179483.jpg::1",
+      "image": "images/inf/cv2/20260809_052216__3179483.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_052216__3179483__1.jpg",
+      "staged": "staged_held/c0795.jpg",
+      "sha256": "5fe8f446455f3bf6bdded4d1e560aaf4f8331513c4500148fe252ce76d6e9cf6"
+    },
+    {
+      "crop_id": "c0798",
+      "box_id": "images/inf/cv2/20260809_063824__3179939.jpg::0",
+      "image": "images/inf/cv2/20260809_063824__3179939.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_063824__3179939__0.jpg",
+      "staged": "staged_held/c0798.jpg",
+      "sha256": "a16eb952b73500ce6c1c76c35bf80e6f4f5d755d98de10565e7831da551a9220"
+    },
+    {
+      "crop_id": "c0799",
+      "box_id": "images/inf/cv2/20260809_063824__3179939.jpg::1",
+      "image": "images/inf/cv2/20260809_063824__3179939.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260809_063824__3179939__1.jpg",
+      "staged": "staged_held/c0799.jpg",
+      "sha256": "a6d0488bce02a96d43a9633db5670a044e6711f4bd5274381e387129d713e77f"
+    },
+    {
+      "crop_id": "c0812",
+      "box_id": "images/inf/cv2/20260810_004423__3182305.jpg::0",
+      "image": "images/inf/cv2/20260810_004423__3182305.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260810_004423__3182305__0.jpg",
+      "staged": "staged_held/c0812.jpg",
+      "sha256": "22f81c3d4dff8105d1227c392b16597d6e08115258c1233ac9bf5bf0f8d9d198"
+    },
+    {
+      "crop_id": "c0813",
+      "box_id": "images/inf/cv2/20260810_004423__3182305.jpg::1",
+      "image": "images/inf/cv2/20260810_004423__3182305.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260810_004423__3182305__1.jpg",
+      "staged": "staged_held/c0813.jpg",
+      "sha256": "644ee153b6496b4bbce8c9426bb0b4ccc59a2e702cae5958792a17245db7fc23"
+    },
+    {
+      "crop_id": "c0814",
+      "box_id": "images/inf/cv2/20260810_004423__3182305.jpg::2",
+      "image": "images/inf/cv2/20260810_004423__3182305.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260810_004423__3182305__2.jpg",
+      "staged": "staged_held/c0814.jpg",
+      "sha256": "b854352f55b0c593f4904111af95487b122b96eeb27c53f5a407776e821d5c08"
+    },
+    {
+      "crop_id": "c0831",
+      "box_id": "images/inf/cv2/20260810_062743__3184361.jpg::0",
+      "image": "images/inf/cv2/20260810_062743__3184361.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260810_062743__3184361__0.jpg",
+      "staged": "staged_held/c0831.jpg",
+      "sha256": "364d4aed7ad7a3fd2d9acdd266217af4fb4ed201948ffb4627d1713b2faf6d38"
+    },
+    {
+      "crop_id": "c0832",
+      "box_id": "images/inf/cv2/20260810_062743__3184361.jpg::1",
+      "image": "images/inf/cv2/20260810_062743__3184361.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260810_062743__3184361__1.jpg",
+      "staged": "staged_held/c0832.jpg",
+      "sha256": "c8f6888ed160c7a0e4cf17234b540a8a2b2c9c952b113579530d8ce5bda03b7b"
+    },
+    {
+      "crop_id": "c0838",
+      "box_id": "images/inf/cv2/20260810_092652__3185435.jpg::0",
+      "image": "images/inf/cv2/20260810_092652__3185435.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260810_092652__3185435__0.jpg",
+      "staged": "staged_held/c0838.jpg",
+      "sha256": "e4a8d72ad29fdd1963107bcd7cee56e09d7f68bda127480fb60de126a56a4256"
+    },
+    {
+      "crop_id": "c0839",
+      "box_id": "images/inf/cv2/20260810_092652__3185435.jpg::1",
+      "image": "images/inf/cv2/20260810_092652__3185435.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260810_092652__3185435__1.jpg",
+      "staged": "staged_held/c0839.jpg",
+      "sha256": "0cac835e9442a3f5dc141414a0397be73b321fd0439791ec57e86b10dc2a3c11"
+    },
+    {
+      "crop_id": "c0850",
+      "box_id": "images/inf/cv2/20260810_230517__3186206.jpg::0",
+      "image": "images/inf/cv2/20260810_230517__3186206.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260810_230517__3186206__0.jpg",
+      "staged": "staged_held/c0850.jpg",
+      "sha256": "53e37e7137582661d14a8b18b3b5500d442cd97b340472f0b0b93d865d3b8f27"
+    },
+    {
+      "crop_id": "c0854",
+      "box_id": "images/inf/cv2/20260811_004830__3186824.jpg::0",
+      "image": "images/inf/cv2/20260811_004830__3186824.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260811_004830__3186824__0.jpg",
+      "staged": "staged_held/c0854.jpg",
+      "sha256": "0f68dbfca4b8b8ac93fa5b78e581c86ca4c7c72b4ce40baf808b6a3630a91fc4"
+    },
+    {
+      "crop_id": "c0855",
+      "box_id": "images/inf/cv2/20260811_004830__3186824.jpg::1",
+      "image": "images/inf/cv2/20260811_004830__3186824.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260811_004830__3186824__1.jpg",
+      "staged": "staged_held/c0855.jpg",
+      "sha256": "8c33729715e63fae4a5642edff5155963bb00a18012ccda1966f68a68c10df86"
+    },
+    {
+      "crop_id": "c0856",
+      "box_id": "images/inf/cv2/20260811_004830__3186824.jpg::2",
+      "image": "images/inf/cv2/20260811_004830__3186824.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_004830__3186824__2.jpg",
+      "staged": "staged_held/c0856.jpg",
+      "sha256": "0c30f205641406caf427dc30f7fcbf68028411f5076c6bda650c5ded1b3b7c00"
+    },
+    {
+      "crop_id": "c0857",
+      "box_id": "images/inf/cv2/20260811_004830__3186824.jpg::3",
+      "image": "images/inf/cv2/20260811_004830__3186824.jpg",
+      "box_index": 3,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_004830__3186824__3.jpg",
+      "staged": "staged_held/c0857.jpg",
+      "sha256": "1033a20a6d2d3c2c551b68ff28187fe3e5ba75c19ff62c869a1d9aacd1ce9be9"
+    },
+    {
+      "crop_id": "c0858",
+      "box_id": "images/inf/cv2/20260811_015833__3187244.jpg::0",
+      "image": "images/inf/cv2/20260811_015833__3187244.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260811_015833__3187244__0.jpg",
+      "staged": "staged_held/c0858.jpg",
+      "sha256": "af02cbce3c90e0bc27142077377c3a34a69ed8db88149d565f23b020055ecb5f"
+    },
+    {
+      "crop_id": "c0859",
+      "box_id": "images/inf/cv2/20260811_015833__3187244.jpg::1",
+      "image": "images/inf/cv2/20260811_015833__3187244.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_015833__3187244__1.jpg",
+      "staged": "staged_held/c0859.jpg",
+      "sha256": "d4ca647555222fee887b2dfb998a3f58aefdcbe8e2f9d7c748409fc6bb3108fd"
+    },
+    {
+      "crop_id": "c0860",
+      "box_id": "images/inf/cv2/20260811_015833__3187244.jpg::2",
+      "image": "images/inf/cv2/20260811_015833__3187244.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_015833__3187244__2.jpg",
+      "staged": "staged_held/c0860.jpg",
+      "sha256": "6e84276fe485b3ec5853ff878f60946116426bb00ba58932abf38e584160ebd1"
+    },
+    {
+      "crop_id": "c0868",
+      "box_id": "images/inf/cv2/20260811_045445__3188298.jpg::1",
+      "image": "images/inf/cv2/20260811_045445__3188298.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_045445__3188298__1.jpg",
+      "staged": "staged_held/c0868.jpg",
+      "sha256": "6fa5a1373e2dcfbfc50bd336df60087e30d3aeb696704a7999cfca668d9032fb"
+    },
+    {
+      "crop_id": "c0869",
+      "box_id": "images/inf/cv2/20260811_045445__3188298.jpg::2",
+      "image": "images/inf/cv2/20260811_045445__3188298.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_045445__3188298__2.jpg",
+      "staged": "staged_held/c0869.jpg",
+      "sha256": "3cf6474a17f5b509a198d9ca9b98e6d8f1d040a0e9f14d9e7d27dccfad385771"
+    },
+    {
+      "crop_id": "c0870",
+      "box_id": "images/inf/cv2/20260811_061200__3188762.jpg::0",
+      "image": "images/inf/cv2/20260811_061200__3188762.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_061200__3188762__0.jpg",
+      "staged": "staged_held/c0870.jpg",
+      "sha256": "cdeb54db28d30fe669b98bfcaaaacb8eb829bafdef742b78abbddba1895c31d4"
+    },
+    {
+      "crop_id": "c0871",
+      "box_id": "images/inf/cv2/20260811_061200__3188762.jpg::1",
+      "image": "images/inf/cv2/20260811_061200__3188762.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_061200__3188762__1.jpg",
+      "staged": "staged_held/c0871.jpg",
+      "sha256": "b09b4f1c80f0939c3f489bb27dc02af9ff6933a32f229f73bc6ad67a3531f8e2"
+    },
+    {
+      "crop_id": "c0872",
+      "box_id": "images/inf/cv2/20260811_072106__3189176.jpg::0",
+      "image": "images/inf/cv2/20260811_072106__3189176.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260811_072106__3189176__0.jpg",
+      "staged": "staged_held/c0872.jpg",
+      "sha256": "9c4ebefb9f7ea78bfa1aa45c6ecdebd3566ff1c020efe94b6965da58ef7485e0"
+    },
+    {
+      "crop_id": "c0873",
+      "box_id": "images/inf/cv2/20260811_072106__3189176.jpg::1",
+      "image": "images/inf/cv2/20260811_072106__3189176.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_072106__3189176__1.jpg",
+      "staged": "staged_held/c0873.jpg",
+      "sha256": "84e1128ca117be02254ff17d98dc508a4b5d87061dd5a5ffcae5edfe1218153e"
+    },
+    {
+      "crop_id": "c0874",
+      "box_id": "images/inf/cv2/20260811_072106__3189176.jpg::2",
+      "image": "images/inf/cv2/20260811_072106__3189176.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_072106__3189176__2.jpg",
+      "staged": "staged_held/c0874.jpg",
+      "sha256": "e769643de932ea56c22be42fc87c2400c494fad50bb86953327e6d50d658dfa5"
+    },
+    {
+      "crop_id": "c0876",
+      "box_id": "images/inf/cv2/20260811_082217__3189539.jpg::0",
+      "image": "images/inf/cv2/20260811_082217__3189539.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_082217__3189539__0.jpg",
+      "staged": "staged_held/c0876.jpg",
+      "sha256": "fe86c10c1b26b11ab0b4d64af295db13ed16540bd5cc9783db1e14b05d368bdc"
+    },
+    {
+      "crop_id": "c0877",
+      "box_id": "images/inf/cv2/20260811_082217__3189539.jpg::1",
+      "image": "images/inf/cv2/20260811_082217__3189539.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_082217__3189539__1.jpg",
+      "staged": "staged_held/c0877.jpg",
+      "sha256": "5e941b6b33e624a36f658982ce2300559aae0427cba3c06731699f880a4e5ce3"
+    },
+    {
+      "crop_id": "c0884",
+      "box_id": "images/inf/cv2/20260811_222508__3190700.jpg::0",
+      "image": "images/inf/cv2/20260811_222508__3190700.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_222508__3190700__0.jpg",
+      "staged": "staged_held/c0884.jpg",
+      "sha256": "a2c1073683b94593efd43962cb7ea7148ca76f465c5e51eac14a9f8b7e2ca74c"
+    },
+    {
+      "crop_id": "c0885",
+      "box_id": "images/inf/cv2/20260811_222508__3190700.jpg::1",
+      "image": "images/inf/cv2/20260811_222508__3190700.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260811_222508__3190700__1.jpg",
+      "staged": "staged_held/c0885.jpg",
+      "sha256": "dd190bd4233d09c8d5e9ab94744de165185a61c5ef8f1b00dd9d2bd917a6d84b"
+    },
+    {
+      "crop_id": "c0893",
+      "box_id": "images/inf/cv2/20260812_000922__3191636.jpg::0",
+      "image": "images/inf/cv2/20260812_000922__3191636.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260812_000922__3191636__0.jpg",
+      "staged": "staged_held/c0893.jpg",
+      "sha256": "74787705ce1279e3fce553f3303495087f5141fa3ea1b0c4967019f11370bd09"
+    },
+    {
+      "crop_id": "c0908",
+      "box_id": "images/inf/cv2/20260812_044620__3194081.jpg::0",
+      "image": "images/inf/cv2/20260812_044620__3194081.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260812_044620__3194081__0.jpg",
+      "staged": "staged_held/c0908.jpg",
+      "sha256": "15d0fff9d5139e72eb919ee1bda4beedf252cf241f7476ce627ce1d94b36d204"
+    },
+    {
+      "crop_id": "c0916",
+      "box_id": "images/inf/cv2/20260812_073714__3195602.jpg::0",
+      "image": "images/inf/cv2/20260812_073714__3195602.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260812_073714__3195602__0.jpg",
+      "staged": "staged_held/c0916.jpg",
+      "sha256": "da4720c72ad8d3a6b288d88a665dfcab1e2a03b4ecd3f788624d48401a39c07e"
+    },
+    {
+      "crop_id": "c0917",
+      "box_id": "images/inf/cv2/20260812_073714__3195602.jpg::1",
+      "image": "images/inf/cv2/20260812_073714__3195602.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260812_073714__3195602__1.jpg",
+      "staged": "staged_held/c0917.jpg",
+      "sha256": "95f09e145c20d930cc924f4aa9be54e96f28a000ebfa01d0d75204728ff2c8b4"
+    },
+    {
+      "crop_id": "c0932",
+      "box_id": "images/inf/cv2/20260813_020348__3198510.jpg::0",
+      "image": "images/inf/cv2/20260813_020348__3198510.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260813_020348__3198510__0.jpg",
+      "staged": "staged_held/c0932.jpg",
+      "sha256": "466c545bda5ec19dced7abb42e0629bd5f472ac9ef36bc40fbe775d4f66c764d"
+    },
+    {
+      "crop_id": "c0933",
+      "box_id": "images/inf/cv2/20260813_020348__3198510.jpg::1",
+      "image": "images/inf/cv2/20260813_020348__3198510.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_020348__3198510__1.jpg",
+      "staged": "staged_held/c0933.jpg",
+      "sha256": "8558ed974f32f7345b660bf00118779a4c3d731f17586d93c1a36769f470941f"
+    },
+    {
+      "crop_id": "c0934",
+      "box_id": "images/inf/cv2/20260813_020348__3198510.jpg::2",
+      "image": "images/inf/cv2/20260813_020348__3198510.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_020348__3198510__2.jpg",
+      "staged": "staged_held/c0934.jpg",
+      "sha256": "68f6fff7e31996dd1b18a6a29383159344ea4b62cc41bce9b9c2397d8ab0c8bc"
+    },
+    {
+      "crop_id": "c0936",
+      "box_id": "images/inf/cv2/20260813_035405__3199169.jpg::0",
+      "image": "images/inf/cv2/20260813_035405__3199169.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_035405__3199169__0.jpg",
+      "staged": "staged_held/c0936.jpg",
+      "sha256": "9b6e07927e2677a2e336d101537f89e1aef0afbdc4901bcf080d8a82b70c7de2"
+    },
+    {
+      "crop_id": "c0937",
+      "box_id": "images/inf/cv2/20260813_041012__3199268.jpg::0",
+      "image": "images/inf/cv2/20260813_041012__3199268.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_041012__3199268__0.jpg",
+      "staged": "staged_held/c0937.jpg",
+      "sha256": "d1507917de272592f9a81f7a8a3b73cecd6afaa0ae56d5272846df302ca7d7fe"
+    },
+    {
+      "crop_id": "c0939",
+      "box_id": "images/inf/cv2/20260813_062448__3200072.jpg::0",
+      "image": "images/inf/cv2/20260813_062448__3200072.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_062448__3200072__0.jpg",
+      "staged": "staged_held/c0939.jpg",
+      "sha256": "e8d24a89b9fdf7c5a3056803dc1984f7029413d4b7120d3a6adfe4f0a50c6962"
+    },
+    {
+      "crop_id": "c0940",
+      "box_id": "images/inf/cv2/20260813_063549__3200138.jpg::0",
+      "image": "images/inf/cv2/20260813_063549__3200138.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_063549__3200138__0.jpg",
+      "staged": "staged_held/c0940.jpg",
+      "sha256": "f9669d4fd26d900a3522d977d66edcc6acf5653d9e65736e516028e07b31410b"
+    },
+    {
+      "crop_id": "c0941",
+      "box_id": "images/inf/cv2/20260813_063549__3200138.jpg::1",
+      "image": "images/inf/cv2/20260813_063549__3200138.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_063549__3200138__1.jpg",
+      "staged": "staged_held/c0941.jpg",
+      "sha256": "24703af18d6bd251630000187c4fd774805eeadefb5c6f9801c2cdd8c8183e49"
+    },
+    {
+      "crop_id": "c0946",
+      "box_id": "images/inf/cv2/20260813_095614__3201338.jpg::0",
+      "image": "images/inf/cv2/20260813_095614__3201338.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_095614__3201338__0.jpg",
+      "staged": "staged_held/c0946.jpg",
+      "sha256": "7905953e0122e08ead973524a4bf866d5ab0bb263226672d926967d2c0249e0f"
+    },
+    {
+      "crop_id": "c0947",
+      "box_id": "images/inf/cv2/20260813_095614__3201338.jpg::1",
+      "image": "images/inf/cv2/20260813_095614__3201338.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_095614__3201338__1.jpg",
+      "staged": "staged_held/c0947.jpg",
+      "sha256": "36299b50a75093a5b9606c2fb4843a25d99f1ffc1f0e6ccb95a3557c932a3dd8"
+    },
+    {
+      "crop_id": "c0954",
+      "box_id": "images/inf/cv2/20260813_232210__3202031.jpg::0",
+      "image": "images/inf/cv2/20260813_232210__3202031.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_232210__3202031__0.jpg",
+      "staged": "staged_held/c0954.jpg",
+      "sha256": "8bcadcab3e4a47eeb73d10ceaa652f9dd572f8f171afde4febb16965a1fc9939"
+    },
+    {
+      "crop_id": "c0955",
+      "box_id": "images/inf/cv2/20260813_232210__3202031.jpg::1",
+      "image": "images/inf/cv2/20260813_232210__3202031.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260813_232210__3202031__1.jpg",
+      "staged": "staged_held/c0955.jpg",
+      "sha256": "e344d5756b6e128c5d16ced027a4f6c1cde616e8e92dae9666de8f97d3ee1050"
+    },
+    {
+      "crop_id": "c0958",
+      "box_id": "images/inf/cv2/20260814_010714__3202661.jpg::0",
+      "image": "images/inf/cv2/20260814_010714__3202661.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260814_010714__3202661__0.jpg",
+      "staged": "staged_held/c0958.jpg",
+      "sha256": "8cb1b1741bf56a23a4e207d95d8cd3fbf31aa99c7f3c32d05109ce1f11f2e949"
+    },
+    {
+      "crop_id": "c0959",
+      "box_id": "images/inf/cv2/20260814_025218__3203288.jpg::0",
+      "image": "images/inf/cv2/20260814_025218__3203288.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260814_025218__3203288__0.jpg",
+      "staged": "staged_held/c0959.jpg",
+      "sha256": "9b20b3d49d6a33adfbb2c61ec426725ab5bb967771e9d3e45bdef5350ac38fbc"
+    },
+    {
+      "crop_id": "c0970",
+      "box_id": "images/inf/cv2/20260906_232419__3390544.jpg::0",
+      "image": "images/inf/cv2/20260906_232419__3390544.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260906_232419__3390544__0.jpg",
+      "staged": "staged_held/c0970.jpg",
+      "sha256": "e10073ff77c60a3169f68eed8d18cc7f8b8130e8e182e0b2d999b1a1c7dcdd63"
+    },
+    {
+      "crop_id": "c0971",
+      "box_id": "images/inf/cv2/20260906_232419__3390544.jpg::1",
+      "image": "images/inf/cv2/20260906_232419__3390544.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260906_232419__3390544__1.jpg",
+      "staged": "staged_held/c0971.jpg",
+      "sha256": "be9521763710c45ddbd1543ec46ba616468590169b69e393b0fccb595f537924"
+    },
+    {
+      "crop_id": "c0983",
+      "box_id": "images/inf/cv2/20260907_010440__3391738.jpg::1",
+      "image": "images/inf/cv2/20260907_010440__3391738.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_010440__3391738__1.jpg",
+      "staged": "staged_held/c0983.jpg",
+      "sha256": "81d89d4f565eb14be42a526045a3e8f5d23d8fe90680840749a42f48319d1890"
+    },
+    {
+      "crop_id": "c1001",
+      "box_id": "images/inf/cv2/20260907_035900__3393441.jpg::0",
+      "image": "images/inf/cv2/20260907_035900__3393441.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_035900__3393441__0.jpg",
+      "staged": "staged_held/c1001.jpg",
+      "sha256": "cf8da058da2e99890906dbfeb21db535ba08b456046c7e5184548b06265e0145"
+    },
+    {
+      "crop_id": "c1021",
+      "box_id": "images/inf/cv2/20260907_063436__3394368.jpg::0",
+      "image": "images/inf/cv2/20260907_063436__3394368.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_063436__3394368__0.jpg",
+      "staged": "staged_held/c1021.jpg",
+      "sha256": "4814c5623bf86e7c6b2e0e587ae0077afcf18fe1e4a614d8cae9ac1ada91af20"
+    },
+    {
+      "crop_id": "c1022",
+      "box_id": "images/inf/cv2/20260907_063436__3394368.jpg::1",
+      "image": "images/inf/cv2/20260907_063436__3394368.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_063436__3394368__1.jpg",
+      "staged": "staged_held/c1022.jpg",
+      "sha256": "13607f5a9eb57f40c693842802770b89ed879986b809778aea15ada553727709"
+    },
+    {
+      "crop_id": "c1028",
+      "box_id": "images/inf/cv2/20260907_071044__3394582.jpg::0",
+      "image": "images/inf/cv2/20260907_071044__3394582.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260907_071044__3394582__0.jpg",
+      "staged": "staged_held/c1028.jpg",
+      "sha256": "f953f3cbdc0f2ffe6d5758a970b43e4fba21f93f550b4373e22117ff48ec065f"
+    },
+    {
+      "crop_id": "c1029",
+      "box_id": "images/inf/cv2/20260907_071044__3394582.jpg::1",
+      "image": "images/inf/cv2/20260907_071044__3394582.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260907_071044__3394582__1.jpg",
+      "staged": "staged_held/c1029.jpg",
+      "sha256": "5fa79be1bef5434520d8b83f80ad2989400c0a60f538a3158c97276f5248392c"
+    },
+    {
+      "crop_id": "c1047",
+      "box_id": "images/inf/cv2/20260908_042906__3398099.jpg::0",
+      "image": "images/inf/cv2/20260908_042906__3398099.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260908_042906__3398099__0.jpg",
+      "staged": "staged_held/c1047.jpg",
+      "sha256": "828fdecd1c6dfa4f7396d055e2a6b03948ff65936b28f67a502ee8d502e9747a"
+    },
+    {
+      "crop_id": "c1048",
+      "box_id": "images/inf/cv2/20260908_042906__3398099.jpg::1",
+      "image": "images/inf/cv2/20260908_042906__3398099.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_042906__3398099__1.jpg",
+      "staged": "staged_held/c1048.jpg",
+      "sha256": "f954cee5b7bf29fd2744e181c11b454bcf7a00a8cf7e01e961b9dd6fbaa24255"
+    },
+    {
+      "crop_id": "c1050",
+      "box_id": "images/inf/cv2/20260908_044712__3398209.jpg::0",
+      "image": "images/inf/cv2/20260908_044712__3398209.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_044712__3398209__0.jpg",
+      "staged": "staged_held/c1050.jpg",
+      "sha256": "8b5206b9f3a8fa694bc909d58b93813794ee87525d88a7484e7d3b0ba160a57a"
+    },
+    {
+      "crop_id": "c1056",
+      "box_id": "images/inf/cv2/20260908_051113__3398353.jpg::0",
+      "image": "images/inf/cv2/20260908_051113__3398353.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_051113__3398353__0.jpg",
+      "staged": "staged_held/c1056.jpg",
+      "sha256": "e65ccbd558f8a5e0ad434c809f3d4810a91d2212c4f684fce3ca14a943b4a758"
+    },
+    {
+      "crop_id": "c1057",
+      "box_id": "images/inf/cv2/20260908_051113__3398353.jpg::1",
+      "image": "images/inf/cv2/20260908_051113__3398353.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_051113__3398353__1.jpg",
+      "staged": "staged_held/c1057.jpg",
+      "sha256": "ccaf25ec52d878d442562af8017d8a97b9c5152b2671eba2acd44839887b3a6c"
+    },
+    {
+      "crop_id": "c1080",
+      "box_id": "images/inf/cv2/20260908_072132__3399133.jpg::0",
+      "image": "images/inf/cv2/20260908_072132__3399133.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260908_072132__3399133__0.jpg",
+      "staged": "staged_held/c1080.jpg",
+      "sha256": "82b1dd5947346fcb52f1c1589d76253bceec8d27cbb99c4c5d65532027dbea84"
+    },
+    {
+      "crop_id": "c1081",
+      "box_id": "images/inf/cv2/20260908_072132__3399133.jpg::1",
+      "image": "images/inf/cv2/20260908_072132__3399133.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_072132__3399133__1.jpg",
+      "staged": "staged_held/c1081.jpg",
+      "sha256": "904b7faade2eb9622fea554f6d833071f1126af428df47b616dfd408022c1a70"
+    },
+    {
+      "crop_id": "c1082",
+      "box_id": "images/inf/cv2/20260908_072132__3399133.jpg::2",
+      "image": "images/inf/cv2/20260908_072132__3399133.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_072132__3399133__2.jpg",
+      "staged": "staged_held/c1082.jpg",
+      "sha256": "2195c001c1092ff0b67dfca549805566e618d18aa0f51833cd055a389c1bcfe1"
+    },
+    {
+      "crop_id": "c1086",
+      "box_id": "images/inf/cv2/20260908_082044__3399487.jpg::0",
+      "image": "images/inf/cv2/20260908_082044__3399487.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260908_082044__3399487__0.jpg",
+      "staged": "staged_held/c1086.jpg",
+      "sha256": "1a72003541660df05e7d3d8be5df25cb8c2a8bdccb80eb2b61f3f3e9a60250d9"
+    },
+    {
+      "crop_id": "c1087",
+      "box_id": "images/inf/cv2/20260908_082044__3399487.jpg::1",
+      "image": "images/inf/cv2/20260908_082044__3399487.jpg",
+      "box_index": 1,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_082044__3399487__1.jpg",
+      "staged": "staged_held/c1087.jpg",
+      "sha256": "c494dea4fda898bace1740f6ee698c3f871b57a10f383ab0d43b98ae9fa88ad6"
+    },
+    {
+      "crop_id": "c1088",
+      "box_id": "images/inf/cv2/20260908_082944__3399540.jpg::0",
+      "image": "images/inf/cv2/20260908_082944__3399540.jpg",
+      "box_index": 0,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260908_082944__3399540__0.jpg",
+      "staged": "staged_held/c1088.jpg",
+      "sha256": "2d2a967a871fb61806ff83bb5d17650a2464317e4f24f4e73b940d3e2850b78e"
+    },
+    {
+      "crop_id": "c1089",
+      "box_id": "images/inf/cv2/20260908_082944__3399540.jpg::1",
+      "image": "images/inf/cv2/20260908_082944__3399540.jpg",
+      "box_index": 1,
+      "status": "bad",
+      "source_crop": "crops/bad/telehandler/20260908_082944__3399540__1.jpg",
+      "staged": "staged_held/c1089.jpg",
+      "sha256": "81cd1eaf7b7717ad11c8baf33c3aa7ac4aa6c0ae08a35560d24987c413522723"
+    },
+    {
+      "crop_id": "c1090",
+      "box_id": "images/inf/cv2/20260908_082944__3399540.jpg::2",
+      "image": "images/inf/cv2/20260908_082944__3399540.jpg",
+      "box_index": 2,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_082944__3399540__2.jpg",
+      "staged": "staged_held/c1090.jpg",
+      "sha256": "9feee09b32fde143e7d42017f7cda6e745ffca2d3277d5a3e1e6d698f7e36f29"
+    },
+    {
+      "crop_id": "c1094",
+      "box_id": "images/inf/cv2/20260908_091151__3399793.jpg::0",
+      "image": "images/inf/cv2/20260908_091151__3399793.jpg",
+      "box_index": 0,
+      "status": "good",
+      "source_crop": "crops/good/telehandler/20260908_091151__3399793__0.jpg",
+      "staged": "staged_held/c1094.jpg",
+      "sha256": "036914f2341cf5bbe5c451c266024f17ee5a0834790765ddee10dd2655e8c55e"
+    }
+  ]
+}

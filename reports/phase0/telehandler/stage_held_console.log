@@ -1,0 +1,7 @@
+Split reproduced from seed 20261108: 823 working ids and hashes match the committed manifest exactly; 274 held-back boxes / 166 images revealed for the first time
+=== Stage held-back (sealed box opened) ===
+staged                : 274 crops -> staged_held/ (opaque ids)
+label tokens          : 0 in 274 staged names and 274 manifest records
+manifest_held_back.jsonl sha256: 1ab20ebc091d41a86a0fe4f47aba28a8caa2a94b575b805ace796bf50804cece
+mapping_held_back.json: LOCAL ONLY, 274 entries
+box_opened.json written: the box is now open and won't be opened again

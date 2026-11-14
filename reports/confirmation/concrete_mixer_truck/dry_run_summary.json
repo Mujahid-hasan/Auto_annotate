@@ -1,0 +1,90 @@
+{
+  "context_window": 8192,
+  "max_tokens": 512,
+  "temperature": 0.1,
+  "working_boxes": 246,
+  "requests_this_invocation": 48,
+  "prompt_sha256": {
+    "arm_a": "a7072c812db915a96d1a928be82cd74566663dbe3735abe53ec4a6c2594bf6af",
+    "arm_b": "6ebb61539deb635fefaaef4e0d638ff1ccce6236255b8e3e7899b322f4a62b3a",
+    "arm_c": "2eaa47102a70e7b96ce1f0e292dd33fcd1605027b0643baac0bf1ef5199b96ca"
+  },
+  "sample": {
+    "pct": 2.0,
+    "n_largest": 8,
+    "n_median": 8,
+    "arithmetic": "round(386 x 2.0%) = 8 largest + 8 median, deduplicated",
+    "crop_ids": [
+      "c0135",
+      "c0282",
+      "c0316",
+      "c0100",
+      "c0097",
+      "c0317",
+      "c0123",
+      "c0140",
+      "c0313",
+      "c0047",
+      "c0205",
+      "c0199",
+      "c0076",
+      "c0078",
+      "c0134",
+      "c0307"
+    ]
+  },
+  "arms": {
+    "arm-a": {
+      "n": 16,
+      "prompt_tokens_max": 2746,
+      "prompt_tokens_avg": 1240.2,
+      "latency_avg_s": 2.71,
+      "latency_max_s": 22.8421,
+      "all_fit": true,
+      "any_downscaled": false
+    },
+    "arm-b": {
+      "n": 16,
+      "prompt_tokens_max": 3725,
+      "prompt_tokens_avg": 2219.2,
+      "latency_avg_s": 1.31,
+      "latency_max_s": 2.0547,
+      "all_fit": true,
+      "any_downscaled": false
+    },
+    "arm-c": {
+      "n": 16,
+      "prompt_tokens_max": 5345,
+      "prompt_tokens_avg": 3839.2,
+      "latency_avg_s": 1.48,
+      "latency_max_s": 2.3748,
+      "all_fit": true,
+      "any_downscaled": false
+    }
+  },
+  "examples": {
+    "b_count": 10,
+    "c_count": 19,
+    "b_overhead_avg": 979.0,
+    "c_overhead_avg": 1620.0,
+    "downscaled_slots": []
+  },
+  "downscale_policy": {
+    "max_side": 0,
+    "native": true,
+    "applies_to": "every later confirmation run for this class (discovery, measurement, rounds, sealed)",
+    "decided_from": "dry_run.jsonl real usage.prompt_tokens on the largest + median working sample, all three arms"
+  },
+  "c_arm_decision_rule": "C carries forward only if, at its own FA <= 1% dial, it reduces touches by >= 5 percentage points vs B (CONFIRMATION-PLAN.md section 4, pre-registered; ticket 11 applies this verbatim).",
+  "full_run": {
+    "requests": 738,
+    "arms": [
+      "arm-a",
+      "arm-b",
+      "arm-c"
+    ],
+    "avg_latency_s": 1.83,
+    "est_wall_clock_avg_s": 1354,
+    "est_wall_clock_max_s": 16857
+  }
+}

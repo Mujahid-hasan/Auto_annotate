@@ -1,0 +1,63 @@
+You are auditing one crop taken from an automatic construction-site detector.
+Target class: Telehandler.
+
+Definition: a telescopic boom — one long arm that slides in and out — pivoted low at the rear of a self-propelled wheeled chassis, normally carrying forks or a lifting attachment at its tip
+
+Counts as the target:
+- the boom is visible extended or retracted, from the side, front or a three-quarter view
+- the machine is lifting a load, with forks, a bucket, a winch or a hook at the boom tip
+- the boom is partly occluded by a wall, another vehicle or the crop edge, but its
+  telescoping form and the chassis are still identifiable
+- the boom is fully retracted and the machine reads as a compact telehandler rather than a
+  forklift
+- the crop is small or slightly soft but the boom and chassis are still recognizable
+
+Does NOT count:
+- the crop is only ground, gravel, sky, water or background texture, with no machine
+- the crop is too blurred or too small to identify any object at all
+
+- an excavator, or nothing but the boom of one — a boom in frame with no chassis
+  is not enough to accept. This is the single most common confusion here: five
+  crops, three of them a bare boom
+- a skid steer or bobcat: short wheelbase, a bucket on two arms, no telescopic boom
+- a cement mixer truck: a truck chassis carrying a rotating drum. This class exists
+  separately in this repository, so the overlap is real, not hypothetical
+- a water truck or other tanker
+- a utility vehicle, pickup or van
+- a counterbalance forklift: a vertical mast directly ahead of the operator, no boom
+- a wheel loader: a bucket on a short front linkage, not a long telescopic boom
+
+- a boom lift or cherry picker: a boom carrying a basket or platform for a person
+- a mobile crane: a lattice or telescopic jib on a truck chassis, usually much larger
+- a reach stacker or container handler
+- a person, an animal, or a structure with no machine
+
+- the machine is there but the crop cuts off both the boom and the chassis
+
+Common confusions: skid_steer, excavator, cement_mixer_truck, water_truck, utility_vehicle, forklift, wheel_loader, boom_lift, mobile_crane, reach_stacker
+
+Answer the checklist first, then the verdict.
+
+Checklist (answer each line with one of its options):
+- boom_visible (yes / no / unsure): is a telescopic boom visible — one long arm that slides out, pivoted low at the back of the machine?
+- competing_structure (yes / no / unsure): is a vertical forklift mast, a front bucket, a crane jib or a person-basket visible instead?
+- chassis_visible (yes / no / unsure): is the wheeled chassis visible enough to identify a self-propelled machine?
+- crop_quality (clear / partial / unrecognizable): is the crop clear, partial, or unrecognizable?
+
+Verdict rules:
+- "good": the target is clearly and unambiguously visible.
+- "bad": the crop clearly does not show the target (other vehicle type,
+  non-vehicle, unrecognizable fragment, main object cut off).
+- "uncertain": you cannot decide from this crop alone.
+
+Reply with JSON only, no prose:
+{
+  "checklist": {"boom_visible": "yes | no | unsure", "competing_structure": "yes | no | unsure", "chassis_visible": "yes | no | unsure", "crop_quality": "clear | partial | unrecognizable"},
+  "verdict": "good" | "bad" | "uncertain",
+  "lean": "good" | "bad",
+  "seen_class": "<what you actually see, or null>",
+  "confidence": <0.0-1.0>,
+  "reason": "<one short sentence>"
+}
+
+"lean" is required when verdict is "uncertain" and ignored otherwise.
