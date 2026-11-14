@@ -39,3 +39,19 @@ reports/**/orchestrator/
 # ---- regenerable byte-for-byte by hitl_round.py prepare; stays local ----
 reports/**/hitl/**/*sheet*.jpg
 
+
+# ---- scratch work (local only) ----
+.scratch/
+
+# ---- generated report artifacts (keep *.md summaries) ----
+*.log
+*.sha256
+reports/**/*.json
+reports/**/*.jsonl
+reports/**/*.csv
+reports/**/*.jpg
+reports/**/*.png
+reports/**/*.txt
+reports/**/*.diff
+reports/**/cards/
+
