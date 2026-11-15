@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-15T19:40:00+06:00",
+  "timestamp": "2026-11-15T21:10:00+06:00",
   "phase": "annotation-vlm",
   "phase_name": "vlm-whole-frame-annotation",
   "phase_dir": "reports/annotation",
   "plan": "docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md",
   "task": 5,
-  "total_tasks": 7,
+  "total_tasks": 8,
   "status": "paused",
   "handoff": "HANDOFF-ANNOTATION.md",
   "completed_tasks": [
@@ -51,24 +51,36 @@
       "status": "done",
       "artifact": "reports/annotation/telehandler/raw_verify_zoom_ab.jsonl",
       "result": "816 sends, 8 arms. Zoom is the wrong lever (loses true positives, no fewer false accepts). A padded crop (+50%) keeps 95-97.6% retention and cuts the unknown calls from 24-25 to 16-17 of 40. Tight and padded never disagree on a true positive, so the verifier may route but never reject."
+    },
+    {
+      "id": 7,
+      "name": "Human adjudicates the 35 unconfirmed candidates",
+      "status": "done",
+      "artifact": "reports/annotation/telehandler/inspect/adjudicate_v3/answers.csv",
+      "result": "All 35 answered by the owner: 12 are real telehandlers the human's labels never covered, 23 are not. Bar B2 (false accept) measured for the first time: 100% with no verification, 56.5% tight crop, 39.1% padded crop, 30.4% with the two-view rule - still RED against the 2% bar. Accepted set 56 boxes at 87.5% precision; 10 new verified telehandler boxes (the detector missed them too) = dataset +26%."
     }
   ],
   "remaining_tasks": [
     {
-      "id": 7,
-      "name": "Human adjudicates the 35 unconfirmed candidates (kit built, page autosaves)",
-      "status": "not_started",
-      "artifact": "reports/annotation/telehandler/inspect/adjudicate_v3/",
-      "note": "This is what makes bar B2 measurable; the dataset cannot say what a bad crop actually is."
-    },
-    {
       "id": 8,
-      "name": "Front-end loader probe: does whole-frame work for a mid-size class?",
+      "name": "Diagnose and fix the box-size defect: the telehandlers are partially visible inside the model proposal box",
       "status": "not_started",
-      "note": "5,312 human-drawn boxes in 4,405 frames, median box 219 px. Whole-frame = 1 request/frame (6-13 h for 4,523 frames) vs 40 requests (51-106 h). 30-minute probe decides it."
+      "note": "Owner's words 2026-11-15. Either the proposal box is tight on the machine (fix at the proposal stage) or the kit's context crop clips it. The verification crop is already padded, so it is not that. A tight proposal box is also a bad training box."
     },
     {
       "id": 9,
+      "name": "Close bar B2 (30.4% -> <= 2%)",
+      "status": "not_started",
+      "note": "The 7 wrong accepted boxes are indistinguishable from the 10 true ones by geometry (short side p50 102 vs 95 px, aspect p50 1.60 vs 1.45), so a geometric filter cannot do it. Needs another view or a human."
+    },
+    {
+      "id": 10,
+      "name": "Front-end loader probe: does whole-frame work for a mid-size class?",
+      "status": "not_started",
+      "note": "5,312 human-drawn boxes in 4,405 frames, median box 219 px. Whole-frame = 1 request/frame (6-13 h for 4,523 frames) vs 40 requests (51-106 h). 30-minute probe, biggest economic question left."
+    },
+    {
+      "id": 11,
       "name": "The person class (person_rawp23_all_20261113_210759)",
       "status": "not_started",
       "note": "median box 25.8 px; needs 4x, not 2x (a person is 1.6 tokens at 2x, the cliff is 4-6); ~90 requests/frame"
@@ -76,16 +88,16 @@
   ],
   "blockers": [
     {
-      "description": "Bar B2 (false accept <= 2%) is still red: mixer 11.2%, and the telehandler number is not measurable until the 35 candidates are adjudicated.",
+      "description": "Bar B2 (false accept <= 2%) is RED at 30.4% after the owner adjudication: 7 of the 23 wrong-class candidates survive the two-view rule.",
       "type": "technical",
-      "workaround": "The adjudication kit is built and takes ~10 minutes of human time; the two-view router already cuts the queue to 0.60 boxes/frame."
+      "workaround": "The two views (tight and padded crop) cut it from 100% to 30.4%. The 7 survivors are geometrically identical to the 10 true ones, so the next lever must be another view, not a filter. The training set is not safe to build on its own yet."
     }
   ],
   "async_jobs": [],
   "human_actions_pending": [
     {
-      "id": "A1",
-      "question": "Adjudicate the 35 candidates: reports/annotation/telehandler/inspect/adjudicate_v3/index.html (autosaves; click Copy/Download when done)."
+      "id": "A2",
+      "question": "The box-size defect: are the telehandlers cut off by the model proposal box, or by the review kit's context crop? (the verification crop is already padded)"
     },
     {
       "id": "O1",
@@ -149,6 +161,11 @@
       "decision": "The '17.6% truncation' was a parser bug, not a token budget.",
       "rationale": "Measured directly at max_tokens=8192: longest reply 308 tokens, every tile finish_reason=stop. The model was replying in prose ('There are no machines visible... none'), which the parser filed as unparseable and threw away. The parser now recognises a prose denial as a legitimate zero; raw replies are saved so a parser fix never needs a re-run.",
       "phase": "annotation-vlm"
+    },
+    {
+      "decision": "The verifier routes on two views of the same crop (tight + padded); it never rejects. Owner adjudication: 12 of 35 candidates were real missed telehandlers, 23 were not.",
+      "rationale": "B2 measured for the first time: 100% with no verification, 56.5% tight crop, 39.1% padded crop, 30.4% with both views agreeing. The rule keeps 39/41 human-good boxes and adds 10 verified telehandlers the detector had missed. The 7 survivors cannot be separated by geometry, so B2 needs another view.",
+      "phase": "annotation-vlm"
     }
   ],
   "server_state": {
@@ -156,7 +173,10 @@
     "released": "2026-11-15",
     "release_proof": "port 9013 refused; GPUs 0-4 at 4 MiB; GPU 5 (miraz's) untouched at 4036 MiB; no process left on 9013; tmux left with only its original '0: bash' window",
     "port": 9013,
-    "gpus": [1, 2],
+    "gpus": [
+      1,
+      2
+    ],
     "max_model_len": 65536,
     "launch_command": "tmux new-window -t auto-annotate -n launch \"GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh\"",
     "release_command": "HANDOFF-ANNOTATION.md section 8 - pkill -f \"port 9013\" then tmux kill-window -t auto-annotate:verification. Never pkill -f 'vllm serve'.",
@@ -166,6 +186,6 @@
       "the launch script creates and names its own tmux window 'auto-annotate:verification' and kills the port before launching"
     ]
   },
-  "next_action": "The human adjudicates the 35 unconfirmed candidates (kit: reports/annotation/telehandler/inspect/adjudicate_v3/). That makes bar B2 measurable. Then the front-end loader whole-frame probe.",
+  "next_action": "Diagnose and fix the box-size defect (HANDOFF-ANNOTATION.md 5.4): the telehandlers are partially visible inside the model proposal box. Then close bar B2 (30.4%), then the front-end loader probe.",
   "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."
 }

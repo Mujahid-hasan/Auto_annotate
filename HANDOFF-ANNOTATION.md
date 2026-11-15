@@ -211,22 +211,65 @@ distinction (a railed platform is not a telehandler).
 positives and on 13 of 59 unknowns. So the verifier may only *route*: accept
 when both views agree, human queue on disagreement, discard when both reject.
 
-### 5.3 The pipeline as it now stands, on the v3 candidates
+### 5.3 The adjudication, and bar B2 (2026-11-15)
 
-76 candidates over 20 frames (41 confirmed, 35 unconfirmed, 3 human-`bad`):
+The owner adjudicated all **35** unconfirmed candidates (`inspect/adjudicate_v3/answers.csv`):
 
-| | value | bar |
-|---|---|---|
-| recall | 41/47 = 87.2% | B1 ≥ 80% ✔ |
-| detector-miss recovery | 34/39 = 87.2% | B1 ≥ 80% ✔ |
-| candidates per frame | 3.80 | B4 ≤ 6.0 ✔ |
-| retention (both views accept a true one) | 40/41 = **97.6%** | B3 ≥ 98% — 1 box short |
-| accepted by both views | 56 (39 true + **17 recall-gain candidates**) | — |
-| human queue | **12 boxes = 0.60 per frame** | — |
-| frames touching the queue | 8 of 20 = 40% | B5 ≤ 30% ✘ (these are the *densest* frames in the dataset; production density is 1.26 objects/frame) |
-| false accept (B2) | **not yet measurable** | needs the adjudication below |
+| | |
+|---|---|
+| called a **telehandler** | **12** — real telehandlers the human's labels never covered |
+| called something else | **23** (all "other" — the dataset cannot say what they are) |
 
-### 5.4 A correction to everything above this section
+**Bar B2 (false accept ≤ 2%), measured:**
+
+| stage | wrong accepted | missed telehandlers kept | human-good kept |
+|---|---|---|---|
+| proposal stage, no verification | 23/23 = **100%** | 12/12 | 41/41 |
+| tight crop view only | 13/23 = 56.5% | 10/12 | 40/41 |
+| padded crop view only | 9/23 = 39.1% | 11/12 | 40/41 |
+| **the rule: both views must agree** | **7/23 = 30.4%** | 10/12 | 39/41 |
+
+> **B2 IS RED AT 30.4%** (bar: ≤ 2%). The training set is still not safe to build on its
+> own. The padding lever and the two-view rule together cut the false accept from 100% to
+> 30.4%, but they do not close it.
+
+**What the pipeline does accept, and what the detector gains:**
+
+| | |
+|---|---|
+| accepted (both views agree) | 56 boxes — 39 human-good + 10 adjudicated telehandlers + **7 wrong** |
+| precision of the accepted set | 49/56 = **87.5%** |
+| human queue | 18 boxes = **0.90 per frame** |
+| recall over the human-`good` set | 39/47 = 83.0% accepted; 41/47 = 87.2% found |
+| **new telehandler boxes** | **10** — missed by the human AND by the detector: the dataset grows **+26%** (39 → 49) |
+
+**The 7 wrong accepted cannot be told from the 10 true ones by geometry:** short side p50
+102 px vs 95 px, aspect p50 1.60 vs 1.45. A size or shape filter will not close B2. It needs
+another *view*, or a human.
+
+### 5.4 Open defect the owner raised with the adjudication (2026-11-15)
+
+> "All the telehandler are not properly cropped — they are partially visible inside the red
+> box, so you have to adjust the B box size."
+
+The red box is the **model's proposal**, drawn on the context crop. Two candidate causes, both
+still open, and the next chat should measure which:
+
+1. **The proposal box is tight on the machine** — the annotator boxes the visible part of the
+   machine rather than the whole machine. The prompt already says "report the WHOLE machine",
+   so if this is the cause the fix is in the prompt or in a box-expansion step, not in the crop.
+2. **The kit's context crop still clips the machine** — the context is 4× the box, which is
+   enough for a compact machine but not for a long one at the frame edge.
+
+Note what is *not* the cause: the **verification crop is already padded** (§2.14 of the design
+doc), so the verifier sees the surroundings. This is about the box the *proposal* carries, and
+therefore about the boxes that would be written to the dataset — a tight box is also a bad
+training box, independently of the verification question.
+
+Measured so far on the 10 accepted new telehandlers: short side p50 **95 px**, aspect p50
+**1.45** — normal telehandler proportions, but the owner saw the machine cut by the box.
+
+### 5.5 A correction to everything above this section
 
 **The "17.6% truncation" was never a token budget.** Measured directly on a
 frame at `max_tokens=8192`: the longest reply was **308 tokens** and every tile
@@ -239,27 +282,33 @@ machines stays unparseable, because it may be describing a machine it never gave
 coordinates for. Raw replies are now saved, so a parser fix never needs a
 re-run.
 
-### 5.5 Next, in order
+### 5.6 Next, in order
 
-1. **Adjudicate the 35.** The kit is built: `reports/annotation/telehandler/inspect/adjudicate_v3/`
-   — `index.html` (autosaves; answers survive a reload), `sheet_2col.png` /
-   `sheet_3col.png` / `sheet_4col.png` / `sheet_6col.png` (printable contact
-   sheets, index on every cell, row number in the gutter), `01.png`…`35.png`
-   (one per item), `key.json` (the answer key). This is what turns B2 from
-   unmeasurable into a number.
-2. **The front-end loader probe** (`front_end_loader_all_all_20261110_193645`).
+1. ~~**Adjudicate the 35.**~~ **DONE 2026-11-15** — the owner answered all 35 (12 telehandlers,
+   23 other). The kit lives in `reports/annotation/telehandler/inspect/adjudicate_v3/`
+   (`index.html` autosaves, `sheet_2/3/4/6col.png`, `01.png`…`35.png`, `key.json`,
+   `answers.csv`). Scored by `.scratch/score_adjudication.py` → §5.3.
+2. **The box-size defect (§5.4)** — the owner saw the telehandlers partially inside the red
+   proposal box. Measure whether the *proposal* box is tight on the machine (compare it with
+   the human's box where one exists, and look at the 10 adjudicated telehandlers), then fix it
+   at the proposal stage. It is a defect in the boxes the dataset would receive, not only in
+   the review image.
+3. **Close bar B2 (30.4% → ≤ 2%).** The 7 wrong accepted boxes are indistinguishable from the
+   10 true ones by size or aspect, so a geometric filter will not do it — it needs another
+   *view* (a wider pad, or a third view) or a human.
+4. **The front-end loader probe** (`front_end_loader_all_all_20261110_193645`).
    It has **5,312 human-drawn boxes** in 4,405 frames (only 150 were ever
    graded) and a median box of **219 px** — a mid-size class, unlike the
    telehandler. At ~6.2 visual tokens whole-frame it may work at **1 request
    per frame** (≈74M tokens ≈ 6–13 h for all 4,523 frames) instead of 40
    requests (≈611M tokens ≈ 51–106 h). That is the single biggest economic
    question left in the thread, and a 30-minute probe answers it.
-3. **The `person` class** (`person_rawp23_all_20261113_210759`): median box
+5. **The `person` class** (`person_rawp23_all_20261113_210759`): median box
    **25.8 px**, 67.6% under one visual token even at native, crop files median
    64 px and **never** upscaled. Note: a 2× tile gives a person **1.6** tokens,
    not enough — it needs **4×** (3.25 tokens), which is ~90 requests per frame.
    The handoff's "the person class needs the 2× config" is one notch optimistic.
-4. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
+6. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
    ticket 15). Nothing here changes it.
 
 ## 6. Cost, measured
