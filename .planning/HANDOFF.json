@@ -152,13 +152,19 @@
     }
   ],
   "server_state": {
-    "status": "running",
-    "started": "2026-11-15",
+    "status": "stopped",
+    "released": "2026-11-15",
+    "release_proof": "port 9013 refused; GPUs 0-4 at 4 MiB; GPU 5 (miraz's) untouched at 4036 MiB; no process left on 9013; tmux left with only its original '0: bash' window",
     "port": 9013,
     "gpus": [1, 2],
     "max_model_len": 65536,
-    "launch_command": "GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh",
-    "release_command": "HANDOFF-ANNOTATION.md section 8 - kill by --port 9013, never pkill -f 'vllm serve'. Corrected 2026-11-15: the tmux window name in the old command does not exist; the pkill line is the one that does the work."
+    "launch_command": "tmux new-window -t auto-annotate -n launch \"GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh\"",
+    "release_command": "HANDOFF-ANNOTATION.md section 8 - pkill -f \"port 9013\" then tmux kill-window -t auto-annotate:verification. Never pkill -f 'vllm serve'.",
+    "traps": [
+      "launch_vl_only.sh defaults to GPUS=0,1 and GPU 0 is miraz's - always pass GPUS=1,2",
+      "launch_vl_only.sh defaults to MAXLEN=4096 (the Phase-0 window) - always pass MAXLEN=65536",
+      "the launch script creates and names its own tmux window 'auto-annotate:verification' and kills the port before launching"
+    ]
   },
   "next_action": "The human adjudicates the 35 unconfirmed candidates (kit: reports/annotation/telehandler/inspect/adjudicate_v3/). That makes bar B2 measurable. Then the front-end loader whole-frame probe.",
   "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."

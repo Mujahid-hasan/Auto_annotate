@@ -293,7 +293,7 @@ what the baseline misses.
 | endpoint | `http://192.168.55.23:9013/v1` (Windows) / `http://127.0.0.1:9013/v1` (server) |
 | model | `qwen3-vl-verification` = QuantTrio/Qwen3-VL-30B-A3B-Instruct-AWQ, tp=2 on GPUs 1,2 |
 | server launch | `GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh` |
-| **server state at handoff** | **RUNNING** — relaunched 2026-11-15 with `GPUS=1,2 PORT=9013 MAXLEN=65536` (verified: `max_model_len` 65536, GPUs 1,2 loaded, port 9013 open). Release it with the command in §8. |
+| **server state at handoff** | **STOPPED** — released and verified 2026-11-15 after the v3 measurements: port 9013 refused, GPUs 0–4 at 4 MiB, GPU 5 untouched at 4036 MiB, tmux left with only its original `0: bash` window. Relaunch with the command in §8.1 (note the two traps: `GPUS=1,2` and `MAXLEN=65536` must be passed explicitly). |
 | `max_model_len` | 65536 (launched). Verified ceiling 131,072; 262,144 fails on KV memory — `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | image cap | 16,777,216 px = **16,384 tokens**, 32×32 px per token |
 | local Python | 3.14, Pillow 12.2.0 |
@@ -312,7 +312,6 @@ wrapper's own command line and kills the session. Kill by port:
 ```powershell
 $c = @'
 pkill -f "port 9013" 2>/dev/null || true
-tmux kill-window -t auto-annotate:vl 2>/dev/null || true
 tmux kill-window -t auto-annotate:verification 2>/dev/null || true
 sleep 6
 nvidia-smi --query-gpu=index,memory.used --format=csv,noheader
@@ -322,11 +321,36 @@ $c | ssh -o ConnectTimeout=30 -o ConnectionAttempts=1 muja@192.168.55.23 "bash -
 
 Expected: GPUs 0–4 at 4 MiB, **GPU 5 is miraz's** (not ours, leave it), port 9013 refused.
 
-**Correction 2026-11-15:** the window name `auto-annotate:verification` in the old command
-does not exist on the box (the session `auto-annotate` has a `0: bash` window, plus `vl` when
-the server was relaunched). The `pkill -f "port 9013"` line is the one that does the work; the
-`tmux kill-window` lines are belt-and-braces. Check the real names first with
-`tmux list-windows -t auto-annotate` if a release ever leaves the port open.
+**Verified 2026-11-15** — the release was run and confirmed: port 9013 refused, GPUs 0–4 at
+4 MiB, GPU 5 unchanged at 4036 MiB, no process left on 9013, and the tmux session left with
+only its original `0: bash` window.
+
+### 8.1 How the server is launched, and the two traps in it
+
+`~/auto-annotate/launch_vl_only.sh` (read 2026-11-15) does all of this itself:
+
+- `SESSION="auto-annotate"`, `WINDOW="verification"` — it creates its own tmux window with
+  that name, and **kills the port and the window before launching**. So the release command
+  above and the launch are two halves of the same contract.
+- **TRAP 1 — the default is `GPUS=0,1`, and GPU 0 is miraz's.** Always launch with
+  `GPUS=1,2` explicitly. A bare `bash launch_vl_only.sh` will take miraz's GPU.
+- **TRAP 2 — the default is `MAXLEN=4096`**, which is the Phase-0 window, not this thread's.
+  Always pass `MAXLEN=65536`.
+- Log: `/tmp/vllm_verification.log` on the server.
+
+Correct launch:
+
+```powershell
+$c = @'
+tmux new-window -t auto-annotate -n launch "GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh"
+'@ -replace "`r",""
+$c | ssh -o ConnectTimeout=30 -o ConnectionAttempts=1 muja@192.168.55.23 "bash -s"
+```
+
+**Shell gotcha (cost time twice):** piping a here-string to `ssh "bash -s"` appends a `\r`
+to the last line, so the last command breaks with *"No such file or directory"*. Strip **all**
+`\r` (`-replace "`r",""`), and **keep the last line from being the one that matters** — add a
+trailing `echo "== end =="`.
 
 ## 9. Open decisions for the owner
 
