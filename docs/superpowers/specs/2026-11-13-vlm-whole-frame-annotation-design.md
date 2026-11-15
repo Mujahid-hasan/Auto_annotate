@@ -391,35 +391,97 @@ than invented.
 
 ---
 
-## 3. Architecture
+## 2.14 What the verifier is given matters more than how big it is
 
+The crop-scale forced choice failed (§2.10), and the first explanation was
+resolution: the crop is 82–126 px while the proposal tile gave the object 4.8
+visual tokens. Two things were tested on the same 102 crops (the 99
+telehandler-labelled proposals plus the 3 human-`bad` boxes), 816 sends in
+total:
+
+| arm | keeps the 40 real ones | calls the 40 non-sliver unknowns "telehandler" | human-`bad` wrongly accepted |
+|---|---|---|---|
+| tight crop, agent's wording | 38/40 = 95.0% | 25 | 1/3 |
+| tight crop, **the class's own wording** | 38/40 = 95.0% | 24 | 1/3 |
+| **padded crop +50%, agent's wording** | 37/40 = 92.5% | **16** | **0/3** |
+| **padded crop +50%, the class's own wording** | **38/40 = 95.0%** | **17** | **0/3** |
+| 4× zoom, tight | 35–36/40 = 87.5–90.0% | 23–25 | 0/3 |
+| 4× zoom + 50% pad | 37/40 = 92.5% | 20–22 | 0/3 |
+
+**Zoom is the wrong lever; margin is the right one.** Production crops are
+**tight** — measured: crop max-side ÷ box max-side = **1.00 on all 1,160**
+telehandler crops — so the verifier has never seen a machine's surroundings,
+and a tight cut always looks "cut off" (the owner's words, on the adjudication
+sheet). 4× NEAREST adds *pixels*, not *information*: it changes 16% of the
+answers, **loses** 2–3 true positives, and does not reduce the false accepts.
+Padding by 50% on every side keeps the resolution, keeps the true positives
+(38/40), and cuts the questionable "telehandler" calls from 24–25 to 16–17 of
+40 — and it makes the model *name* the confusion instead of absorbing it:
+
+| of the 40 non-sliver unknowns | tight crop | padded crop |
+|---|---|---|
+| called `telehandler` | 24 | **17** |
+| called `boom_lift` | 3 | **9** |
+| called `other` | 12 | 13 |
+| called `skid_steer` | 1 | 1 |
+
+**The boom lift is the one the model was swallowing.** This is exactly the
+confusion the owner named on 2026-11-15 — *"a race platform has also a boom arm
+but it has a platform with railing and so on"* — and with the machine's
+surroundings visible the model separates it instead of calling it a
+telehandler.
+
+**Two views, never one verdict.** Tight and padded disagree on **0 of the 40**
+true positives and on **13 of the 59** unknowns. So the verifier may *route*:
+accept when both views agree, human queue on disagreement, discard when both
+reject. Human load falls from **2.95 boxes per frame to 0.80**, and no true
+telehandler is lost — because the verifier never discards anything on its own.
+
+---
+
+## 3. Architecture
 ```
 frame (native, e.g. 15224×5583)
    │
    ├─ [P1] slice into overlapping tiles at NATIVE resolution
    │        tile 2048 px, overlap 0.2  (SAHI-style; parameters are pilot values)
-   │        each tile ≤ 16,777,216 px → sent unscaled
+   │        escalation: tile 1024 px sent at 2× with NEAREST
    │
-   ├─ [P2] GROUNDING PROPOSAL per tile, one class
-   │        prompt: referring expression + "report every occurrence, incl. small/distant"
+   ├─ [P2] GROUNDING PROPOSAL per tile — the model CHOOSES a class
+   │        menu: the target class + its confusables, one label per object
+   │        the prompt carries the DOMAIN RULES, not just a class name:
+   │          - report the whole machine, not a part of it
+   │          - an arm/boom is a machine only when attached to a visible vehicle
+   │          - a boom lift carries a railed platform; a telehandler carries forks
    │        output: JSON list of {bbox_2d (0–1000), label}
-   │        ── parser: tolerant; a truncated reply is NEVER "zero boxes" ──
+   │        ── parser: tolerant. A prose reply that denies any machine is a
+   │           legitimate ZERO. A truncated reply is NEVER a zero. ──
    │
    ├─ [P3] map tile coords → frame coords (add the tile origin)
-   ├─ [P4] NMS across all tiles (IoU 0.5)      ← kills the "dense overlapping boxes" mode
-   ├─ [P5] snap label → taxonomy; unmapped → `other_vehicle` (never nearest-guess)
+   ├─ [P4] NMS PER CLASS (IoU 0.5) across all tiles
+   │        a box of one class must never delete a box of another class
+   ├─ [P5] GEOMETRY FILTER — drop slivers (aspect ≥ 3)
+   │        a machine is never a sliver: 19 of the 59 v1 candidates were,
+   │        0 of the 40 true ones were. Cuts the human queue by a third.
+   ├─ [P6] CANDIDATES = the proposals that claim the TARGET class
    │
-   ├─ [P6] crop each surviving box at NATIVE resolution
-   │
-   ├─ [P7] VERIFY — forced choice over the class's confusable set
-   │        → concrete_mixer_truck        ⇒ labelled positive
-   │          other class                 ⇒ labelled negative for this class
-   │          uncertain / ambiguous       ⇒ human queue
+   ├─ [P7] VERIFY — two views of the same crop: TIGHT (what production
+   │        crops are today) and PADDED (+50% on every side)
+   │        ACCEPT only when BOTH views say the target class;
+   │        any disagreement goes to the human queue.
+   │        The verifier may never discard a box on its own: it can only
+   │        route. (Measured: it rejects 2 of 40 true positives — 95%
+   │        retention against a 98% bar.)
    │
    └─ [P8] write to annotations.json: status good/bad/unjudged, drawn:false
 ```
 
 `seen_class` is kept and logged, but **it is not the decision** — the forced-choice label is.
+
+**Measured on the 20-frame telehandler set, this pipeline puts the human queue at
+0.8 boxes per frame** (against 2.95 if every candidate were reviewed), with the
+real telehandlers never lost — the two views disagreed on **0 of the 40** true
+positives and on 13 of the 59 unknowns.
 
 ### 3.1 Slicing parameters
 
@@ -505,12 +567,15 @@ These are all defects measured in this session, not hypotheticals.
 | # | defect | measured | rule |
 |---|---|---|---|
 | E1 | reply truncated mid-JSON by `max_tokens` | 4 of 13 wide-prompt frames returned **zero** boxes while actually containing objects | parser brace-matches and salvages complete objects; a truncated tail sets `parse_status: "truncated"`, **never** "no objects" |
+| E1b | **prose reply that denies any machine was filed as unparseable** | 7 of 40 tiles on a measured frame answered *"There are no machines visible in the image… none"* | **CORRECTED 2026-11-15.** The "17.6% truncation" quoted in every earlier report was THIS bug, not a token budget: at `max_tokens=8192` the longest reply was **308 tokens** and every tile ended `finish_reason="stop"`. A prose reply that plainly denies any machine is now a legitimate **zero**. A prose reply that does *not* deny machines stays unparseable → human queue, because it may be describing a machine it never gave coordinates for. |
 | E2 | unparseable / non-JSON reply | 6 of 218 frames | `parse_status: "unparseable"` → the frame goes to the human queue; it never silently means "empty" |
 | E3 | "There are none." reply | 30 of 218 frames | legitimate zero; distinguished from E1/E2 by content, not by an empty parse |
 | E4 | generic label leakage (`"truck"` ×12 in one frame) | measured | snap to taxonomy; unmapped → `other_vehicle`, **never** nearest-guess |
-| E5 | duplicate / overlapping boxes ("dense overlapping boxes", DetPO) | measured | NMS at IoU 0.5 across all tiles before verification |
+| E5 | duplicate / overlapping boxes ("dense overlapping boxes", DetPO) | measured | NMS at IoU 0.5 across all tiles before verification. **Per class** — a class-blind merge let a `skid_steer` box delete an overlapping `telehandler` box. |
+| E5b | **sliver boxes** (aspect ≥ 3) | 19 of 59 unconfirmed candidates, against **0 of 40** true positives | drop them by geometry before anything else. A machine is never a sliver; a pole is. |
 | E6 | a box straddling a tile boundary | inherent to slicing | overlap 0.2 guarantees each object is whole in ≥1 tile; NMS collapses the duplicates |
 | E7 | prompt edited mid-run | existing rule | prompt hash stored per call; a hash change invalidates the run |
+| E8 | the verifier discards a true positive | 2 of 40 on the tight crop, 5 of 40 zoomed | the verifier may only **route**, never reject: accept when the tight and the padded view agree, human queue on disagreement |
 
 ---
 

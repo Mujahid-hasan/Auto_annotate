@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-13T22:10:00+06:00",
+  "timestamp": "2026-11-15T19:40:00+06:00",
   "phase": "annotation-vlm",
   "phase_name": "vlm-whole-frame-annotation",
   "phase_dir": "reports/annotation",
   "plan": "docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md",
-  "task": 3,
-  "total_tasks": 5,
+  "task": 5,
+  "total_tasks": 7,
   "status": "paused",
   "handoff": "HANDOFF-ANNOTATION.md",
   "completed_tasks": [
@@ -34,79 +34,74 @@
     {
       "id": 4,
       "name": "Proposal-stage forced choice on the telehandler",
-      "status": "in_progress",
+      "status": "done",
       "artifact": "reports/annotation/telehandler/raw_choice_proposal.jsonl",
-      "result": "resumable: python .scratch/proposal_choice20.py --frames 20 --workers 10 --size 1024 --upscale 2 --resample NEAREST"
+      "result": "v1: recall 40/47 = 85.1%, 4.95 candidates/frame, 19 of 59 unconfirmed candidates were slivers. The other-class boxes were never saved, so the by-product could not be scored."
     },
     {
       "id": 5,
-      "name": "Phase 1: full 680-frame telehandler run plus the frame-complete ground truth",
-      "status": "not_started"
+      "name": "Rebuild the proposal pass with the owner's domain rules and the three measured defects",
+      "status": "done",
+      "artifact": "reports/annotation/telehandler/raw_choice_proposal_v3.jsonl",
+      "result": "v3: recall 41/47 = 87.2%, det-miss recovery 34/39 = 87.2%, 3.80 candidates/frame, sliver candidates 5.3% (was 32%), bad tiles 0.5% (was 17.6%), every label's boxes saved."
+    },
+    {
+      "id": 6,
+      "name": "Measure what the verifier is given: tight vs padded vs zoomed crop",
+      "status": "done",
+      "artifact": "reports/annotation/telehandler/raw_verify_zoom_ab.jsonl",
+      "result": "816 sends, 8 arms. Zoom is the wrong lever (loses true positives, no fewer false accepts). A padded crop (+50%) keeps 95-97.6% retention and cuts the unknown calls from 24-25 to 16-17 of 40. Tight and padded never disagree on a true positive, so the verifier may route but never reject."
     }
   ],
   "remaining_tasks": [
     {
-      "id": 4,
-      "name": "Read the proposal-stage forced-choice result and settle the architecture for small classes",
-      "status": "not_started"
-    },
-    {
-      "id": 5,
-      "name": "Measure the telehandler verification stage on its proposals",
-      "status": "not_started"
-    },
-    {
-      "id": 6,
-      "name": "Close bar B2 (false accept <= 2%): cement_mixer_truck discriminator plus a confidence rule",
-      "status": "not_started"
-    },
-    {
       "id": 7,
-      "name": "Phase 1: full 680-frame telehandler run and the frame-complete ground truth",
-      "status": "not_started"
+      "name": "Human adjudicates the 35 unconfirmed candidates (kit built, page autosaves)",
+      "status": "not_started",
+      "artifact": "reports/annotation/telehandler/inspect/adjudicate_v3/",
+      "note": "This is what makes bar B2 measurable; the dataset cannot say what a bad crop actually is."
     },
     {
       "id": 8,
-      "name": "Phase 3: the person class (person_rawp23_all_20261113_210759) - median box 26px, 67.6% under one visual token, crop files never upscaled",
-      "status": "not_started"
+      "name": "Front-end loader probe: does whole-frame work for a mid-size class?",
+      "status": "not_started",
+      "note": "5,312 human-drawn boxes in 4,405 frames, median box 219 px. Whole-frame = 1 request/frame (6-13 h for 4,523 frames) vs 40 requests (51-106 h). 30-minute probe decides it."
+    },
+    {
+      "id": 9,
+      "name": "The person class (person_rawp23_all_20261113_210759)",
+      "status": "not_started",
+      "note": "median box 25.8 px; needs 4x, not 2x (a person is 1.6 tokens at 2x, the cliff is 4-6); ~90 requests/frame"
     }
   ],
   "blockers": [
     {
-      "description": "Bar B2 (false accept <= 2%) is still red: mixer 11.2%, telehandler 56-69%. The training set is not safe to build yet.",
+      "description": "Bar B2 (false accept <= 2%) is still red: mixer 11.2%, and the telehandler number is not measurable until the 35 candidates are adjudicated.",
       "type": "technical",
-      "workaround": "The proposal-stage forced choice is the designed fix; the cement_mixer_truck discriminator and a confidence rule are the other two cheap levers."
-    },
-    {
-      "description": "The mixer's class definition omits cement_mixer_truck from its confusable list, so the verifier has no basis to reject a vehicle with a rotating drum on a chassis.",
-      "type": "technical",
-      "workaround": "Add it to configs/classes.yaml and write a real discriminator. The telehandler's list already includes it."
+      "workaround": "The adjudication kit is built and takes ~10 minutes of human time; the two-view router already cuts the queue to 0.60 boxes/frame."
     }
   ],
-  "async_jobs": [
-    {
-      "name": "proposal-stage forced choice, telehandler",
-      "command": "python .scratch/proposal_choice20.py --frames 20 --workers 10 --size 1024 --upscale 2 --resample NEAREST",
-      "output": "reports/annotation/telehandler/raw_choice_proposal.jsonl",
-      "resumable": true
-    }
-  ],
+  "async_jobs": [],
   "human_actions_pending": [
     {
+      "id": "A1",
+      "question": "Adjudicate the 35 candidates: reports/annotation/telehandler/inspect/adjudicate_v3/index.html (autosaves; click Copy/Download when done)."
+    },
+    {
       "id": "O1",
-      "question": "D8 amendment: full frames to the GPU box - copy to the server's dataset dir first, or send in the request?"
+      "question": "D8 amendment - DONE 2026-11-15: the audit job uploads only crops; the annotation job may send frames or tiles to our own on-prem box; annotations.json, labels/ and every verdict NEVER leave the local machine. See DESIGN.md 2.1."
     },
     {
       "id": "O2",
-      "question": "The real 21-class taxonomy. Only mixer and telehandler have written definitions."
+      "question": "The real 21-class taxonomy. Only mixer and telehandler have written definitions. The front-end loader probe comes first."
     },
     {
       "id": "O4",
-      "question": "The frame-complete ground truth: who draws it, and does the person class get upscaled crops before verification?"
+      "question": "The frame-complete ground truth: adjudication is the reference set, and a frame-complete human draw is still needed to measure the annotator's blind-spot rate."
     },
     {
       "id": "O6",
-      "question": "Escalation policy: at what fraction of frames do we pay for the 2x-upscale config?"
+      "question": "Escalation policy: at what fraction of frames do we pay for the 2x config? Still open; needs the front-end loader probe first."
     }
   ],
   "decisions": [
@@ -134,15 +129,37 @@
       "decision": "Object identity is keyed by box position, not by a crop hash.",
       "rationale": "Crop perceptual hashes never match the same object twice (Hamming p50 403/992); box position does (same-object centre gap p50 6px) because the camera is static.",
       "phase": "annotation-vlm"
+    },
+    {
+      "decision": "Class discrimination happens at proposal time; the verifier may only route, never reject.",
+      "rationale": "ADR 0002. The crop-scale forced choice had a 56-69% false accept; the proposal-stage choice cut candidates 17.9 -> 3.8 per frame and raised their precision 12% -> 40%. The verifier drops 1 of 41 true positives (97.6% retention against a 98% bar), so it must never discard a box on its own.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "Give the verifier a padded crop, not a zoomed one.",
+      "rationale": "816 verifications over 8 arms. Production crops are tight (crop/box max-side = 1.00 on all 1,160 crops), so the verifier has never seen context. Padding +50% keeps the true positives and cuts the unknown calls from 24-25 to 16-17 of 40, and makes the model name the boom lift instead of absorbing it. 4x zoom changes 16% of answers, loses 2-3 true positives and fixes nothing: zoom adds pixels, not information.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "The annotator's prompt carries domain rules, not just a class name.",
+      "rationale": "Owner rule 2026-11-15: a boom arm is a machine only when attached to a visible vehicle, and a railed platform is not a telehandler. Adding it took sliver candidates from 32% to 5.3% and candidates per frame from 4.95 to 3.80, with recall up from 85.1% to 87.2%.",
+      "phase": "annotation-vlm"
+    },
+    {
+      "decision": "The '17.6% truncation' was a parser bug, not a token budget.",
+      "rationale": "Measured directly at max_tokens=8192: longest reply 308 tokens, every tile finish_reason=stop. The model was replying in prose ('There are no machines visible... none'), which the parser filed as unparseable and threw away. The parser now recognises a prose denial as a legitimate zero; raw replies are saved so a parser fix never needs a re-run.",
+      "phase": "annotation-vlm"
     }
   ],
   "server_state": {
-    "status": "stopped",
+    "status": "running",
+    "started": "2026-11-15",
     "port": 9013,
     "gpus": [1, 2],
     "max_model_len": 65536,
-    "release_command": "HANDOFF-ANNOTATION.md section 8 - kill by --port 9013, never pkill -f 'vllm serve'", "relaunch_command": "GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh"
+    "launch_command": "GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh",
+    "release_command": "HANDOFF-ANNOTATION.md section 8 - kill by --port 9013, never pkill -f 'vllm serve'. Corrected 2026-11-15: the tmux window name in the old command does not exist; the pkill line is the one that does the work."
   },
-  "next_action": "Resume the proposal-stage forced-choice run, then read its result: does choosing the class at proposal time beat choosing it at verification time?",
-  "context_notes": "Everything is measured rather than asserted. No claim in the design doc lacks pasted output behind it. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."
+  "next_action": "The human adjudicates the 35 unconfirmed candidates (kit: reports/annotation/telehandler/inspect/adjudicate_v3/). That makes bar B2 measurable. Then the front-end loader whole-frame probe.",
+  "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."
 }

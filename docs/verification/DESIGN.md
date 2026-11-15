@@ -36,11 +36,37 @@ the detector the wrong thing.
 | D5 | `unjudged` is a valid label state: verdicts produced, **not scored** | agreed |
 | D6 | Per-class definition file; prompt generated from it. Mixer only for now | agreed |
 | D7 | Upload to server is a **separate, user-triggered step** that prints the file list and waits | agreed (my recommendation) |
-| D8 | Only crops are uploaded. `annotations.json`, `labels/`, `images/` never leave the local machine | agreed |
+| D8 | Only crops are uploaded. `annotations.json`, `labels/`, `images/` never leave the local machine | agreed — **AMENDED 2026-11-15**, see §2.1 |
 | D9 | The server-side job has no labels and no key file | agreed |
 | D10 | Report both the all-419 number and the 386-crop clean number | proposed |
 | D11 | Server copy of the dataset (with labels) should be removed | proposed — needs confirmation |
 | D12 | No group split for a single frozen-prompt run; revisit when prompt tuning or few-shot starts | proposed |
+
+### 2.1 D8 — amended 2026-11-15 (owner)
+
+The **audit** job (this document) still uploads only crops. The **annotation** job —
+the VLM producing the label set for a frame from the image alone
+(`docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md`) — cannot
+work on crops, because it has to *find* the objects. It therefore sends whole
+frames, or frame tiles, to the inference box.
+
+**Amended D8:**
+
+> The **audit** job uploads only crops. The **annotation** job may upload whole
+> frames or frame tiles **to the on-premises inference box only**
+> (`192.168.55.23`, GPUs 1–2) and to nowhere else. `annotations.json`, `labels/`,
+> and every verdict, score and label **never leave the local machine** — replies
+> come back, and the label join happens locally, after the replies exist.
+> **D9 is unchanged and absolute: the server never has the answer key.**
+
+Two consequences recorded on 2026-11-15:
+
+- **The owner's concern was the labels, not the pixels.** D9 already covers that,
+  and the two were conflated in the original wording. The split is now explicit:
+  the *key* never leaves; the *pixels* may go to our own box.
+- **Copies are pixels only.** If frames are ever copied to the server instead of
+  sent in the request, what is copied is the image files — never `annotations.json`
+  and never `labels/`. The join still happens on the local machine.
 
 ---
 

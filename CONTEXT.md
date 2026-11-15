@@ -82,6 +82,58 @@ _Avoid_: train set, test set
 **Human baseline**: Manually verified crops (existing `good`/`bad` labels) used as ground truth.
 _Avoid_: ground truth, gold standard
 
+---
+
+## VLM Annotation (the second job)
+
+The programme has two jobs. The **audit** job is the one above: the detector
+proposes crops, the Verifier grades them. The **annotation** job is the second
+one: the VLM produces the label set for a frame from the image alone, and the
+detector is trained on the result.
+
+**Annotator**: the VLM asked to produce a label set for a frame from the image
+alone — no detector input, no human box, no confidence. The counterpart of the
+Verifier, not a variant of it.
+_Avoid_: prober, grounder, labeler
+
+**Proposal**: one box the Annotator produced, together with the class it
+claims. A proposal is an assertion, not an annotation.
+_Avoid_: detection, prediction
+
+**Claim**: the class the model asserted for a proposal. **A claim is never a
+label until a human adjudicates it.** (`seen_class` is the same kind of thing
+in the audit job — the model's claim, never ground truth.)
+_Avoid_: label, prediction
+
+**Candidate**: a proposal that claims the target class. The set the Verifier
+sees. 5.0 candidates per frame after the proposal-stage forced choice, against
+17.9 without it.
+
+**Adjudication**: the human's decision on a proposal — accept it, reject it, or
+re-classify it. Adjudicated boxes are the ones added to the dataset, and they
+are usually boxes the detector missed.
+_Avoid_: review, grading, labelling
+
+**Reference set**: the human-verified boxes a run is scored against — the
+`good` boxes (must be found) **and** the `bad` boxes (must not be accepted).
+Both are human-verified. A `bad` box says what is *not* the class; it never
+says what the object actually is, because the dataset has no `bad_type` field.
+_Avoid_: ground truth (banned above), answer set
+
+**Discriminator**: the one-line text saying how a class differs from its
+confusables. Model-facing text. Drafted by an agent, approved by the owner,
+hash-locked with the run. The mixer measurement showed the model *parrots
+discriminator text back*, so a discriminator that is vague ("a thing with a
+long arm") buys a wrong answer, not a right one.
+
+**Boom rule**: a boom, arm or jib is a machine only when it is attached to a
+visible vehicle. A pole, a mast, or an arm crossing the frame with no chassis
+under it is not a machine and must not be reported — as any class, not just the
+telehandler. Owner rule, 2026-11-15. It was already in the telehandler's
+approved definition ("forks plus a boom tip with no chassis visible is not
+enough to accept"); the Annotator prompt did not carry it, and it was the
+single largest source of wrong proposals.
+
 ## Directory Structure
 
 Inside `Datasets/` (repo root), each dataset folder looks like:

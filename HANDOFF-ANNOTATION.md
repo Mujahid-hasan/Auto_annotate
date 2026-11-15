@@ -133,62 +133,134 @@ and possibly-bad source data, is why **owner pivoted focus to the telehandler on
 | telehandler results | `reports/annotation/telehandler/RESULTS.md` (generated from raw) |
 | raw evidence | `reports/annotation/*/raw_*.jsonl` — **gitignored** (`reports/**/raw*.jsonl`), kept on disk |
 | site imagery | `reports/annotation/*/inspect/` — **gitignored** (`reports/**/inspect/`) |
-| probe scripts | `.scratch/*.py` — committed, re-runnable and resumable |
+| probe scripts | `.scratch/*.py` — **on disk, NOT in git.** The owner untracked the whole `.scratch/` tree on 2026-11-14 (commit `7d80ca8`), because it holds the local issue tracker as well as the probes. **Consequence: the recipe for every number in this thread is not versioned — a fresh clone cannot reproduce them.** Worth an owner decision (see §9). |
 | commits | `ceb2a73` design · `dd8c390` telehandler measurement · (this handoff) |
 
 **Scripts, all in `.scratch/`:**
 
 | script | what it does |
 |---|---|
-| `full_annotate_measure.py` | whole-frame proposal over a dataset; resumable JSONL |
+| `full_annotate_measure.py` | whole-frame proposal over a dataset; resumable JSONL. **Its parser now recognises a prose "no machines" reply as a legitimate zero** (2026-11-15). |
 | `sahi_probe.py` | sliced proposal, mixer pilot; `--slice 2048` or `--slice 0` (minimal grid) |
 | `class_test20.py` | the 20-frame 3-config test; `--slice/--upscale/--resample/--only/--tag`; saves proposal boxes |
-| `proposal_choice20.py` | **proposal-stage forced choice** (the §3.4 fix) — 12-label menu at proposal time |
-| `verify_candidates.py` / `forced_choice.py` | mixer verification A/B (open question vs forced choice) |
-| `verify_telehandler.py` | telehandler verification, 12-label menu from its own definition |
+| `proposal_choice20.py` | **v1** proposal-stage forced choice (superseded by `proposal_choice_v2.py`) |
+| `proposal_choice_v2.py` | **current** proposal pass: owner domain rules, `--prompt-variant v2|v3`, `--images`, per-class NMS, sliver flags, saves **every** label's boxes and the raw replies of bad tiles |
+| `adjudicate.py` | builds the human adjudication kit: per-item PNGs, printable contact sheets (`--sheet-cols 2,3,4,6`), a self-saving review page, and the answer key |
+| `diag_box_geometry.py` | does the model's box enclose the whole machine? (model area ÷ human area, containment) |
+| `agg_choice_v2.py` | v1 vs v3 comparison (recall, candidates/frame, slivers, label counts) |
+| `verify_zoom_ab.py` | the verification A/B — 8 arms over the candidate crops: tight / padded / zoomed / padded+zoomed, agent's wording vs the class's own wording. `--raw`, `--out`, `--arms` |
+| `agg_verify_zoom_ab.py` | retention, false accepts, flip rates, triage sizes per arm |
+| `probe_tiles.py` | per-tile diagnostic: finish_reason, completion tokens, parse status, raw replies — how to tell a budget problem from a parser bug |
+| `proposal_choice20.py` / `forced_choice.py` / `verify_candidates.py` / `verify_telehandler.py` | the earlier mixer and telehandler verification passes |
 | `gen_results.py`, `gen_results_th.py` | regenerate RESULTS.md from the raw files |
 | `agg_class_test.py`, `cmp_resample.py`, `diag_telehandler_shapes.py`, `agg_telehandler_verify.py` | aggregators |
 
+**Raw evidence:** `reports/annotation/telehandler/raw_choice_proposal_v3.jsonl` (the current
+pass, every label + box + tile status), `raw_verify_v3.jsonl` (the two-view verification on
+those candidates), `raw_verify_zoom_ab.jsonl` (the 8-arm A/B on the v1 candidates),
+`raw_tile_probe.json` (the per-tile diagnostic). All gitignored, all on disk.
+
 ## 5. Running right now / next
 
-**The proposal-stage forced-choice run is COMPLETE** (20/20 frames, 941 proposals, 15 min).
-Result — the rule holds in the direction that matters:
+**Updated 2026-11-15.** The proposal stage has been rebuilt and re-measured. The
+numbers below supersede §3.
 
-| | recall | det-miss recovery | candidates for the target class | precision |
-|---|---|---|---|---|
-| plain "find every telehandler" | 43/47 = 91.5% | 36/39 = 92.3% | 17.9 per frame | 12% |
-| **12-label choice at proposal time** | 40/47 = 85.1% | 33/39 = 84.6% | **5.0 per frame** | **40.4%** |
+### 5.1 The current proposal pass (v3)
 
-Recall costs 6.4 points; the number of boxes that must be verified falls **3.6×** and their
-precision rises **3.4×**. Not one of the 99 telehandler labels lands on a human-`bad` box — the
-12-label pass *names* the skid steer a skid steer rather than mislabelling it.
+Same 20 frames, same 1024 px tiles at 2× with NEAREST, same model, same menu.
+Changes: the owner's domain rules in the prompt, `max_tokens=8192`, **per-class**
+NMS, a fixed parser, and **every label's boxes saved**.
 
-**The by-product is the real prize:** the same pass produced **422 labelled objects of other
-classes** in those 20 frames (utility_vehicle 161, excavator 59, skid_steer 57, boom_lift 30,
-mobile_crane 6, cement_mixer_truck 5, wheel_loader 3, water_truck 2) for zero human effort.
-That is the owner's original "21 classes at once" idea, and it works.
+| | v1 (old) | **v3 (current)** |
+|---|---|---|
+| recall over human-`good` | 40/47 = 85.1% | **41/47 = 87.2%** |
+| detector-miss recovery | 33/39 = 84.6% | **34/39 = 87.2%** |
+| target candidates per frame | 4.95 | **3.80** |
+| proposals per frame (all classes) | 47.0 | 44.5 |
+| sliver candidates (aspect ≥ 3) | 19/59 = **32%** | **4/76 = 5.3%** |
+| "bad" tiles | 141/800 = 17.6% | **4/800 = 0.5%** |
 
-**Next, in order:**
+**The owner's boom rule did most of the work.** "A boom arm must be attached to a
+vehicle" (and "report the whole machine, not the arm") took the sliver
+candidates from 32% to 5.3% and the candidates per frame from 4.95 to 3.80,
+while recall went *up*. The model now names 39 boom lifts (v1: 30) instead of
+swallowing them.
 
-1. **Verify the other-class labels.** The 20 frames contain only 3 human-`bad` boxes, so their
-   correctness cannot be scored from this set. `front_end_loader_all_all_20261110_193645`
-   (4,525 frames) is the obvious scoring set — run the same 12-label proposal pass over its
-   frames and check the labels against its human boxes. This decides whether one pass produces
-   a *multi-class* dataset, which is the whole economic case.
-2. **Measure the telehandler verification stage on the 5.0/frame candidates**
-   (`verify_telehandler.py` consumes `raw_proposal.jsonl` / `raw_choice_proposal.jsonl`).
-   Whether it can now separate true telehandlers from the 59 unlabelled objects is the
-   remaining unknown for this class.
-3. **Bar B2 (false accept ≤ 2%) is still red** — mixer 11.2%, telehandler 56–69% under the old
-   single-class proposal. Re-measure B2 on the choice-pass candidates before assuming it is
-   still 56–69%.
-4. **Phase 1 in the design**: full 680-frame telehandler run, then the frame-complete ground
-   truth — which, per §3.5, may be cheaper as *adjudicate the model's proposals* than as *draw
-   every box from scratch*, and the adjudicated boxes are boxes the detector missed, which is
-   what the detector needs.
-5. **Then the `person` class** (`Datasets/person_rawp23_all_20261113_210759`): median box 26 px,
-   **67.6% under one visual token even at native**, crop files median 50 px and **never
-   upscaled**. It needs the 2×-NEAREST config and probably an upscaled verification crop.
+### 5.2 What the verifier is given matters more than how big it is
+
+816 verifications over the same 102 crops, eight arms. **Zoom is the wrong
+lever; margin is the right one.** Production crops are **tight** — measured:
+crop max-side ÷ box max-side = **1.00 on all 1,160** telehandler crops — so the
+verifier has never seen a machine's surroundings.
+
+| arm | keeps the true ones | calls the unknowns "telehandler" | human-`bad` wrongly accepted |
+|---|---|---|---|
+| tight crop | 38/40 = 95.0% | 24–25 of 40 | 1/3 |
+| **padded crop +50%** | **38/40 = 95.0%** | **16–17 of 40** | **0/3** |
+| 4× zoom, tight | 35–36/40 = 87.5–90.0% | 23–25 | 0/3 |
+| 4× zoom + pad | 37/40 = 92.5% | 20–22 | 0/3 |
+
+4× NEAREST adds pixels, not information: it changes 16% of the answers, **loses**
+2–3 true positives, and does not reduce false accepts. Padding keeps the
+resolution, keeps the true positives, and makes the model *name* the confusion
+instead of absorbing it — of the 40 non-sliver unknowns, the padded view calls
+**9 boom lifts** where the tight view calls 3. That is the owner's own
+distinction (a railed platform is not a telehandler).
+
+**Two views, never one verdict.** Tight and padded disagree on **0 of 40** true
+positives and on 13 of 59 unknowns. So the verifier may only *route*: accept
+when both views agree, human queue on disagreement, discard when both reject.
+
+### 5.3 The pipeline as it now stands, on the v3 candidates
+
+76 candidates over 20 frames (41 confirmed, 35 unconfirmed, 3 human-`bad`):
+
+| | value | bar |
+|---|---|---|
+| recall | 41/47 = 87.2% | B1 ≥ 80% ✔ |
+| detector-miss recovery | 34/39 = 87.2% | B1 ≥ 80% ✔ |
+| candidates per frame | 3.80 | B4 ≤ 6.0 ✔ |
+| retention (both views accept a true one) | 40/41 = **97.6%** | B3 ≥ 98% — 1 box short |
+| accepted by both views | 56 (39 true + **17 recall-gain candidates**) | — |
+| human queue | **12 boxes = 0.60 per frame** | — |
+| frames touching the queue | 8 of 20 = 40% | B5 ≤ 30% ✘ (these are the *densest* frames in the dataset; production density is 1.26 objects/frame) |
+| false accept (B2) | **not yet measurable** | needs the adjudication below |
+
+### 5.4 A correction to everything above this section
+
+**The "17.6% truncation" was never a token budget.** Measured directly on a
+frame at `max_tokens=8192`: the longest reply was **308 tokens** and every tile
+ended `finish_reason="stop"`. The "bad" tiles were the model replying in **prose**
+— *"There are no machines visible in the image… none"* — which the parser did
+not recognise as a legitimate zero, so it threw them away and (by rule E2)
+routed them to the human queue for nothing. The parser now recognises a prose
+reply that denies any machine as a zero; a prose reply that does *not* deny
+machines stays unparseable, because it may be describing a machine it never gave
+coordinates for. Raw replies are now saved, so a parser fix never needs a
+re-run.
+
+### 5.5 Next, in order
+
+1. **Adjudicate the 35.** The kit is built: `reports/annotation/telehandler/inspect/adjudicate_v3/`
+   — `index.html` (autosaves; answers survive a reload), `sheet_2col.png` /
+   `sheet_3col.png` / `sheet_4col.png` / `sheet_6col.png` (printable contact
+   sheets, index on every cell, row number in the gutter), `01.png`…`35.png`
+   (one per item), `key.json` (the answer key). This is what turns B2 from
+   unmeasurable into a number.
+2. **The front-end loader probe** (`front_end_loader_all_all_20261110_193645`).
+   It has **5,312 human-drawn boxes** in 4,405 frames (only 150 were ever
+   graded) and a median box of **219 px** — a mid-size class, unlike the
+   telehandler. At ~6.2 visual tokens whole-frame it may work at **1 request
+   per frame** (≈74M tokens ≈ 6–13 h for all 4,523 frames) instead of 40
+   requests (≈611M tokens ≈ 51–106 h). That is the single biggest economic
+   question left in the thread, and a 30-minute probe answers it.
+3. **The `person` class** (`person_rawp23_all_20261113_210759`): median box
+   **25.8 px**, 67.6% under one visual token even at native, crop files median
+   64 px and **never** upscaled. Note: a 2× tile gives a person **1.6** tokens,
+   not enough — it needs **4×** (3.25 tokens), which is ~90 requests per frame.
+   The handoff's "the person class needs the 2× config" is one notch optimistic.
+4. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
+   ticket 15). Nothing here changes it.
 
 ## 6. Cost, measured
 
@@ -221,7 +293,7 @@ what the baseline misses.
 | endpoint | `http://192.168.55.23:9013/v1` (Windows) / `http://127.0.0.1:9013/v1` (server) |
 | model | `qwen3-vl-verification` = QuantTrio/Qwen3-VL-30B-A3B-Instruct-AWQ, tp=2 on GPUs 1,2 |
 | server launch | `GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh` |
-| **server state at handoff** | **RUNNING** (GPUs 1,2). A proposal-stage forced-choice run was in flight. Release it with the command in §8. |
+| **server state at handoff** | **RUNNING** — relaunched 2026-11-15 with `GPUS=1,2 PORT=9013 MAXLEN=65536` (verified: `max_model_len` 65536, GPUs 1,2 loaded, port 9013 open). Release it with the command in §8. |
 | `max_model_len` | 65536 (launched). Verified ceiling 131,072; 262,144 fails on KV memory — `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | image cap | 16,777,216 px = **16,384 tokens**, 32×32 px per token |
 | local Python | 3.14, Pillow 12.2.0 |
@@ -240,6 +312,7 @@ wrapper's own command line and kills the session. Kill by port:
 ```powershell
 $c = @'
 pkill -f "port 9013" 2>/dev/null || true
+tmux kill-window -t auto-annotate:vl 2>/dev/null || true
 tmux kill-window -t auto-annotate:verification 2>/dev/null || true
 sleep 6
 nvidia-smi --query-gpu=index,memory.used --format=csv,noheader
@@ -249,18 +322,34 @@ $c | ssh -o ConnectTimeout=30 -o ConnectionAttempts=1 muja@192.168.55.23 "bash -
 
 Expected: GPUs 0–4 at 4 MiB, **GPU 5 is miraz's** (not ours, leave it), port 9013 refused.
 
+**Correction 2026-11-15:** the window name `auto-annotate:verification` in the old command
+does not exist on the box (the session `auto-annotate` has a `0: bash` window, plus `vl` when
+the server was relaunched). The `pkill -f "port 9013"` line is the one that does the work; the
+`tmux kill-window` lines are belt-and-braces. Check the real names first with
+`tmux list-windows -t auto-annotate` if a release ever leaves the port open.
+
 ## 9. Open decisions for the owner
 
-- **O1** — D8 amendment: full frames go to the GPU box. Copy to the server's dataset dir first,
-  or send in the request? (crops and labels never leave either way)
+- **O1 — RESOLVED 2026-11-15.** D8 amended: the audit job uploads only crops; the annotation
+  job may send frames or frame tiles to our own on-prem box and nowhere else;
+  `annotations.json`, `labels/` and every verdict never leave the local machine (D9
+  unchanged). See `docs/verification/DESIGN.md` §2.1.
+- **O1b (new)** — the measurement scripts live in `.scratch/`, which is gitignored since
+  2026-11-14. Every number in this thread therefore has no versioned recipe. Either the
+  annotation scripts move to a tracked folder (`scripts/annotation/`), or the design doc's
+  numbers are accepted as prose-only claims.
 - **O2** — the real 21-class taxonomy. Only mixer and telehandler have written definitions.
-  `front_end_loader_all_all_20261110_193645` has 4,525 frames but only 0.03 objects/frame.
+  `front_end_loader_all_all_20261110_193645` has 5,312 human-drawn boxes in 4,405 frames and a
+  median box of 219 px — a mid-size class. **Probe it before writing a definition**: if
+  whole-frame works there, one pass over 4,523 frames is a 6–13 h job instead of 51–106 h.
 - **O3** — tile size / overlap / upscale / resampler are pilot parameters measured on 20 telehandler
   and 12 mixer frames. A full sweep has not been run.
 - **O4** — the frame-complete ground truth: who draws it, and does the person class get upscaled
-  crops before verification?
+  crops before verification? (Adjudication is now the reference set; a frame-complete human draw
+  is still needed to measure the annotator's blind-spot rate — the ceiling no number bounds.)
 - **O6** — escalation policy: at what fraction of frames do we pay for the 2× config? Fixed
-  sample (audit) vs a rule based on what the 2048 baseline found.
+  sample (audit) vs a rule based on what the 2048 baseline found. Needs the front-end loader
+  probe first.
 
 ## 10. Anti-patterns found the hard way
 
