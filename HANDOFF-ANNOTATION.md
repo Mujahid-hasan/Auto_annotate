@@ -282,7 +282,43 @@ machines stays unparseable, because it may be describing a machine it never gave
 coordinates for. Raw replies are now saved, so a parser fix never needs a
 re-run.
 
-### 5.6 Next, in order
+### 5.7 The two use cases — stated by the owner (2026-11-15)
+
+> "There are two use cases: one is testing and another is on the real field. So only after
+> passing the testing, we would switch to real case."
+
+**USE CASE 1 — TESTING (where we are).** Give the model a **plain full picture**. It draws a
+box on every telehandler. Compare those boxes with the human's annotated boxes. The question
+being answered is: **did it miss one?** The human's labels are the reference and are never
+shown to the model. Nothing about the model or the detector is shown to the model either —
+this is the cold, image-only mode.
+
+**USE CASE 2 — THE REAL FIELD (not started; only after the testing gate passes).** Two
+variants, and they are different products:
+
+- **2a — the image already carries information.** Some images arrive with model predictions
+  and/or human labels. The job is then **incremental**: given what is already known, find
+  what is *missing*. This mode does not exist yet — not designed, not measured. The design
+  question is how to give the model the prior without it simply echoing the known boxes.
+  Note that D1 ("no detector claim in the prompt") was written for the **audit** job, where a
+  prior anchors the model into agreeing; here the prior is information the annotator *wants*.
+  The two must not be confused.
+- **2b — the image is completely new.** No annotation, no model prediction. The annotator
+  works from the image alone. This is the same cold mode as use case 1, but with **no human
+  reference to check it against** — so recall cannot be measured in the field, and safety
+  (precision) and the human queue are everything.
+
+**Consequence for the headline:** "the VLM finds telehandlers you never labelled" is **not**
+the testing result — it is a *field* value, and on the testing set it is only 12 extra
+proposals whose status had to be adjudicated by hand. The **testing** result is the recall
+against the human's reference (41/47 = 87.2% → **6 of the human's 47 telehandlers were
+missed**) and the false-accept rate (30.4%, RED).
+
+**Consequence for the order of work:** the testing gate is **B2 ≤ 2% false accept**. Only
+after it passes does the field work begin — and the field work has a **new mode (2a)** that
+must be designed and measured on its own.
+
+### 5.8 Next, in order
 
 1. ~~**Adjudicate the 35.**~~ **DONE 2026-11-15** — the owner answered all 35 (12 telehandlers,
    23 other). The kit lives in `reports/annotation/telehandler/inspect/adjudicate_v3/`
@@ -293,22 +329,25 @@ re-run.
    the human's box where one exists, and look at the 10 adjudicated telehandlers), then fix it
    at the proposal stage. It is a defect in the boxes the dataset would receive, not only in
    the review image.
-3. **Close bar B2 (30.4% → ≤ 2%).** The 7 wrong accepted boxes are indistinguishable from the
-   10 true ones by size or aspect, so a geometric filter will not do it — it needs another
-   *view* (a wider pad, or a third view) or a human.
-4. **The front-end loader probe** (`front_end_loader_all_all_20261110_193645`).
+3. **Close bar B2 (30.4% → ≤ 2%) — the testing gate.** The 7 wrong accepted boxes are
+   indistinguishable from the 10 true ones by size or aspect, so a geometric filter will not
+   do it — it needs another *view* (a wider pad, or a third view) or a human. **The field
+   work does not start until this is green.**
+4. **Only then: the field mode (§5.7, use case 2a).** Design and measure the incremental
+   mode — image + existing model/human boxes → find what is missing. Not designed yet.
+5. **The front-end loader probe** (`front_end_loader_all_all_20261110_193645`).
    It has **5,312 human-drawn boxes** in 4,405 frames (only 150 were ever
    graded) and a median box of **219 px** — a mid-size class, unlike the
    telehandler. At ~6.2 visual tokens whole-frame it may work at **1 request
    per frame** (≈74M tokens ≈ 6–13 h for all 4,523 frames) instead of 40
    requests (≈611M tokens ≈ 51–106 h). That is the single biggest economic
    question left in the thread, and a 30-minute probe answers it.
-5. **The `person` class** (`person_rawp23_all_20261113_210759`): median box
+6. **The `person` class** (`person_rawp23_all_20261113_210759`): median box
    **25.8 px**, 67.6% under one visual token even at native, crop files median
    64 px and **never** upscaled. Note: a 2× tile gives a person **1.6** tokens,
    not enough — it needs **4×** (3.25 tokens), which is ~90 requests per frame.
    The handoff's "the person class needs the 2× config" is one notch optimistic.
-6. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
+7. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
    ticket 15). Nothing here changes it.
 
 ## 6. Cost, measured
