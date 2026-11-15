@@ -282,7 +282,7 @@ machines stays unparseable, because it may be describing a machine it never gave
 coordinates for. Raw replies are now saved, so a parser fix never needs a
 re-run.
 
-### 5.7 The two use cases — stated by the owner (2026-11-15)
+### 5.6 The two use cases — stated by the owner (2026-11-15)
 
 > "There are two use cases: one is testing and another is on the real field. So only after
 > passing the testing, we would switch to real case."
@@ -416,13 +416,13 @@ is finished and green.
    vs the human's 47, **naming** accuracy, false accept, candidates per frame, human load.
 4. **Scale the test to the whole class** — 680 frames, 855 human-`good` boxes — and publish
    the test result for the telehandler class as a whole.
-5. **Only then** the parked items: the field modes (§5.7), the front-end loader economics
+5. **Only then** the parked items: the field modes (§5.6), the front-end loader economics
    (§6), the person class, the 21-class taxonomy.
 
 ### 5.10 Parked, with the reason
 
 **PARKED 2026-11-15 by the owner: "Finish the test first, please. We are thinking too ahead of
-ourselves."** The field modes (§5.7 use case 2a/2b), the front-end loader economics (§6) and
+ourselves."** The field modes (§5.6 use case 2a/2b), the front-end loader economics (§6) and
 the person class are written down so they are not lost, and they are not worked until the
 telehandler test is finished and green (§5.9).
 

@@ -31,7 +31,8 @@ the object is biggest.*
 - **Bar B2 (false accept ≤ 2%) must be scored against adjudicated ground
   truth**, not against the dataset. The dataset says what is *not* the class
   (the `bad` boxes); it never says what a `bad` crop actually is, because there
-  is no `bad_type` field.
+  is no `bad_type` field. And a box that nobody ever looked at is not a
+  negative at all.
 - **The class menu and its discriminators become model-facing text.** They must
   be drafted by an agent, approved by the owner, and hash-locked with the run —
   because the mixer measurement showed the model parrots discriminator text
@@ -41,3 +42,15 @@ the object is biggest.*
   already in the telehandler's approved definition but not in the prompt, and
   it was the single largest source of wrong proposals: 19 of 59 unconfirmed
   candidates were poles and slivers, against 0 of 40 confirmed.
+- **Detection and naming are separate failures, and they are fixed separately.**
+  Measured on the 20 test frames: the annotator put a box on **47 of 47**
+  human-good telehandlers but named only **40** correctly — the other 7 became
+  `other` ×4, `skid_steer`, `wheel_loader`, `mobile_crane`. The same confusion
+  runs the other way (7 wrong-class objects named `telehandler`). So for this
+  class the discriminators and the verification stage are the work, not the
+  detection, and a metric that lumps the two together ("recall") hides it.
+- **What the verifier is given matters more than how big it is.** Production
+  crops are tight (crop max-side ÷ box max-side = 1.00 on all 1,160 telehandler
+  crops), so the verifier has never seen a machine's surroundings. Padding the
+  crop by 50% keeps the true positives and cuts the false accepts; zooming does
+  not, and costs true positives.

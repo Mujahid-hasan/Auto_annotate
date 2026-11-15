@@ -1,12 +1,12 @@
 {
   "version": "1.0",
-  "timestamp": "2026-11-15T21:10:00+06:00",
+  "timestamp": "2026-11-15T22:05:00+06:00",
   "phase": "annotation-vlm",
   "phase_name": "vlm-whole-frame-annotation",
   "phase_dir": "reports/annotation",
   "plan": "docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md",
   "task": 5,
-  "total_tasks": 8,
+  "total_tasks": 9,
   "status": "paused",
   "handoff": "HANDOFF-ANNOTATION.md",
   "completed_tasks": [
@@ -58,62 +58,56 @@
       "status": "done",
       "artifact": "reports/annotation/telehandler/inspect/adjudicate_v3/answers.csv",
       "result": "All 35 answered by the owner: 12 are real telehandlers the human's labels never covered, 23 are not. Bar B2 (false accept) measured for the first time: 100% with no verification, 56.5% tight crop, 39.1% padded crop, 30.4% with the two-view rule - still RED against the 2% bar. Accepted set 56 boxes at 87.5% precision; 10 new verified telehandler boxes (the detector missed them too) = dataset +26%."
+    },
+    {
+      "id": 8,
+      "name": "Measure what the reference actually is, and split detection from naming",
+      "status": "done",
+      "artifact": "docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md (2.15)",
+      "result": "The reference is a hybrid (623 human-drawn boxes + 537 model boxes a human graded, 680 frames) and is NOT frame-complete: the human graded crops, nobody scanned frames for never-boxed objects, so 'not in the reference' splits into real positive / real negative / UNKNOWN. All 35 unconfirmed candidates were UNKNOWN - which is why they needed the owner's eyes. Corrected verdict on the 47 human-good boxes: the model BOXED 47/47 (100%) but NAMED only 40/47 (85.1%); the other 7 became other x4, skid_steer, wheel_loader, mobile_crane. The earlier '41/47 recall, 6 missed' was measuring naming, not detection."
     }
   ],
   "remaining_tasks": [
     {
-      "id": 8,
-      "name": "Diagnose and fix the box-size defect: the telehandlers are partially visible inside the model proposal box",
-      "status": "not_started",
-      "note": "Owner's words 2026-11-15. Either the proposal box is tight on the machine (fix at the proposal stage) or the kit's context crop clips it. The verification crop is already padded, so it is not that. A tight proposal box is also a bad training box."
-    },
-    {
       "id": 9,
-      "name": "Close bar B2 (30.4% -> <= 2%)",
+      "name": "Fix the NAMING (the detection is fine): sharper discriminators + a name-checking verification stage on a padded crop",
       "status": "not_started",
-      "note": "The 7 wrong accepted boxes are indistinguishable from the 10 true ones by geometry (short side p50 102 vs 95 px, aspect p50 1.60 vs 1.45), so a geometric filter cannot do it. Needs another view or a human."
+      "note": "Bar B2 (30.4% -> <= 2%) is the same work from the other side: 7 wrong-class objects named telehandler. The 35-item answer key exists, so every verification variant can be SCORED rather than guessed - a wider pad, a feature-based question ('is the boom attached to a visible vehicle? is the chassis visible?'), or both. Each variant is ~150 requests on the 76 candidates, about a minute of GPU. The discriminators are drafted by the agent and approved by the owner, hash-locked."
     },
     {
       "id": 10,
-      "name": "Front-end loader probe: does whole-frame work for a mid-size class?",
+      "name": "The box-size defect: the model's boxes do not include the whole machine",
       "status": "not_started",
-      "note": "5,312 human-drawn boxes in 4,405 frames, median box 219 px. Whole-frame = 1 request/frame (6-13 h for 4,523 frames) vs 40 requests (51-106 h). 30-minute probe, biggest economic question left."
+      "note": "Quantified: the model's boxes are slightly SMALLER than the human's (median 92% of the area) and one human box is missed at IoU 0.35 because the model included the raised boom (134x251 vs 110x109). Too tight on the body, not tall enough for the boom. A box that cuts the machine is a bad TRAINING box, not only a bad review picture."
     },
     {
       "id": 11,
-      "name": "The person class (person_rawp23_all_20261113_210759)",
+      "name": "Re-run the 20-frame test end to end and publish the final test numbers",
       "status": "not_started",
-      "note": "median box 25.8 px; needs 4x, not 2x (a person is 1.6 tokens at 2x, the cliff is 4-6); ~90 requests/frame"
+      "note": "Detection recall, naming accuracy, false accept, candidates per frame, human load."
+    },
+    {
+      "id": 12,
+      "name": "Scale the test to the whole telehandler class (680 frames, 855 human-good boxes)",
+      "status": "not_started"
     }
   ],
   "blockers": [
     {
-      "description": "Bar B2 (false accept <= 2%) is RED at 30.4% after the owner adjudication: 7 of the 23 wrong-class candidates survive the two-view rule.",
+      "description": "Bar B2 (false accept <= 2%) is RED at 30.4%: 7 of the 23 wrong-class candidates survive the two-view rule. It is a NAMING failure, not a detection failure.",
       "type": "technical",
-      "workaround": "The two views (tight and padded crop) cut it from 100% to 30.4%. The 7 survivors are geometrically identical to the 10 true ones, so the next lever must be another view, not a filter. The training set is not safe to build on its own yet."
+      "workaround": "The two views (tight and padded crop) cut it from 100% to 30.4%. The 7 survivors are geometrically identical to the 10 true ones, so the next lever must be the discriminators or another view, not a filter. The answer key exists (35 adjudicated), so variants can be scored directly."
     }
   ],
   "async_jobs": [],
   "human_actions_pending": [
     {
       "id": "A2",
-      "question": "The box-size defect: are the telehandlers cut off by the model proposal box, or by the review kit's context crop? (the verification crop is already padded)"
+      "question": "Approve the sharpened discriminators (boom lift vs telehandler vs skid steer vs wheel loader) - the agent drafts, you approve, and they are hash-locked."
     },
     {
-      "id": "O1",
-      "question": "D8 amendment - DONE 2026-11-15: the audit job uploads only crops; the annotation job may send frames or tiles to our own on-prem box; annotations.json, labels/ and every verdict NEVER leave the local machine. See DESIGN.md 2.1."
-    },
-    {
-      "id": "O2",
-      "question": "The real 21-class taxonomy. Only mixer and telehandler have written definitions. The front-end loader probe comes first."
-    },
-    {
-      "id": "O4",
-      "question": "The frame-complete ground truth: adjudication is the reference set, and a frame-complete human draw is still needed to measure the annotator's blind-spot rate."
-    },
-    {
-      "id": "O6",
-      "question": "Escalation policy: at what fraction of frames do we pay for the 2x config? Still open; needs the front-end loader probe first."
+      "id": "O1b",
+      "question": "The .scratch/ measurement scripts are not in git (untracked 2026-11-14), so no number in this thread has a versioned recipe. Move them to scripts/annotation/ or accept the numbers as prose-only claims."
     }
   ],
   "decisions": [
@@ -166,6 +160,11 @@
       "decision": "The verifier routes on two views of the same crop (tight + padded); it never rejects. Owner adjudication: 12 of 35 candidates were real missed telehandlers, 23 were not.",
       "rationale": "B2 measured for the first time: 100% with no verification, 56.5% tight crop, 39.1% padded crop, 30.4% with both views agreeing. The rule keeps 39/41 human-good boxes and adds 10 verified telehandlers the detector had missed. The 7 survivors cannot be separated by geometry, so B2 needs another view.",
       "phase": "annotation-vlm"
+    },
+    {
+      "decision": "Detection and naming are separate failures and are reported separately. For the telehandler class the detection is not the problem: 47/47 boxed, 40/47 named.",
+      "rationale": "The reference is a hybrid and is not frame-complete, so 'not in the reference' splits into real positive / real negative / unknown-not-a-negative, and only the unknown ones can be scored by a human looking at them (the owner adjudicated all 35: 12 real telehandlers, 23 not). Matching every model proposal against the 47 human-good boxes shows the annotator boxes 47/47 but names 7 of them skid_steer / wheel_loader / mobile_crane / other - the same confusion that produces the 7 false accepts. Fix the naming, not the detection.",
+      "phase": "annotation-vlm"
     }
   ],
   "server_state": {
@@ -186,6 +185,18 @@
       "the launch script creates and names its own tmux window 'auto-annotate:verification' and kills the port before launching"
     ]
   },
-  "next_action": "Diagnose and fix the box-size defect (HANDOFF-ANNOTATION.md 5.4): the telehandlers are partially visible inside the model proposal box. Then close bar B2 (30.4%), then the front-end loader probe.",
-  "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open."
+  "next_action": "Fix the naming: sharpen the discriminators (agent drafts, owner approves) and test verification variants against the 35-item answer key - a wider pad, a feature-based question, or both - until bar B2 falls from 30.4% to <= 2%. Then the box-size defect, then the 20-frame test end to end, then 680 frames.",
+  "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open.",
+  "parked": {
+    "parked_by": "owner",
+    "date": "2026-11-15",
+    "reason": "'Finish the test first, please. We are thinking too ahead of ourselves.' The field modes (use case 2a incremental, 2b blank image), the front-end loader economics (6-13 h whole-frame vs 2-4.5 days sliced for 4,523 frames) and the person class (needs 4x, not 2x) are written down in HANDOFF-ANNOTATION.md 5.10 and are not worked until the telehandler test is finished and green.",
+    "items": [
+      "field mode 2a (image + known boxes -> find what is missing)",
+      "field mode 2b (blank image, no reference to score against)",
+      "front-end loader economics / the 4,523-frame probe",
+      "the person class (4x, ~90 requests per frame)",
+      "the 21-class taxonomy"
+    ]
+  }
 }

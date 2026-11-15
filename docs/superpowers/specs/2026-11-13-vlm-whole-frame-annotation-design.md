@@ -439,6 +439,60 @@ telehandler is lost — because the verifier never discards anything on its own.
 
 ---
 
+## 2.15 Detection and naming are two different failures — and only one of them is a problem
+
+Everything above measured "recall" as *the proposal carries the target label AND lands on
+a human-good box*. That single number hides two independent failures. The owner's own
+correction on 2026-11-15 exposed the split:
+
+> "not necessarily it is model + human hybrid… not all the picture are checked for missing
+> object by human. so there might be lot of full image with only human annotation, or only
+> model annotation"
+
+**The reference is a hybrid and it is not frame-complete.** Over the whole telehandler
+class (680 frames, 1,160 boxes): 623 boxes the human drew (609 good, 4 bad, 10 unjudged),
+537 model boxes the human graded (246 good, 291 bad); 670 of 680 frames have every box
+decided. But the human graded *the crops that existed* — nobody scanned each frame for
+objects that were never boxed. So "not in the reference" splits three ways, and only the
+first two are evidence:
+
+| | meaning |
+|---|---|
+| **A** — human drew it, marked **good** | a real positive |
+| **B** — human drew it, marked **bad** | a real negative |
+| **C** — nobody ever looked there | **unknown — NOT a negative** |
+
+All 35 unconfirmed candidates sit in **C**. That is why they can only be scored by a human
+looking at them, and why 12 of them turned out to be real telehandlers the reference does
+not contain.
+
+**Matching the model's boxes against the human's 47 good boxes (20 test frames):**
+
+| | |
+|---|---|
+| **the model put a box on the object** | **47 / 47 = 100%** (46 at IoU ≥ 0.5; one at IoU 0.35, where the model included the raised boom — its box is 134×251 vs the human's 110×109) |
+| **the model called it `telehandler`** | **40 / 47 = 85.1%** |
+| boxed but named something else | 7 — `other` ×4, `skid_steer`, `mobile_crane`, `wheel_loader` |
+
+**So the detection is not the problem for this class, and the naming is.** The failure is
+two-sided and it is the *same* confusion on both sides:
+
+- 7 real telehandlers named `other` / `skid_steer` / `wheel_loader` / `mobile_crane`;
+- 7 wrong-class objects named `telehandler` — the B2 false accepts of §5.3.
+
+Both are discriminator failures, and both are fixed the same way: sharper discriminators
+written from the class's own definition, and a verification stage that re-checks the *name*
+on a crop with **margin** (§2.14). The earlier headline "41/47 = 87.2% recall, 6 missed" was
+measuring naming, not detection, and was slightly pessimistic besides, because it matched
+telehandler-labelled boxes only, one-to-one.
+
+**Consequence for the bars:** B1 (miss recovery) is a *detection* metric and it is met
+comfortably. B2 (false accept) is a *naming* metric and it is the one that is red. The
+verification crop must carry margin, and the discriminators must be the owner's own wording
+— not the agent's paraphrase.
+
+---
+
 ## 3. Architecture
 ```
 frame (native, e.g. 15224×5583)

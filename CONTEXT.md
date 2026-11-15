@@ -120,6 +120,25 @@ Both are human-verified. A `bad` box says what is *not* the class; it never
 says what the object actually is, because the dataset has no `bad_type` field.
 _Avoid_: ground truth (banned above), answer set
 
+**Frame-complete**: a frame in which a human has drawn a box on *every* instance
+of the class, not merely graded the boxes that already existed. The datasets are
+**not** frame-complete: the human graded crops, and nobody scanned each frame
+for objects that were never boxed. This is why "not in the reference" splits
+three ways —
+
+- **human drew it, `good`** → a real positive
+- **human drew it, `bad`** → a real negative
+- **nobody looked there** → **unknown, not a negative**
+
+Only the third kind can be scored by a human looking at it; it is never evidence
+against the model. The reference set itself is **hybrid**: some boxes are
+hand-drawn, some are model proposals a human graded.
+
+**Detection** vs **naming**: two separate failures that a single "recall"
+number hides. The annotator can put a box on every object (detection) and still
+call it the wrong class (naming). Measured on the telehandler class: **47/47**
+boxed, **40/47** named correctly. Always report the two separately.
+
 **Discriminator**: the one-line text saying how a class differs from its
 confusables. Model-facing text. Drafted by an agent, approved by the owner,
 hash-locked with the run. The mixer measurement showed the model *parrots
