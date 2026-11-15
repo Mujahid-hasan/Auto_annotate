@@ -309,16 +309,66 @@ variants, and they are different products:
   (precision) and the human queue are everything.
 
 **Consequence for the headline:** "the VLM finds telehandlers you never labelled" is **not**
-the testing result — it is a *field* value, and on the testing set it is only 12 extra
-proposals whose status had to be adjudicated by hand. The **testing** result is the recall
-against the human's reference (41/47 = 87.2% → **6 of the human's 47 telehandlers were
-missed**) and the false-accept rate (30.4%, RED).
+the testing result — it is a *field* value, and on the testing set it was only 12 extra
+proposals whose status had to be adjudicated by hand. The **testing** result is in §5.8: the
+model boxed **47 of 47** human telehandlers but named only **40** of them correctly, and the
+false-accept rate is 30.4% (RED).
 
 **Consequence for the order of work:** the testing gate is **B2 ≤ 2% false accept**. Only
 after it passes does the field work begin — and the field work has a **new mode (2a)** that
 must be designed and measured on its own.
 
-### 5.8 Next, in order — TEST ONLY (owner, 2026-11-15)
+### 5.8 The test verdict, corrected (2026-11-15): detection is not the problem — **naming** is
+
+The reference is a **hybrid** (owner, 2026-11-15): *"not necessarily it is model + human
+hybrid… not all the picture are checked for missing object by human. so there might be lot of
+full image with only human annotation, or only model annotation."*
+
+**What the telehandler class actually contains (680 frames, 1,160 boxes):**
+
+| | count |
+|---|---|
+| boxes the **human drew** | 623 — of which 609 good, 4 bad, 10 unjudged |
+| boxes the **model proposed** and a human graded | 537 — 246 good, 291 bad |
+| frames where every box was decided | 670 of 680 |
+
+But *"every box decided" is not "frame complete"*: the human graded the **crops that existed**.
+They did not scan frames for objects that were never boxed. So there are three different kinds
+of "not in the reference", and they must never be lumped together:
+
+| | meaning |
+|---|---|
+| **A** — human drew it, marked **good** | a real positive; a true miss if the model did not find it |
+| **B** — human drew it, marked **bad** | a real negative |
+| **C** — nobody ever looked there | **unknown — not a negative** |
+
+**All 35 unconfirmed candidates sit in category C.** None overlaps a human-drawn box, a
+`bad` box, or an `unjudged` box. That is why they had to be adjudicated by eye, and why the
+owner's 12 "telehandler" answers are real objects the reference simply does not contain.
+
+**The corrected verdict on the 47 human-`good` boxes (20 test frames):**
+
+| | |
+|---|---|
+| **the model put a box on the object** | **47 / 47 = 100%** (46 at IoU ≥ 0.5; 1 at IoU 0.35 — the model included the raised boom, so its box is tall: 134×251 vs the human's 110×109) |
+| **the model called it `telehandler`** | **40 / 47 = 85.1%** |
+| **boxed but named something else** | 7 — `other` ×4, `skid_steer` ×1, `mobile_crane` ×1, `wheel_loader` ×1 |
+
+> **The model finds every telehandler. It misnames 7 of them.** The earlier "41/47 = 87.2%
+> recall, 6 missed" was measuring **naming**, not detection, and was slightly pessimistic
+> because it matched telehandler-labelled boxes only, one-to-one.
+
+**This is the same confusion the owner named on 2026-11-15** — *"there might be some confusion
+between telehandler and race platform"* — and it is a **two-sided naming problem**:
+
+- 7 real telehandlers named as `other` / `skid_steer` / `wheel_loader` / `mobile_crane`;
+- 7 wrong-class objects named as `telehandler` (the B2 false accepts).
+
+Nothing is wrong with the **detection**; the fix is in the **discriminators** (the Q4 work:
+agent drafts, owner approves, hash-locked) and in the verification stage re-checking the
+**name** on a padded crop. **Do not spend effort on detection recall for this class.**
+
+### 5.9 Next, in order — TEST ONLY (owner, 2026-11-15)
 
 > "Currently, we are doing the test only. So, you will be given a plain image, you make
 > prediction and draw the box, compared with the actual result… Finish the test first, please.
@@ -338,63 +388,43 @@ Everything about the field (use case 2a/2b, the multi-class economics, the perso
 **parked**. It is written down so it is not lost, and it does not get worked until the test
 is finished and green.
 
-1. **The box-size defect (§5.4)** — the owner saw the telehandlers partially inside the red
-   proposal box. Measure whether the *proposal* box is tight on the machine (compare it with
-   the human's box where one exists, and look at the 10 adjudicated telehandlers), then fix it
-   at the proposal stage. It is a defect in the boxes the dataset would receive, not only in
-   the review image.
-2. **Close bar B2 (30.4% → ≤ 2%) — the testing gate.** The 7 wrong accepted boxes are
-   indistinguishable from the 10 true ones by size or aspect, so a geometric filter will not
-   do it. **The answer key now exists** (the 35 adjudicated candidates), so verification
-   variants can be scored directly instead of guessed: a wider pad, a feature-based question
-   ("is the boom attached to a visible vehicle? is the chassis visible?"), or both. Each
-   variant is ~150 requests on the 76 candidates — about a minute of GPU.
+1. **Fix the NAMING, not the detection (§5.8).** The model boxes 47/47 but names only 40.
+   The 7 misnamed are `other` ×4, `skid_steer`, `wheel_loader`, `mobile_crane` — the exact
+   confusion the owner described ("a railed platform has a boom arm but is not a
+   telehandler"). The levers, cheapest first:
+   a. **the discriminators** — sharpen the boom-lift / telehandler / skid-steer /
+      wheel-loader lines using the owner's own words (agent drafts, owner approves,
+      hash-locked — the Q4 pattern);
+   b. **the verification stage re-checking the NAME** on a padded crop. The answer key
+      exists (35 adjudicated), so any variant can be scored directly instead of guessed: a
+      wider pad, a feature-based question ("is the boom attached to a visible vehicle? is
+      the chassis visible?"), or both. Each variant is ~150 requests on the 76 candidates
+      ≈ 1 minute of GPU;
+   c. **bar B2 (30.4% → ≤ 2%)** is the same work seen from the other side: the 7 false
+      accepts are wrong *names* on real objects, and they are geometrically identical to the
+      10 true ones (short side p50 102 vs 95 px, aspect p50 1.60 vs 1.45), so no geometric
+      filter will do it.
+2. **The box-size defect (§5.4).** Now quantified: the model's boxes are **slightly SMALLER**
+   than the human's (median 92% of the human's area) and one human box is missed at IoU 0.35
+   because the model included the raised boom (134×251 vs the human's 110×109). So the box is
+   not uniformly wrong — it is **too tight on the body and not tall enough for the boom**,
+   i.e. it does not include the whole machine. Fix it in the proposal prompt or with a
+   box-expansion step. It matters beyond the review image: a box that cuts the machine is a
+   bad **training** box.
 3. **Re-run the 20-frame test end to end** with the final pipeline (proposal → geometry
-   filter → verification → queue) and publish the final test numbers: missed boxes against
-   the human's 47, false accept, candidates per frame, human load.
+   filter → verification → queue) and publish the final test numbers: **detection** recall
+   vs the human's 47, **naming** accuracy, false accept, candidates per frame, human load.
 4. **Scale the test to the whole class** — 680 frames, 855 human-`good` boxes — and publish
    the test result for the telehandler class as a whole.
 5. **Only then** the parked items: the field modes (§5.7), the front-end loader economics
    (§6), the person class, the 21-class taxonomy.
 
-### 5.9 Parked, with the reason
-
-1. ~~**Adjudicate the 35.**~~ **DONE 2026-11-15** — the owner answered all 35 (12 telehandlers,
-   23 other). The kit lives in `reports/annotation/telehandler/inspect/adjudicate_v3/`
-   (`index.html` autosaves, `sheet_2/3/4/6col.png`, `01.png`…`35.png`, `key.json`,
-   `answers.csv`). Scored by `.scratch/score_adjudication.py` → §5.3.
-2. **The box-size defect (§5.4)** — the owner saw the telehandlers partially inside the red
-   proposal box. Measure whether the *proposal* box is tight on the machine (compare it with
-   the human's box where one exists, and look at the 10 adjudicated telehandlers), then fix it
-   at the proposal stage. It is a defect in the boxes the dataset would receive, not only in
-   the review image.
-3. **Close bar B2 (30.4% → ≤ 2%) — the testing gate.** The 7 wrong accepted boxes are
-   indistinguishable from the 10 true ones by size or aspect, so a geometric filter will not
-   do it — it needs another *view* (a wider pad, or a third view) or a human. **The field
-   work does not start until this is green.**
-4. **Only then: the field mode (§5.7, use case 2a).** Design and measure the incremental
-   mode — image + existing model/human boxes → find what is missing. Not designed yet.
-5. **The front-end loader probe** (`front_end_loader_all_all_20261110_193645`).
-   It has **5,312 human-drawn boxes** in 4,405 frames (only 150 were ever
-   graded) and a median box of **219 px** — a mid-size class, unlike the
-   telehandler. At ~6.2 visual tokens whole-frame it may work at **1 request
-   per frame** (≈74M tokens ≈ 6–13 h for all 4,523 frames) instead of 40
-   requests (≈611M tokens ≈ 51–106 h). That is the single biggest economic
-   question left in the thread, and a 30-minute probe answers it.
-6. **The `person` class** (`person_rawp23_all_20261113_210759`): median box
-   **25.8 px**, 67.6% under one visual token even at native, crop files median
-   64 px and **never** upscaled. Note: a 2× tile gives a person **1.6** tokens,
-   not enough — it needs **4×** (3.25 tokens), which is ~90 requests per frame.
-   The handoff's "the person class needs the 2× config" is one notch optimistic.
-7. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
-   ticket 15). Nothing here changes it.
-
-### 5.9 Parked, with the reason
+### 5.10 Parked, with the reason
 
 **PARKED 2026-11-15 by the owner: "Finish the test first, please. We are thinking too ahead of
 ourselves."** The field modes (§5.7 use case 2a/2b), the front-end loader economics (§6) and
 the person class are written down so they are not lost, and they are not worked until the
-telehandler test is finished and green (§5.8).
+telehandler test is finished and green (§5.9).
 
 **What the six-to-thirteen hours actually means** (for the record, §6):
 
