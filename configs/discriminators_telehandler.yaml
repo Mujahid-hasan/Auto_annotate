@@ -1,0 +1,220 @@
+# Model-facing discriminators for the telehandler class.
+#
+# STATUS: APPROVED by the owner on 2026-11-15 ("Approve as drafted").
+# The `sharpened` block below is the model-facing text used by the proposal
+# stage and the verification stage. Its sha256 is stored with every run row
+# (scripts/annotation/vlm.py:sha256_file), so a number can always be tied to
+# the exact text that produced it.
+#
+# The `current` block is the wording that was already measured. It is the
+# CONTROL and is never edited.
+#
+# Source of truth for the class definition: configs/classes.yaml ->
+# classes.telehandler (the owner's own wording, approved 2026-11-08).
+# Source of truth for the owner's rules of 2026-11-15: HANDOFF-ANNOTATION.md 5.8.
+#
+# The mixer measurement showed the model PARROTS discriminator prose back
+# (docs/superpowers/specs/2026-11-13-vlm-whole-frame-annotation-design.md 2.10),
+# so a discriminator that is vague buys a wrong answer, not a right one. The
+# `sharpened` block is therefore written as an ORDERED DECISION PROCEDURE with
+# observable tests, not as a list of descriptions.
+#
+# Every run that uses this file stores its sha256 next to the results
+# (scripts/annotation/vlm.py:sha256_file) so a number can always be tied to
+# the exact text that produced it.
+
+meta:
+  class: telehandler
+  dataset: telehandler_all_all_20261107_122637
+  source: configs/classes.yaml -> classes.telehandler
+  current_status: "current = the wording already measured (baseline arm)"
+  sharpened_status: "APPROVED by the owner 2026-11-15"
+
+labels:
+  - telehandler
+  - skid_steer
+  - excavator
+  - forklift
+  - wheel_loader
+  - boom_lift
+  - mobile_crane
+  - reach_stacker
+  - cement_mixer_truck
+  - water_truck
+  - utility_vehicle
+  - other
+
+# --------------------------------------------------------------------------
+# CURRENT - verbatim from configs/classes.yaml, as already measured.
+# Used as the baseline arm of every A/B. DO NOT EDIT: it is the control.
+# --------------------------------------------------------------------------
+current: |
+  telehandler = a telescopic boom - one long arm that slides in and out -
+    pivoted low at the rear of a self-propelled wheeled chassis, normally carrying forks
+    or a lifting attachment at its tip.
+    A fully retracted boom is still a telehandler if the pivot is low at the rear.
+    A long arm crossing the frame is not evidence of a telehandler. The chassis and
+    the boom pivot have to be in the crop, or the answer is not "telehandler".
+  skid_steer = a skid steer or bobcat: short wheelbase, a bucket on two arms, no
+    telescopic boom.
+  excavator = an excavator, or nothing but the boom of one - a boom in frame with no
+    chassis is not enough to accept.
+  forklift = a counterbalance forklift: a vertical mast directly ahead of the
+    operator, no boom.
+  wheel_loader = a wheel loader: a bucket on a short front linkage, not a long
+    telescopic boom.
+  boom_lift = a boom lift or cherry picker: a boom carrying a basket or platform for
+    a person.
+  mobile_crane = a mobile crane: a lattice or telescopic jib on a truck chassis,
+    usually much larger.
+  reach_stacker = a reach stacker or container handler.
+  cement_mixer_truck = a cement mixer truck: a truck chassis carrying a rotating
+    drum. This class exists separately in this repository, so the overlap is real,
+    not hypothetical.
+  water_truck = a water truck or other tanker.
+  utility_vehicle = a utility vehicle, pickup or van.
+  other = anything else, including no machine at all.
+
+# --------------------------------------------------------------------------
+# SHARPENED - DRAFT for the owner (2026-11-15).
+#
+# Every line is traceable to the owner's own wording:
+#   - classes.yaml must_have: "a telescopic boom - one long arm that slides in and
+#     out - pivoted low at the rear of a self-propelled wheeled chassis, normally
+#     carrying forks or a lifting attachment at its tip"
+#   - classes.yaml reject: "a skid steer or bobcat: short wheelbase, a bucket on
+#     two arms, no telescopic boom"
+#   - classes.yaml reject: "a wheel loader: a bucket on a short front linkage, not
+#     a long telescopic boom"
+#   - classes.yaml reject: "a boom lift or cherry picker: a boom carrying a basket
+#     or platform for a person"
+#   - classes.yaml reject: "a mobile crane: a lattice or telescopic jib on a truck
+#     chassis, usually much larger"
+#   - classes.yaml reject: "a counterbalance forklift: a vertical mast directly
+#     ahead of the operator, no boom"
+#   - classes.yaml notes: "The distinguishing cue is the boom pivot low at the rear
+#     of the chassis, rather than a mast standing directly ahead of the operator."
+#   - owner, 2026-11-15: "a race platform has also a boom arm but it has a platform
+#     with railing and so on"
+#   - owner rule (CONTEXT.md, "Boom rule"): a boom is a machine only when it is
+#     attached to a visible vehicle.
+#
+# Why a procedure and not a list: the measured failures are two-sided and they
+# are the SAME confusion on both sides (HANDOFF-ANNOTATION.md 5.8) -
+#   7 real telehandlers named other x4 / skid_steer / wheel_loader / mobile_crane
+#   7 wrong-class objects named telehandler
+# A list of descriptions lets the model pick the description that "feels" right.
+# An ordered procedure forces it to answer observable questions first.
+# --------------------------------------------------------------------------
+sharpened: |
+  Decide what the machine is by answering these questions IN ORDER. Stop at the
+  first question you can answer "yes".
+
+  1. IS THERE A VEHICLE UNDER THE ARM?
+     NO -> the arm belongs to nothing. Answer "other".
+          (A digger arm with a bucket and no chassis under it -> "excavator".)
+     YES -> go to question 2.
+     A boom, pole, mast or jib that crosses the frame with no vehicle under it is
+     not a machine and must not be reported.
+
+  2. IS IT A VEHICLE WITH NO ARM AT ALL - a truck with a rotating drum, a tanker,
+     a pickup, a van?
+     YES -> cement_mixer_truck / water_truck / utility_vehicle.
+     NO -> go to question 3.
+
+  3. DOES THE ARM CARRY A RAILED PLATFORM OR A BASKET FOR A PERSON TO STAND ON?
+     YES -> boom_lift. An aerial work platform, a cherry picker, a race platform.
+            It carries a platform with railings, never forks. A telehandler never
+            carries a railed platform.
+
+  4. DOES THE ARM CARRY A HOOK ON A CABLE, OR IS THE ARM A LATTICE JIB?
+     YES -> mobile_crane. A telehandler carries forks or a bucket, never a hook.
+
+  5. IS THERE A VERTICAL MAST STANDING DIRECTLY IN FRONT OF THE OPERATOR, AND NO
+     BOOM BEHIND IT?
+     YES -> forklift.
+
+  6. IS THERE ONE LONG STRAIGHT ARM THAT SLIDES IN AND OUT - you can see the
+     steps of decreasing width along it - PIVOTED LOW AT THE REAR of the
+     chassis, BELOW THE CAB?
+     YES -> telehandler. That is a telehandler and nothing else. Even with the boom
+            fully retracted it is still a telehandler, as long as the pivot is low
+            at the rear. Do not answer "other" for a machine that matches this.
+            (If the tip carries a container or a spreader instead of forks ->
+            reach_stacker.)
+
+  7. IS THE ARM SHORT, ANGLED UP IN FRONT, CARRYING A WIDE BUCKET?
+     TWO short arms, a compact machine, a short wheelbase -> skid_steer.
+     ONE short arm with a big bucket -> wheel_loader.
+     Neither has a telescopic arm and neither has forks.
+
+  8. IS IT A DIGGER - tracks, a digger arm with a bucket, a house that swings?
+     YES -> excavator.
+
+  9. ANYTHING ELSE -> other.
+
+  What each label means:
+  telehandler = a self-propelled wheeled machine with ONE long telescopic boom that
+    slides in and out, pivoted LOW at the REAR of the chassis, with FORKS or a
+    lifting attachment at the tip.
+  boom_lift = a boom carrying a RAILED PLATFORM or BASKET for a person to stand
+    on. It never has forks.
+  skid_steer = a compact machine with a SHORT WHEELBASE and TWO short arms
+    carrying a bucket. No telescopic arm, no forks.
+  wheel_loader = a bucket on a SHORT front linkage, angled up in front, the bucket
+    as wide as the machine. No telescopic arm, no forks.
+  mobile_crane = a lattice or telescopic jib on a truck chassis, with a HOOK on a
+    cable, often on outriggers, usually much larger than a telehandler.
+  excavator = a digger arm with a bucket, usually on tracks, with a house that
+    swings. A digger arm with NO chassis under it is not a telehandler.
+  forklift = a vertical mast directly ahead of the operator, no boom.
+  reach_stacker = a container-handling machine with a tall telescopic boom, a
+    container or spreader at the tip, cab to the side.
+  cement_mixer_truck = a truck chassis carrying a rotating drum. No arm.
+  water_truck = a tanker. No arm.
+  utility_vehicle = a pickup, van or ute. No arm.
+  other = anything else, including no machine at all.
+
+# --------------------------------------------------------------------------
+# The feature-based verification question.
+#
+# The label menu makes the model CHOOSE a name. This asks it to report
+# OBSERVABLE features and lets the pipeline compute the verdict from them, so
+# the model never has to affirm the target class. The owner's own suggested
+# questions - "is the boom attached to a visible vehicle?" and "is the chassis
+# visible?" - are questions 2 and 1.
+# --------------------------------------------------------------------------
+feature_question: |
+  Look at the machine in this crop. Answer what you can SEE. Do not guess the
+  name of the machine and do not skip a question.
+
+  1. chassis_visible: can you see the vehicle body - wheels, tracks, or a cab?
+  2. arm_attached_to_vehicle: is the arm attached to that vehicle, or does it
+     cross the frame with nothing under it?
+  3. telescopic_arm: is there ONE long straight arm that slides in and out - you
+     can see steps of decreasing width along it?
+  4. pivot_low_at_rear: does that arm pivot LOW at the REAR of the chassis, below
+     the cab?
+  5. front_mast: is there a vertical mast standing directly in front of the
+     operator instead of a boom?
+  6. wide_bucket_at_front: is there a wide bucket at the front on a short
+     linkage?
+  7. tip: what is at the tip of the arm?
+     (forks / bucket / railed platform for people / hook on a cable / digger
+     bucket / container / nothing / not visible)
+
+  Reply with JSON only, all seven keys:
+  {"chassis_visible": true|false, "arm_attached_to_vehicle": true|false,
+   "telescopic_arm": true|false, "pivot_low_at_rear": true|false,
+   "front_mast": true|false, "wide_bucket_at_front": true|false,
+   "tip": "<one of the options>"}
+
+# The verdict is computed HERE, from the model's feature answers, not asked of
+# the model. A tip that carries people or a hook vetoes the verdict; the
+# positive evidence carries it.
+feature_rule:
+  require_all: [chassis_visible, arm_attached_to_vehicle, telescopic_arm,
+                pivot_low_at_rear]
+  veto_tips: ["railed platform for people", "hook on a cable"]
+  veto_flags: [front_mast, wide_bucket_at_front]
+  allowed_tips: [forks, bucket, container, nothing, not visible, digger bucket]

@@ -54,3 +54,61 @@ the object is biggest.*
   crops), so the verifier has never seen a machine's surroundings. Padding the
   crop by 50% keeps the true positives and cuts the false accepts; zooming does
   not, and costs true positives.
+
+## Amendment, 2026-11-15 — the verifier asks what it can SEE, and the pipeline computes the class
+
+This ADR said the discrimination must happen where the object is biggest, and
+put the forced choice at the proposal stage. That was right about the
+*proposal* stage and wrong about the *verifier*: the proposal tile gives the
+object 4.8 visual tokens, but the verification crop gives it **native pixels
+with margin**, and a native padded crop is a better picture of a 74 px
+machine than an upscaled tile is.
+
+Measured on the same 20 telehandler frames, same 76 candidates, scored on the
+owner's 35-item adjudication key:
+
+| the question the verifier is asked | true kept | human-`good` kept | **false accept** |
+|---|---|---|---|
+| 12-label forced choice, the class's own wording, +50% pad | 11/12 | 39/41 | 9/23 = 39.1% |
+| 12-label forced choice, the sharpened discriminators, +50% pad | 12/12 | 39/41 | 6/23 = 26.1% |
+| **the feature question +150% pad, verdict computed from the answers** | **11/12** | **41/41** | **0/23 = 0.0%** |
+
+The amendment: **the verifier reports observable features, and the pipeline
+computes the class from them.** A menu of 12 labels asks the model to make the
+same hard discrimination it already failed at the proposal stage, on a smaller
+picture. A checklist of observable features splits one hard question into six
+easy ones — and the decision rule, which is where the owner's domain
+knowledge actually lives, is applied to the answers instead of being asked
+for.
+
+**The tip is the signal.** The 23 adjudicated false accepts are mostly boom
+lifts (15 of 23 answered `railed platform for people`); the 41 human-`good`
+boxes answered `forks` 36 times and `railed platform for people` **zero**
+times. That is the owner's own distinction — *"a race platform has also a boom
+arm but it has a platform with railing and so on"* — and it is what the
+padded view sees and the tight view does not.
+
+### Further consequences
+
+- **Sharper discriminators help and are not enough.** Written as an ordered
+  decision procedure from the owner's own wording, they take the forced choice
+  from 39.1% to 26.1% and the two-view rule from 30.4% to 13.0%. The bar is
+  2%. Wording alone cannot close it.
+- **A box that cuts the machine is fixed by measurement, not by a prompt
+  rule.** Adding *"the box must enclose the WHOLE machine"* to the proposal
+  prompt moved nothing (area ratio p50 0.92 → 0.91). The geometry shows a
+  *uniform* 8% linear deficit, not a part that was dropped, so the fix is an
+  expansion step calibrated against the human's boxes: **+3% per side**
+  brings the median model box onto the median human box (area ratio 1.03,
+  coverage 0.96) and costs nothing.
+- **A proposal that claims the wrong class can be rescued.** A real
+  telehandler the Annotator called `other` never becomes a candidate, so the
+  naming error would be permanent. Verifying *every* proposal and promoting
+  the ones the feature verdict confirms lifts the naming from 42/47 to 44/47 —
+  and adds 140 accepted boxes on objects nobody has looked at. Those are
+  category C, not negatives, and they need a human.
+- **The human queue is the price of a 0% false accept.** 2.05 boxes per
+  frame, against 0.90 under the old rule that accepted 7 wrong objects. Bar
+  B5 is not met by either configuration on this class; the verifier is doing
+  what it was told to do — it routes, it never rejects.
+

@@ -106,8 +106,42 @@ in the audit job — the model's claim, never ground truth.)
 _Avoid_: label, prediction
 
 **Candidate**: a proposal that claims the target class. The set the Verifier
-sees. 5.0 candidates per frame after the proposal-stage forced choice, against
-17.9 without it.
+sees. 4.55 candidates per frame on the 20-frame telehandler test, against 17.9
+without the proposal-stage forced choice.
+
+**Feature question**: the verification question that asks the Verifier what it
+can *see* — is the chassis visible? is the boom attached to a visible vehicle?
+is there one long sliding arm? what is at the tip of the arm? — instead of
+asking it to choose a class name. The **verdict is computed from the answers**,
+never asked for. Owner-approved 2026-11-15; it took the telehandler false
+accept from 30.4% to **0.0%**. The model never has to affirm the target class.
+_Avoid_: checklist, questions, feature extraction
+
+**Tip rule**: the decision rule that turns the feature answers into a class. A
+telehandler carries **forks**; a boom lift carries a **railed platform for
+people**; a crane carries a **hook**. Accept when the tip is forks, a bucket, a
+container or a digger bucket; reject a railed platform or a hook. The measured
+separation on the 20-frame test: the 41 human-`good` boxes answered `forks` 36
+times and `railed platform for people` **zero** times, while 15 of the 23
+adjudicated false accepts answered `railed platform for people`.
+_Avoid_: heuristic, rule of thumb
+
+**Rescue**: promoting a proposal that claims a **different** class to the target
+class, because the verification says it is one. A real telehandler the
+Annotator called `other` never becomes a candidate, so without the rescue the
+naming error is permanent. The rescue lifts the naming from 42/47 to 44/47 and
+adds 140 accepted boxes on objects nobody has looked at — which are category C,
+not negatives, and need a human.
+_Avoid_: promotion, correction
+
+**Box expansion**: the pipeline step that grows every proposal box by 3% of its
+own size on every side, after NMS. A box that cuts the machine is a bad
+**training** box, not only a bad review picture. The prompt rule ("report the
+whole machine") did not work — area ratio p50 stayed at 0.92 — because the
+deficit is *uniform*, not a dropped part: the model's box sits inside the
+human's and covers 89% of it. The expansion is a measured calibration, not a
+constant of convenience.
+_Avoid_: padding (that is the crop), margin (that is the crop)
 
 **Adjudication**: the human's decision on a proposal — accept it, reject it, or
 re-classify it. Adjudicated boxes are the ones added to the dataset, and they

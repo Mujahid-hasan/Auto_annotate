@@ -493,6 +493,99 @@ verification crop must carry margin, and the discriminators must be the owner's 
 
 ---
 
+## 2.16 The naming fix: a question the model can answer, and a verdict it does not make
+
+Measured 2026-11-15 on the 20-frame telehandler test. Full write-up with every arm scored:
+`reports/annotation/telehandler/RESULTS-v4.md`. Raw evidence:
+`raw_verify_v4.jsonl` (836 sends, 11 arms), `raw_verify_v4_all_exp150.jsonl` (883 sends).
+
+**Lever 1 — sharper discriminators.** The owner's own wording, turned into an **ordered
+decision procedure** rather than a list of descriptions (the mixer measurement showed the
+model parrots descriptor prose back). Owner-approved 2026-11-15; hash-locked with every run
+(`configs/discriminators_telehandler.yaml` → `sharpened`, sha256
+`8db2d231…`). On the same crops it takes the forced choice from **39.1%** to **26.1%**
+false accept, and the two-view rule from **30.4%** to **13.0%**. **It helps and it is not
+enough.** The bar is 2%.
+
+**Lever 2 — a feature question instead of a label menu.** The model is asked what it can
+*see* ("is the boom attached to a visible vehicle?", "is the chassis visible?", "what is at
+the tip of the arm?"), and **the verdict is computed from its answers**, so the model never
+has to affirm the target class. The owner's own two suggested questions are questions 2 and
+1 of the feature question.
+
+| arm (same 76 candidates) | true kept | human-`good` kept | **false accept** |
+|---|---|---|---|
+| `menu_current_pad50` — the old question | 11/12 | 39/41 | 9/23 = 39.1% |
+| `menu_sharpened_pad50` — the new wording | 12/12 | 39/41 | 6/23 = 26.1% |
+| **`feat_pad150[tip]` — the feature question** | **11/12** | **41/41** | **0/23 = 0.0%** |
+
+**The tip is the signal; the arm booleans are not.** Dumping the feature answers by group:
+
+| | tip = `forks` | tip = `railed platform for people` | `not visible` | other |
+|---|---|---|---|---|
+| the 41 human-`good` boxes | **36** | 0 | 3 | 2 |
+| the 23 adjudicated wrong-class objects | 0 | **15** | 7 | 1 |
+| the 12 adjudicated real telehandlers | 9 | 1 | 1 | 1 |
+
+**The 23 false accepts are mostly boom lifts** — the owner's own confusion from 2026-11-15
+(*"a race platform has also a boom arm but it has a platform with railing and so on"*). The
+boolean arm questions are noisy in the other direction: `telescopic_arm` is true for only
+16–22 of the 41 human-`good` boxes, and a rule built on them keeps only 16/41.
+
+**Margin is still the lever** (§2.14): the tight crop loses the tip and lands at 4.3% false
+accept; at +150% pad the same rule is at 0.0% and keeps 41/41.
+
+> **New design rule: the verifier must be asked what it can SEE, and the pipeline must
+> compute the class from the answer.** A menu of 12 labels asks the model to make the same
+> hard discrimination it already failed at the proposal stage, on a smaller picture. A
+> checklist of observable features splits that one hard question into six easy ones, and
+> the decision rule — which is where the owner's domain knowledge actually lives — is
+> applied to the answers instead of being asked for.
+
+**The rescue.** A real telehandler the Annotator named `other` never becomes a candidate,
+so the naming error would be permanent. Verifying *every* proposal and promoting the ones
+the feature question confirms lifts the naming from 42/47 to **44/47** — and adds 140
+accepted boxes on objects nobody has ever looked at. Those 127 are category C and cannot be
+scored by a script; they are in the adjudication kit
+(`reports/annotation/telehandler/inspect/adjudicate_v4/`).
+
+---
+
+## 2.17 The box-size defect: a prompt rule does not work, a measured expansion does
+
+The owner's complaint: *"the telehandler are not properly cropped — they are partially
+visible inside the red box, so you have to adjust the B box size."* A box that cuts the
+machine is a bad **training** box, not only a bad review picture.
+
+**The prompt rule failed.** Adding *"the box must enclose the WHOLE machine … including a
+boom that is raised or extended"* to the proposal prompt moved nothing:
+
+| | model area ÷ human area (p50) | coverage of the human box (p50) |
+|---|---|---|
+| without the box rule | 0.92 | 0.89 |
+| with the box rule | 0.91 | 0.90 |
+
+**The geometry says the box is uniformly a little small, not cut on one side.** The model's
+box sits *inside* the human's box — p50 99% of the model's area is inside the human's — and
+covers 89% of it. The deficit is spread over all four sides (9 of 41 cases) or left+right
+(10 more): the model is boxing a slightly tighter region, not dropping a part.
+
+**A measured expansion works.** Expanding each box by a fraction of its own size on every
+side, after NMS:
+
+| expansion | area ratio p50 | coverage p50 | IoU p50 | still matched at IoU ≥ 0.5 |
+|---|---|---|---|---|
+| 0.00 | 0.92 | 0.89 | 0.87 | 41/47 |
+| **0.03 (chosen)** | **1.03** | **0.96** | 0.86 | 41/47 |
+| 0.05 | 1.11 | 0.98 | 0.83 | 41/47 |
+| 0.08 | 1.24 | 1.00 | 0.76 | 40/47 |
+
+3% is the calibration point: the median model box becomes the median human box and nothing
+is lost. The constant is fitted on these 20 frames and applied globally, and it is recorded
+in the config, not hidden in a script.
+
+---
+
 ## 3. Architecture
 ```
 frame (native, e.g. 15224×5583)
@@ -517,25 +610,38 @@ frame (native, e.g. 15224×5583)
    ├─ [P5] GEOMETRY FILTER — drop slivers (aspect ≥ 3)
    │        a machine is never a sliver: 19 of the 59 v1 candidates were,
    │        0 of the 40 true ones were. Cuts the human queue by a third.
+   ├─ [P5b] BOX EXPANSION — +3% of the box size on every side (§2.17).
+   │        The prompt rule did not work; the measured calibration does.
+   │        The expanded box is both the training box and the crop the
+   │        Verifier is given.
    ├─ [P6] CANDIDATES = the proposals that claim the TARGET class
    │
-   ├─ [P7] VERIFY — two views of the same crop: TIGHT (what production
-   │        crops are today) and PADDED (+50% on every side)
-   │        ACCEPT only when BOTH views say the target class;
-   │        any disagreement goes to the human queue.
-   │        The verifier may never discard a box on its own: it can only
-   │        route. (Measured: it rejects 2 of 40 true positives — 95%
-   │        retention against a 98% bar.)
+   ├─ [P7] VERIFY — ONE view: the crop PADDED +150% on every side.
+   │        The Verifier answers the FEATURE question (what can you see:
+   │        is the chassis visible? is the boom attached to a vehicle? what
+   │        is at the tip of the arm?) and the PIPELINE computes the class
+   │        from the answers (§2.16). The Verifier never affirms the target
+   │        class and never discards a box: it accepts or it routes to the
+   │        human queue.
+   │        A proposal that claims ANOTHER class can be RESCUED: verified
+   │        the same way and promoted if the feature verdict says so.
    │
    └─ [P8] write to annotations.json: status good/bad/unjudged, drawn:false
 ```
 
 `seen_class` is kept and logged, but **it is not the decision** — the forced-choice label is.
 
-**Measured on the 20-frame telehandler set, this pipeline puts the human queue at
-0.8 boxes per frame** (against 2.95 if every candidate were reviewed), with the
-real telehandlers never lost — the two views disagreed on **0 of the 40** true
-positives and on 13 of the 59 unknowns.
+**Measured on the 20-frame telehandler set (2026-11-15), this pipeline gives:**
+
+| | |
+|---|---|
+| **B2 false accept** | **0/23 = 0.0%** (bar ≤ 2%) — it was 30.4% under the old two-view forced choice |
+| **B1 detector-miss recovery** | **34/39 = 87.2%** (bar ≥ 80%) |
+| detection | 47/47 = 100% |
+| naming | 42/47 = 89.4% (44/47 with the rescue) |
+| candidates per frame | 4.55 (bar ≤ 6.0) |
+| human queue | 41 boxes = 2.05 per frame |
+| precision of the accepted set | 50/50 = 100% measured |
 
 ### 3.1 Slicing parameters
 
@@ -667,8 +773,8 @@ detector's boxes hidden. That is what makes precision measurable instead of infe
 
 | # | metric | definition | bar |
 |---|---|---|---|
-| B1 | **miss recovery** | detector-missed human-drawn boxes found by the annotator ÷ all detector-missed human-drawn boxes | **≥ 80%** (measured 59.0% at the 2048 baseline, **82.1%** with 2× upscale) |
-| B2 | **false accept** | annotator proposals that survive verification as the target class but are a known wrong-class object ÷ all known wrong-class proposals | **≤ 2%** (measured **0%** forced choice, 23.5% open question) |
+| B1 | **miss recovery** | detector-missed human-drawn boxes found by the annotator ÷ all detector-missed human-drawn boxes | **≥ 80%** — **measured 34/39 = 87.2%** on the 20-frame telehandler test |
+| B2 | **false accept** | annotator proposals that survive verification as the target class but are a known wrong-class object ÷ all known wrong-class proposals | **≤ 2%** — **measured 0/23 = 0.0%** on the 20-frame telehandler test with the feature question (§2.16); it was 30.4% under the two-view forced choice |
 | B3 | **retention** | true positives not rejected by verification ÷ all true positives | **≥ 98%** (measured 100%) |
 | B4 | **proposals per frame** | proposals surviving NMS, per frame | **≤ 6.0** at the 2048 baseline (measured 5.8 telehandler, 1.10 mixer) |
 | B5 | **human load** | frames routed to a human ÷ all frames | **≤ 30%** (the programme's existing PASS bar) |

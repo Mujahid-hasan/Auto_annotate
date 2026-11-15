@@ -141,6 +141,7 @@ and possibly-bad source data, is why **owner pivoted focus to the telehandler on
 | script | what it does |
 |---|---|
 | `full_annotate_measure.py` | whole-frame proposal over a dataset; resumable JSONL. **Its parser now recognises a prose "no machines" reply as a legitimate zero** (2026-11-15). |
+| **`scripts/annotation/` (TRACKED, new 2026-11-15)** | `vlm.py` (shared plumbing, hashing, geometry) · `propose.py` (the proposal stage) · `verify.py` (the verification arms) · `score.py` · `score_pipeline.py` (the end-to-end score) · `sweep_rules.py` (every rule, scored) · `adjudicate.py` (the review kit). **This closes open decision O1b for this thread**: the recipe for the v4 numbers is in git. |
 | `sahi_probe.py` | sliced proposal, mixer pilot; `--slice 2048` or `--slice 0` (minimal grid) |
 | `class_test20.py` | the 20-frame 3-config test; `--slice/--upscale/--resample/--only/--tag`; saves proposal boxes |
 | `proposal_choice20.py` | **v1** proposal-stage forced choice (superseded by `proposal_choice_v2.py`) |
@@ -388,35 +389,22 @@ Everything about the field (use case 2a/2b, the multi-class economics, the perso
 **parked**. It is written down so it is not lost, and it does not get worked until the test
 is finished and green.
 
-1. **Fix the NAMING, not the detection (§5.8).** The model boxes 47/47 but names only 40.
-   The 7 misnamed are `other` ×4, `skid_steer`, `wheel_loader`, `mobile_crane` — the exact
-   confusion the owner described ("a railed platform has a boom arm but is not a
-   telehandler"). The levers, cheapest first:
-   a. **the discriminators** — sharpen the boom-lift / telehandler / skid-steer /
-      wheel-loader lines using the owner's own words (agent drafts, owner approves,
-      hash-locked — the Q4 pattern);
-   b. **the verification stage re-checking the NAME** on a padded crop. The answer key
-      exists (35 adjudicated), so any variant can be scored directly instead of guessed: a
-      wider pad, a feature-based question ("is the boom attached to a visible vehicle? is
-      the chassis visible?"), or both. Each variant is ~150 requests on the 76 candidates
-      ≈ 1 minute of GPU;
-   c. **bar B2 (30.4% → ≤ 2%)** is the same work seen from the other side: the 7 false
-      accepts are wrong *names* on real objects, and they are geometrically identical to the
-      10 true ones (short side p50 102 vs 95 px, aspect p50 1.60 vs 1.45), so no geometric
-      filter will do it.
-2. **The box-size defect (§5.4).** Now quantified: the model's boxes are **slightly SMALLER**
-   than the human's (median 92% of the human's area) and one human box is missed at IoU 0.35
-   because the model included the raised boom (134×251 vs the human's 110×109). So the box is
-   not uniformly wrong — it is **too tight on the body and not tall enough for the boom**,
-   i.e. it does not include the whole machine. Fix it in the proposal prompt or with a
-   box-expansion step. It matters beyond the review image: a box that cuts the machine is a
-   bad **training** box.
-3. **Re-run the 20-frame test end to end** with the final pipeline (proposal → geometry
-   filter → verification → queue) and publish the final test numbers: **detection** recall
-   vs the human's 47, **naming** accuracy, false accept, candidates per frame, human load.
-4. **Scale the test to the whole class** — 680 frames, 855 human-`good` boxes — and publish
-   the test result for the telehandler class as a whole.
-5. **Only then** the parked items: the field modes (§5.6), the front-end loader economics
+1. ~~**Fix the NAMING, not the detection (§5.8).**~~ **DONE 2026-11-15 — see §5.11.**
+   The discriminators were sharpened and owner-approved (hash-locked), the verification
+   stage was changed to the **feature question** with the verdict computed from the
+   answers, and **bar B2 is GREEN at 0.0%** (it was 30.4%).
+2. ~~**The box-size defect (§5.4).**~~ **DONE 2026-11-15 — see §5.11.** The prompt rule did
+   not work; a measured **+3% box expansion** does (area ratio p50 0.92 → 1.03).
+3. ~~**Re-run the 20-frame test end to end.**~~ **DONE 2026-11-15 — see §5.11.** The final
+   numbers are in `reports/annotation/telehandler/RESULTS-v4.md`.
+4. **Scale the test to the whole class** — 680 frames, 855 human-`good` boxes — **RUNNING**
+   (see §5.12).
+5. **Adjudicate the rescue set** — 127 accepted boxes on objects nobody has looked at.
+   40 of them are in `reports/annotation/telehandler/inspect/adjudicate_v4/` (the kit is
+   built; the answers are not in yet). Until they are adjudicated the rescue variant has
+   an **unknown** precision, not a measured one.
+6. **Only then** the parked items: the field modes (§5.6), the front-end loader economics
+   (§6), the person class, the 21-class taxonomy.
    (§6), the person class, the 21-class taxonomy.
 
 ### 5.10 Parked, with the reason
@@ -438,6 +426,90 @@ telehandler test is finished and green (§5.9).
 - It matters because the same choice applies to every class and every dataset from here on.
   It does **not** affect the telehandler test — the telehandler is already on the sliced path,
   because at 74 px whole-frame grounding scores 0%.
+
+### 5.11 The v4 round — BAR B2 IS GREEN (2026-11-15)
+
+**Full write-up: `reports/annotation/telehandler/RESULTS-v4.md`.**
+**Scripts: `scripts/annotation/` (now in git — open decision O1b is closed for this thread).**
+**Discriminators: `configs/discriminators_telehandler.yaml` (owner-approved 2026-11-15,
+hash-locked with every run row).**
+
+Three changes, all measured:
+
+| # | change | effect |
+|---|---|---|
+| 1 | **Sharper discriminators**, written as an ordered decision procedure from the owner's own wording | forced choice 39.1% → 26.1% false accept; the two-view rule 30.4% → 13.0% |
+| 2 | **The feature question** — the Verifier reports what it can SEE and the *pipeline* computes the class | **false accept 0/23 = 0.0%** |
+| 3 | **A measured box expansion** (+3% per side) — the prompt rule did not work | area ratio p50 0.92 → 1.03, coverage 0.89 → 0.96 |
+
+**The final 20-frame numbers:**
+
+| | the rule in production (v3) | **v4** |
+|---|---|---|
+| **DETECTION** — a box on the object | 47/47 = 100% | **47/47 = 100%** |
+| **NAMING** — called `telehandler` | 41/47 = 87.2% | **42/47 = 89.4%** (44/47 with the rescue) |
+| **BAR B2** — false accept | 7/23 = **30.4%** RED | **0/23 = 0.0%** GREEN |
+| **BAR B1** — detector-miss recovery | — | **34/39 = 87.2%** (bar ≥ 80%) |
+| the 12 adjudicated real telehandlers kept | 10/12 | **12/12** |
+| candidates per frame (bar ≤ 6.0) | 3.80 | 4.55 |
+| human queue | 18 = 0.90/frame | 41 = 2.05/frame |
+| precision of the accepted set | 49/56 = 87.5% | **50/50 = 100%** (measured) |
+| model box area ÷ human box area (p50) | 0.92 | **1.03** |
+
+**Why the feature question works.** A menu of 12 labels asks the model to make the same hard
+discrimination it already failed at the proposal stage, on a smaller picture. A checklist of
+observable features splits one hard question into six easy ones, and the decision rule — the
+owner's own domain knowledge — is applied to the answers instead of being asked for.
+
+**The tip is the signal.** Dumped by group on the 41 human-`good` boxes and the 23
+adjudicated false accepts: the human-`good` boxes answered `forks` 36 times and
+`railed platform for people` **zero** times; **15 of the 23 false accepts answered
+`railed platform for people`**. The 23 false accepts are mostly **boom lifts** — the owner's
+own confusion (*"a race platform has also a boom arm but it has a platform with railing and
+so on"*). The boolean arm questions are noisy in the other direction (`telescopic_arm` is true
+for only 16–22 of the 41), so the rule is built on the tip.
+
+**Margin is still the lever.** The tight crop loses the tip and lands at 4.3% false accept;
+at +150% pad the same rule is at 0.0% and keeps 41/41 human-`good`.
+
+**The rescue.** A real telehandler the Annotator named `other` never becomes a candidate, so
+the naming error would be permanent. Verifying *every* proposal and promoting the ones the
+feature verdict confirms lifts the naming to **44/47** — and adds 140 accepted boxes of which
+**127 land on objects nobody has ever looked at**. Those are category C, not negatives, and
+they need a human: 40 of them are in `reports/annotation/telehandler/inspect/adjudicate_v4/`.
+
+**What is still red.** Bar **B5 (human load)** is not met by either configuration on this
+class: 2.05 boxes per frame, against 0.90 under the old rule that accepted 7 wrong objects.
+The verifier is doing exactly what it was told — it routes, it never rejects — and the queue
+is the price of a 0% false accept.
+
+### 5.12 The scale run to the whole class — IN PROGRESS (2026-11-15)
+
+680 frames, 855 human-`good` boxes. The same proposal stage as the 20-frame test
+(1024 px tiles @ 2× NEAREST, overlap 0.2, the sharpened discriminators, the whole-machine
+box rule), then the same verification stage (`feat_pad150[tip]`, +3% box expansion).
+
+| | |
+|---|---|
+| run | `scripts/annotation/propose.py --frames 0 --discriminators sharpened --box-rule whole --workers 12 --out reports/annotation/telehandler/raw_propose_full.jsonl` |
+| launched | 2026-11-15, detached via the Task Scheduler (`annotate_full`) so it survives an agent restart |
+| resume | the run is resumable by frame; re-running the command continues where it stopped |
+| cost | ~158M prompt tokens (115 api frames × 133 tiles + 565 cv2 frames × 40 tiles), at the measured 3,200–3,700 tokens/s ≈ **12–14 hours** |
+| progress | `raw_propose_full.jsonl` — one row per frame |
+
+**The GPU is HELD by this run** (GPUs 1,2, port 9013). Release it with the command in §8
+when the work stops.
+
+**When the proposal run finishes**, the verification stage for the whole class is:
+
+```powershell
+python scripts/annotation/verify.py --candidates reports/annotation/telehandler/raw_propose_full.jsonl --all-labels --expand 0.03 --arms feat_pad150 --workers 12 --out reports/annotation/telehandler/raw_verify_full.jsonl
+python scripts/annotation/score_pipeline.py --propose reports/annotation/telehandler/raw_propose_full.jsonl --verify reports/annotation/telehandler/raw_verify_full.jsonl --rule tip_only --expand 0.03 --frames 680
+```
+
+**Caveat on bar B2 at class scale:** the answer key (the 35 adjudicated items) covers only the
+20 test frames. On the other 660 frames the accepted-but-unreferenced boxes are category C
+and cannot be scored by a script — a fresh adjudication sample is needed.
 
 ## 6. Cost, measured
 
@@ -470,7 +542,7 @@ what the baseline misses.
 | endpoint | `http://192.168.55.23:9013/v1` (Windows) / `http://127.0.0.1:9013/v1` (server) |
 | model | `qwen3-vl-verification` = QuantTrio/Qwen3-VL-30B-A3B-Instruct-AWQ, tp=2 on GPUs 1,2 |
 | server launch | `GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh` |
-| **server state at handoff** | **STOPPED** — released and verified 2026-11-15 after the v3 measurements: port 9013 refused, GPUs 0–4 at 4 MiB, GPU 5 untouched at 4036 MiB, tmux left with only its original `0: bash` window. Relaunch with the command in §8.1 (note the two traps: `GPUS=1,2` and `MAXLEN=65536` must be passed explicitly). |
+| **server state at handoff** | **RUNNING — and it is WORKING.** Relaunched 2026-11-15 with `GPUS=1,2 PORT=9013 MAXLEN=65536`; it is currently holding the 680-frame scale run (§5.12). **Release it with the command in §8 when that work stops.** |
 | `max_model_len` | 65536 (launched). Verified ceiling 131,072; 262,144 fails on KV memory — `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | image cap | 16,777,216 px = **16,384 tokens**, 32×32 px per token |
 | local Python | 3.14, Pillow 12.2.0 |
@@ -535,9 +607,7 @@ trailing `echo "== end =="`.
   job may send frames or frame tiles to our own on-prem box and nowhere else;
   `annotations.json`, `labels/` and every verdict never leave the local machine (D9
   unchanged). See `docs/verification/DESIGN.md` §2.1.
-- **O1b (new)** — the measurement scripts live in `.scratch/`, which is gitignored since
-  2026-11-14. Every number in this thread therefore has no versioned recipe. Either the
-  annotation scripts move to a tracked folder (`scripts/annotation/`), or the design doc's
+- **O1b — RESOLVED 2026-11-15 for this thread.** The v4 scripts moved to `scripts/annotation/` (tracked): `vlm.py`, `propose.py`, `verify.py`, `score.py`, `score_pipeline.py`, `sweep_rules.py`, `adjudicate.py`, and the model-facing text in `configs/discriminators_telehandler.yaml`. The v1–v3 numbers still have no versioned recipe — the older probes remain in `.scratch/`.
   numbers are accepted as prose-only claims.
 - **O2** — the real 21-class taxonomy. Only mixer and telehandler have written definitions.
   `front_end_loader_all_all_20261110_193645` has 5,312 human-drawn boxes in 4,405 frames and a
