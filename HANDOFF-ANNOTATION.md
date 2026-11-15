@@ -493,12 +493,13 @@ box rule), then the same verification stage (`feat_pad150[tip]`, +3% box expansi
 |---|---|
 | run | `scripts/annotation/propose.py --frames 0 --discriminators sharpened --box-rule whole --workers 12 --out reports/annotation/telehandler/raw_propose_full.jsonl` |
 | launched | 2026-11-15, detached via the Task Scheduler (`annotate_full`) so it survives an agent restart |
-| resume | the run is resumable by frame; re-running the command continues where it stopped |
+| **state** | **PAUSED at 25 / 680 frames** (2026-11-15, the GPU was released). The rows are kept. |
+| resume | the run is resumable by frame — start the GPU (`scripts/launch_gpu.ps1`), then re-run the command in the table above; it continues where it stopped. The scheduled task `annotate_full` does the same thing unattended. |
 | cost | ~158M prompt tokens (115 api frames × 133 tiles + 565 cv2 frames × 40 tiles), at the measured 3,200–3,700 tokens/s ≈ **12–14 hours** |
 | progress | `raw_propose_full.jsonl` — one row per frame |
 
-**The GPU is HELD by this run** (GPUs 1,2, port 9013). Release it with the command in §8
-when the work stops.
+**The GPU was RELEASED on 2026-11-15** (the run is paused at 25/680). To carry on:
+`scripts/launch_gpu.ps1`, then re-run the command above.
 
 **When the proposal run finishes**, the verification stage for the whole class is:
 
@@ -542,7 +543,7 @@ what the baseline misses.
 | endpoint | `http://192.168.55.23:9013/v1` (Windows) / `http://127.0.0.1:9013/v1` (server) |
 | model | `qwen3-vl-verification` = QuantTrio/Qwen3-VL-30B-A3B-Instruct-AWQ, tp=2 on GPUs 1,2 |
 | server launch | `GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh` |
-| **server state at handoff** | **RUNNING — and it is WORKING.** Relaunched 2026-11-15 with `GPUS=1,2 PORT=9013 MAXLEN=65536`; it is currently holding the 680-frame scale run (§5.12). **Release it with the command in §8 when that work stops.** |
+| **server state at handoff** | **STOPPED — released and verified 2026-11-15 23:0x.** GPUs 0–4 at 4 MiB, GPU 5 untouched at 4036 MiB (miraz's), port 9013 refused, tmux back to its original `0: bash` window. **Start it with `scripts/launch_gpu.ps1` and stop it with `scripts/release_gpu.ps1`** — both scripts bake in the two traps (GPU 0 is miraz's; MAXLEN must be 65536). |
 | `max_model_len` | 65536 (launched). Verified ceiling 131,072; 262,144 fails on KV memory — `docs/verification/CONTEXT-WINDOW-FINDINGS.md` |
 | image cap | 16,777,216 px = **16,384 tokens**, 32×32 px per token |
 | local Python | 3.14, Pillow 12.2.0 |
@@ -555,8 +556,24 @@ to the last line, so the last command breaks with *"No such file or directory"*.
 
 ## 8. Releasing the GPU
 
-Per the owner's standing instruction. **Never** `pkill -f 'vllm serve'` — it matches the SSH
-wrapper's own command line and kills the session. Kill by port:
+**There is a script for it — use it:**
+
+```powershell
+.\scripts\release_gpu.ps1              # release the GPU box
+.\scripts\release_gpu.ps1 -StopTasks   # ...and stop the local annotation runs first
+.\scripts\launch_gpu.ps1               # start it again (GPUS=1,2 MAXLEN=65536 baked in)
+```
+
+Both were run and verified on 2026-11-15. The script stops the scheduled annotation tasks
+(`annotate_full`, `annotate_verify150`), kills the server **by port**, kills the tmux window,
+and prints the GPU state before and after. The two rules it bakes in:
+
+1. **Never** `pkill -f 'vllm serve'` — it matches the SSH wrapper's own command line and kills
+   the session. Kill by port: `pkill -f "port 9013"`.
+2. Strip **every** `\r` from the payload before piping it to `ssh "bash -s"`, and keep the
+   last line from being the one that matters.
+
+The raw command, if the script is ever unavailable:
 
 ```powershell
 $c = @'
@@ -575,6 +592,8 @@ Expected: GPUs 0–4 at 4 MiB, **GPU 5 is miraz's** (not ours, leave it), port 9
 only its original `0: bash` window.
 
 ### 8.1 How the server is launched, and the two traps in it
+
+(`scripts/launch_gpu.ps1` does exactly this, and waits for the server to answer.)
 
 `~/auto-annotate/launch_vl_only.sh` (read 2026-11-15) does all of this itself:
 
