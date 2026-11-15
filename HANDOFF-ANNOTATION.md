@@ -318,7 +318,46 @@ missed**) and the false-accept rate (30.4%, RED).
 after it passes does the field work begin — and the field work has a **new mode (2a)** that
 must be designed and measured on its own.
 
-### 5.8 Next, in order
+### 5.8 Next, in order — TEST ONLY (owner, 2026-11-15)
+
+> "Currently, we are doing the test only. So, you will be given a plain image, you make
+> prediction and draw the box, compared with the actual result… Finish the test first, please.
+> We are thinking too ahead of ourselves."
+
+**The test, as specified by the owner:**
+
+| | |
+|---|---|
+| input | a **plain full picture** — no detector output, no human labels, nothing |
+| output | a box on every telehandler the model can see |
+| reference | the human's annotated boxes — **never shown to the model** |
+| the question | **did it miss one?** |
+| the gate | **B2: false accept ≤ 2%** (precision), with B1: miss recovery ≥ 80% (coverage) |
+
+Everything about the field (use case 2a/2b, the multi-class economics, the person class) is
+**parked**. It is written down so it is not lost, and it does not get worked until the test
+is finished and green.
+
+1. **The box-size defect (§5.4)** — the owner saw the telehandlers partially inside the red
+   proposal box. Measure whether the *proposal* box is tight on the machine (compare it with
+   the human's box where one exists, and look at the 10 adjudicated telehandlers), then fix it
+   at the proposal stage. It is a defect in the boxes the dataset would receive, not only in
+   the review image.
+2. **Close bar B2 (30.4% → ≤ 2%) — the testing gate.** The 7 wrong accepted boxes are
+   indistinguishable from the 10 true ones by size or aspect, so a geometric filter will not
+   do it. **The answer key now exists** (the 35 adjudicated candidates), so verification
+   variants can be scored directly instead of guessed: a wider pad, a feature-based question
+   ("is the boom attached to a visible vehicle? is the chassis visible?"), or both. Each
+   variant is ~150 requests on the 76 candidates — about a minute of GPU.
+3. **Re-run the 20-frame test end to end** with the final pipeline (proposal → geometry
+   filter → verification → queue) and publish the final test numbers: missed boxes against
+   the human's 47, false accept, candidates per frame, human load.
+4. **Scale the test to the whole class** — 680 frames, 855 human-`good` boxes — and publish
+   the test result for the telehandler class as a whole.
+5. **Only then** the parked items: the field modes (§5.7), the front-end loader economics
+   (§6), the person class, the 21-class taxonomy.
+
+### 5.9 Parked, with the reason
 
 1. ~~**Adjudicate the 35.**~~ **DONE 2026-11-15** — the owner answered all 35 (12 telehandlers,
    23 other). The kit lives in `reports/annotation/telehandler/inspect/adjudicate_v3/`
@@ -349,6 +388,26 @@ must be designed and measured on its own.
    The handoff's "the person class needs the 2× config" is one notch optimistic.
 7. **The mixer confirmation thread** stays separate and open (`HANDOFF.md`,
    ticket 15). Nothing here changes it.
+
+### 5.9 Parked, with the reason
+
+**PARKED 2026-11-15 by the owner: "Finish the test first, please. We are thinking too ahead of
+ourselves."** The field modes (§5.7 use case 2a/2b), the front-end loader economics (§6) and
+the person class are written down so they are not lost, and they are not worked until the
+telehandler test is finished and green (§5.8).
+
+**What the six-to-thirteen hours actually means** (for the record, §6):
+
+- The GPU reads **tokens** — one token ≈ a 32×32 px square of the picture.
+- **One picture at a time** (the whole frame in one request): ~16,400 tokens per frame.
+  **Cut into 40 overlapping slices** (SAHI): ~135,000 tokens for the same picture.
+- Measured throughput on the 2 GPUs: **1,600–3,300 tokens per second**.
+- The front-end loader set is **4,523 frames**.
+  - whole-frame: 4,523 × 16,400 ≈ **74M tokens ≈ 6 to 13 hours** of GPU time;
+  - sliced: 4,523 × 135,000 ≈ **611M tokens ≈ 2 to 4½ days** of GPU time, continuously.
+- It matters because the same choice applies to every class and every dataset from here on.
+  It does **not** affect the telehandler test — the telehandler is already on the sliced path,
+  because at 74 px whole-frame grounding scores 0%.
 
 ## 6. Cost, measured
 
