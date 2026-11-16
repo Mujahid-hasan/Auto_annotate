@@ -493,13 +493,44 @@ box rule), then the same verification stage (`feat_pad150[tip]`, +3% box expansi
 |---|---|
 | run | `scripts/annotation/propose.py --frames 0 --discriminators sharpened --box-rule whole --workers 12 --out reports/annotation/telehandler/raw_propose_full.jsonl` |
 | launched | 2026-11-15, detached via the Task Scheduler (`annotate_full`) so it survives an agent restart |
-| **state** | **PAUSED at 25 / 680 frames** (2026-11-15, the GPU was released). The rows are kept. |
-| resume | the run is resumable by frame — start the GPU (`scripts/launch_gpu.ps1`), then re-run the command in the table above; it continues where it stopped. The scheduled task `annotate_full` does the same thing unattended. |
+| **state** | **RUNNING 2026-11-16 22:32 local under the scheduled task `annotate_full`**, 31 / 680 rows on disk at 22:44 (≈4 min/frame), each row written only after its tile accounting matched. See the incident below before trusting any earlier `DONE`. |
+| resume | the run is resumable by frame — start the GPU (`scripts/launch_gpu.ps1`), then `Start-ScheduledTask -TaskName annotate_full` (or re-run the command in the table above); it continues where it stopped. The task owns the process, so an agent or shell restart does not kill it. |
 | cost | ~158M prompt tokens (115 api frames × 133 tiles + 565 cv2 frames × 40 tiles), at the measured 3,200–3,700 tokens/s ≈ **12–14 hours** |
 | progress | `raw_propose_full.jsonl` — one row per frame |
 
-**The GPU was RELEASED on 2026-11-15** (the run is paused at 25/680). To carry on:
-`scripts/launch_gpu.ps1`, then re-run the command above.
+**INCIDENT 2026-11-16 — the first class-scale run reported DONE with 652 of 680 frames
+falsely empty.** The 11-15 run finished at 06:31 and printed `DONE in 468.2 min`, but the
+inference server became unreachable at frame 25: prompt tokens fell 670k → 215k → 199k →
+121k → **0**, `tile_status` went to `{}`, and every later frame was written as a complete
+row with zero proposals. A failed request was recorded as "nothing here".
+
+- **Fixed in `scripts/annotation/propose.py` (fail closed):** a tile that got no reply is
+  collected as an error, not a zero; any error aborts the run (`FATAL`, nothing written for
+  that frame, so a resume re-runs it) and a per-frame assert now requires
+  `sum(tile_status) == n_slices`, with `oversize` skips counted instead of silent.
+- **Proven with the server down:** 1 frame → `FATAL: 40 of 40 tiles got no reply …
+  URLError [WinError 10061]`, exit 1, **0 rows written**.
+- **Follow-up, same day — the accounting is thread-safe.** The assert sums `tile_status`,
+  but the increments were an unlocked read-modify-write shared by `--workers` threads: two
+  tiles finishing together could lose a count, and the assert would then abort a **healthy**
+  frame. `ntok`, `tile_status`, `bad_replies` and `errors` are now updated under one
+  `acc_lock`; the decoded frame keeps its own `img_lock`.
+- **The resume runs under the scheduled task, not an agent shell.** It was first relaunched
+  as a child of the agent's `bash`, so a restart would have killed it. It now runs through
+  `annotate_full` → `.scratch/run_full.cmd`, which appends to
+  `.scratch/propose_full_resume.log`; the earlier `.scratch/propose_full.log` is left
+  untouched as the incident evidence.
+- **Data repaired, data-only:** kept the 25 rows whose tile accounting is complete, dropped
+  the 655 partial/phantom rows (including frames 25–27, whose tiles stopped mid-frame).
+  Original preserved at `.scratch/raw_propose_full.bogus-20261116.jsonl` (599,953 bytes).
+- **Live smoke after the repair:** 40/40 tiles accounted, 45 proposals, 5 `telehandler`,
+  3/3 human-`good` detected, 2/3 named, 167,212 prompt tokens, 1.2 min.
+- **Resumed** 2026-11-16 with the GPU up (`GPUS=1,2 MAXLEN=65536`), log
+  `.scratch/propose_full_resume.log`. Projection ≈ 15 h at the measured 2,993 prompt tok/s.
+  The run stops on the first unreachable tile rather than writing a phantom zero.
+
+**The GPU was RELEASED on 2026-11-15** and relaunched 2026-11-16 for the resume. To carry on
+from a stop: `scripts/launch_gpu.ps1`, then re-run the command above.
 
 **When the proposal run finishes**, the verification stage for the whole class is:
 
@@ -647,6 +678,7 @@ trailing `echo "== end =="`.
 |---|---|---|
 | Validating a config on one class | mixer passed, telehandler scored 0% | always measure ≥2 classes; B6 is the guard |
 | Treating a truncated reply as "no objects" | 4/13 frames silently returned zero boxes | parser sets `parse_status: "truncated"`; it is **never** a zero |
+| Treating a FAILED request as "no objects" | the class-scale run reported `DONE` with 652/680 frames empty (2026-11-16) while the server was down | a transport error aborts the run; `sum(tile_status) == n_slices` is asserted per frame |
 | Nearest-guess label snapping | `"truck"` became the nearest class | snap to taxonomy; unmapped → `other_vehicle` |
 | Forgetting NMS | dense overlapping boxes, 10× the verification load | NMS at IoU 0.5 across all tiles before verification |
 | Assuming the mixer's forced-choice result generalises | telehandler false accept 56–69% vs 11.2% | measure per class; the discriminators must come from that class's own definition |

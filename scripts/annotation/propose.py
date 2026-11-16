@@ -153,8 +153,13 @@ def main():
         ntok = 0
         tile_status = {}
         bad_replies = []
+        errors = []
         frame = Image.open(os.path.join(base, entry["image"])).convert("RGB")
         img_lock = threading.Lock()
+        # The per-frame accounting is read-modify-write, so it needs its own
+        # lock: two tiles finishing together lost an increment, and the
+        # sum(tile_status) == n_slices assert then aborted a HEALTHY frame.
+        acc_lock = threading.Lock()
 
         def one(t):
             nonlocal ntok
@@ -166,6 +171,8 @@ def main():
                 c = frame.crop((x0, y0, x1, y1))
                 cw0, ch0 = c.size
                 if cw0 * ch0 * args.upscale ** 2 > MAX_PIXELS:
+                    with acc_lock:
+                        tile_status["oversize"] = tile_status.get("oversize", 0) + 1
                     return []
                 if args.upscale != 1:
                     c = c.resize((cw0 * args.upscale, ch0 * args.upscale),
@@ -174,16 +181,23 @@ def main():
             b64 = encode_jpeg(c, 92)
             try:
                 out, dt = call_vlm(b64, prompt, max_tokens=args.max_tokens)
-            except Exception:
+            except Exception as e:
+                # A tile that never got an answer is NOT a tile with nothing in
+                # it. Returning [] here wrote 652 of 680 frames as empty rows on
+                # 2026-11-16 while the server was unreachable (error rule E1).
+                with acc_lock:
+                    errors.append("%s: %s" % (type(e).__name__, e))
                 return []
-            ntok += out.get("usage", {}).get("prompt_tokens", 0)
             content = out["choices"][0]["message"]["content"]
             boxes, status = parse_boxes(content)
-            tile_status[status] = tile_status.get(status, 0) + 1
-            if status in ("truncated", "unparseable"):
-                bad_replies.append({"tile": [x0, y0, x1, y1], "status": status,
-                                    "finish": out["choices"][0].get("finish_reason"),
-                                    "reply": (content or "")[:2000]})
+            with acc_lock:
+                ntok += out.get("usage", {}).get("prompt_tokens", 0)
+                tile_status[status] = tile_status.get(status, 0) + 1
+                if status in ("truncated", "unparseable"):
+                    bad_replies.append({
+                        "tile": [x0, y0, x1, y1], "status": status,
+                        "finish": out["choices"][0].get("finish_reason"),
+                        "reply": (content or "")[:2000]})
             res = []
             for b in boxes:
                 gx1, gy1, gx2, gy2 = to_pixels(list(b["bbox_2d"][:4]), cw0, ch0)
@@ -194,6 +208,19 @@ def main():
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
             for r in ex.map(one, sl):
                 allb.extend(r)
+
+        # Fail closed: a tile with no reply means the frame is UNKNOWN, never
+        # empty. Nothing is written, so a resume re-runs this frame.
+        if errors:
+            raise SystemExit(
+                "FATAL: %d of %d tiles got no reply on %s (first: %s) - "
+                "a tile that never answered is not a zero"
+                % (len(errors), len(sl), entry["image"], errors[0]))
+        accounted = sum(tile_status.values())
+        if accounted != len(sl):
+            raise SystemExit(
+                "FATAL: %s accounted for %d of %d tiles (%s)"
+                % (entry["image"], accounted, len(sl), tile_status))
 
         # per-class NMS: a box of one class must never delete a box of another
         bylabel = {}
