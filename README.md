@@ -1,0 +1,44 @@
+# Auto-Annotation — VLM crop verification
+
+Can a self-hosted vision-language model (Qwen3-VL-30B-A3B-Instruct-AWQ on 2 GPUs) label
+object-detection crops well enough to take human annotation out of the pipeline? This repo is
+that experiment: class definitions, prompts, run records and scoring, for `telehandler`
+(Phase 0) and `concrete_mixer_truck` (confirmation).
+
+## Start here
+
+1. `.planning/.continue-here.md` — the live thread, the next action, machine-readable.
+2. `HANDOFF-ANNOTATION.md` — the full handoff for the whole-frame annotation thread.
+3. `CONTEXT.md` — the vocabulary (proposal, claim, candidate, adjudication, detection vs
+   naming, feature question, rescue, box expansion).
+4. `docs/adr/` and `docs/superpowers/specs/` — why the pipeline is shaped this way.
+
+## Two threads, two handoffs
+
+| thread | handoff | state |
+|---|---|---|
+| whole-frame annotation (telehandler) | `HANDOFF-ANNOTATION.md` | 680-frame scale run **paused at 25/680**, GPU released |
+| mixer confirmation (ticket 15) | `HANDOFF.md` | separate, still open |
+
+`STATUS.md`, `FINAL_STATUS.md`, `SESSION_LOG.md` and `EXPERIMENT.md` are historical; the
+handoffs above supersede them.
+
+## Machine rules that bite
+
+- **GPUs 0 and 5 belong to `miraz` — never touch them.** 1–4 are ours. Use
+  `scripts/launch_gpu.ps1` and `scripts/release_gpu.ps1`; the box is `192.168.55.23`.
+- `configs/**/prompts/*.txt` and `reports/**/hitl/**` are hash-locked over raw bytes
+  (`.gitattributes` disables newline conversion) — do not rewrite them.
+- Labels never leave the local machine. Frames may go to our own on-prem box.
+
+## Not in git (by design)
+
+`Datasets/` (the labelled source data), raw run output (`reports/**/raw*.jsonl`), staged crop
+bytes, `reports/**/inspect/`, gates, orchestrator state, HITL contact sheets, `.scratch/`.
+Regenerate crops with `scripts/stage.py`; the manifests and scores are tracked.
+
+## Tests
+
+```bash
+python -m pytest tests/ -q
+```

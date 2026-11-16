@@ -45,8 +45,11 @@ reports/**/hitl/**/*sheet*.jpg
 
 # ---- agent state ----
 .opencode/
+.playwright-mcp/
 
 # ---- local-only docs ----
-docs/presentations/
-docs/verification/AGENT-FREE-RUNBOOK.md
+# decks stay local, except the manager brief and the v2 deck that ship with the handoff
+docs/presentations/*
+!docs/presentations/2026-11-12-vlm-verification-brief.md
+!docs/presentations/2026-11-16-vlm-verification-brief-v2.html
 
