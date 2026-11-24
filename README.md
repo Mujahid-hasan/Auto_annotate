@@ -12,6 +12,8 @@ that experiment: class definitions, prompts, run records and scoring, for `teleh
 3. `CONTEXT.md` — the vocabulary (proposal, claim, candidate, adjudication, detection vs
    naming, feature question, rescue, box expansion).
 4. `docs/adr/` and `docs/superpowers/specs/` — why the pipeline is shaped this way.
+5. `docs/REMOTE_SERVERS.md` — SSH access, rate-limit rules, and what code lives on the
+   two on-prem machines (HSS and megabeast). Passwords are not stored in git.
 
 ## Two threads, two handoffs
 
