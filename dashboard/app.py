@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import charts, classifier, config, metrics, state
+from dashboard import charts, classifier, config, logs, metrics, state
 from dashboard.actions import COMMANDS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -94,6 +94,11 @@ def api_classifier():
 @app.get("/api/events")
 def api_events(tail: int = Query(100, ge=1, le=1000)):
     return read_events(config.EVENTS_PATH, tail)
+
+
+@app.get("/api/logs")
+def api_logs(tail: int = Query(50, ge=1, le=200)):
+    return logs.logs_payload(tail)
 
 
 @app.get("/api/stream", response_class=EventSourceResponse)

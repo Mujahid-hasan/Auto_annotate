@@ -123,6 +123,12 @@ def test_events_tail_is_bounded():
     assert client.get("/api/events", params={"tail": 1000}).status_code == 200
 
 
+def test_logs_endpoint_separate_from_events():
+    data = client.get("/api/logs").json()
+    assert set(data) == {"logs", "history"}
+    assert client.get("/api/events").status_code == 200
+
+
 def test_classifier_endpoint_excludes_in_flight_from_tables(monkeypatch, tmp_path):
     # Build the running-shaped result through the real adapter so that
     # primary/secondary are whatever the adapter derives, then serve it.
