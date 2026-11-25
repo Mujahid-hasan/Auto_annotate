@@ -125,6 +125,7 @@ DISPLAY_METRICS = (
     "peak_VRAM_reserved_MiB", "config_snapshot", "AP_delta_vs_baseline",
 )
 FORBIDDEN_METRICS = ("AP_delta_vs_ResNet50",)
+NON_AGGREGATABLE = ("threshold", "seed", "split_id")
 PROGRESS_LABEL = "in-flight - not a scored result"
 
 
@@ -148,7 +149,7 @@ def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
                 "errors": ["malformed progress file"], "provisional": True,
                 "label": PROGRESS_LABEL}
     if not isinstance(data, dict):
-        data = {"status": "failed"}
+        data = {"status": "failed", "errors": ["malformed progress file"]}
     if data.get("status") not in STATUS:
         data["status"] = "failed"
     data["source_path"] = str(path)
@@ -164,7 +165,11 @@ def chart_key(row):
 
 
 def aggregate_seeds(rows, baseline_model="resnet18"):
-    """Mean +/- std over the seeds present; thresholds/epochs are never averaged."""
+    """Mean +/- std per numeric metric; thresholds, seeds and split ids are value lists only.
+
+    Per-seed thresholds and early-stop epochs are never averaged (spec 4.6), so
+    NON_AGGREGATABLE names carry ``values`` without ``mean``/``std``.
+    """
     groups = {}
     for row in rows:
         groups.setdefault((row.get("model", "?"), row.get("table", "?")), []).append(row)
@@ -178,6 +183,9 @@ def aggregate_seeds(rows, baseline_model="resnet18"):
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     values.append(float(value))
             if not values:
+                continue
+            if name in NON_AGGREGATABLE:
+                metrics[name] = {"values": values}
                 continue
             metrics[name] = {
                 "values": values,
@@ -214,10 +222,11 @@ def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
     primary = [r for r in scored if r.get("table") == "primary"]
     secondary = [r for r in scored if r.get("table") == "secondary"]
     for row in scored + in_flight:
-        metrics = row.get("metrics") or {}
+        metrics = dict(row.get("metrics") or {})
         for forbidden in FORBIDDEN_METRICS:
             metrics.pop(forbidden, None)
         metrics.setdefault("AP_delta_vs_baseline", "not recorded")
+        row["metrics"] = metrics
     baseline_model = (result.get("baseline") or {}).get("model", "resnet18")
     estimators = result.get("metric_estimators") or {}
     return {

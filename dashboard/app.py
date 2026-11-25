@@ -123,8 +123,8 @@ def _gpu_owner_guard(action):
     """One operator on the GPU box: refuse launch/release while the harness runs or the runner holds the lock."""
     if action not in config.GPU_OWNED_ACTIONS:
         return None
-    # Amendment A.1: classifier.load_progress is added in Task 6. Resolve it
-    # defensively so this task stays self-contained and picks it up later.
+    # The real reader landed in Task 6. Resolve it defensively so a missing or
+    # broken reader cannot turn a GPU launch/release into a 500.
     reader = getattr(classifier, "load_progress", None)
     try:
         progress = reader() if callable(reader) else None

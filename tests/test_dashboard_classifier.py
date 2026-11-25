@@ -2,6 +2,7 @@ import hashlib
 import json
 import statistics
 
+from dashboard import classifier
 from dashboard.classifier import (STATUS, load_results, availability_message,
                                   split_rows)
 from dashboard.classifier import provenance_for_row
@@ -315,4 +316,70 @@ def test_chart_key_ignores_rank_and_uses_model_table_seed():
     assert chart_key({"model": "resnet18", "table": "primary", "seed": 2,
                       "rank": 99}) == "resnet18|primary|2"
     assert chart_key({}) == "?|?|?"
+
+
+def test_payload_materialises_metrics_for_missing_and_empty_dicts(tmp_path):
+    root = _write(tmp_path, {
+        "class": "excavator", "status": "complete",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "seed": 1, "in_flight": False,
+             "metrics": {"AP": 0.7, "AP_delta_vs_ResNet50": 0.01}},
+            {"model": "resnet50", "table": "secondary", "seed": 1, "in_flight": False},
+            {"model": "resnet101", "table": "secondary", "seed": 1,
+             "in_flight": False, "metrics": {}},
+            {"model": "resnet152", "table": "primary", "seed": 1, "in_flight": True,
+             "metrics": {"AP_delta_vs_ResNet50": 0.02}},
+        ], "baseline": {"model": "resnet18"},
+    })
+    payload = classifier_payload(root)
+    for row in payload["scored"] + payload["in_flight"]:
+        assert row["metrics"]["AP_delta_vs_baseline"] == "not recorded"
+        assert "AP_delta_vs_ResNet50" not in row["metrics"]
+    assert payload["scored"][0]["metrics"]["AP"] == 0.7
+
+
+def test_payload_does_not_mutate_parsed_metrics_dict(monkeypatch, tmp_path):
+    original = {"AP": 0.7, "AP_delta_vs_ResNet50": 0.01}
+    row = {"model": "resnet18", "table": "primary", "seed": 1,
+           "in_flight": False, "metrics": original}
+    monkeypatch.setattr(classifier, "load_results", lambda *a, **k: {
+        "status": "complete", "rows": [row], "primary": [], "secondary": [],
+        "baseline": {"model": "resnet18"},
+    })
+    payload = classifier_payload(tmp_path)
+    assert original == {"AP": 0.7, "AP_delta_vs_ResNet50": 0.01}
+    assert payload["scored"][0]["metrics"]["AP_delta_vs_baseline"] == "not recorded"
+    assert "AP_delta_vs_ResNet50" not in payload["scored"][0]["metrics"]
+
+
+def test_thresholds_and_seeds_are_not_averaged(tmp_path):
+    root = _write(tmp_path, {
+        "class": "excavator", "status": "complete",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "seed": seed,
+             "in_flight": False,
+             "metrics": {"AP": ap, "threshold": threshold, "seed": seed}}
+            for seed, ap, threshold in ((1, 0.6, 0.10), (2, 0.7, 0.20), (3, 0.8, 0.30))
+        ], "baseline": {"model": "resnet18"},
+    })
+    entry = classifier_payload(root)["primary_aggregate"][0]
+    threshold = entry["metrics"]["threshold"]
+    assert threshold["values"] == [0.1, 0.2, 0.3]
+    assert "mean" not in threshold and "std" not in threshold
+    seed = entry["metrics"]["seed"]
+    assert seed["values"] == [1.0, 2.0, 3.0]
+    assert "mean" not in seed and "std" not in seed
+    ap = entry["metrics"]["AP"]
+    assert ap["mean"] == 0.7 and "std" in ap
+
+
+def test_non_dict_progress_json_fails_closed(tmp_path):
+    for i, payload in enumerate(([], "x", 42)):
+        root = tmp_path / f"case{i}"
+        path = _write_progress(root, payload)
+        progress = load_progress(root)
+        assert progress["status"] == "failed"
+        assert progress["errors"] == ["malformed progress file"]
+        assert progress["label"] == PROGRESS_LABEL
+        assert progress["source_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
 

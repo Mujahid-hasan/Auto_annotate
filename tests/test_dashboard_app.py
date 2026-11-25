@@ -216,7 +216,7 @@ def test_gpu_owner_guard_blocks_gpu_actions_while_classifier_running(monkeypatch
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
     monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: {"status": "running"}, raising=False)
+                        lambda *a, **k: {"status": "running"}, raising=True)
     for action in ("launch_gpu", "release_gpu"):
         p = client.post("/api/actions/preview", json={"action": action})
         assert p.status_code == 409, p.text
@@ -233,7 +233,7 @@ def test_gpu_owner_guard_leaves_other_actions_alone(monkeypatch):
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
     monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: {"status": "running"}, raising=False)
+                        lambda *a, **k: {"status": "running"}, raising=True)
     for action in ("gpu_status", "cancel", "resume_last_frame",
                    "start_annotate", "stop_annotate"):
         assert client.post("/api/actions/preview", json={"action": action}).status_code == 200
@@ -253,14 +253,14 @@ def test_gpu_owner_guard_leaves_other_actions_alone(monkeypatch):
 
 def test_gpu_owner_guard_allows_when_progress_not_running(monkeypatch):
     monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: {"status": "complete"}, raising=False)
+                        lambda *a, **k: {"status": "complete"}, raising=True)
     assert client.post("/api/actions/preview", json={"action": "launch_gpu"}).status_code == 200
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     assert client.post("/api/actions/preview", json={"action": "release_gpu"}).status_code == 200
 
 
 def test_gpu_owner_guard_blocks_when_runner_lock_held(monkeypatch):
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     monkeypatch.setattr(state, "lock_snapshot",
                         lambda *a, **k: {"state": "held", "owner": "operator"})
     r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
@@ -281,7 +281,7 @@ def test_gpu_owner_guard_blocks_execute_when_runner_lock_held(monkeypatch):
     calls = []
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     monkeypatch.setattr(state, "lock_snapshot",
                         lambda *a, **k: {"state": "held", "owner": "operator"})
     payload = actions.preview("launch_gpu", config.EVENTS_PATH)
@@ -292,7 +292,7 @@ def test_gpu_owner_guard_blocks_execute_when_runner_lock_held(monkeypatch):
 
 
 def test_gpu_owner_guard_handles_non_dict_progress(monkeypatch):
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: ["bad"], raising=False)
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: ["bad"], raising=True)
     r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
     assert r.status_code != 500
     assert r.status_code in (200, 409)
@@ -323,4 +323,25 @@ def test_gpu_owner_guard_activates_with_real_progress_reader(monkeypatch, tmp_pa
     r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
     assert r.status_code == 409
     assert "classifier run in progress" in r.json()["detail"]
+
+
+def test_gpu_owner_guard_allows_when_progress_failed(monkeypatch, tmp_path):
+    root = tmp_path / "results"
+    path = root / "excavator" / "progress.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{not json", encoding="utf-8")
+    calls = []
+    monkeypatch.setattr(actions.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(classifier, "load_progress",
+                        lambda *a, **k: real_load_progress(root), raising=True)
+    assert real_load_progress(root)["status"] == "failed"
+
+    p = client.post("/api/actions/preview", json={"action": "launch_gpu"})
+    assert p.status_code == 200, p.text
+    r = client.post("/api/actions/execute",
+                    json={"preview": p.json(), "confirm": True})
+    assert r.status_code == 200, r.text
+    # Only the fake subprocess seam was exercised; no real process launched.
+    assert calls and all(isinstance(argv, list) for argv in calls)
 
