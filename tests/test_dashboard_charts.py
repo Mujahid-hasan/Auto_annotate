@@ -1,4 +1,4 @@
-from dashboard.charts import sparkline, progress_segments, wilson_band, small_multiples
+from dashboard.charts import sparkline, progress_segments, wilson_band, small_multiples, dial_curves, chart_payload
 
 
 def test_sparkline_viewbox_and_points():
@@ -27,8 +27,6 @@ def test_small_multiples_max_three_per_row():
     assert len(tiles) == 4
     assert tiles[0]["row"] == 0 and tiles[3]["row"] == 1
 
-
-from dashboard.charts import dial_curves, chart_payload
 
 ROWS = [
     {"arm": "arm-b", "column": "twins-allowed", "threshold": "0.9",
@@ -64,3 +62,11 @@ def test_chart_payload_uses_small_multiples():
     assert len(payload["dials"]) == 3
     assert {t["row"] for t in payload["multiples"]} == {0}
     assert all(t["title"] for t in payload["multiples"])
+
+
+def test_dial_curves_skips_non_numeric_thresholds():
+    rows = ROWS + [{"arm": "arm-b", "column": "twins-allowed", "threshold": "abc",
+                    "false_accept_rate": "0.5", "false_accept_wilson_lo": "0.4",
+                    "false_accept_wilson_hi": "0.6"}]
+    curves = dial_curves(rows)
+    assert [p["threshold"] for p in curves[0]["points"]] == [0.6, 0.9]

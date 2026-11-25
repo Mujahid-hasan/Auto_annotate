@@ -71,12 +71,17 @@ def dial_curves(rows, metrics=DIAL_METRICS, height=60, width=200):
         lo_key = f"{metric}_wilson_lo"
         hi_key = f"{metric}_wilson_hi"
         for (arm, column), group in groups.items():
-            ordered = sorted(group, key=lambda r: float(r.get("threshold") or 0))
+            parsed = []
+            for row in group:
+                try:
+                    thr = float(row.get("threshold"))
+                except (TypeError, ValueError):
+                    continue
+                parsed.append((thr, row))
             points = []
             intervals = []
-            for row in ordered:
+            for threshold, row in sorted(parsed, key=lambda pair: pair[0]):
                 try:
-                    threshold = float(row["threshold"])
                     rate = float(row[rate_key])
                     lo = float(row[lo_key])
                     hi = float(row[hi_key])

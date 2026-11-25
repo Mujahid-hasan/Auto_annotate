@@ -157,4 +157,6 @@ def test_charts_endpoint_returns_real_dials():
     data = client.get("/api/charts").json()
     assert "dials" in data and "multiples" in data
     assert all("band" in d for d in data["dials"])
+    assert len(data["dials"]) > 0
+    assert data["dials"][0]["points"] and data["dials"][0]["band"][3]
     assert data["progress"]["done"] == 2
