@@ -1,0 +1,82 @@
+import hashlib
+import json
+from pathlib import Path
+
+from dashboard import config
+
+STATUS = ("running", "complete", "failed")
+
+
+def _failed(path, raw):
+    """Fail-closed result with the same shape regardless of the failure mode."""
+    return {"status": "failed", "source_path": str(path), "rows": [],
+            "reason": "malformed results file",
+            "source_sha256": hashlib.sha256(raw).hexdigest(),
+            "primary": [], "secondary": []}
+
+
+def _label_rows(rows, baseline_model):
+    cleaned = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("model") == baseline_model:
+            row["label"] = "current baseline"
+        elif not row.get("label"):
+            row["label"] = "candidate"
+        cleaned.append(row)
+    return cleaned
+
+
+def load_results(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
+    """Read a local results.json. No network, no writes, no recomputation."""
+    root = Path(root)
+    if not root.exists():
+        return None
+    candidates = ([root / class_name / "results.json"] if class_name
+                  else sorted(root.glob("*/results.json")))
+    path = next((p for p in candidates if p.exists()), None)
+    if path is None:
+        return None
+    raw = b""
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return _failed(path, raw)
+    if not isinstance(data, dict):
+        return _failed(path, raw)
+    if data.get("status") not in STATUS:
+        data["status"] = "failed"
+    baseline = data.get("baseline", {})
+    baseline_model = (baseline.get("model", "resnet18")
+                      if isinstance(baseline, dict) else "resnet18")
+    rows = data.get("rows", [])
+    data["rows"] = _label_rows(rows if isinstance(rows, list) else [], baseline_model)
+    data["source_path"] = str(path)
+    data["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    data.setdefault("primary", [r for r in data["rows"] if r.get("table") == "primary"])
+    data.setdefault("secondary", [r for r in data["rows"] if r.get("table") == "secondary"])
+    return data
+
+
+def split_rows(result):
+    """Only complete results with in_flight false may be used as scored data."""
+    if not result:
+        return [], []
+    rows = result.get("rows", [])
+    in_flight = [r for r in rows if r.get("in_flight")]
+    if result.get("status") != "complete":
+        return [], in_flight
+    scored = [r for r in rows if not r.get("in_flight")]
+    return scored, in_flight
+
+
+def availability_message(result):
+    if not result:
+        return "results not yet available"
+    if result.get("status") == "running":
+        return "in flight - not yet scored"
+    if result.get("status") == "failed":
+        return "failed - no scored results"
+    return "complete"
