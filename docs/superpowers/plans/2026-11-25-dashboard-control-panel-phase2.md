@@ -1534,6 +1534,244 @@ Dispatch one final code-reviewer subagent over the whole Phase 2 diff (all commi
 
 ---
 
+## Amendment A — Classifier feed contract (spec §4.6, commit `dec8814`)
+
+**This section is binding and supersedes the looser §4.5 wording used in Tasks 5, 6 and 7 above.** Tasks 1–4 are unaffected. The owner supplied this update mid-execution; do not start another session. The classifier chat owns the harness — the dashboard only reads its two local files and never writes either.
+
+### A.0 Global additions to the rule set
+
+- No p-values and no "significant" claims anywhere (n = 3). Use the exact wording **"for this grouped split"**.
+- Never display the column `AP_delta_vs_ResNet50`; the only paired delta is `AP_delta_vs_baseline`.
+- Every value read from `progress.json` is labelled **"in-flight - not a scored result"** and never enters a scored table, mean ± std, ranking or chart.
+- `results.json` is the only source of scored numbers. Missing/malformed/unknown status stays fail-closed.
+
+### A.1 Supersedes Task 5 — GPU ownership guard
+
+Add to `config.py`:
+
+```python
+GPU_OWNED_ACTIONS = ("launch_gpu", "release_gpu")
+```
+
+In `dashboard/app.py`, add this guard helper near `_execute` and call it from **both** `api_preview` (before `do_preview`) and `_execute` (before `do_execute`), raising `HTTPException(status_code=409, detail=message)`:
+
+```python
+def _gpu_owner_guard(action):
+    """One operator on the GPU box: refuse launch/release while the harness runs or the runner holds the lock."""
+    if action not in config.GPU_OWNED_ACTIONS:
+        return None
+    progress = classifier.load_progress()
+    if progress and progress.get("status") == "running":
+        return "classifier run in progress - GPU launch/release disabled (owner must be told before launch)"
+    if state.lock_snapshot()["state"] == "held":
+        return "VLM runner lock held - GPU launch/release disabled"
+    return None
+```
+
+`gpu_status` is read-only and stays enabled. Tests: patch `classifier.load_progress` in the hermetic fixture to return `None`; add tests that `running` progress makes `/api/actions/preview` and `/api/actions/execute` for `launch_gpu`/`release_gpu` return 409 with no subprocess call, and that `complete`/`None` still works. Only `dashboard/config.py`, `dashboard/app.py`, `tests/test_dashboard_app.py` change for this amendment. Commit file-scoped as `fix(dashboard): refuse GPU launch/release while harness owns the box`.
+
+### A.2 Supersedes Task 6 — two-file classifier adapter
+
+Add to `dashboard/classifier.py` (imports: `import statistics`):
+
+```python
+DISPLAY_METRICS = (
+    "model_id", "pretrain_source", "adaptation", "seed", "split_id",
+    "pos_prevalence", "AP_PR_AUC", "AP", "ROC_AUC", "threshold",
+    "precision", "recall", "specificity", "F1", "balanced_accuracy", "MCC",
+    "confusion_matrix", "Brier", "ECE", "latency_p50_ms", "latency_p90_ms",
+    "latency_p99_ms", "throughput_img_s", "peak_VRAM_alloc_MiB",
+    "peak_VRAM_reserved_MiB", "config_snapshot", "AP_delta_vs_baseline",
+)
+FORBIDDEN_METRICS = ("AP_delta_vs_ResNet50",)
+PROGRESS_LABEL = "in-flight - not a scored result"
+
+
+def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
+    """Read progress.json only. Never scored; malformed file is an error, never a zero."""
+    root = Path(root)
+    if not root.exists():
+        return None
+    candidates = ([root / class_name / "progress.json"] if class_name
+                  else sorted(root.glob("*/progress.json")))
+    path = next((p for p in candidates if p.exists()), None)
+    if path is None:
+        return None
+    raw = b""
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return {"status": "failed", "source_path": str(path),
+                "source_sha256": hashlib.sha256(raw).hexdigest(),
+                "errors": ["malformed progress file"], "provisional": True,
+                "label": PROGRESS_LABEL}
+    if not isinstance(data, dict):
+        data = {"status": "failed"}
+    if data.get("status") not in STATUS:
+        data["status"] = "failed"
+    data["source_path"] = str(path)
+    data["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    data["provisional"] = True
+    data["label"] = PROGRESS_LABEL
+    return data
+
+
+def chart_key(row):
+    """Charts are keyed by model + table + seed, never by rank."""
+    return f"{row.get('model', '?')}|{row.get('table', '?')}|{row.get('seed', '?')}"
+
+
+def aggregate_seeds(rows, baseline_model="resnet18"):
+    """Mean +/- std over the seeds present; thresholds/epochs are never averaged."""
+    groups = {}
+    for row in rows:
+        groups.setdefault((row.get("model", "?"), row.get("table", "?")), []).append(row)
+    out = []
+    for (model, table), group in groups.items():
+        metrics = {}
+        for name in DISPLAY_METRICS:
+            values = []
+            for row in group:
+                value = (row.get("metrics") or {}).get(name)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    values.append(float(value))
+            if not values:
+                continue
+            metrics[name] = {
+                "values": values,
+                "mean": round(statistics.mean(values), 6),
+                "std": round(statistics.stdev(values), 6) if len(values) > 1 else 0.0,
+            }
+        out.append({
+            "model": model, "table": table,
+            "label": ("current baseline" if model == baseline_model
+                      else group[0].get("label") or "candidate"),
+            "seeds": [row.get("seed") for row in group],
+            "metrics": metrics,
+            "chart_keys": [chart_key(row) for row in group],
+        })
+    return out
+
+
+def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
+    """One response for the classifier panel: scored results plus provisional progress."""
+    result = load_results(root, class_name)
+    progress = load_progress(root, class_name)
+    empty = {
+        "status": "unavailable", "message": "results not yet available",
+        "primary": [], "secondary": [], "scored": [], "in_flight": [],
+        "primary_aggregate": [], "secondary_aggregate": [], "metric_columns": DISPLAY_METRICS,
+        "split_id": "not recorded", "baseline": {}, "ap_estimator": "not recorded",
+        "n_seeds": 3, "wording": "for this grouped split",
+        "progress": progress, "progress_label": PROGRESS_LABEL,
+        "source_path": None, "source_sha256": None,
+    }
+    if result is None:
+        return empty
+    scored, in_flight = split_rows(result)
+    primary = [r for r in scored if r.get("table") == "primary"]
+    secondary = [r for r in scored if r.get("table") == "secondary"]
+    for row in scored + in_flight:
+        metrics = row.get("metrics") or {}
+        for forbidden in FORBIDDEN_METRICS:
+            metrics.pop(forbidden, None)
+        metrics.setdefault("AP_delta_vs_baseline", "not recorded")
+    baseline_model = (result.get("baseline") or {}).get("model", "resnet18")
+    estimators = result.get("metric_estimators") or {}
+    return {
+        "status": result["status"], "message": availability_message(result),
+        "wording": "for this grouped split",
+        "primary": primary, "secondary": secondary,
+        "primary_aggregate": aggregate_seeds(primary, baseline_model),
+        "secondary_aggregate": aggregate_seeds(secondary, baseline_model),
+        "scored": scored, "in_flight": in_flight,
+        "progress": progress, "progress_label": PROGRESS_LABEL,
+        "split_id": result.get("split_id") or "not recorded",
+        "baseline": result.get("baseline") or {},
+        "ap_estimator": estimators.get("AP", "not recorded"),
+        "n_seeds": result.get("n_seeds", 3),
+        "metric_columns": DISPLAY_METRICS,
+        "source_path": result.get("source_path"),
+        "source_sha256": result.get("source_sha256"),
+    }
+```
+
+In `dashboard/app.py`, replace the body of `api_classifier` with `return classifier.classifier_payload()`. Keep the existing provenance fields from Task 6 (`provenance_view`) — they are part of each row.
+
+Tests (append to `tests/test_dashboard_classifier.py` and `tests/test_dashboard_app.py`): build synthetic `results.json` + `progress.json` under `tmp_path`; assert (a) `load_progress` reads only progress.json and labels it, (b) malformed progress is `failed` with a sha256 and no scored fallback, (c) progress values never appear in `primary`/`secondary`/`scored`, (d) `AP_delta_vs_ResNet50` is absent and `AP_delta_vs_baseline` present, (e) three seeds produce mean ± std, (f) `chart_key` is `model|table|seed`, (g) the endpoint returns all amendment keys. Commit file-scoped as `feat(dashboard): two-file classifier feed with provisional progress reader`.
+
+### A.3 Supersedes Task 7 — classifier UI
+
+Replace `renderClassifier` with two titled, never-merged sections plus a provisional area:
+
+```js
+function renderClassifier(c) {
+  const el = document.getElementById("classifier");
+  if (!c || c.status === "unavailable") {
+    el.innerHTML = `<p class="muted">Model comparison — results not yet available</p>`; return;
+  }
+  const tone = c.status === "complete" ? "success" : (c.status === "running" ? "warning" : "error");
+  const badge = `<span class="badge" data-tone="${tone}">${escapeHtml(c.status)}</span>`;
+  const p = c.progress || null;
+  const progressPanel = p ? `<h4>IN-FLIGHT ENGINE — ${escapeHtml(c.progress_label)}</h4>` +
+    `<p class="muted">${escapeHtml(p.label)} · status ${escapeHtml(p.status)} · ` +
+    `run ${escapeHtml(p.run_id)} · ${escapeHtml(p.table)} / ${escapeHtml(p.current_model)} ` +
+    `(${escapeHtml(p.adaptation)}) · seed ${escapeHtml(p.current_seed)} ` +
+    `${escapeHtml(p.seeds_completed)}/${escapeHtml(p.seeds_total)} · ` +
+    `${escapeHtml(p.stage)} epoch ${escapeHtml(p.current_epoch)}/${escapeHtml(p.epochs_total)} · ` +
+    `ETA ${escapeHtml(p.eta)} · checkpoint ${escapeHtml(p.checkpoint_sha256)}</p>` +
+    `<p class="muted">${escapeHtml(p.label)}: ${escapeHtml(JSON.stringify(p.current_metrics || {}))} ` +
+    `· errors ${escapeHtml(JSON.stringify(p.errors || []))}</p>` : "";
+  const fullMetrics = (agg) => (agg || []).map((a) =>
+    `<h5>${escapeHtml(a.model)} · ${escapeHtml(a.table)} · ${escapeHtml(a.label)}</h5>` +
+    `<p class="muted">seeds ${escapeHtml(a.seeds.join(", "))} · ` +
+    `charts keyed ${escapeHtml(a.chart_keys.join(", "))}</p>` +
+    `<table><tr><th>metric</th><th>for this grouped split (mean ± std, n=${c.n_seeds})</th>` +
+    `<th>per-seed values</th></tr>` +
+    (c.metric_columns || []).filter((name) => a.metrics[name]).map((name) => {
+      const m = a.metrics[name];
+      return `<tr><td>${escapeHtml(name)}</td><td>${m.mean} ± ${m.std}</td>` +
+        `<td>${escapeHtml(m.values.join(", "))}</td></tr>`;
+    }).join("") + `</table>`).join("");
+  const table = (title, rows, agg) => `<h4>${title}</h4>` + (rows.length
+    ? `<table><tr><th>model</th><th>label</th><th>seed</th><th>AP_delta_vs_baseline</th>` +
+      `<th>AP estimator: ${escapeHtml(c.ap_estimator)}</th><th>provenance</th></tr>` +
+      rows.map((r) => `<tr><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.label)}</td>` +
+        `<td>${escapeHtml(r.seed)}</td>` +
+        `<td>${escapeHtml((r.metrics || {}).AP_delta_vs_baseline)}</td>` +
+        `<td>${escapeHtml((r.metrics || {}).AP_PR_AUC)}</td><td>${prov(r)}</td></tr>`).join("") +
+      `</table>` + fullMetrics(agg)
+    : `<p class="muted">No scored rows</p>`);
+  // prov(r) is the provenance renderer from Task 7 above; keep it unchanged.
+  el.innerHTML = badge + `<p class="muted">${escapeHtml(c.message)} · ` +
+    `split ${escapeHtml(c.split_id)} · ${escapeHtml(c.wording)}. ` +
+    `ECE is diagnostic, not a ranking criterion. F1 ignores true negatives. ` +
+    `ROC-AUC can look optimistic under skew. No p-values: n=${c.n_seeds}.</p>` +
+    progressPanel +
+    table("PRIMARY — frozen production recipe", c.primary || [], c.primary_aggregate || []) +
+    table("SECONDARY — labelled ablations", c.secondary || [], c.secondary_aggregate || []) +
+    `<h4>In flight - not yet scored</h4>` +
+    `<table>${(c.in_flight || []).map((r) => `<tr><td>${escapeHtml(r.model)}</td>` +
+      `<td>in flight - not yet scored</td><td>${prov(r)}</td></tr>`).join("")}</table>` +
+    `<p class="muted">source: ${escapeHtml(c.source_path)} · sha256 ${escapeHtml(c.source_sha256)}</p>`;
+}
+```
+
+Also: when `c.progress && c.progress.status === "running"`, add the `disabled` attribute to the `launch_gpu` and `release_gpu` buttons in `renderControl` and show the text "GPU actions disabled — harness running". The server-side guard in A.1 remains authoritative. Update `tests/test_dashboard_ui_contract.py` to assert the strings `in-flight - not a scored result`, `AP_delta_vs_baseline`, `PRIMARY — frozen production recipe`, `SECONDARY — labelled ablations`, `for this grouped split`, and that `AP_delta_vs_ResNet50` is absent from `app.js`. Commit file-scoped as `feat(dashboard): render classifier feed contract with provisional and scored separation`.
+
+### A.4 Browser check addition (Task 8)
+
+In `tests/dashboard_browser_check.py`, assert `#classifier` contains `PRIMARY`, `SECONDARY`, `for this grouped split` and `in-flight` labels (availability message is acceptable while no harness files exist), and that no console errors occur. No other Task 8 changes.
+
+### A.5 Amendment self-review
+
+- **Spec coverage:** §4.6 items 1–6 → A.0–A.4; GPU owner guard → A.1; 21-column view + mean/std + per-site confusion passthrough + AP estimator + latency/VRAM + provenance → A.2/A.3; no p-values → A.0/A.3.
+- **Type consistency:** `progress_label`, `progress`, `primary_aggregate`, `secondary_aggregate`, `metric_columns`, `wording`, `ap_estimator`, `chart_key` are produced in A.2 and consumed in A.3/A.4.
+- **No placeholders:** all amendment code blocks are complete.
+
+---
+
 ## Self-review checklist (completed at plan authoring)
 
 - **Spec coverage:** live progress §4.3 → Task 1/7; charts §6 items 1–4 → Task 2/7; logs/history §4.4 → Task 3/7; GPU one-shot §3 → Task 4/7; control actions §4.1 → Task 5/7; classifier provenance §4.5 → Task 6/7; fail-closed and no remote writes → Tasks 3/4/5/6; browser verification §9 → Task 8.
