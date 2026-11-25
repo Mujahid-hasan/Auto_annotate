@@ -134,7 +134,8 @@ def progress_snapshot(rows, planned, now_ts=None,
     now_ts = now_ts or now()
     tokens = sum(int(r.get("prompt_tokens") or 0) + int(r.get("completion_tokens") or 0)
                  for r in rows)
-    complete_tiles = sum(int((r.get("tile_status") or {}).get("ok") or 0) for r in rows)
+    complete_tiles = sum(sum((r.get("tile_status") or {}).values()) for r in rows)
+    tiles_ok = sum(int((r.get("tile_status") or {}).get("ok") or 0) for r in rows)
     expected_tiles = sum(int(r.get("n_slices") or 0) for r in rows)
     latencies = [float(r["latency_s"]) for r in rows if r.get("latency_s") is not None]
     latencies += [float(r["seconds"]) for r in rows if r.get("seconds") is not None]
@@ -163,12 +164,12 @@ def progress_snapshot(rows, planned, now_ts=None,
         except ValueError:
             pass
 
-    last_frame = rows[-1].get("image", len(rows)) if rows else None
+    last_frame = rows[-1].get("image") if rows else None
     return {
         "done": len(rows), "planned": planned, "tokens": tokens,
         "complete_tiles": complete_tiles,
-        "tiles_ok": complete_tiles, "tiles_expected": expected_tiles,
-        "tiles_balanced": expected_tiles > 0 and complete_tiles == expected_tiles,
+        "tiles_ok": tiles_ok, "tiles_expected": expected_tiles,
+        "tiles_balanced": expected_tiles > 0 and tiles_ok == expected_tiles,
         "errors": errors, "quarantine": quarantine,
         "latency_p50": _percentile(latencies, 0.50),
         "latency_p95": _percentile(latencies, 0.95),
