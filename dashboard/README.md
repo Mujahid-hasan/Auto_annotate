@@ -27,8 +27,8 @@ which continues by frame. `open_gate` only displays the owner's
 `reports/confirmation/<class>/gates/<gate>/answers.txt` path — it never writes an
 answer or advances a gate. Stage selection is display-only context.
 
-Previews append benign `preview` audit rows by design. The verification launcher
-redirects the audit path to a temp file, so repo `events.jsonl` stays untouched.
+Previews append benign `preview` audit rows by design. The browser check only
+previews and cancels, so it writes no `execute` records.
 
 GPU tiles come from `dashboard/state.json`, written only by the one-shot
 `gpu_status` action (`scripts/gpu_status.ps1`, one read-only SSH nvidia-smi call).
