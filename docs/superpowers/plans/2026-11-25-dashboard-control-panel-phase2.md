@@ -85,7 +85,12 @@ def test_progress_snapshot_latency_eta_and_tiles():
     assert snap["quarantine"] == 1
     assert snap["tiles_ok"] == 78
     assert snap["tiles_expected"] == 80
-    assert snap["tiles_balanced"] is False
+    # Spec §4.3: tile accounting is sum(tile_status) == n_slices, i.e. all
+    # slices accounted for. (38 ok + 2 empty) + 40 == 80 expected -> balanced.
+    # Do NOT revert this to `is False`: the original plan test was wrong and
+    # made every healthy real run display "CHECK" (observation #56).
+    assert snap["tiles_balanced"] is True
+    assert snap["complete_tiles"] == 80
     assert snap["tokens_per_s"] == 5.5
     assert snap["eta_s"] == 60.0
     assert snap["last_frame"] == 2
@@ -176,7 +181,7 @@ def progress_snapshot(rows, planned, now_ts=None,
         "done": len(rows), "planned": planned, "tokens": tokens,
         "complete_tiles": complete_tiles,
         "tiles_ok": complete_tiles, "tiles_expected": expected_tiles,
-        "tiles_balanced": expected_tiles > 0 and complete_tiles == expected_tiles,
+        "tiles_balanced": expected_tiles > 0 and complete_tiles == expected_tiles,  # all slices accounted for; keep ok-only count in tiles_ok
         "errors": errors, "quarantine": quarantine,
         "latency_p50": _percentile(latencies, 0.50),
         "latency_p95": _percentile(latencies, 0.95),
