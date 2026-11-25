@@ -185,3 +185,40 @@ def test_progress_snapshot_mixed_naive_and_aware_timestamps():
     assert snap["stalled"] is False
     assert snap["tokens_per_s"] == 5.0
     assert snap["eta_s"] == 60.0
+
+
+from dashboard.state import extract_gpu_csv, gpu_snapshot, write_gpu_snapshot
+
+STDOUT = """=== GPU snapshot: one read-only SSH connection ===
+0, 446 MiB
+1, 8 MiB
+2, 6 MiB
+3, 4 MiB
+4, 4420 MiB
+5, 4046 MiB
+== end ==
+"""
+
+
+def test_extract_gpu_csv_and_write_snapshot(tmp_path):
+    csv_text = extract_gpu_csv(STDOUT)
+    assert csv_text.startswith("0, 446 MiB")
+    assert "=== GPU" not in csv_text
+    path = tmp_path / "state.json"
+    gpu = write_gpu_snapshot(STDOUT, path, now_ts="2026-11-25T00:00:00+00:00")
+    assert gpu["ts"] == "2026-11-25T00:00:00+00:00"
+    assert gpu["source"] == "gpu_status action"
+    assert not (tmp_path / "state.json.tmp").exists()
+    snap = gpu_snapshot(path)
+    assert [r["index"] for r in snap["gpus"]] == [0, 1, 2, 3, 4, 5]
+    assert snap["gpus"][5]["forbidden"] is True
+    assert snap["age_s"] is not None
+
+
+def test_write_gpu_snapshot_refuses_empty_stdout(tmp_path):
+    try:
+        write_gpu_snapshot("no gpu rows here", tmp_path / "state.json")
+    except ValueError as exc:
+        assert "nvidia-smi" in str(exc)
+    else:
+        raise AssertionError("empty nvidia-smi stdout must be refused")

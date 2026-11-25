@@ -65,10 +65,50 @@ def gpu_snapshot(state_path=config.STATE_PATH):
     try:
         data = json.loads(Path(state_path).read_text(encoding="utf-8"))
         gpu = data.get("gpu", {})
-        return {"ts": gpu.get("ts"), "gpus": parse_gpu_csv(gpu.get("nvidia_smi", "")),
-                "age_s": gpu.get("age_s")}
+        ts = gpu.get("ts")
+        age = None
+        if ts:
+            try:
+                age = round((datetime.now(timezone.utc) -
+                             datetime.fromisoformat(ts)).total_seconds(), 1)
+            except (ValueError, TypeError):
+                pass
+        return {"ts": ts, "gpus": parse_gpu_csv(gpu.get("nvidia_smi", "")),
+                "age_s": age}
     except (OSError, ValueError, TypeError):
         return {"ts": None, "gpus": [], "age_s": None}
+
+
+def extract_gpu_csv(stdout):
+    """Keep only nvidia-smi CSV rows (with or without the MiB header)."""
+    lines = []
+    for line in (stdout or "").splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) >= 2 and parts[0].isdigit() and "MiB" in parts[1]:
+            lines.append(f"{parts[0]}, {parts[1]}")
+    return "\n".join(lines)
+
+
+def write_gpu_snapshot(stdout, state_path=config.STATE_PATH, now_ts=None):
+    csv_text = extract_gpu_csv(stdout)
+    if not csv_text:
+        raise ValueError("no nvidia-smi rows found in gpu_status stdout")
+    path = Path(state_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = {}
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            data = loaded
+    except (OSError, ValueError, TypeError):
+        pass
+    data["gpu"] = {"ts": now_ts or now(), "nvidia_smi": csv_text,
+                   "source": "gpu_status action"}
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, sort_keys=True, ensure_ascii=False) + "\n",
+                   encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    return data["gpu"]
 
 
 def server_snapshot(probe=None, url=config.SERVER_URL):

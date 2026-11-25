@@ -104,3 +104,10 @@ def test_execute_audits_errors_and_refusals(tmp_path, monkeypatch):
         raise AssertionError("malformed payload must raise ValueError")
     rows = [json.loads(line) for line in events.read_text().splitlines()]
     assert rows[-1]["result"] == "refused"
+
+
+def test_gpu_status_action_is_read_only_script(tmp_path):
+    p = actions.preview("gpu_status", tmp_path / "events.jsonl")
+    assert p["argv"] == ["powershell", "-NoProfile", "-File", "scripts/gpu_status.ps1"]
+    assert all("release_gpu" not in part for part in p["argv"])
+    assert all("pkill" not in part.lower() for part in p["argv"])

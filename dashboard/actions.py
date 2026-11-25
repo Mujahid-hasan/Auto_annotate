@@ -9,7 +9,7 @@ from dashboard.events import append_event, now
 COMMANDS = {
     "launch_gpu": ["powershell", "-NoProfile", "-File", "scripts/launch_gpu.ps1"],
     "release_gpu": ["powershell", "-NoProfile", "-File", "scripts/release_gpu.ps1", "-StopTasks"],
-    "gpu_status": ["powershell", "-NoProfile", "-File", "scripts/release_gpu.ps1", "-CheckOnly"],
+    "gpu_status": ["powershell", "-NoProfile", "-File", "scripts/gpu_status.ps1"],
     "start_annotate": ["powershell", "-NoProfile", "-Command",
                        "Start-ScheduledTask -TaskName annotate_full"],
     "stop_annotate": ["powershell", "-NoProfile", "-Command",

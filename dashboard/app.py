@@ -12,7 +12,7 @@ from dashboard import charts, classifier, config, logs, metrics, state
 from dashboard.actions import COMMANDS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
-from dashboard.events import read_events
+from dashboard.events import append_event, read_events
 
 app = FastAPI(title="Auto-Annotate Control Panel")
 app.mount("/static", StaticFiles(directory=config.DASHBOARD_DIR / "static"), name="static")
@@ -120,10 +120,24 @@ def api_preview(payload: dict):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+def _execute(payload):
+    record = do_execute(payload.get("preview"), payload.get("confirm") is True,
+                        events_path=config.EVENTS_PATH)
+    if record.get("target") == "gpu_status" and record.get("result") == "ok":
+        try:
+            snap = state.write_gpu_snapshot(record.get("stdout"))
+            record["gpu_snapshot"] = {"ts": snap["ts"],
+                                      "rows": len(state.parse_gpu_csv(snap["nvidia_smi"]))}
+        except ValueError as exc:
+            record["gpu_snapshot_error"] = str(exc)
+            append_event(config.EVENTS_PATH, {"action": "gpu_snapshot",
+                                              "result": "failed", "reason": str(exc)})
+    return record
+
+
 @app.post("/api/actions/execute")
 def api_execute(payload: dict):
     try:
-        return do_execute(payload.get("preview"), payload.get("confirm") is True,
-                          events_path=config.EVENTS_PATH)
+        return _execute(payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

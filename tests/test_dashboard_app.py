@@ -35,6 +35,8 @@ def hermetic_dashboard(monkeypatch, tmp_path):
                         lambda *a, **k: {"state": "free", "owner": None})
     monkeypatch.setattr(state, "gpu_snapshot",
                         lambda *a, **k: {"ts": None, "gpus": [], "age_s": None})
+    monkeypatch.setattr(state, "write_gpu_snapshot", lambda *a, **k: {
+        "ts": "2026-11-25T00:00:00+00:00", "nvidia_smi": "1, 4 MiB\n2, 4 MiB"})
     monkeypatch.setattr(state, "progress_from_file", lambda *a, **k: {
         "done": 2, "planned": k.get("planned", 4), "tokens": 330, "tokens_per_s": 5.5,
         "eta_s": 60.0, "latency_p50": 2.0, "latency_p95": 2.9, "latency_max": 3.0,
