@@ -137,12 +137,22 @@ Proposed adapter input: `reports/model_comparison/excavator/results.json` (class
 harness is data‑driven via `--class` and dataset root, so the dashboard discovers any
 `reports/model_comparison/<class>/results.json` and never hardcodes a class name).
 
-The panel shows, all read‑only and each labelled with its source artifact:
+The reader accepts exactly one `status` enum: **`running` | `complete` | `failed`**. The panel
+shows it as a visible badge. `running` means the harness is active and rows may be partial;
+**partial rows are `in_flight` and are never shown as scored results** — they render as
+"in flight — not yet scored" in a separate area, excluded from every table, mean±std, ranking and
+chart. `complete` means the file is final and its rows are scored. `failed` means an error state:
+no rates, no ranking, only the error and provenance. An unknown/missing status is treated as
+`failed` (fail‑closed), not as `complete`.
 
-- **Primary results table** — frozen production recipe, one row per backbone, with per‑seed
-  values and mean ± std. Baseline row is labelled `current baseline` = **ResNet‑18** (512→2 head).
-  ResNet‑50 is an ordinary candidate, not the baseline.
-- **Secondary table** — labelled ablations (1‑ vs 2‑layer head, LP vs FT on the shortlist only).
+The two tables are **separate, explicitly titled sections in the UI** — not a single table with a
+column value:
+
+- **"Primary results — frozen production recipe"** — one row per backbone, with per‑seed values
+  and mean ± std. The ResNet‑18 row carries a pinned **`current baseline`** badge (512→2 head).
+  ResNet‑50 is explicitly labelled **`candidate`**, never `baseline`.
+- **"Secondary results — labelled ablations"** — 1‑ vs 2‑layer head, LP vs FT on the shortlist
+  only; each row shows its ablation label.
 - **Decision view** — pick the best backbone under the frozen recipe, subject to the measured
   latency/VRAM budget; secondary rows show each shortlisted model's ceiling.
 - **Full metric set** — 21 columns from the benchmark spec, including Brier, ECE (labelled
@@ -168,9 +178,11 @@ All adapters are read‑only over existing artifacts.
 - `LogRow`: `ts`, `crop_id`/`image`, `arm`, `prompt_tokens`, `completion_tokens`, `latency_s`,
   `tile_status`, parsed reply (`verdict`, `confidence`, `seen_class`), locally only.
 - `SystemState`: `server`, `gpus`, `lock`, `tasks`, `gate`, `stage`, `stall`.
-- `ClassifierResult`: `class`, `generated_at`, `recipe`, `split_id`, `baseline`, rows of
-  `{model, table (primary/secondary), seed, metrics, provenance}`, `pr_curves`,
-  `confusion_matrices`, `latency`, `vram`, `status`, `source_path`, `source_sha256`.
+- `ClassifierResult`: `class`, `generated_at`, `status` (**enum `running|complete|failed`**),
+  `recipe`, `split_id`, `baseline`, rows of
+  `{model, table (primary/secondary), seed, metrics, provenance, in_flight: bool}`, `pr_curves`,
+  `confusion_matrices`, `latency`, `vram`, `source_path`, `source_sha256`.
+  Only `status == complete` rows with `in_flight == false` may feed scored tables or charts.
 - Audit writer: `dashboard/events.jsonl` — `ts, actor, action, target, preview_sha256, result`.
   Snapshot cache: `dashboard/state.json`. Neither touches `Datasets/`, `reports/**` or gate folders.
 
@@ -222,8 +234,10 @@ instead of a shared legend; critical encodings use length and 2D position, not c
    person‑stress recall/precision and resolution study (a sub‑experiment of annotation, not a
    fourth work path).
 8. GPU memory bars, gate stepper, incident/error timeline, cost projection.
-9. Model comparison: primary/secondary table with mean±std, PR curves and confusion matrix for
-   top models, latency p50/p90/p99 and peak/reserved VRAM side by side, per‑seed dot plots.
+9. Model comparison: two separately titled tables (primary/secondary) with mean±std, status badge,
+   an "in flight — not yet scored" area, PR curves and confusion matrix for top **complete** models,
+   latency p50/p90/p99 and peak/reserved VRAM side by side, per‑seed dot plots. `current baseline`
+   pinned to ResNet‑18; ResNet‑50 shown as candidate.
 
 ---
 
@@ -252,8 +266,10 @@ instead of a shared legend; critical encodings use length and 2D position, not c
   rows, at most the one in‑flight pair repeats; sealed sets never re‑opened.
 - **Fail‑closed** — missing/unreadable artifact is an error state, not zero; second runner
   instance FATAL; gates never auto‑approved.
-- **Classifier results missing/stale/malformed** — panel shows an availability message, never a
-  zero score; no fallback to VLM metrics.
+- **Classifier results missing/stale/malformed/unknown status** — panel shows an availability
+  message or `failed`, never a zero score; no fallback to VLM metrics.
+- **Partial classifier rows** — `running` status or `in_flight: true` rows are routed to the
+  in‑flight area only; they never enter a scored table, mean±std, ranking or chart.
 - **Competing GPU owners** — launch/release refuses while the classifier run holds the box; the
   operator gets a clear "owned by another run" state instead of a half-started server.
 
