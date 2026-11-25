@@ -14,11 +14,21 @@ def test_required_panels_and_labels():
 
 def test_explicit_table_titles_and_baseline_label():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert "Primary results - frozen production recipe" in js
-    assert "Secondary results - labelled ablations" in js
+    assert "PRIMARY — frozen production recipe" in js
+    assert "SECONDARY — labelled ablations" in js
     assert "current baseline" in js
     assert "in flight - not yet scored" in js
     assert "ResNet-50" in js
+
+
+def test_phase2_classifier_feed_contract():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    for label in ("in-flight - not a scored result", "AP_delta_vs_baseline",
+                  "PRIMARY — frozen production recipe", "SECONDARY — labelled ablations",
+                  "for this grouped split", "for this grouped split (mean ± std",
+                  "per-seed values (not averaged)", "In flight - not yet scored"):
+        assert label in js
+    assert "AP_delta_vs_ResNet50" not in js
 
 
 def test_phase2_renderers_and_labels():

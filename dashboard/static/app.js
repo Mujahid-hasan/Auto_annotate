@@ -123,6 +123,7 @@ function renderLogs(data) {
 
 function renderControl(c) {
   const el = document.getElementById("control");
+  const harnessRunning = !!(c && c.progress && c.progress.status === "running");
   const actions = ["launch_gpu", "release_gpu", "gpu_status", "start_annotate",
                    "stop_annotate", "cancel", "resume_last_frame", "open_gate"];
   const stages = ["propose", "verify", "score"];
@@ -133,10 +134,16 @@ function renderControl(c) {
   const select = (id, label, values) =>
     `<label class="muted">${escapeHtml(label)} <select id="${id}">` +
     values.map((v) => `<option>${escapeHtml(v)}</option>`).join("") + `</select></label>`;
+  const buttons = actions.map((a) => {
+    const blocked = harnessRunning && (a === "launch_gpu" || a === "release_gpu");
+    return `<button data-action="${a}"${blocked ? " disabled" : ""}>${a} (preview)</button>`;
+  }).join("");
   el.innerHTML = `<div class="filterbar">${select("stage-select", "stage", stages)}` +
     `${select("class-select", "class", classes)}${select("gate-select", "gate", gates)}</div>` +
-    actions.map((a) => `<button data-action="${a}">${a} (preview)</button>`).join("") +
+    buttons +
     `<p class="muted" id="preview-box">Stage is display-only context; tasks continue by frame.</p>` +
+    (harnessRunning
+      ? `<p class="muted" id="gpu-owner-note">GPU actions disabled — harness running</p>` : "") +
     `<p class="muted">Audit trail: /api/events. Gates display the owner's answers.txt path only.</p>`;
   const modal = document.getElementById("confirm-modal");
   let pending = null;
@@ -173,10 +180,13 @@ function renderControl(c) {
 function renderClassifier(c) {
   const el = document.getElementById("classifier");
   if (!c || c.status === "unavailable") {
-    el.innerHTML = `<p class="muted">Model comparison — results not yet available</p>`;
-    return;
+    el.innerHTML = `<p class="muted">Model comparison — results not yet available</p>`; return;
   }
   const tone = c.status === "complete" ? "success" : (c.status === "running" ? "warning" : "error");
+  const badge = `<span class="badge" data-tone="${tone}">${escapeHtml(c.status)}</span>`;
+  // A.2 supplies these labels; keep the fail-closed literals for a partial payload.
+  const progressLabel = c.progress_label || "in-flight - not a scored result";
+  const wording = c.wording || "for this grouped split";
   const prov = (r) => {
     const p = r.provenance_view || {};
     const libs = p.library_versions && typeof p.library_versions === "object"
@@ -188,19 +198,47 @@ function renderClassifier(c) {
       `<div>source path: <code>${escapeHtml(p.source_path || "not recorded")}</code></div>` +
       `<div>source sha256: <code>${escapeHtml(p.source_sha256 || "not recorded")}</code></div></details>`;
   };
-  const table = (title, rows) => `<h4>${title}</h4>` + (rows.length
-    ? `<table><tr><th>model</th><th>label</th><th>seed</th><th>status</th><th>provenance</th></tr>` +
+  const p = c.progress || null;
+  const progressPanel = p ? `<h4>IN-FLIGHT ENGINE — ${escapeHtml(progressLabel)}</h4>` +
+    `<p class="muted">${escapeHtml(p.label || progressLabel)} · status ${escapeHtml(p.status)} · ` +
+    `run ${escapeHtml(p.run_id)} · ${escapeHtml(p.table)} / ${escapeHtml(p.current_model)} ` +
+    `(${escapeHtml(p.adaptation)}) · seed ${escapeHtml(p.current_seed)} ` +
+    `${escapeHtml(p.seeds_completed)}/${escapeHtml(p.seeds_total)} · ` +
+    `${escapeHtml(p.stage)} epoch ${escapeHtml(p.current_epoch)}/${escapeHtml(p.epochs_total)} · ` +
+    `ETA ${escapeHtml(p.eta)} · checkpoint ${escapeHtml(p.checkpoint_sha256)}</p>` +
+    `<p class="muted">${escapeHtml(p.label || progressLabel)}: ${escapeHtml(JSON.stringify(p.current_metrics || {}))} ` +
+    `· errors ${escapeHtml(JSON.stringify(p.errors || []))}</p>` : "";
+  const fullMetrics = (agg) => (agg || []).map((a) =>
+    `<h5>${escapeHtml(a.model)} · ${escapeHtml(a.table)} · ${escapeHtml(a.label)}</h5>` +
+    `<p class="muted">seeds ${escapeHtml((a.seeds || []).join(", "))} · ` +
+    `charts keyed ${escapeHtml((a.chart_keys || []).join(", "))}</p>` +
+    `<table><tr><th>metric</th><th>for this grouped split (mean ± std, n=${c.n_seeds})</th>` +
+    `<th>per-seed values</th></tr>` +
+    (c.metric_columns || []).filter((name) => a.metrics[name]).map((name) => {
+      const m = a.metrics[name];
+      // Task 6 fix: threshold/seed/split_id carry values only, never a mean ± std.
+      const grouped = (m.mean == null || m.std == null)
+        ? "per-seed values (not averaged)" : `${m.mean} ± ${m.std}`;
+      return `<tr><td>${escapeHtml(name)}</td><td>${grouped}</td>` +
+        `<td>${escapeHtml((m.values || []).join(", "))}</td></tr>`;
+    }).join("") + `</table>`).join("");
+  const table = (title, rows, agg) => `<h4>${title}</h4>` + (rows.length
+    ? `<table><tr><th>model</th><th>label</th><th>seed</th><th>AP_delta_vs_baseline</th>` +
+      `<th>AP estimator: ${escapeHtml(c.ap_estimator)}</th><th>provenance</th></tr>` +
       rows.map((r) => `<tr><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.label)}</td>` +
-        `<td>${escapeHtml(r.seed)}</td><td>${r.in_flight ? "in flight" : "scored"}</td>` +
-        `<td>${prov(r)}</td></tr>`).join("") + `</table>`
+        `<td>${escapeHtml(r.seed)}</td>` +
+        `<td>${escapeHtml((r.metrics || {}).AP_delta_vs_baseline)}</td>` +
+        `<td>${escapeHtml((r.metrics || {}).AP_PR_AUC)}</td><td>${prov(r)}</td></tr>`).join("") +
+      `</table>` + fullMetrics(agg)
     : `<p class="muted">No scored rows</p>`);
-  el.innerHTML =
-    `<p><span class="badge" data-tone="${tone}">${escapeHtml(c.status)}</span> ` +
-    `<span class="muted">${escapeHtml(c.message)} · split ${escapeHtml(c.split_id)}</span></p>` +
-    table("Primary results - frozen production recipe", c.primary || []) +
-    table("Secondary results - labelled ablations", c.secondary || []) +
-    `<p class="muted">ResNet-18 = current baseline. ResNet-50 = candidate. ` +
-    `ECE and Brier are diagnostics, not ranking criteria.</p>` +
+  el.innerHTML = badge + `<p class="muted">${escapeHtml(c.message)} · ` +
+    `split ${escapeHtml(c.split_id)} · ${escapeHtml(wording)}. ` +
+    `ECE is diagnostic, not a ranking criterion. F1 ignores true negatives. ` +
+    `ROC-AUC can look optimistic under skew. No p-values: n=${c.n_seeds}.</p>` +
+    `<p class="muted">ResNet-18 = current baseline. ResNet-50 = candidate.</p>` +
+    progressPanel +
+    table("PRIMARY — frozen production recipe", c.primary || [], c.primary_aggregate || []) +
+    table("SECONDARY — labelled ablations", c.secondary || [], c.secondary_aggregate || []) +
     `<h4>In flight - not yet scored</h4>` +
     `<table>${(c.in_flight || []).map((r) => `<tr><td>${escapeHtml(r.model)}</td>` +
       `<td>in flight - not yet scored</td><td>${prov(r)}</td></tr>`).join("")}</table>` +
