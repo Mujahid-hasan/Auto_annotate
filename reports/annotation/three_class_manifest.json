@@ -1,0 +1,1641 @@
+{
+  "schema_version": 1,
+  "selection": {
+    "shared": {
+      "rule": "A frame qualifies when it appears in both the mixer and telehandler annotations and has at least one box with status == 'good' in each. 'good' is a human verdict; the box's drawn flag does not gate it.",
+      "tie_break": "Sort qualifying frames by image file name ascending (lexicographic) and take the first N.",
+      "candidate_count": 66,
+      "selected_count": 66
+    },
+    "person": {
+      "rule": "A frame qualifies when it appears in the person annotations, has at least one box with status == 'good', and has no box with status == 'unjudged'. 'good' is a human verdict; the box's drawn flag does not gate it.",
+      "tie_break": "Sort qualifying frames by image file name ascending (lexicographic) and take the first N.",
+      "candidate_count": 492,
+      "selected_count": 66,
+      "count_discrepancy": "Parent #1 records 492 fully-judged frames with a good box; requiring drawn == true yields 469 and dropping the fully-judged requirement yields 528. The owner chose the 492 rule on 2026-11-25."
+    }
+  },
+  "label_states": {
+    "present": "at least one box with status == 'good' for this class on this frame",
+    "verified absent": "no 'good' box, at least one human-drawn (drawn == true) 'bad' box, and no 'unjudged' box for this class on this frame",
+    "unannotated": "no human evidence for this class on this frame; model boxes are unscoreable drawn counts, never negatives"
+  },
+  "shared_frames": [
+    "2025-12-11T04-03-56Z_1642121.jpeg",
+    "2025-12-11T04-08-56Z_1642151.jpeg",
+    "2025-12-11T04-26-26Z_1642256.jpeg",
+    "2025-12-11T04-33-57Z_1642301.jpeg",
+    "2025-12-11T04-51-27Z_1642406.jpeg",
+    "2025-12-11T05-06-27Z_1642496.jpeg",
+    "2025-12-11T05-08-58Z_1642511.jpeg",
+    "2025-12-11T05-11-28Z_1642526.jpeg",
+    "2025-12-11T05-13-58Z_1642541.jpeg",
+    "20260203_053254__2071599.jpg",
+    "20260205_235023__2082487.jpg",
+    "20260206_002024__2082667.jpg",
+    "20260206_003354__2082748.jpg",
+    "20260206_003955__2082784.jpg",
+    "20260206_024039__2083507.jpg",
+    "20260206_063538__2084914.jpg",
+    "20260210_071110__2102382.jpg",
+    "20260210_075116__2102622.jpg",
+    "20260211_044032__2105796.jpg",
+    "20260211_045732__2105898.jpg",
+    "20260211_081855__2107104.jpg",
+    "20260212_051300__2110305.jpg",
+    "20260217_053654__2132016.jpg",
+    "20260218_084355__2137452.jpg",
+    "20260219_015026__2139288.jpg",
+    "20260220_035116__2144322.jpg",
+    "20260220_051104__2144799.jpg",
+    "20260220_053040__2144916.jpg",
+    "20260220_061112__2145159.jpg",
+    "20260223_013647__2156461.jpg",
+    "20260223_022049__2156725.jpg",
+    "20260223_031020__2157022.jpg",
+    "20260224_054725__2162277.jpg",
+    "20260226_035056__2170205.jpg",
+    "20260226_035656__2170241.jpg",
+    "20260226_050930__2170676.jpg",
+    "20260226_065403__2171303.jpg",
+    "20260303_070657__2206895.jpg",
+    "20260303_073029__2207176.jpg",
+    "20260303_074030__2207296.jpg",
+    "20260303_075036__2207416.jpg",
+    "20260305_001106__2220962.jpg",
+    "20260305_080324__2226617.jpg",
+    "20260309_044051__2259745.jpg",
+    "20260309_050322__2260015.jpg",
+    "20260310_074250__2271633.jpg",
+    "20260313_002244__2295072.jpg",
+    "20260316_235522__2323071.jpg",
+    "20260317_021947__2323935.jpg",
+    "20260317_052129__2325020.jpg",
+    "20260318_063552__2329781.jpg",
+    "20260319_031855__2332916.jpg",
+    "20260319_032326__2332943.jpg",
+    "20260325_032350__2379495.jpg",
+    "20260807_023829__3169520.jpg",
+    "20260812_020751__3192759.jpg",
+    "20260907_010840__3391786.jpg",
+    "20260907_010940__3391798.jpg",
+    "20260907_011040__3391810.jpg",
+    "20260907_011241__3391834.jpg",
+    "20260907_011641__3391882.jpg",
+    "20260907_011741__3391894.jpg",
+    "20260907_011941__3391918.jpg",
+    "20260907_012041__3391930.jpg",
+    "20260907_013741__3392131.jpg",
+    "20260907_015342__3392320.jpg"
+  ],
+  "person_frames": [
+    "20260603_064324__2917602.jpg",
+    "20260603_064354__2917605.jpg",
+    "20260603_064424__2917608.jpg",
+    "20260603_064454__2917611.jpg",
+    "20260603_064524__2917614.jpg",
+    "20260603_064554__2917617.jpg",
+    "20260603_064624__2917620.jpg",
+    "20260603_064654__2917623.jpg",
+    "20260603_064724__2917626.jpg",
+    "20260603_064754__2917629.jpg",
+    "20260603_064824__2917632.jpg",
+    "20260603_064854__2917635.jpg",
+    "20260603_064924__2917638.jpg",
+    "20260603_064954__2917641.jpg",
+    "20260603_065024__2917644.jpg",
+    "20260603_065054__2917647.jpg",
+    "20260603_065124__2917650.jpg",
+    "20260603_065154__2917653.jpg",
+    "20260603_065224__2917656.jpg",
+    "20260603_065254__2917659.jpg",
+    "20260603_065324__2917662.jpg",
+    "20260603_065354__2917665.jpg",
+    "20260603_065424__2917668.jpg",
+    "20260603_065454__2917671.jpg",
+    "20260603_065524__2917674.jpg",
+    "20260603_065554__2917677.jpg",
+    "20260603_065624__2917680.jpg",
+    "20260603_065654__2917683.jpg",
+    "20260603_065724__2917686.jpg",
+    "20260603_065754__2917689.jpg",
+    "20260603_065824__2917692.jpg",
+    "20260603_065854__2917695.jpg",
+    "20260603_065924__2917698.jpg",
+    "20260603_065954__2917701.jpg",
+    "20260603_070024__2917704.jpg",
+    "20260603_070054__2917707.jpg",
+    "20260603_070124__2917710.jpg",
+    "20260603_070154__2917713.jpg",
+    "20260603_070224__2917716.jpg",
+    "20260603_070254__2917719.jpg",
+    "20260603_070324__2917722.jpg",
+    "20260603_070354__2917725.jpg",
+    "20260603_070424__2917728.jpg",
+    "20260603_070454__2917731.jpg",
+    "20260603_070524__2917734.jpg",
+    "20260603_070554__2917737.jpg",
+    "20260603_070624__2917740.jpg",
+    "20260603_070654__2917743.jpg",
+    "20260603_070724__2917747.jpg",
+    "20260603_070754__2917749.jpg",
+    "20260603_070824__2917752.jpg",
+    "20260603_070854__2917755.jpg",
+    "20260603_070924__2917758.jpg",
+    "20260603_070955__2917761.jpg",
+    "20260603_071025__2917764.jpg",
+    "20260603_071055__2917767.jpg",
+    "20260603_071125__2917770.jpg",
+    "20260603_071155__2917773.jpg",
+    "20260603_071225__2917776.jpg",
+    "20260603_071255__2917779.jpg",
+    "20260603_071355__2917785.jpg",
+    "20260603_071425__2917788.jpg",
+    "20260603_071455__2917791.jpg",
+    "20260603_071525__2917794.jpg",
+    "20260603_071555__2917797.jpg",
+    "20260603_071625__2917800.jpg"
+  ],
+  "frames": [
+    {
+      "image": "2025-12-11T04-03-56Z_1642121.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T04-08-56Z_1642151.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T04-26-26Z_1642256.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T04-33-57Z_1642301.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T04-51-27Z_1642406.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T05-06-27Z_1642496.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T05-08-58Z_1642511.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T05-11-28Z_1642526.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "2025-12-11T05-13-58Z_1642541.jpeg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260203_053254__2071599.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260205_235023__2082487.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260206_002024__2082667.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260206_003354__2082748.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260206_003955__2082784.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260206_024039__2083507.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260206_063538__2084914.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260210_071110__2102382.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260210_075116__2102622.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260211_044032__2105796.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260211_045732__2105898.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260211_081855__2107104.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260212_051300__2110305.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260217_053654__2132016.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260218_084355__2137452.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260219_015026__2139288.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260220_035116__2144322.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260220_051104__2144799.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260220_053040__2144916.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260220_061112__2145159.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260223_013647__2156461.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260223_022049__2156725.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260223_031020__2157022.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260224_054725__2162277.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260226_035056__2170205.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260226_035656__2170241.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260226_050930__2170676.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260226_065403__2171303.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260303_070657__2206895.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260303_073029__2207176.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260303_074030__2207296.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260303_075036__2207416.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260305_001106__2220962.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260305_080324__2226617.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260309_044051__2259745.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260309_050322__2260015.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260310_074250__2271633.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260313_002244__2295072.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260316_235522__2323071.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260317_021947__2323935.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260317_052129__2325020.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260318_063552__2329781.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260319_031855__2332916.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260319_032326__2332943.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260325_032350__2379495.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260603_064324__2917602.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064354__2917605.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064424__2917608.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064454__2917611.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064524__2917614.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064554__2917617.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064624__2917620.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064654__2917623.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064724__2917626.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064754__2917629.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064824__2917632.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064854__2917635.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064924__2917638.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_064954__2917641.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065024__2917644.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065054__2917647.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065124__2917650.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065154__2917653.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065224__2917656.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065254__2917659.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065324__2917662.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065354__2917665.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065424__2917668.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065454__2917671.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065524__2917674.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065554__2917677.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065624__2917680.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065654__2917683.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065724__2917686.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065754__2917689.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065824__2917692.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065854__2917695.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065924__2917698.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_065954__2917701.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070024__2917704.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070054__2917707.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070124__2917710.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070154__2917713.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070224__2917716.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070254__2917719.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070324__2917722.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070354__2917725.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070424__2917728.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070454__2917731.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070524__2917734.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070554__2917737.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070624__2917740.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070654__2917743.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070724__2917747.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070754__2917749.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070824__2917752.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070854__2917755.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070924__2917758.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_070955__2917761.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071025__2917764.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071055__2917767.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071125__2917770.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071155__2917773.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071225__2917776.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071255__2917779.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071355__2917785.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071425__2917788.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071455__2917791.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071525__2917794.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071555__2917797.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260603_071625__2917800.jpg",
+      "sets": [
+        "person"
+      ],
+      "states": {
+        "mixer": "unannotated",
+        "telehandler": "unannotated",
+        "person": "present"
+      }
+    },
+    {
+      "image": "20260807_023829__3169520.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260812_020751__3192759.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_010840__3391786.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_010940__3391798.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_011040__3391810.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_011241__3391834.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_011641__3391882.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_011741__3391894.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_011941__3391918.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_012041__3391930.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_013741__3392131.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260907_015342__3392320.jpg",
+      "sets": [
+        "shared"
+      ],
+      "states": {
+        "mixer": "present",
+        "telehandler": "present",
+        "person": "unannotated"
+      }
+    }
+  ],
+  "counts": {
+    "shared_frames": 66,
+    "person_frames": 66,
+    "experiment_frames": 132,
+    "state_totals": {
+      "present": 198,
+      "verified absent": 0,
+      "unannotated": 198
+    },
+    "by_class": {
+      "mixer": {
+        "present": 66,
+        "verified absent": 0,
+        "unannotated": 66
+      },
+      "telehandler": {
+        "present": 66,
+        "verified absent": 0,
+        "unannotated": 66
+      },
+      "person": {
+        "present": 66,
+        "verified absent": 0,
+        "unannotated": 66
+      }
+    },
+    "state_note": "No selected frame appears in an off-set class's dataset: a shared frame has both vehicle classes present and person unannotated, a person frame has only person present. No human-drawn cross-class 'bad' box exists, so no verified-absent pair occurs here."
+  }
+}
