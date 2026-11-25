@@ -1,6 +1,7 @@
 """Hermetic tests for the FastAPI control-panel app."""
 
 import asyncio
+import json
 
 import pytest
 from fastapi.sse import EventSourceResponse
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from dashboard import classifier, state
 from dashboard.app import app
+from dashboard.classifier import load_results as real_load_results
 
 client = TestClient(app)
 
@@ -103,3 +105,33 @@ def test_events_tail_is_bounded():
     assert client.get("/api/events", params={"tail": 0}).status_code == 422
     assert client.get("/api/events", params={"tail": 1001}).status_code == 422
     assert client.get("/api/events", params={"tail": 1000}).status_code == 200
+
+
+def test_classifier_endpoint_excludes_in_flight_from_tables(monkeypatch, tmp_path):
+    # Build the running-shaped result through the real adapter so that
+    # primary/secondary are whatever the adapter derives, then serve it.
+    payload = {
+        "class": "excavator", "status": "running",
+        "generated_at": "2026-11-25T00:00:00+00:00",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "seed": 1, "metrics": {"f1": 0.7},
+             "in_flight": False, "provenance": {}},
+            {"model": "resnet50", "table": "primary", "seed": 2, "metrics": {},
+             "in_flight": True, "provenance": {}},
+        ],
+        "baseline": {"model": "resnet18"}, "pr_curves": {}, "confusion_matrices": {},
+        "latency": {}, "vram": {},
+    }
+    root = tmp_path / "results"
+    path = root / "excavator" / "results.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    adapter_result = real_load_results(root)
+    monkeypatch.setattr(classifier, "load_results", lambda *a, **k: adapter_result)
+
+    data = client.get("/api/classifier").json()
+    assert data["status"] == "running"
+    assert data["primary"] == []
+    assert data["secondary"] == []
+    assert len(data["in_flight"]) == 1
+    assert data["in_flight"][0]["model"] == "resnet50"

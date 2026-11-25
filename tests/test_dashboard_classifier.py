@@ -125,3 +125,45 @@ def test_class_name_selects_subdirectory(tmp_path):
                         encoding="utf-8")
     result = load_results(tmp_path, class_name="truck")
     assert result["source_path"] == str(tmp_path / "truck" / "results.json")
+
+
+def test_running_status_tables_empty_but_in_flight_reported(tmp_path):
+    root = _write(tmp_path, {
+        "class": "excavator", "status": "running", "generated_at": "2026-11-25T00:00:00+00:00",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "seed": 1, "metrics": {"f1": 0.7},
+             "in_flight": False, "provenance": {}},
+            {"model": "resnet50", "table": "primary", "seed": 2, "metrics": {},
+             "in_flight": True, "provenance": {}},
+        ],
+        "baseline": {"model": "resnet18"}, "pr_curves": {}, "confusion_matrices": {},
+        "latency": {}, "vram": {},
+    })
+    result = load_results(root)
+    assert result["primary"] == []
+    assert result["secondary"] == []
+    scored, in_flight = split_rows(result)
+    assert scored == []
+    assert len(in_flight) == 1
+    assert in_flight[0]["model"] == "resnet50"
+
+
+def test_complete_status_tables_exclude_in_flight_rows(tmp_path):
+    root = _write(tmp_path, {
+        "class": "excavator", "status": "complete", "generated_at": "2026-11-25T00:00:00+00:00",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "seed": 1, "metrics": {"f1": 0.7},
+             "in_flight": False, "provenance": {}},
+            {"model": "resnet50", "table": "secondary", "seed": 2, "metrics": {"f1": 0.72},
+             "in_flight": True, "provenance": {}},
+        ],
+        "baseline": {"model": "resnet18"}, "pr_curves": {}, "confusion_matrices": {},
+        "latency": {}, "vram": {},
+    })
+    result = load_results(root)
+    assert [r["model"] for r in result["primary"]] == ["resnet18"]
+    assert result["secondary"] == []
+    scored, in_flight = split_rows(result)
+    assert len(scored) == 1
+    assert len(in_flight) == 1
+    assert in_flight[0]["model"] == "resnet50"

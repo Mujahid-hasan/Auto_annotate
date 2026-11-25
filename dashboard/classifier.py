@@ -55,8 +55,14 @@ def load_results(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
     data["rows"] = _label_rows(rows if isinstance(rows, list) else [], baseline_model)
     data["source_path"] = str(path)
     data["source_sha256"] = hashlib.sha256(raw).hexdigest()
-    data.setdefault("primary", [r for r in data["rows"] if r.get("table") == "primary"])
-    data.setdefault("secondary", [r for r in data["rows"] if r.get("table") == "secondary"])
+    # Scored tables are a view of scorable rows only. A running/failed file or
+    # an in-flight row is never presented as a scored result, even if the
+    # source file already carried explicit primary/secondary lists.
+    scorable = data["rows"] if data.get("status") == "complete" else []
+    data["primary"] = [r for r in scorable
+                       if not r.get("in_flight") and r.get("table") == "primary"]
+    data["secondary"] = [r for r in scorable
+                         if not r.get("in_flight") and r.get("table") == "secondary"]
     return data
 
 
