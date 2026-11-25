@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 from dashboard import actions, classifier, config, state
 from dashboard.app import app
 from dashboard.classifier import load_results as real_load_results
+from dashboard.classifier import load_progress as real_load_progress
+from dashboard.classifier import DISPLAY_METRICS, PROGRESS_LABEL
 
 client = TestClient(app)
 
@@ -52,9 +54,9 @@ def hermetic_dashboard(monkeypatch, tmp_path):
         "status": "complete", "rows": [row], "primary": [row], "secondary": [],
         "source_path": "fake://results.json", "source_sha256": "0" * 64,
     })
-    # Amendment A.1: load_progress arrives in Task 6; raising=False lets this
-    # hermetic fixture install the fake before the real attribute exists.
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    # load_progress is real as of Task 6: raising=True makes the fixture fail
+    # loudly if that reader ever disappears.
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
 
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
 
@@ -77,6 +79,20 @@ def test_classifier_endpoint():
 def test_classifier_endpoint_exposes_provenance():
     data = client.get("/api/classifier").json()
     assert "split_id" in data
+    assert "provenance_view" in data["primary"][0]
+
+
+def test_classifier_endpoint_exposes_full_amendment_payload():
+    data = client.get("/api/classifier").json()
+    expected = {"progress", "progress_label", "primary_aggregate",
+                "secondary_aggregate", "metric_columns", "wording",
+                "ap_estimator", "split_id", "n_seeds", "baseline",
+                "primary", "secondary", "scored", "in_flight",
+                "status", "message", "source_path", "source_sha256"}
+    assert expected <= set(data)
+    assert tuple(data["metric_columns"]) == DISPLAY_METRICS  # JSON serialises tuples as lists
+    assert data["progress_label"] == PROGRESS_LABEL
+    assert data["wording"] == "for this grouped split"
     assert "provenance_view" in data["primary"][0]
 
 
@@ -293,4 +309,18 @@ def test_gpu_owner_guard_bridge_when_reader_absent(monkeypatch):
     r = client.post("/api/actions/execute", json={"preview": p.json(), "confirm": True})
     assert r.status_code == 200
     assert calls and calls[0] == actions.COMMANDS["launch_gpu"]
+
+
+def test_gpu_owner_guard_activates_with_real_progress_reader(monkeypatch, tmp_path):
+    root = tmp_path / "results"
+    path = root / "excavator" / "progress.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"status": "running"}), encoding="utf-8")
+    # Import captured the real reader at module scope (insight #84), so this
+    # exercises the getattr bridge in _gpu_owner_guard against real file input.
+    monkeypatch.setattr(classifier, "load_progress",
+                        lambda *a, **k: real_load_progress(root))
+    r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
+    assert r.status_code == 409
+    assert "classifier run in progress" in r.json()["detail"]
 

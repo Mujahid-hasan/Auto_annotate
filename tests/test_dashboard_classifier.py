@@ -1,8 +1,13 @@
 import hashlib
 import json
+import statistics
+
 from dashboard.classifier import (STATUS, load_results, availability_message,
                                   split_rows)
 from dashboard.classifier import provenance_for_row
+from dashboard.classifier import (DISPLAY_METRICS, FORBIDDEN_METRICS,
+                                  PROGRESS_LABEL, aggregate_seeds, chart_key,
+                                  classifier_payload, load_progress)
 
 def _write(root, payload):
     root.mkdir(parents=True, exist_ok=True)
@@ -67,6 +72,14 @@ def _write_raw(root, text, class_name="excavator"):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return root, path
+
+
+def _write_progress(root, payload=None, raw=None, class_name="excavator"):
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / class_name / "progress.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(raw if raw is not None else json.dumps(payload), encoding="utf-8")
+    return path
 
 
 def test_non_object_json_fails_closed(tmp_path):
@@ -193,3 +206,113 @@ def test_provenance_aliases_and_fail_closed_display(tmp_path):
     second = provenance_for_row(result["rows"][1], result)
     assert all(v == "not recorded" for v in second.values())
     assert result["rows"][0]["provenance_view"] == first
+
+
+def test_load_progress_reads_only_progress_file(tmp_path):
+    root = _write(tmp_path, {"class": "excavator", "status": "complete",
+                             "rows": [{"model": "resnet18", "table": "primary",
+                                       "seed": 1, "in_flight": False,
+                                       "metrics": {"AP": 0.7}}],
+                             "baseline": {"model": "resnet18"}})
+    path = _write_progress(root, {"class": "excavator", "status": "running",
+                                  "done": 7, "AP": 0.99})
+    progress = load_progress(root)
+    assert progress["status"] == "running"
+    assert progress["provisional"] is True
+    assert progress["label"] == PROGRESS_LABEL
+    assert progress["source_path"] == str(path)
+    assert progress["source_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert progress["done"] == 7
+    # Nothing from results.json is copied into the progress view.
+    assert "rows" not in progress and "scored" not in progress
+    assert load_progress(root, class_name="excavator")["source_path"] == str(path)
+
+    bad = tmp_path / "bad"
+    _write_progress(bad, {"status": "bogus"})
+    assert load_progress(bad)["status"] == "failed"
+    assert load_progress(tmp_path / "missing") is None
+
+
+def test_malformed_progress_fails_closed_without_scored_fallback(tmp_path):
+    root = _write(tmp_path, {"class": "excavator", "status": "complete",
+                             "rows": [{"model": "resnet18", "table": "primary",
+                                       "seed": 1, "in_flight": False,
+                                       "metrics": {"AP": 0.7}}],
+                             "baseline": {"model": "resnet18"}})
+    _write_progress(root, raw="{not json")
+    progress = load_progress(root)
+    assert progress["status"] == "failed"
+    assert progress["provisional"] is True
+    assert progress["label"] == PROGRESS_LABEL
+    assert progress["errors"] == ["malformed progress file"]
+    assert progress["source_sha256"] == hashlib.sha256(b"{not json").hexdigest()
+
+    payload = classifier_payload(root)
+    assert payload["progress"]["status"] == "failed"
+    assert len(payload["scored"]) == 1
+    assert payload["scored"][0]["metrics"]["AP"] == 0.7
+    assert "AP" not in payload["progress"]
+
+
+def test_progress_values_never_appear_as_scored_results(tmp_path):
+    root = _write(tmp_path, {"class": "excavator", "status": "complete",
+                             "rows": [
+                                 {"model": "resnet18", "table": "primary", "seed": 1,
+                                  "in_flight": False, "metrics": {"AP": 0.7}},
+                                 {"model": "resnet50", "table": "secondary", "seed": 1,
+                                  "in_flight": False, "metrics": {"AP": 0.6}},
+                             ], "baseline": {"model": "resnet18"}})
+    _write_progress(root, {"status": "running", "rows": [
+        {"model": "progress-only", "table": "primary", "seed": 9,
+         "in_flight": False, "metrics": {"AP": 0.999}}], "AP": 0.999})
+    payload = classifier_payload(root)
+    visible = payload["primary"] + payload["secondary"] + payload["scored"]
+    assert all(r["model"] != "progress-only" for r in visible)
+    assert all(r.get("metrics", {}).get("AP") != 0.999 for r in visible)
+    assert payload["progress"]["status"] == "running"
+    assert payload["in_flight"] == []
+
+
+def test_forbidden_metric_removed_and_baseline_delta_present(tmp_path):
+    root = _write(tmp_path, {"class": "excavator", "status": "complete",
+                             "rows": [
+                                 {"model": "resnet18", "table": "primary", "seed": 1,
+                                  "in_flight": False,
+                                  "metrics": {"AP": 0.7, "AP_delta_vs_ResNet50": 0.05}},
+                                 {"model": "resnet50", "table": "primary", "seed": 1,
+                                  "in_flight": True,
+                                  "metrics": {"AP": 0.6, "AP_delta_vs_ResNet50": -0.05}},
+                             ], "baseline": {"model": "resnet18"}})
+    payload = classifier_payload(root)
+    for row in payload["primary"] + payload["scored"] + payload["in_flight"]:
+        assert FORBIDDEN_METRICS[0] not in row["metrics"]
+        assert "AP_delta_vs_baseline" in row["metrics"]
+
+
+def test_aggregate_seeds_uses_sample_stddev(tmp_path):
+    values = (0.60, 0.70, 0.80)
+    root = _write(tmp_path, {"class": "excavator", "status": "complete",
+                             "rows": [
+                                 {"model": "resnet18", "table": "primary", "seed": seed,
+                                  "in_flight": False, "metrics": {"AP": value}}
+                                 for seed, value in zip((1, 2, 3), values)
+                             ], "baseline": {"model": "resnet18"}})
+    payload = classifier_payload(root)
+    agg = payload["primary_aggregate"]
+    assert len(agg) == 1
+    entry = agg[0]
+    assert entry["seeds"] == [1, 2, 3]
+    assert sorted(entry["chart_keys"]) == [
+        "resnet18|primary|1", "resnet18|primary|2", "resnet18|primary|3"]
+    stats = entry["metrics"]["AP"]
+    assert stats["values"] == [0.6, 0.7, 0.8]
+    assert stats["mean"] == round(statistics.mean(values), 6)
+    assert stats["std"] == round(statistics.stdev(values), 6)
+    assert stats["std"] != round(statistics.pstdev(values), 6)
+
+
+def test_chart_key_ignores_rank_and_uses_model_table_seed():
+    assert chart_key({"model": "resnet18", "table": "primary", "seed": 2,
+                      "rank": 99}) == "resnet18|primary|2"
+    assert chart_key({}) == "?|?|?"
+

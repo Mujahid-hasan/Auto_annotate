@@ -76,21 +76,7 @@ def api_charts():
 
 @app.get("/api/classifier")
 def api_classifier():
-    result = classifier.load_results()
-    if result is None:
-        return {"status": "unavailable", "message": "results not yet available",
-                "primary": [], "secondary": [], "scored": [], "in_flight": [],
-                "split_id": "not recorded",
-                "source_path": None, "source_sha256": None}
-    scored, in_flight = classifier.split_rows(result)
-    return {"status": result["status"],
-            "message": classifier.availability_message(result),
-            "primary": result.get("primary", []),
-            "secondary": result.get("secondary", []),
-            "scored": scored, "in_flight": in_flight,
-            "split_id": result.get("split_id", "not recorded"),
-            "source_path": result.get("source_path"),
-            "source_sha256": result.get("source_sha256")}
+    return classifier.classifier_payload()
 
 
 @app.get("/api/events")

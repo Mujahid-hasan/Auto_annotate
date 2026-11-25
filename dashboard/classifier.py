@@ -1,5 +1,6 @@
 import hashlib
 import json
+import statistics
 from pathlib import Path
 
 from dashboard import config
@@ -113,3 +114,125 @@ def availability_message(result):
     if result.get("status") == "failed":
         return "failed - no scored results"
     return "complete"
+
+
+DISPLAY_METRICS = (
+    "model_id", "pretrain_source", "adaptation", "seed", "split_id",
+    "pos_prevalence", "AP_PR_AUC", "AP", "ROC_AUC", "threshold",
+    "precision", "recall", "specificity", "F1", "balanced_accuracy", "MCC",
+    "confusion_matrix", "Brier", "ECE", "latency_p50_ms", "latency_p90_ms",
+    "latency_p99_ms", "throughput_img_s", "peak_VRAM_alloc_MiB",
+    "peak_VRAM_reserved_MiB", "config_snapshot", "AP_delta_vs_baseline",
+)
+FORBIDDEN_METRICS = ("AP_delta_vs_ResNet50",)
+PROGRESS_LABEL = "in-flight - not a scored result"
+
+
+def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
+    """Read progress.json only. Never scored; malformed file is an error, never a zero."""
+    root = Path(root)
+    if not root.exists():
+        return None
+    candidates = ([root / class_name / "progress.json"] if class_name
+                  else sorted(root.glob("*/progress.json")))
+    path = next((p for p in candidates if p.exists()), None)
+    if path is None:
+        return None
+    raw = b""
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return {"status": "failed", "source_path": str(path),
+                "source_sha256": hashlib.sha256(raw).hexdigest(),
+                "errors": ["malformed progress file"], "provisional": True,
+                "label": PROGRESS_LABEL}
+    if not isinstance(data, dict):
+        data = {"status": "failed"}
+    if data.get("status") not in STATUS:
+        data["status"] = "failed"
+    data["source_path"] = str(path)
+    data["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    data["provisional"] = True
+    data["label"] = PROGRESS_LABEL
+    return data
+
+
+def chart_key(row):
+    """Charts are keyed by model + table + seed, never by rank."""
+    return f"{row.get('model', '?')}|{row.get('table', '?')}|{row.get('seed', '?')}"
+
+
+def aggregate_seeds(rows, baseline_model="resnet18"):
+    """Mean +/- std over the seeds present; thresholds/epochs are never averaged."""
+    groups = {}
+    for row in rows:
+        groups.setdefault((row.get("model", "?"), row.get("table", "?")), []).append(row)
+    out = []
+    for (model, table), group in groups.items():
+        metrics = {}
+        for name in DISPLAY_METRICS:
+            values = []
+            for row in group:
+                value = (row.get("metrics") or {}).get(name)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    values.append(float(value))
+            if not values:
+                continue
+            metrics[name] = {
+                "values": values,
+                "mean": round(statistics.mean(values), 6),
+                "std": round(statistics.stdev(values), 6) if len(values) > 1 else 0.0,
+            }
+        out.append({
+            "model": model, "table": table,
+            "label": ("current baseline" if model == baseline_model
+                      else group[0].get("label") or "candidate"),
+            "seeds": [row.get("seed") for row in group],
+            "metrics": metrics,
+            "chart_keys": [chart_key(row) for row in group],
+        })
+    return out
+
+
+def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
+    """One response for the classifier panel: scored results plus provisional progress."""
+    result = load_results(root, class_name)
+    progress = load_progress(root, class_name)
+    empty = {
+        "status": "unavailable", "message": "results not yet available",
+        "primary": [], "secondary": [], "scored": [], "in_flight": [],
+        "primary_aggregate": [], "secondary_aggregate": [], "metric_columns": DISPLAY_METRICS,
+        "split_id": "not recorded", "baseline": {}, "ap_estimator": "not recorded",
+        "n_seeds": 3, "wording": "for this grouped split",
+        "progress": progress, "progress_label": PROGRESS_LABEL,
+        "source_path": None, "source_sha256": None,
+    }
+    if result is None:
+        return empty
+    scored, in_flight = split_rows(result)
+    primary = [r for r in scored if r.get("table") == "primary"]
+    secondary = [r for r in scored if r.get("table") == "secondary"]
+    for row in scored + in_flight:
+        metrics = row.get("metrics") or {}
+        for forbidden in FORBIDDEN_METRICS:
+            metrics.pop(forbidden, None)
+        metrics.setdefault("AP_delta_vs_baseline", "not recorded")
+    baseline_model = (result.get("baseline") or {}).get("model", "resnet18")
+    estimators = result.get("metric_estimators") or {}
+    return {
+        "status": result["status"], "message": availability_message(result),
+        "wording": "for this grouped split",
+        "primary": primary, "secondary": secondary,
+        "primary_aggregate": aggregate_seeds(primary, baseline_model),
+        "secondary_aggregate": aggregate_seeds(secondary, baseline_model),
+        "scored": scored, "in_flight": in_flight,
+        "progress": progress, "progress_label": PROGRESS_LABEL,
+        "split_id": result.get("split_id") or "not recorded",
+        "baseline": result.get("baseline") or {},
+        "ap_estimator": estimators.get("AP", "not recorded"),
+        "n_seeds": result.get("n_seeds", 3),
+        "metric_columns": DISPLAY_METRICS,
+        "source_path": result.get("source_path"),
+        "source_sha256": result.get("source_sha256"),
+    }
