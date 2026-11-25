@@ -3,8 +3,8 @@
 Because /api/stream is an endless SSE connection, wait_until='networkidle' never
 settles. Wait for a rendered selector instead.
 
-Previews append benign `preview` audit rows by design; the verification launcher
-redirects the audit path to a temp file so repo events.jsonl stays untouched.
+Previews append benign `preview` audit rows by design; the check only previews
+and cancels, so it writes no `execute` records.
 """
 
 import json
@@ -28,8 +28,15 @@ def gpu_rows():
     return (state.get("gpu") or {}).get("gpus") or []
 
 
+def classifier_payload():
+    """The authoritative classifier payload, read before the browser renders."""
+    with urllib.request.urlopen(URL + "/api/classifier", timeout=5) as response:
+        return json.load(response)
+
+
 def main():
     rows = gpu_rows()
+    classifier = classifier_payload()
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=CHROME)
         try:
@@ -70,6 +77,10 @@ def main():
             page.locator('#confirm-modal button[data-act="cancel"]').click()
 
             cl = page.locator("#classifier").inner_text()
+            if classifier.get("progress") is not None:
+                # An in-flight engine must stay visible even when results.json is absent.
+                assert "IN-FLIGHT ENGINE" in cl
+                assert "in-flight - not a scored result" in cl
             if "results not yet available" not in cl:
                 assert "PRIMARY" in cl and "SECONDARY" in cl
                 assert "for this grouped split" in cl

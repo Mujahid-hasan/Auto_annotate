@@ -237,13 +237,24 @@ function renderControl(c) {
 
 function renderClassifier(c) {
   const el = document.getElementById("classifier");
+  // A.2 supplies these labels; keep the fail-closed literals for a partial payload.
+  const progressLabel = (c && c.progress_label) || "in-flight - not a scored result";
+  const p = (c && c.progress) || null;
+  const progressPanel = p ? `<h4>IN-FLIGHT ENGINE — ${escapeHtml(progressLabel)}</h4>` +
+    `<p class="muted">${escapeHtml(p.label || progressLabel)} · status ${escapeHtml(p.status)} · ` +
+    `run ${escapeHtml(p.run_id)} · ${escapeHtml(p.table)} / ${escapeHtml(p.current_model)} ` +
+    `(${escapeHtml(p.adaptation)}) · seed ${escapeHtml(p.current_seed)} ` +
+    `${escapeHtml(p.seeds_completed)}/${escapeHtml(p.seeds_total)} · ` +
+    `${escapeHtml(p.stage)} epoch ${escapeHtml(p.current_epoch)}/${escapeHtml(p.epochs_total)} · ` +
+    `ETA ${escapeHtml(p.eta)} · checkpoint ${escapeHtml(p.checkpoint_sha256)}</p>` +
+    `<p class="muted">${escapeHtml(p.label || progressLabel)}: ${escapeHtml(JSON.stringify(p.current_metrics || {}))} ` +
+    `· errors ${escapeHtml(JSON.stringify(p.errors || []))}</p>` : "";
   if (!c || c.status === "unavailable") {
-    el.innerHTML = `<p class="muted">Model comparison — results not yet available</p>`; return;
+    el.innerHTML = progressPanel +
+      `<p class="muted">Model comparison — results not yet available</p>`; return;
   }
   const tone = c.status === "complete" ? "success" : (c.status === "running" ? "warning" : "error");
   const badge = `<span class="badge" data-tone="${tone}">${escapeHtml(c.status)}</span>`;
-  // A.2 supplies these labels; keep the fail-closed literals for a partial payload.
-  const progressLabel = c.progress_label || "in-flight - not a scored result";
   const wording = c.wording || "for this grouped split";
   const prov = (r) => {
     const p = r.provenance_view || {};
@@ -256,16 +267,6 @@ function renderClassifier(c) {
       `<div>source path: <code>${escapeHtml(p.source_path || "not recorded")}</code></div>` +
       `<div>source sha256: <code>${escapeHtml(p.source_sha256 || "not recorded")}</code></div></details>`;
   };
-  const p = c.progress || null;
-  const progressPanel = p ? `<h4>IN-FLIGHT ENGINE — ${escapeHtml(progressLabel)}</h4>` +
-    `<p class="muted">${escapeHtml(p.label || progressLabel)} · status ${escapeHtml(p.status)} · ` +
-    `run ${escapeHtml(p.run_id)} · ${escapeHtml(p.table)} / ${escapeHtml(p.current_model)} ` +
-    `(${escapeHtml(p.adaptation)}) · seed ${escapeHtml(p.current_seed)} ` +
-    `${escapeHtml(p.seeds_completed)}/${escapeHtml(p.seeds_total)} · ` +
-    `${escapeHtml(p.stage)} epoch ${escapeHtml(p.current_epoch)}/${escapeHtml(p.epochs_total)} · ` +
-    `ETA ${escapeHtml(p.eta)} · checkpoint ${escapeHtml(p.checkpoint_sha256)}</p>` +
-    `<p class="muted">${escapeHtml(p.label || progressLabel)}: ${escapeHtml(JSON.stringify(p.current_metrics || {}))} ` +
-    `· errors ${escapeHtml(JSON.stringify(p.errors || []))}</p>` : "";
   const fullMetrics = (agg) => (agg || []).map((a) =>
     `<h5>${escapeHtml(a.model)} · ${escapeHtml(a.table)} · ${escapeHtml(a.label)}</h5>` +
     `<p class="muted">seeds ${escapeHtml((a.seeds || []).join(", "))} · ` +

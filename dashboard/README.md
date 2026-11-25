@@ -38,3 +38,4 @@ switch does not gate its SSH payload and can kill the vLLM server.
 
 The model-comparison panel reads `reports/model_comparison/<class>/results.json`
 if present; missing, malformed or in-flight results are never shown as scored.
+The control panel's `class` selector is for control actions only: the comparison panel auto-discovers `reports/model_comparison/<class>/results.json` and does not filter by that selector.

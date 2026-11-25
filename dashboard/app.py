@@ -36,8 +36,8 @@ def status():
 
 @app.get("/")
 def index():
-    # Task 9 supplies the real static/index.html; until then serve a shell so
-    # the health check still returns 200. No new files are created here.
+    # Serve the real static/index.html when it exists; the shell below is only
+    # a fallback so the health check stays 200 if that file is missing.
     path = config.DASHBOARD_DIR / "static" / "index.html"
     if path.is_file():
         return FileResponse(path)
