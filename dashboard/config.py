@@ -1,0 +1,32 @@
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+REPORTS = REPO / "reports"
+SCRIPTS = REPO / "scripts"
+DASHBOARD_DIR = REPO / "dashboard"
+STATE_PATH = DASHBOARD_DIR / "state.json"
+EVENTS_PATH = DASHBOARD_DIR / "events.jsonl"
+RUNNER_LOCK = REPO / ".runner.lock"
+RUNNER_LOCK_OWNER = REPO / ".runner.lock.owner.json"
+
+SERVER_HOST = "192.168.55.23"
+SERVER_PORT = 9013
+SERVER_URL = f"http://{SERVER_HOST}:{SERVER_PORT}"
+
+ALLOWED_GPUS = ("1", "2")
+FORBIDDEN_GPUS = ("0", "5")
+MAXLEN_FRAME = 65536
+MAXLEN_CROP = 8192
+TASKS = ("annotate_full", "annotate_verify150")
+POLL_SECONDS = 2
+STALL_SECONDS = 600
+CLASSIFIER_RESULTS_ROOT = REPORTS / "model_comparison"
+
+SCORES_FILES = {
+    "crop-verification/telehandler": REPORTS / "phase0/telehandler/scores.json",
+    "crop-verification/mixer": REPORTS / "confirmation/concrete_mixer_truck/scores.json",
+}
+CURVE_FILES = {
+    "crop-verification/telehandler": REPORTS / "phase0/telehandler/curve.csv",
+    "crop-verification/mixer": REPORTS / "confirmation/concrete_mixer_truck/curve.csv",
+}
