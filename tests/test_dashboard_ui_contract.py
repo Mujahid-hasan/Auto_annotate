@@ -41,3 +41,20 @@ def test_phase2_renderers_and_labels():
         assert label in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="gpus"' in html and 'id="confirm-modal"' in html
+
+    # A failed preview (400/409/network) must not open a bogus confirm modal.
+    assert "preview failed" in js
+    assert "!r.ok" in js
+    assert "r.json().catch" in js
+    # Modal focus management: cache opener, move focus, Escape close, restore.
+    assert "document.activeElement" in js
+    assert "keydown" in js
+    assert "Escape" in js
+    assert "opener.focus()" in js
+    # Renderer robustness against empty/unknown data.
+    assert "age unknown" in js
+    assert "!d.points || !d.points.length" in js
+    assert 'aria-label="frame progress"' in js
+    assert "aria-valuetext" in js
+    # Dead helper removed.
+    assert "const fmt" not in js

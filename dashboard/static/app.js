@@ -1,5 +1,3 @@
-const fmt = (v) => v == null ? "-" : String(v);
-
 async function getJson(path) {
   const r = await fetch(path);
   return r.ok ? r.json() : null;
@@ -32,9 +30,11 @@ function renderProgress(p) {
   const el = document.getElementById("progress");
   const pct = p.planned ? Math.min(100, (p.done / p.planned) * 100) : 0;
   el.innerHTML =
-    `<div class="bar-track" role="progressbar" aria-valuenow="${p.done}" ` +
-    `aria-valuemin="0" aria-valuemax="${p.planned}"><div class="bar-fill" ` +
-    `style="width:${pct}%"></div></div>` +
+    `<div class="bar-track" role="progressbar" aria-label="frame progress" ` +
+    `aria-valuenow="${escapeHtml(p.done)}" aria-valuemin="0" ` +
+    `aria-valuemax="${escapeHtml(p.planned)}" ` +
+    `aria-valuetext="${escapeHtml(p.done)} of ${escapeHtml(p.planned)} frames">` +
+    `<div class="bar-fill" style="width:${escapeHtml(pct)}%"></div></div>` +
     `<div class="metric-grid">` +
     metric("frames", `${p.done}/${p.planned}`) +
     metric("tokens", p.tokens) +
@@ -57,17 +57,19 @@ function renderGpu(g) {
     const cls = card.forbidden ? "forbidden" : (card.ours ? "ours" : "");
     const label = card.forbidden ? "other user - NEVER touched" :
                   (card.ours ? "ours - allowed" : "not ours");
-    return `<div class="gpu-tile ${cls}"><div class="g-n">GPU ${card.index} · ${label}</div>` +
-           `<div class="g-mib">${card.mib == null ? "?" : card.mib} MiB</div></div>`;
+    return `<div class="gpu-tile ${cls}"><div class="g-n">GPU ${escapeHtml(card.index)} · ${label}</div>` +
+           `<div class="g-mib">${card.mib == null ? "?" : escapeHtml(card.mib)} MiB</div></div>`;
   }).join("");
+  const age = g.age_s == null ? "age unknown" : `${escapeHtml(g.age_s)}s old`;
   document.getElementById("gpus").innerHTML = tiles +
-    `<p class="muted snapshot-age">GPU snapshot ${escapeHtml(g.age_s)}s old — ` +
+    `<p class="muted snapshot-age">GPU snapshot ${age} — ` +
     `Refresh GPU makes one SSH connection; nothing polls automatically.</p>`;
 }
 
 function renderCharts(c) {
   if (!c) return;
   const svgFor = (d) => {
+    if (!d.points || !d.points.length) return `<p class="muted">no points</p>`;
     const xs = d.points.map((p) => p.threshold);
     const lo = Math.min(...xs), hi = Math.max(...xs), span = hi - lo || 1;
     const pts = d.points.map((p) =>
@@ -75,10 +77,11 @@ function renderCharts(c) {
     const band = (d.band && d.band[3]) || "";
     const ref = d.metric === "false_accept" ? 60 - 0.01 * 60 :
                 (d.metric === "touches" ? 60 - 0.30 * 60 : null);
-    return `<svg viewBox="${d.viewBox}" role="img" aria-label="${escapeHtml(d.title)}">` +
-      (band ? `<polygon points="${band}" fill="rgba(76,201,240,.18)"></polygon>` : "") +
-      (ref == null ? "" : `<line class="ref" x1="0" y1="${ref}" x2="200" y2="${ref}"></line>`) +
-      `<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="1.5"></polyline>` +
+    return `<svg viewBox="${escapeHtml(d.viewBox)}" role="img" aria-label="${escapeHtml(d.title)}">` +
+      (band ? `<polygon points="${escapeHtml(band)}" fill="rgba(76,201,240,.18)"></polygon>` : "") +
+      (ref == null ? "" : `<line class="ref" x1="0" y1="${escapeHtml(ref)}" ` +
+        `x2="200" y2="${escapeHtml(ref)}"></line>`) +
+      `<polyline points="${escapeHtml(pts)}" fill="none" stroke="var(--accent)" stroke-width="1.5"></polyline>` +
       `</svg>`;
   };
   const tiles = (c.multiples || []).map((t) =>
@@ -147,33 +150,88 @@ function renderControl(c) {
     `<p class="muted">Audit trail: /api/events. Gates display the owner's answers.txt path only.</p>`;
   const modal = document.getElementById("confirm-modal");
   let pending = null;
-  el.querySelectorAll("button[data-action]").forEach((b) => b.addEventListener("click", async () => {
-    const options = {stage: document.getElementById("stage-select").value,
-                     class: document.getElementById("class-select").value,
-                     gate: document.getElementById("gate-select").value};
-    const r = await fetch("/api/actions/preview", {method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({action: b.dataset.action, options})});
-    const p = await r.json();
-    pending = p;
-    document.getElementById("preview-box").textContent =
-      `${p.action}: ${(p.argv || ["(no command - display only)"]).join(" ")} | ` +
-      `${p.preview_sha256}` + (p.answer_file ? ` | answer file: ${p.answer_file}` : "");
-    document.getElementById("confirm-detail").textContent =
-      `${p.action}\ncommand: ${(p.argv || []).join(" ")}\n` +
-      `checks: ${JSON.stringify(p.checks)}\n` +
-      (p.answer_file ? `answer file (display only): ${p.answer_file}` : "");
-    modal.hidden = false;
-  }));
-  modal.querySelectorAll("button[data-act]").forEach((b) => b.addEventListener("click", async () => {
-    if (b.dataset.act === "confirm" && pending) {
-      const r = await fetch("/api/actions/execute", {method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({preview: pending, confirm: true})});
-      document.getElementById("preview-box").textContent += ` | result: ${r.status}`;
-    }
-    pending = null;
+  let opener = null;
+  // One close path for Confirm, Cancel and Escape so focus is always restored.
+  const closeModal = () => {
     modal.hidden = true;
+    pending = null;
+    if (opener && typeof opener.focus === "function") opener.focus();
+    opener = null;
+  };
+  // Dedupe modal listeners if renderControl is ever called again.
+  if (modal._controlKeydown) modal.removeEventListener("keydown", modal._controlKeydown);
+  modal._controlKeydown = (event) => {
+    if (modal.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeModal();
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusables = Array.from(modal.querySelectorAll("button:not([disabled])"));
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault(); first.focus();
+      }
+    }
+  };
+  modal.addEventListener("keydown", modal._controlKeydown);
+  if (modal._controlClicks) {
+    modal._controlClicks.forEach(({button, handler}) =>
+      button.removeEventListener("click", handler));
+  }
+  modal._controlClicks = [];
+  modal.querySelectorAll("button[data-act]").forEach((b) => {
+    const handler = async () => {
+      try {
+        if (b.dataset.act === "confirm" && pending) {
+          const r = await fetch("/api/actions/execute", {method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({preview: pending, confirm: true})});
+          document.getElementById("preview-box").textContent += ` | result: ${r.status}`;
+        }
+      } catch (err) {
+        document.getElementById("preview-box").textContent +=
+          ` | execute failed: ${err && err.message ? err.message : err}`;
+      } finally {
+        closeModal();
+      }
+    };
+    b.addEventListener("click", handler);
+    modal._controlClicks.push({button: b, handler});
+  });
+  el.querySelectorAll("button[data-action]").forEach((b) => b.addEventListener("click", async () => {
+    try {
+      const options = {stage: document.getElementById("stage-select").value,
+                       class: document.getElementById("class-select").value,
+                       gate: document.getElementById("gate-select").value};
+      const r = await fetch("/api/actions/preview", {method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({action: b.dataset.action, options})});
+      const p = await r.json().catch(() => null);
+      if (!r.ok || !p || typeof p !== "object") {
+        document.getElementById("preview-box").textContent =
+          `preview failed: ${(p && p.detail) || r.status}`;
+        return;
+      }
+      pending = p;
+      document.getElementById("preview-box").textContent =
+        `${p.action}: ${(p.argv || ["(no command - display only)"]).join(" ")} | ` +
+        `${p.preview_sha256}` + (p.answer_file ? ` | answer file: ${p.answer_file}` : "");
+      document.getElementById("confirm-detail").textContent =
+        `${p.action}\ncommand: ${(p.argv || []).join(" ")}\n` +
+        `checks: ${JSON.stringify(p.checks)}\n` +
+        (p.answer_file ? `answer file (display only): ${p.answer_file}` : "");
+      opener = document.activeElement;
+      modal.hidden = false;
+      modal.querySelector("button[data-act]").focus();
+    } catch (err) {
+      document.getElementById("preview-box").textContent =
+        `preview failed: ${err && err.message ? err.message : err}`;
+    }
   }));
 }
 
@@ -212,13 +270,14 @@ function renderClassifier(c) {
     `<h5>${escapeHtml(a.model)} · ${escapeHtml(a.table)} · ${escapeHtml(a.label)}</h5>` +
     `<p class="muted">seeds ${escapeHtml((a.seeds || []).join(", "))} · ` +
     `charts keyed ${escapeHtml((a.chart_keys || []).join(", "))}</p>` +
-    `<table><tr><th>metric</th><th>for this grouped split (mean ± std, n=${c.n_seeds})</th>` +
+    `<table><tr><th>metric</th><th>for this grouped split (mean ± std, n=${escapeHtml(c.n_seeds)})</th>` +
     `<th>per-seed values</th></tr>` +
     (c.metric_columns || []).filter((name) => a.metrics[name]).map((name) => {
       const m = a.metrics[name];
       // Task 6 fix: threshold/seed/split_id carry values only, never a mean ± std.
       const grouped = (m.mean == null || m.std == null)
-        ? "per-seed values (not averaged)" : `${m.mean} ± ${m.std}`;
+        ? "per-seed values (not averaged)"
+        : `${escapeHtml(m.mean)} ± ${escapeHtml(m.std)}`;
       return `<tr><td>${escapeHtml(name)}</td><td>${grouped}</td>` +
         `<td>${escapeHtml((m.values || []).join(", "))}</td></tr>`;
     }).join("") + `</table>`).join("");
@@ -234,7 +293,7 @@ function renderClassifier(c) {
   el.innerHTML = badge + `<p class="muted">${escapeHtml(c.message)} · ` +
     `split ${escapeHtml(c.split_id)} · ${escapeHtml(wording)}. ` +
     `ECE is diagnostic, not a ranking criterion. F1 ignores true negatives. ` +
-    `ROC-AUC can look optimistic under skew. No p-values: n=${c.n_seeds}.</p>` +
+    `ROC-AUC can look optimistic under skew. No p-values: n=${escapeHtml(c.n_seeds)}.</p>` +
     `<p class="muted">ResNet-18 = current baseline. ResNet-50 = candidate.</p>` +
     progressPanel +
     table("PRIMARY — frozen production recipe", c.primary || [], c.primary_aggregate || []) +
