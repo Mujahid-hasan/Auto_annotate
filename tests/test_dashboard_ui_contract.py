@@ -19,3 +19,15 @@ def test_explicit_table_titles_and_baseline_label():
     assert "current baseline" in js
     assert "in flight - not yet scored" in js
     assert "ResNet-50" in js
+
+
+def test_phase2_renderers_and_labels():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    for fn in ("renderProgress", "renderGpu", "renderCharts", "renderLogs",
+               "renderControl", "renderClassifier", "escapeHtml"):
+        assert f"function {fn}" in js
+    for label in ("ETA", "p50", "p95", "tok/s", "Wilson", "not recorded",
+                  "answer file", "stage", "one SSH"):
+        assert label in js
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="gpus"' in html and 'id="confirm-modal"' in html

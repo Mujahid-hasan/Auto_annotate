@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="/static/styles.css"></head>
 <body><div class="dash">
   <div id="statusbar" class="top"></div>
+  <div id="gpus" class="gpus"></div>
   <div id="kpis" class="kpis"></div>
   <div class="grid">
     <section class="panel"><h4>LIVE PROGRESS + THROUGHPUT</h4><div id="progress"></div></section>
@@ -15,5 +16,15 @@
     <section class="panel"><h4>CONTROL SURFACE</h4><div id="control"></div></section>
   </div>
   <section class="panel"><h4>MODEL COMPARISON</h4><div id="classifier"></div></section>
+</div>
+<div id="confirm-modal" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h4 id="confirm-title">CONFIRM ACTION</h4>
+    <pre id="confirm-detail"></pre>
+    <p class="muted">Preview then confirm. Every execution is written to the audit log.
+      Gate actions only display the owner's answers.txt path; they never write an answer.</p>
+    <button data-act="confirm">Confirm</button>
+    <button data-act="cancel" class="secondary">Cancel</button>
+  </div>
 </div>
 <script src="/static/app.js"></script></body></html>
