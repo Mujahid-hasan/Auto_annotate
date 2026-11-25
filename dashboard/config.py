@@ -42,3 +42,4 @@ GATES = (
     "01-design-screening", "02-definition", "03-server-go", "03b-discovery-go",
     "03c-discovery-decision", "04-round-1", "05-round-2", "06-sealed-go", "07-verdict",
 )
+GPU_OWNED_ACTIONS = ("launch_gpu", "release_gpu")

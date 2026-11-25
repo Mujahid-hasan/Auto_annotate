@@ -115,6 +115,9 @@ def api_preview(payload: dict):
     if not isinstance(action, str) or (action not in COMMANDS
                                        and action not in DISPLAY_ONLY_ACTIONS):
         raise HTTPException(status_code=400, detail=f"action {action!r} is not allowlisted")
+    guard = _gpu_owner_guard(action)
+    if guard:
+        raise HTTPException(status_code=409, detail=guard)
     extra = {}
     if action == "resume_last_frame":
         extra = state.progress_from_file()
@@ -125,7 +128,27 @@ def api_preview(payload: dict):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+def _gpu_owner_guard(action):
+    """One operator on the GPU box: refuse launch/release while the harness runs or the runner holds the lock."""
+    if action not in config.GPU_OWNED_ACTIONS:
+        return None
+    # Amendment A.1: classifier.load_progress is added in Task 6. Resolve it
+    # defensively so this task stays self-contained and picks it up later.
+    reader = getattr(classifier, "load_progress", None)
+    progress = reader() if callable(reader) else None
+    if progress and progress.get("status") == "running":
+        return "classifier run in progress - GPU launch/release disabled (owner must be told before launch)"
+    if state.lock_snapshot()["state"] == "held":
+        return "VLM runner lock held - GPU launch/release disabled"
+    return None
+
+
 def _execute(payload):
+    preview = payload.get("preview")
+    action = preview.get("action") if isinstance(preview, dict) else None
+    guard = _gpu_owner_guard(action)
+    if guard:
+        raise HTTPException(status_code=409, detail=guard)
     record = do_execute(payload.get("preview"), payload.get("confirm") is True,
                         events_path=config.EVENTS_PATH)
     if record.get("target") == "gpu_status" and record.get("result") == "ok":

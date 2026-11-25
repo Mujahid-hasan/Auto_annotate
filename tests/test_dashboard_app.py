@@ -7,7 +7,7 @@ import pytest
 from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 
-from dashboard import classifier, state
+from dashboard import actions, classifier, config, state
 from dashboard.app import app
 from dashboard.classifier import load_results as real_load_results
 
@@ -49,6 +49,9 @@ def hermetic_dashboard(monkeypatch, tmp_path):
         "status": "complete", "rows": [row], "primary": [row], "secondary": [],
         "source_path": "fake://results.json", "source_sha256": "0" * 64,
     })
+    # Amendment A.1: load_progress arrives in Task 6; raising=False lets this
+    # hermetic fixture install the fake before the real attribute exists.
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
 
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
 
@@ -181,3 +184,61 @@ def test_preview_open_gate_and_rejects_bad_stage():
     }).status_code == 400
     r = client.post("/api/actions/preview", json={"action": "resume_last_frame"})
     assert r.json()["checks"]["done"] == 2
+
+
+def test_gpu_owner_guard_blocks_gpu_actions_while_classifier_running(monkeypatch):
+    calls = []
+    monkeypatch.setattr(actions.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(classifier, "load_progress",
+                        lambda *a, **k: {"status": "running"}, raising=False)
+    for action in ("launch_gpu", "release_gpu"):
+        p = client.post("/api/actions/preview", json={"action": action})
+        assert p.status_code == 409, p.text
+        assert "classifier run in progress" in p.json()["detail"]
+        payload = actions.preview(action, config.EVENTS_PATH)
+        r = client.post("/api/actions/execute", json={"preview": payload, "confirm": True})
+        assert r.status_code == 409, r.text
+        assert "classifier run in progress" in r.json()["detail"]
+    assert calls == []
+
+
+def test_gpu_owner_guard_leaves_other_actions_alone(monkeypatch):
+    calls = []
+    monkeypatch.setattr(actions.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(classifier, "load_progress",
+                        lambda *a, **k: {"status": "running"}, raising=False)
+    for action in ("gpu_status", "cancel", "resume_last_frame",
+                   "start_annotate", "stop_annotate"):
+        assert client.post("/api/actions/preview", json={"action": action}).status_code == 200
+    # open_gate stays display-only: no subprocess, no gate answer file written.
+    answer = (config.REPORTS / config.EXPERIMENT / "telehandler" / "gates"
+              / "07-verdict" / "answers.txt")
+    before = answer.read_bytes() if answer.exists() else None
+    gate = client.post("/api/actions/preview", json={
+        "action": "open_gate", "options": {"class": "telehandler", "gate": "07-verdict"},
+    }).json()
+    assert client.post("/api/actions/execute",
+                       json={"preview": gate, "confirm": True}).status_code == 200
+    assert calls == []
+    after = answer.read_bytes() if answer.exists() else None
+    assert after == before
+
+
+def test_gpu_owner_guard_allows_when_progress_not_running(monkeypatch):
+    monkeypatch.setattr(classifier, "load_progress",
+                        lambda *a, **k: {"status": "complete"}, raising=False)
+    assert client.post("/api/actions/preview", json={"action": "launch_gpu"}).status_code == 200
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    assert client.post("/api/actions/preview", json={"action": "release_gpu"}).status_code == 200
+
+
+def test_gpu_owner_guard_blocks_when_runner_lock_held(monkeypatch):
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(state, "lock_snapshot",
+                        lambda *a, **k: {"state": "held", "owner": "operator"})
+    r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
+    assert r.status_code == 409
+    assert "lock" in r.json()["detail"].lower()
+
