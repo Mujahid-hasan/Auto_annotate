@@ -1,6 +1,9 @@
+import json
+
 from dashboard import config
 from dashboard.state import (lock_snapshot, parse_gpu_csv, server_snapshot,
-                             task_snapshot, progress_snapshot, read_jsonl)
+                             task_snapshot, progress_snapshot, progress_from_file,
+                             read_jsonl)
 
 GPU_CSV = """index, memory.used [MiB]
 0, 4 MiB
@@ -61,3 +64,40 @@ def test_progress_and_null_tail(tmp_path):
     assert snap["tokens"] == 300
     assert snap["complete_tiles"] == 80
     assert snap["stalled"] is True
+
+
+def test_progress_snapshot_latency_eta_and_tiles():
+    rows = [
+        {"ts": "2026-11-25T00:00:00+00:00", "prompt_tokens": 100, "completion_tokens": 10,
+         "latency_s": 1.0, "n_bad_status": 0, "n_slices": 40,
+         "tile_status": {"ok": 38, "empty": 2}, "bad_replies": []},
+        {"ts": "2026-11-25T00:01:00+00:00", "prompt_tokens": 200, "completion_tokens": 20,
+         "latency_s": 3.0, "n_bad_status": 1, "n_slices": 40,
+         "tile_status": {"ok": 40}, "bad_replies": [{"tile": [1, 2]}]},
+    ]
+    snap = progress_snapshot(rows, planned=4, now_ts="2026-11-25T00:01:00+00:00")
+    assert snap["tokens"] == 330
+    assert snap["latency_p50"] == 2.0
+    assert snap["latency_p95"] == 2.9
+    assert snap["latency_max"] == 3.0
+    assert snap["errors"] == 1
+    assert snap["quarantine"] == 1
+    assert snap["tiles_ok"] == 78
+    assert snap["tiles_expected"] == 80
+    assert snap["tiles_balanced"] is False
+    assert snap["tokens_per_s"] == 5.5
+    assert snap["eta_s"] == 60.0
+    assert snap["last_frame"] == 2
+
+
+def test_progress_from_file_uses_mtime_when_rows_have_no_ts(tmp_path):
+    path = tmp_path / "rows.jsonl"
+    path.write_text(json.dumps({"image": "f1.jpg", "n_slices": 2, "prompt_tokens": 50,
+                                "tile_status": {"ok": 2}}) + "\n", encoding="utf-8")
+    snap = progress_from_file(path, planned=10)
+    assert snap["source"] == str(path)
+    assert snap["done"] == 1
+    assert snap["tokens"] == 50
+    assert snap["tokens_per_s"] is None
+    assert snap["eta_s"] is None
+    assert snap["rate_basis"].startswith("file mtime")

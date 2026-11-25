@@ -116,17 +116,82 @@ def read_jsonl(path: Path) -> list[dict]:
     return rows
 
 
-def progress_snapshot(rows, planned, now_ts=None, stall_seconds=config.STALL_SECONDS):
+def _percentile(values, q):
+    nums = sorted(float(v) for v in values
+                  if isinstance(v, (int, float)) and not isinstance(v, bool))
+    if not nums:
+        return None
+    if len(nums) == 1:
+        return round(nums[0], 4)
+    pos = (len(nums) - 1) * q
+    low = int(pos)
+    high = min(low + 1, len(nums) - 1)
+    return round(nums[low] + (nums[high] - nums[low]) * (pos - low), 4)
+
+
+def progress_snapshot(rows, planned, now_ts=None,
+                      stall_seconds=config.STALL_SECONDS, last_write_ts=None):
     now_ts = now_ts or now()
-    tokens = sum(int(r.get("prompt_tokens") or 0) for r in rows)
-    complete_tiles = sum(sum((r.get("tile_status") or {}).values()) for r in rows)
-    last = rows[-1].get("ts") if rows else None
+    tokens = sum(int(r.get("prompt_tokens") or 0) + int(r.get("completion_tokens") or 0)
+                 for r in rows)
+    complete_tiles = sum(int((r.get("tile_status") or {}).get("ok") or 0) for r in rows)
+    expected_tiles = sum(int(r.get("n_slices") or 0) for r in rows)
+    latencies = [float(r["latency_s"]) for r in rows if r.get("latency_s") is not None]
+    latencies += [float(r["seconds"]) for r in rows if r.get("seconds") is not None]
+    errors = sum(int(r.get("n_bad_status") or 0) for r in rows)
+    errors += sum(1 for r in rows if r.get("error") or r.get("status") == "error")
+    quarantine = sum(len(r.get("bad_replies") or []) for r in rows)
+
+    last = (rows[-1].get("ts") if rows and rows[-1].get("ts") else None) or last_write_ts
     stalled = False
     if last:
         try:
             delta = (datetime.fromisoformat(now_ts) - datetime.fromisoformat(last)).total_seconds()
-            stalled = delta > stall_seconds
+        except (ValueError, TypeError):
+            delta = float("inf")
+        stalled = delta > stall_seconds
+
+    tokens_per_s = None
+    eta_s = None
+    stamps = [r.get("ts") for r in rows if r.get("ts")]
+    if len(stamps) >= 2:
+        try:
+            span = (datetime.fromisoformat(stamps[-1]) - datetime.fromisoformat(stamps[0])).total_seconds()
+            if span > 0:
+                tokens_per_s = round(tokens / span, 2)
+                eta_s = round(max(planned - len(rows), 0) * span / len(rows), 1)
         except ValueError:
-            stalled = True
-    return {"done": len(rows), "planned": planned, "tokens": tokens,
-            "complete_tiles": complete_tiles, "last_write": last, "stalled": stalled}
+            pass
+
+    last_frame = rows[-1].get("image", len(rows)) if rows else None
+    return {
+        "done": len(rows), "planned": planned, "tokens": tokens,
+        "complete_tiles": complete_tiles,
+        "tiles_ok": complete_tiles, "tiles_expected": expected_tiles,
+        "tiles_balanced": expected_tiles > 0 and complete_tiles == expected_tiles,
+        "errors": errors, "quarantine": quarantine,
+        "latency_p50": _percentile(latencies, 0.50),
+        "latency_p95": _percentile(latencies, 0.95),
+        "latency_max": _percentile(latencies, 1.0),
+        "tokens_per_s": tokens_per_s, "eta_s": eta_s,
+        "last_write": last, "last_frame": last_frame,
+        "stalled": stalled,
+    }
+
+
+def progress_from_file(path=config.LIVE_PROGRESS_PATH, planned=config.PLANNED_FRAMES,
+                       now_ts=None, stall_seconds=config.STALL_SECONDS):
+    """Normalise the configured live JSONL; never recompute a scored metric."""
+    path = Path(path)
+    rows = read_jsonl(path)
+    try:
+        mtime = (datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
+                 if path.exists() else None)
+    except OSError:
+        mtime = None
+    snap = progress_snapshot(rows, planned, now_ts=now_ts,
+                             stall_seconds=stall_seconds, last_write_ts=mtime)
+    snap["source"] = str(path)
+    snap["rate_basis"] = ("row timestamps" if any(r.get("ts") for r in rows)
+                          else "file mtime only - rate unavailable")
+    return snap

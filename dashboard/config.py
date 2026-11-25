@@ -30,3 +30,7 @@ CURVE_FILES = {
     "crop-verification/telehandler": REPORTS / "phase0/telehandler/curve.csv",
     "crop-verification/mixer": REPORTS / "confirmation/concrete_mixer_truck/curve.csv",
 }
+
+# Live whole-frame annotation log (the scheduled task appends propose rows here).
+LIVE_PROGRESS_PATH = REPORTS / "annotation/telehandler/raw_propose_full.jsonl"
+PLANNED_FRAMES = 680  # HANDOFF-ANNOTATION.md score_pipeline --frames 680

@@ -35,6 +35,12 @@ def hermetic_dashboard(monkeypatch, tmp_path):
                         lambda *a, **k: {"state": "free", "owner": None})
     monkeypatch.setattr(state, "gpu_snapshot",
                         lambda *a, **k: {"ts": None, "gpus": [], "age_s": None})
+    monkeypatch.setattr(state, "progress_from_file", lambda *a, **k: {
+        "done": 2, "planned": 4, "tokens": 330, "tokens_per_s": 5.5,
+        "eta_s": 60.0, "latency_p50": 2.0, "latency_p95": 2.9, "latency_max": 3.0,
+        "stalled": False, "source": "fake://progress.jsonl",
+        "rate_basis": "row timestamps", "last_write": "2026-11-25T00:01:00+00:00",
+    })
 
     row = {"table": "primary", "label": "candidate", "in_flight": False}
     monkeypatch.setattr(classifier, "load_results", lambda *a, **k: {
@@ -58,6 +64,12 @@ def test_state_and_metrics_endpoints():
 def test_classifier_endpoint():
     data = client.get("/api/classifier").json()
     assert data["status"] in ("running", "complete", "failed", "unavailable")
+
+
+def test_progress_endpoint():
+    data = client.get("/api/progress").json()
+    assert data["done"] == 2 and data["eta_s"] == 60.0
+    assert "lock" in client.get("/api/state").json()
 
 def test_preview_and_confirm_refusal():
     p = client.post("/api/actions/preview", json={"action": "release_gpu"}).json()

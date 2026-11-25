@@ -25,6 +25,7 @@ def snapshot():
         "lock": state.lock_snapshot(),
         "tasks": state.task_snapshot(),
         "metrics_available": sorted(config.SCORES_FILES),
+        "progress": state.progress_from_file(),
     }
 
 
@@ -46,6 +47,11 @@ def index():
 @app.get("/api/state")
 def api_state():
     return snapshot()
+
+
+@app.get("/api/progress")
+def api_progress(planned: int = Query(config.PLANNED_FRAMES, ge=1, le=100000)):
+    return state.progress_from_file(planned=planned)
 
 
 @app.get("/api/metrics")
