@@ -36,7 +36,7 @@ def hermetic_dashboard(monkeypatch, tmp_path):
     monkeypatch.setattr(state, "gpu_snapshot",
                         lambda *a, **k: {"ts": None, "gpus": [], "age_s": None})
     monkeypatch.setattr(state, "progress_from_file", lambda *a, **k: {
-        "done": 2, "planned": 4, "tokens": 330, "tokens_per_s": 5.5,
+        "done": 2, "planned": k.get("planned", 4), "tokens": 330, "tokens_per_s": 5.5,
         "eta_s": 60.0, "latency_p50": 2.0, "latency_p95": 2.9, "latency_max": 3.0,
         "stalled": False, "source": "fake://progress.jsonl",
         "rate_basis": "row timestamps", "last_write": "2026-11-25T00:01:00+00:00",
@@ -70,6 +70,9 @@ def test_progress_endpoint():
     data = client.get("/api/progress").json()
     assert data["done"] == 2 and data["eta_s"] == 60.0
     assert "lock" in client.get("/api/state").json()
+    assert client.get("/api/progress", params={"planned": 0}).status_code == 422
+    assert client.get("/api/progress", params={"planned": 100001}).status_code == 422
+    assert client.get("/api/progress", params={"planned": 7}).json()["planned"] == 7
 
 def test_preview_and_confirm_refusal():
     p = client.post("/api/actions/preview", json={"action": "release_gpu"}).json()
@@ -93,6 +96,7 @@ def test_stream_first_event():
 
     payload = asyncio.run(first_event())
     assert "lock" in payload and "server" in payload and "gpu" in payload
+    assert "progress" in payload
 
 
 def test_preview_rejects_missing_and_invalid_action():

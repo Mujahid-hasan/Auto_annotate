@@ -1,4 +1,8 @@
 import json
+import os
+from datetime import datetime, timezone
+
+import pytest
 
 from dashboard import config
 from dashboard.state import (lock_snapshot, parse_gpu_csv, server_snapshot,
@@ -85,9 +89,12 @@ def test_progress_snapshot_latency_eta_and_tiles():
     assert snap["quarantine"] == 1
     assert snap["tiles_ok"] == 78
     assert snap["tiles_expected"] == 80
-    assert snap["tiles_balanced"] is False
+    assert snap["complete_tiles"] == 80
+    assert snap["tiles_balanced"] is True
     assert snap["tokens_per_s"] == 5.5
     assert snap["eta_s"] == 60.0
+    # Plan rule #5 / observation #56: the plan's `last_frame == 2` came from a
+    # fixture with no `image` key; the real image identifier is reported instead.
     assert snap["last_frame"] == "f2.jpg"
 
 
@@ -95,10 +102,86 @@ def test_progress_from_file_uses_mtime_when_rows_have_no_ts(tmp_path):
     path = tmp_path / "rows.jsonl"
     path.write_text(json.dumps({"image": "f1.jpg", "n_slices": 2, "prompt_tokens": 50,
                                 "tile_status": {"ok": 2}}) + "\n", encoding="utf-8")
-    snap = progress_from_file(path, planned=10)
+    mtime = datetime(2026, 11, 24, 0, 0, 0, tzinfo=timezone.utc)
+    os.utime(path, (mtime.timestamp(), mtime.timestamp()))
+    snap = progress_from_file(path, planned=10, now_ts="2026-11-24T01:00:00+00:00")
     assert snap["source"] == str(path)
     assert snap["done"] == 1
     assert snap["tokens"] == 50
     assert snap["tokens_per_s"] is None
     assert snap["eta_s"] is None
     assert snap["rate_basis"].startswith("file mtime")
+    assert snap["last_write"] == mtime.isoformat()
+    assert snap["stalled"] is True
+
+
+def test_progress_snapshot_unbalanced_tiles():
+    rows = [{"ts": "2026-11-25T00:00:00+00:00", "n_slices": 40,
+             "tile_status": {"ok": 38}, "prompt_tokens": 10, "latency_s": 1.0}]
+    snap = progress_snapshot(rows, planned=1, now_ts="2026-11-25T00:00:00+00:00")
+    assert snap["complete_tiles"] == 38
+    assert snap["tiles_ok"] == 38
+    assert snap["tiles_expected"] == 40
+    assert snap["tiles_balanced"] is False
+
+
+@pytest.mark.parametrize("bad_row", [
+    {"prompt_tokens": "abc"},
+    {"latency_s": "slow"},
+    {"tile_status": [1, 2]},
+    {"tile_status": {"ok": "38"}},
+    {"bad_replies": 5},
+])
+def test_progress_snapshot_tolerates_malformed_rows(bad_row):
+    good = {"ts": "2026-11-25T00:00:00+00:00", "prompt_tokens": 100,
+            "completion_tokens": 50, "latency_s": 1.5, "n_bad_status": 1,
+            "n_slices": 42, "tile_status": {"ok": 40, "empty": 2},
+            "bad_replies": [{"tile": 1}]}
+    snap = progress_snapshot([good, bad_row], planned=2,
+                             now_ts="2026-11-25T00:00:00+00:00")
+    assert snap["tokens"] == 150
+    assert snap["latency_p50"] == 1.5
+    assert snap["errors"] == 1
+    assert snap["quarantine"] == 1
+    assert snap["tiles_ok"] >= 40
+
+
+def test_progress_from_file_real_row_shape_has_no_timing(tmp_path):
+    path = tmp_path / "rows.jsonl"
+    row = {"image": "f1.jpg", "n_slices": 40, "prompt_tokens": 1200,
+           "tile_status": {"ok": 40}, "n_bad_status": 0, "bad_replies": []}
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    snap = progress_from_file(path, planned=10)
+    assert snap["done"] == 1
+    assert snap["tokens"] == 1200
+    assert snap["latency_p50"] is None
+    assert snap["tokens_per_s"] is None
+    assert snap["eta_s"] is None
+    assert snap["rate_basis"].startswith("file mtime")
+
+
+def test_progress_from_file_naive_timestamps_are_utc(tmp_path):
+    path = tmp_path / "rows.jsonl"
+    rows = [
+        {"ts": "2026-11-25T00:00:00", "prompt_tokens": 120, "completion_tokens": 40,
+         "latency_s": 1.0},
+        {"ts": "2026-11-25T00:01:00", "prompt_tokens": 120, "completion_tokens": 40,
+         "latency_s": 3.0},
+    ]
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    snap = progress_from_file(path, planned=4, now_ts="2026-11-25T00:01:00+00:00")
+    assert snap["stalled"] is False
+    assert snap["tokens_per_s"] == 5.33
+    assert snap["eta_s"] == 60.0
+    assert snap["rate_basis"] == "row timestamps"
+
+
+def test_progress_snapshot_mixed_naive_and_aware_timestamps():
+    rows = [
+        {"ts": "2026-11-25T00:00:00", "prompt_tokens": 100, "latency_s": 1.0},
+        {"ts": "2026-11-25T00:01:00+00:00", "prompt_tokens": 200, "latency_s": 2.0},
+    ]
+    snap = progress_snapshot(rows, planned=4, now_ts="2026-11-25T00:01:00+00:00")
+    assert snap["stalled"] is False
+    assert snap["tokens_per_s"] == 5.0
+    assert snap["eta_s"] == 60.0

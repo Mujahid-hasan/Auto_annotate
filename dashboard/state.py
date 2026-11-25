@@ -129,39 +129,80 @@ def _percentile(values, q):
     return round(nums[low] + (nums[high] - nums[low]) * (pos - low), 4)
 
 
+def _as_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _as_float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _parse_ts(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
 def progress_snapshot(rows, planned, now_ts=None,
                       stall_seconds=config.STALL_SECONDS, last_write_ts=None):
     now_ts = now_ts or now()
-    tokens = sum(int(r.get("prompt_tokens") or 0) + int(r.get("completion_tokens") or 0)
+    tokens = sum(_as_int(r.get("prompt_tokens")) + _as_int(r.get("completion_tokens"))
                  for r in rows)
-    complete_tiles = sum(sum((r.get("tile_status") or {}).values()) for r in rows)
-    tiles_ok = sum(int((r.get("tile_status") or {}).get("ok") or 0) for r in rows)
-    expected_tiles = sum(int(r.get("n_slices") or 0) for r in rows)
-    latencies = [float(r["latency_s"]) for r in rows if r.get("latency_s") is not None]
-    latencies += [float(r["seconds"]) for r in rows if r.get("seconds") is not None]
-    errors = sum(int(r.get("n_bad_status") or 0) for r in rows)
-    errors += sum(1 for r in rows if r.get("error") or r.get("status") == "error")
-    quarantine = sum(len(r.get("bad_replies") or []) for r in rows)
+    complete_tiles = 0
+    tiles_ok = 0
+    for r in rows:
+        status = r.get("tile_status")
+        if isinstance(status, dict):
+            complete_tiles += sum(_as_int(v) for v in status.values())
+            tiles_ok += _as_int(status.get("ok"))
+    expected_tiles = sum(_as_int(r.get("n_slices")) for r in rows)
+    latencies = []
+    for r in rows:
+        seconds = _as_float(r.get("latency_s"))
+        if seconds is None:
+            seconds = _as_float(r.get("seconds"))
+        if seconds is not None:
+            latencies.append(seconds)
+    errors = sum(_as_int(r.get("n_bad_status")) for r in rows)
+    errors += sum(1 for r in rows
+                  if (r.get("error") or r.get("status") == "error")
+                  and not r.get("n_bad_status"))
+    quarantine = sum(len(r["bad_replies"]) if isinstance(r.get("bad_replies"), list) else 0
+                     for r in rows)
 
     last = (rows[-1].get("ts") if rows and rows[-1].get("ts") else None) or last_write_ts
+    now_parsed = _parse_ts(now_ts)
+    last_parsed = _parse_ts(last)
     stalled = False
     if last:
-        try:
-            delta = (datetime.fromisoformat(now_ts) - datetime.fromisoformat(last)).total_seconds()
-        except (ValueError, TypeError):
-            delta = float("inf")
-        stalled = delta > stall_seconds
+        stalled = (not now_parsed or not last_parsed
+                   or (now_parsed - last_parsed).total_seconds() > stall_seconds)
 
     tokens_per_s = None
     eta_s = None
     stamps = [r.get("ts") for r in rows if r.get("ts")]
     if len(stamps) >= 2:
         try:
-            span = (datetime.fromisoformat(stamps[-1]) - datetime.fromisoformat(stamps[0])).total_seconds()
-            if span > 0:
-                tokens_per_s = round(tokens / span, 2)
-                eta_s = round(max(planned - len(rows), 0) * span / len(rows), 1)
-        except ValueError:
+            first = _parse_ts(stamps[0])
+            final = _parse_ts(stamps[-1])
+            if first and final:
+                span = (final - first).total_seconds()
+                if span > 0:
+                    tokens_per_s = round(tokens / span, 2)
+                    eta_s = round(max(planned - len(rows), 0) * span / len(rows), 1)
+        except (ValueError, TypeError):
             pass
 
     last_frame = rows[-1].get("image") if rows else None
@@ -169,7 +210,7 @@ def progress_snapshot(rows, planned, now_ts=None,
         "done": len(rows), "planned": planned, "tokens": tokens,
         "complete_tiles": complete_tiles,
         "tiles_ok": tiles_ok, "tiles_expected": expected_tiles,
-        "tiles_balanced": expected_tiles > 0 and tiles_ok == expected_tiles,
+        "tiles_balanced": expected_tiles > 0 and complete_tiles == expected_tiles,
         "errors": errors, "quarantine": quarantine,
         "latency_p50": _percentile(latencies, 0.50),
         "latency_p95": _percentile(latencies, 0.95),
@@ -186,9 +227,8 @@ def progress_from_file(path=config.LIVE_PROGRESS_PATH, planned=config.PLANNED_FR
     path = Path(path)
     rows = read_jsonl(path)
     try:
-        mtime = (datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
-                 if path.exists() else None)
-    except OSError:
+        mtime = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
+    except (OSError, ValueError):
         mtime = None
     snap = progress_snapshot(rows, planned, now_ts=now_ts,
                              stall_seconds=stall_seconds, last_write_ts=mtime)
