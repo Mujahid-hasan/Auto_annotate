@@ -2,6 +2,7 @@ import hashlib
 import json
 from dashboard.classifier import (STATUS, load_results, availability_message,
                                   split_rows)
+from dashboard.classifier import provenance_for_row
 
 def _write(root, payload):
     root.mkdir(parents=True, exist_ok=True)
@@ -167,3 +168,28 @@ def test_complete_status_tables_exclude_in_flight_rows(tmp_path):
     assert len(scored) == 1
     assert len(in_flight) == 1
     assert in_flight[0]["model"] == "resnet50"
+
+
+def test_provenance_aliases_and_fail_closed_display(tmp_path):
+    root = _write(tmp_path, {
+        "class": "excavator", "status": "complete", "split_id": "split-42",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "in_flight": False,
+             "provenance": {"checkpoint_hash": "abc123",
+                            "library_versions": {"torch": "2.6"},
+                            "split_id": "split-42", "source_json": "local/one.json",
+                            "source_json_sha256": "d" * 64}},
+            {"model": "resnet50", "table": "primary", "in_flight": False,
+             "provenance": {}},
+        ], "baseline": {"model": "resnet18"},
+    })
+    result = load_results(root)
+    first = provenance_for_row(result["rows"][0], result)
+    assert first["checkpoint_sha256"] == "abc123"
+    assert first["library_versions"] == {"torch": "2.6"}
+    assert first["split_id"] == "split-42"
+    assert first["source_path"] == "local/one.json"
+    assert first["source_sha256"] == "d" * 64
+    second = provenance_for_row(result["rows"][1], result)
+    assert all(v == "not recorded" for v in second.values())
+    assert result["rows"][0]["provenance_view"] == first

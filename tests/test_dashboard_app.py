@@ -44,7 +44,10 @@ def hermetic_dashboard(monkeypatch, tmp_path):
         "rate_basis": "row timestamps", "last_write": "2026-11-25T00:01:00+00:00",
     })
 
-    row = {"table": "primary", "label": "candidate", "in_flight": False}
+    row = {"table": "primary", "label": "candidate", "in_flight": False,
+           "provenance_view": {k: "not recorded" for k in (
+               "checkpoint_sha256", "library_versions", "split_id",
+               "source_path", "source_sha256")}}
     monkeypatch.setattr(classifier, "load_results", lambda *a, **k: {
         "status": "complete", "rows": [row], "primary": [row], "secondary": [],
         "source_path": "fake://results.json", "source_sha256": "0" * 64,
@@ -69,6 +72,12 @@ def test_state_and_metrics_endpoints():
 def test_classifier_endpoint():
     data = client.get("/api/classifier").json()
     assert data["status"] in ("running", "complete", "failed", "unavailable")
+
+
+def test_classifier_endpoint_exposes_provenance():
+    data = client.get("/api/classifier").json()
+    assert "split_id" in data
+    assert "provenance_view" in data["primary"][0]
 
 
 def test_progress_endpoint():

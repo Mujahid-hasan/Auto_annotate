@@ -6,12 +6,36 @@ from dashboard import config
 
 STATUS = ("running", "complete", "failed")
 
+PROVENANCE_ALIASES = {
+    "checkpoint_sha256": ("checkpoint_sha256", "checkpoint_hash", "ckpt_sha256"),
+    "library_versions": ("library_versions", "libs", "versions"),
+    "split_id": ("split_id", "split"),
+    "source_path": ("source_path", "source_json"),
+    "source_sha256": ("source_sha256", "source_json_sha256"),
+}
+
+
+def provenance_for_row(row, result=None):
+    """Normalise per-row provenance; missing values are labelled, never invented.
+
+    `result` is accepted for call-site compatibility. File-level metadata is
+    deliberately not borrowed: a row without its own provenance must display
+    "not recorded" rather than inherit values that describe the whole file.
+    """
+    source = row.get("provenance") if isinstance(row.get("provenance"), dict) else {}
+    view = {}
+    for field, aliases in PROVENANCE_ALIASES.items():
+        value = next((source[a] for a in aliases if source.get(a) not in (None, "")), None)
+        view[field] = value if value not in (None, "") else "not recorded"
+    return view
+
 
 def _failed(path, raw):
     """Fail-closed result with the same shape regardless of the failure mode."""
     return {"status": "failed", "source_path": str(path), "rows": [],
             "reason": "malformed results file",
             "source_sha256": hashlib.sha256(raw).hexdigest(),
+            "split_id": "not recorded",
             "primary": [], "secondary": []}
 
 
@@ -53,6 +77,9 @@ def load_results(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
                       if isinstance(baseline, dict) else "resnet18")
     rows = data.get("rows", [])
     data["rows"] = _label_rows(rows if isinstance(rows, list) else [], baseline_model)
+    for row in data["rows"]:
+        row["provenance_view"] = provenance_for_row(row, data)
+    data.setdefault("split_id", data.get("split_id") or "not recorded")
     data["source_path"] = str(path)
     data["source_sha256"] = hashlib.sha256(raw).hexdigest()
     # Scored tables are a view of scorable rows only. A running/failed file or
