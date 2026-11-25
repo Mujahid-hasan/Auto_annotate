@@ -1,6 +1,6 @@
 # Design — Auto‑Annotate Control Panel (web dashboard)
 
-**Date:** 2026-11-24 · **Status:** Approved in chat; written spec pending owner review
+**Date:** 2026-11-24 (model‑comparison section added 2026-11-25) · **Status:** Approved in chat; written spec pending owner review
 **Repo:** `G:/Project/Insite/Auto_annotate`, branch `main`
 **Companion evidence:** `CONTEXT.md`, `HANDOFF.md`, `HANDOFF-ANNOTATION.md`,
 `DEEP_RESEARCH_crop-verification-setup-critique.md`, `reports/**`, `scripts/run_safety.py`,
@@ -14,10 +14,11 @@
 |---|---|
 | Stack | FastAPI backend + vanilla JS and inline SVG frontend; no CDN, no external fonts |
 | Control authority | Start / stop / release / resume through existing scripts, **preview by default**, explicit confirm, audit log |
-| Work paths | Both: control on whole‑frame annotation; metrics on annotation, crop verification and person stress; paths kept separate in the UI (`CONTEXT.md` rule) |
+| Work paths | Control on whole‑frame annotation. Read‑only metrics for crop verification, annotation (including the person‑stress sub‑experiment) and model comparison / classifier benchmarking. Paths kept separate in the UI (`CONTEXT.md` rule). `CONTEXT.md` now defines model comparison as the class‑agnostic binary crop‑classifier comparison (currently excavator), not the person test. |
 | Information density | Information‑rich: many metrics and many live diagrams, not 2–3 numbers |
 | Transport | Server‑Sent Events over HTTP for live updates; backend polls local files and HTTP only, **never SSH** |
 | Binding | `127.0.0.1` only — no labels, images or verdicts leave the machine |
+| Model comparison | Read‑only panel fed by the classifier harness's local results JSON; **no writes or integration of any kind** to `http://192.168.55.23:8090`. One local dashboard, not a second UI. |
 
 ---
 
@@ -30,6 +31,7 @@
 3. Plot the full accuracy metric set with Wilson intervals and baselines.
 4. Show logs and run history with artifact provenance.
 5. Handle the named edge cases fail‑closed.
+6. Show the model‑comparison experiment results read‑only, so one dashboard covers all paths.
 
 **Non‑goals**
 
@@ -37,6 +39,8 @@
 - Recomputing headline rates from partial JSONL. Committed `scores.json` is authoritative.
 - Re‑running sealed sets, editing frozen cards, or auto‑approving owner gates.
 - Training a detector, exposing the service off‑box, or adding third‑party JS/chart libraries.
+- Editing `http://192.168.55.23:8090`, `~/ai-research` or `~/auto-annotate` on the GPU box; the
+  classifier chat owns the harness and its results. The dashboard only reads a local results file.
 
 ---
 
@@ -52,8 +56,9 @@ browser (127.0.0.1)  --SSE + JSON-->  FastAPI app (dashboard/app.py)
              logs, history)         -> existing scripts)
                     |                     |                     |
         reports/**, .runner.lock    run_safety.py          dashboard/state.json
-        tasks, HTTP :9013           orchestrator.py        (snapshot cache only)
-        nvidia-smi (via scripts)    launch/release_gpu.ps1
+        classifier results JSON     orchestrator.py        (snapshot cache only)
+        tasks, HTTP :9013           launch/release_gpu.ps1
+        nvidia-smi (via scripts)
 ```
 
 Backend polls local files and HTTP at a fixed interval (default 2 s), computes a snapshot,
@@ -76,6 +81,7 @@ dashboard/
   state.py          # SystemState, RunRecord, GateState builders (read-only)
   metrics.py        # scores.json / curve.csv / JSONL -> MetricPoint, CurvePoint, LogRow
   charts.py         # deterministic chart-data builders (SVG drawn by client)
+  classifier.py     # read-only adapter for the model-comparison results JSON
   actions.py        # allowlisted command templates, preview/confirm/audit, execute
   events.py         # append/read dashboard/events.jsonl
   static/
@@ -87,6 +93,7 @@ tests/
   test_dashboard_metrics.py
   test_dashboard_actions.py
   test_dashboard_charts.py
+  test_dashboard_classifier.py
 docs/agents/... (unchanged)
 ```
 
@@ -124,6 +131,30 @@ counts, tile accounting (`sum(tile_status) == n_slices`), last frame, last write
 Tailed JSONL and console logs filterable by crop/image, arm, verdict, severity; run history
 with commit, verdict, artifact paths and hashes.
 
+### 4.5 Model comparison (read‑only)
+
+Proposed adapter input: `reports/model_comparison/excavator/results.json` (class‑flexible — the
+harness is data‑driven via `--class` and dataset root, so the dashboard discovers any
+`reports/model_comparison/<class>/results.json` and never hardcodes a class name).
+
+The panel shows, all read‑only and each labelled with its source artifact:
+
+- **Primary results table** — frozen production recipe, one row per backbone, with per‑seed
+  values and mean ± std. Baseline row is labelled `current baseline` = **ResNet‑18** (512→2 head).
+  ResNet‑50 is an ordinary candidate, not the baseline.
+- **Secondary table** — labelled ablations (1‑ vs 2‑layer head, LP vs FT on the shortlist only).
+- **Decision view** — pick the best backbone under the frozen recipe, subject to the measured
+  latency/VRAM budget; secondary rows show each shortlisted model's ceiling.
+- **Full metric set** — 21 columns from the benchmark spec, including Brier, ECE (labelled
+  *diagnostic, not a ranking criterion*), per‑site confusion counts, latency p50/p90/p99, and
+  allocated and reserved VRAM.
+- **Charts** — PR curves and confusion matrix for top models; latency and VRAM side by side;
+  run status/progress.
+- **Provenance per row** — checkpoint hash, library versions, split id, source JSON path + SHA‑256.
+
+A missing or malformed results file renders "Model comparison — results not yet available" and
+no error; a stale file is labelled with its age. No control actions exist for this path.
+
 ---
 
 ## 5. Data model
@@ -137,6 +168,9 @@ All adapters are read‑only over existing artifacts.
 - `LogRow`: `ts`, `crop_id`/`image`, `arm`, `prompt_tokens`, `completion_tokens`, `latency_s`,
   `tile_status`, parsed reply (`verdict`, `confidence`, `seen_class`), locally only.
 - `SystemState`: `server`, `gpus`, `lock`, `tasks`, `gate`, `stage`, `stall`.
+- `ClassifierResult`: `class`, `generated_at`, `recipe`, `split_id`, `baseline`, rows of
+  `{model, table (primary/secondary), seed, metrics, provenance}`, `pr_curves`,
+  `confusion_matrices`, `latency`, `vram`, `status`, `source_path`, `source_sha256`.
 - Audit writer: `dashboard/events.jsonl` — `ts, actor, action, target, preview_sha256, result`.
   Snapshot cache: `dashboard/state.json`. Neither touches `Datasets/`, `reports/**` or gate folders.
 
@@ -158,6 +192,17 @@ Definitions are shown next to each figure and are never mixed across work paths:
   class) are two separate figures (47/47 boxed vs 42/47 named on the 20‑frame test); recall at
   IoU 0.1 and 0.5, det‑miss recovery and accepted‑set precision are labelled with their
   reference set. Category‑C boxes (nobody looked there) are *unknown*, never counted negative.
+- **Model comparison** — binary crop classification `good` vs `bad`; `unjudged` has no human
+  ground truth and is never scored. Metrics come from the harness results JSON, never from the
+  VLM paths above. ECE and Brier are diagnostics, not ranking criteria.
+
+**Session ownership contract (avoiding conflict with the classifier chat):** this chat owns
+this spec, `dashboard/**` and `tests/test_dashboard_*`; the classifier chat owns
+`DEEP_RESEARCH_*classifier*.md`, the `CONTEXT.md` glossary, the benchmark harness and its
+results/report. Neither uses `git add -A` / `git commit -a`; commit only named files. Both use
+the GPU box as `muja` (`miraz` is read‑only), so **one operator at a time**: no dashboard launch
+or release while a classifier run holds the box. Do not put the dashboard in a git worktree —
+`.runner.lock` is repo‑relative, and a second lock would break the machine‑wide guarantee.
 
 ---
 
@@ -174,8 +219,11 @@ instead of a shared legend; critical encodings use length and 2D position, not c
 6. Detection‑vs‑naming funnel; recall @ IoU 0.1/0.5, det‑miss recovery, proposals/frame,
    slivers, unmatched rate, box‑area ratio.
 7. Config comparison (whole frame / SAHI‑2048 / SAHI‑1024@2×) with the 4–6 token cliff;
-   person‑stress recall/precision and resolution study.
+   person‑stress recall/precision and resolution study (a sub‑experiment of annotation, not a
+   fourth work path).
 8. GPU memory bars, gate stepper, incident/error timeline, cost projection.
+9. Model comparison: primary/secondary table with mean±std, PR curves and confusion matrix for
+   top models, latency p50/p90/p99 and peak/reserved VRAM side by side, per‑seed dot plots.
 
 ---
 
@@ -204,6 +252,10 @@ instead of a shared legend; critical encodings use length and 2D position, not c
   rows, at most the one in‑flight pair repeats; sealed sets never re‑opened.
 - **Fail‑closed** — missing/unreadable artifact is an error state, not zero; second runner
   instance FATAL; gates never auto‑approved.
+- **Classifier results missing/stale/malformed** — panel shows an availability message, never a
+  zero score; no fallback to VLM metrics.
+- **Competing GPU owners** — launch/release refuses while the classifier run holds the box; the
+  operator gets a clear "owned by another run" state instead of a half-started server.
 
 ---
 
@@ -212,7 +264,7 @@ instead of a shared legend; critical encodings use length and 2D position, not c
 - Unit tests at deterministic seams with pytest: state builders (lock/port/GPU parsing),
   metric adapters (exact `scores.json`/`curve.csv` values, Wilson intervals, no recompute),
   action gateway (allowlist, preview hash, confirm requirement, audit record, refusal paths),
-  chart builders (stable data, viewBox, point counts).
+  chart builders (stable data, viewBox, point counts), classifier adapter (missing/malformed file, ResNet‑18 baseline label, no cross‑path mixing, no remote calls).
 - Regression: committed `scores.json` re‑read byte‑identically; no writes into `reports/**`.
 - UI test with the `webapp-testing` skill: serve the real ASGI app on an ephemeral port, verify
   live SSE updates, chart rendering, responsive geometry, and confirm/cancel flows.
@@ -247,3 +299,8 @@ No network egress beyond the on‑prem inference box. Secrets: none introduced.
 
 Web search returned HTTP 402 in this environment; sources were retrieved and verified with
 Firecrawl search and page fetches.
+
+**Project evidence for the model‑comparison section:** `DEEP_RESEARCH_backbone-benchmark-metrics.md`
+(metric protocol), `DEEP_RESEARCH_classifier-design-and-comparison-strategy.md` (build/compare
+strategy), `DEEP_RESEARCH_current-classifier-baseline.md` (observed ResNet‑18 baseline), and the
+owner decisions recorded in the `classifier` session on 2026‑11‑25 (Q17–Q21).
