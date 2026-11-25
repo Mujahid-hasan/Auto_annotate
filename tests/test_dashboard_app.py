@@ -168,3 +168,16 @@ def test_charts_endpoint_returns_real_dials():
     assert len(data["dials"]) > 0
     assert data["dials"][0]["points"] and data["dials"][0]["band"][3]
     assert data["progress"]["done"] == 2
+
+
+def test_preview_open_gate_and_rejects_bad_stage():
+    p = client.post("/api/actions/preview", json={
+        "action": "open_gate", "options": {"class": "telehandler", "gate": "07-verdict"},
+    }).json()
+    assert p["answer_file"].endswith("answers.txt")
+    assert p["argv"] is None
+    assert client.post("/api/actions/preview", json={
+        "action": "start_annotate", "options": {"stage": "drop-tables"},
+    }).status_code == 400
+    r = client.post("/api/actions/preview", json={"action": "resume_last_frame"})
+    assert r.json()["checks"]["done"] == 2

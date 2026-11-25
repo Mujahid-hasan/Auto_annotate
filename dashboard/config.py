@@ -34,3 +34,11 @@ CURVE_FILES = {
 # Live whole-frame annotation log (the scheduled task appends propose rows here).
 LIVE_PROGRESS_PATH = REPORTS / "annotation/telehandler/raw_propose_full.jsonl"
 PLANNED_FRAMES = 680  # HANDOFF-ANNOTATION.md score_pipeline --frames 680
+
+EXPERIMENT = "confirmation"
+CLASSES = ("concrete_mixer_truck", "telehandler")
+STAGES = ("propose", "verify", "score")
+GATES = (
+    "01-design-screening", "02-definition", "03-server-go", "03b-discovery-go",
+    "03c-discovery-decision", "04-round-1", "05-round-2", "06-sealed-go", "07-verdict",
+)

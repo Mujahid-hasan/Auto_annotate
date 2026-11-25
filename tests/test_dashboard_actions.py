@@ -1,5 +1,6 @@
 import hashlib
 import json
+import json as _json
 from dashboard import actions
 
 def test_preview_is_allowlisted_and_hashed(tmp_path):
@@ -111,3 +112,39 @@ def test_gpu_status_action_is_read_only_script(tmp_path):
     assert p["argv"] == ["powershell", "-NoProfile", "-File", "scripts/gpu_status.ps1"]
     assert all("release_gpu" not in part for part in p["argv"])
     assert all("pkill" not in part.lower() for part in p["argv"])
+
+
+def test_cancel_and_resume_are_allowlisted(tmp_path):
+    cancel = actions.preview("cancel", tmp_path / "events.jsonl")
+    resume = actions.preview("resume_last_frame", tmp_path / "events.jsonl")
+    assert "Stop-ScheduledTask" in " ".join(cancel["argv"])
+    assert "annotate_verify150" in " ".join(cancel["argv"])
+    assert "Start-ScheduledTask" in " ".join(resume["argv"])
+    assert "annotate_full" in " ".join(resume["argv"])
+
+
+def test_open_gate_displays_path_only_and_writes_nothing(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(actions.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
+    events = tmp_path / "events.jsonl"
+    p = actions.preview("open_gate",
+                        {"class": "telehandler", "gate": "07-verdict"}, events)
+    assert p["argv"] is None
+    assert p["answer_file"].endswith("telehandler/gates/07-verdict/answers.txt")
+    assert p["checks"]["never_writes_answer"] is True
+    r = actions.execute(p, confirm=True, events_path=events)
+    assert r["result"] == "displayed"
+    assert r["answer_file"] == p["answer_file"]
+    assert calls == []
+    assert not (tmp_path / "answers.txt").exists()
+
+
+def test_preview_validates_stage_class_and_gate(tmp_path):
+    for options in ({"stage": "rm_rf"}, {"class": "../escape"}, {"gate": "99-nope"}):
+        try:
+            actions.preview("start_annotate", options, tmp_path / "events.jsonl")
+        except ValueError as exc:
+            assert "not allowlisted" in str(exc)
+        else:
+            raise AssertionError(f"options {options} must be refused")

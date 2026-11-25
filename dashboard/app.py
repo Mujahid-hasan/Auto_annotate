@@ -9,7 +9,7 @@ from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import charts, classifier, config, logs, metrics, state
-from dashboard.actions import COMMANDS
+from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
 from dashboard.events import append_event, read_events
@@ -112,10 +112,15 @@ async def stream() -> AsyncIterable[dict]:
 @app.post("/api/actions/preview")
 def api_preview(payload: dict):
     action = payload.get("action")
-    if not isinstance(action, str) or action not in COMMANDS:
+    if not isinstance(action, str) or (action not in COMMANDS
+                                       and action not in DISPLAY_ONLY_ACTIONS):
         raise HTTPException(status_code=400, detail=f"action {action!r} is not allowlisted")
+    extra = {}
+    if action == "resume_last_frame":
+        extra = state.progress_from_file()
     try:
-        return do_preview(action, events_path=config.EVENTS_PATH)
+        return do_preview(action, options=payload.get("options") or {},
+                          events_path=config.EVENTS_PATH, extra_checks=extra)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

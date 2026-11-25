@@ -14,7 +14,14 @@ COMMANDS = {
                        "Start-ScheduledTask -TaskName annotate_full"],
     "stop_annotate": ["powershell", "-NoProfile", "-Command",
                       "Stop-ScheduledTask -TaskName annotate_full"],
+    "cancel": ["powershell", "-NoProfile", "-Command",
+               "Stop-ScheduledTask -TaskName annotate_full -ErrorAction SilentlyContinue; "
+               "Stop-ScheduledTask -TaskName annotate_verify150 -ErrorAction SilentlyContinue"],
+    "resume_last_frame": ["powershell", "-NoProfile", "-Command",
+                          "Start-ScheduledTask -TaskName annotate_full"],
 }
+# open_gate is deliberately NOT in COMMANDS: it has no command, only a path to display.
+DISPLAY_ONLY_ACTIONS = ("open_gate",)
 
 
 def _digest(body):
@@ -33,15 +40,46 @@ def _refuse(events_path, action, digest, message):
     raise ValueError(message)
 
 
-def preview(action, events_path=config.EVENTS_PATH):
-    if action not in COMMANDS:
+def preview(action, options=None, events_path=config.EVENTS_PATH, extra_checks=None):
+    # Backward compatibility: legacy callers pass events_path as the second
+    # positional argument (preview(action, events_path)). The new options
+    # argument is a dict; anything else in that slot is an audit path.
+    if options is not None and not isinstance(options, dict):
+        events_path, options = options, None
+    if action not in COMMANDS and action not in DISPLAY_ONLY_ACTIONS:
         raise ValueError(f"action {action!r} is not allowlisted")
-    payload = {"action": action, "ts": now(), "argv": COMMANDS[action],
-               "checks": {"gpus": list(config.ALLOWED_GPUS),
-                          "forbidden_gpus": list(config.FORBIDDEN_GPUS),
-                          "maxlen_frame": config.MAXLEN_FRAME,
-                          "maxlen_crop": config.MAXLEN_CROP,
-                          "port": config.SERVER_PORT}}
+    options = dict(options or {})
+    for field, allowed in (("stage", config.STAGES), ("class", config.CLASSES),
+                           ("gate", config.GATES)):
+        value = options.get(field)
+        if value is not None and value not in allowed:
+            raise ValueError(f"{field} {value!r} is not allowlisted")
+    payload = {
+        "action": action, "ts": now(),
+        "argv": list(COMMANDS[action]) if action in COMMANDS else None,
+        "options": {k: options.get(k) for k in ("stage", "class", "gate")},
+        "checks": {"gpus": list(config.ALLOWED_GPUS),
+                   "forbidden_gpus": list(config.FORBIDDEN_GPUS),
+                   "maxlen_frame": config.MAXLEN_FRAME,
+                   "maxlen_crop": config.MAXLEN_CROP,
+                   "port": config.SERVER_PORT},
+        "answer_file": None,
+    }
+    payload["checks"].update(extra_checks or {})
+    if action == "open_gate":
+        cls, gate = options.get("class"), options.get("gate")
+        if not cls or not gate:
+            raise ValueError("open_gate requires class and gate")
+        answer = (config.REPORTS / config.EXPERIMENT / cls / "gates" / gate / "answers.txt")
+        root = (config.REPORTS / config.EXPERIMENT).resolve()
+        if root not in answer.resolve().parents:
+            raise ValueError("gate answer path escapes reports root")
+        # as_posix(): the API path is platform-neutral (and tests assert '/').
+        payload["answer_file"] = answer.relative_to(config.REPO).as_posix()
+        payload["answer_file_exists"] = answer.is_file()
+        payload["checks"].update({"display_only": True,
+                                  "never_writes_answer": True,
+                                  "never_advances_gate": True})
     payload["preview_sha256"] = _digest(payload)
     append_event(events_path, {"action": "preview", "target": action,
                                "preview_sha256": payload["preview_sha256"]})
@@ -57,7 +95,8 @@ def execute(preview_payload, confirm, events_path=config.EVENTS_PATH, timeout=30
                 preview_payload.get("preview_sha256"),
                 "execute requires explicit confirm=true")
     action = preview_payload.get("action")
-    if not isinstance(action, str) or action not in COMMANDS:
+    if not isinstance(action, str) or (action not in COMMANDS
+                                       and action not in DISPLAY_ONLY_ACTIONS):
         _refuse(events_path, action, preview_payload.get("preview_sha256"),
                 f"action {action!r} is not allowlisted")
     digest = preview_payload.get("preview_sha256")
@@ -71,6 +110,14 @@ def execute(preview_payload, confirm, events_path=config.EVENTS_PATH, timeout=30
     # The command always comes from the server-side allowlist, never from the
     # client payload. The hash check above is only defense-in-depth: it is
     # unkeyed and can be recomputed by a caller, so it must not select argv.
+    if action in DISPLAY_ONLY_ACTIONS:
+        record = {"action": "execute", "target": action,
+                  "preview_sha256": digest, "result": "displayed",
+                  "returncode": None, "argv": None,
+                  "answer_file": preview_payload.get("answer_file"),
+                  "stdout": "", "stderr": ""}
+        append_event(events_path, record)
+        return record
     argv = COMMANDS[action]
     try:
         result = subprocess.run(argv, capture_output=True, text=True,
