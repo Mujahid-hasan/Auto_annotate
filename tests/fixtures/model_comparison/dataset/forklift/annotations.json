@@ -1,0 +1,536 @@
+[
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          15,
+          20,
+          105,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_a|forklift|20261101_120000__01__good0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          16,
+          20,
+          106,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_a|forklift|20261101_120000__01__good1.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          15,
+          20,
+          105,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_a|forklift|20261101_120000__01__bad0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          15,
+          20,
+          105,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_a|forklift|20261101_120000__01__unjudged0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "unjudged"
+      }
+    ],
+    "group": "dump/api/batch_a",
+    "height": 500,
+    "image": "images/dump/dump/api/batch_a/20261101_120000__01.jpg",
+    "source": "dump",
+    "width": 1000
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          20,
+          20,
+          110,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_b|forklift|20261102_120000__02__good0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          21,
+          20,
+          111,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_b|forklift|20261102_120000__02__good1.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          20,
+          20,
+          110,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_b|forklift|20261102_120000__02__bad0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          20,
+          20,
+          110,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/api/batch_b|forklift|20261102_120000__02__unjudged0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "unjudged"
+      }
+    ],
+    "group": "dump/api/batch_b",
+    "height": 500,
+    "image": "images/dump/dump/api/batch_b/20261102_120000__02.jpg",
+    "source": "dump",
+    "width": 1000
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          25,
+          20,
+          115,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/clustered-data|forklift|20261103_120000__03__good0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          26,
+          20,
+          116,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/clustered-data|forklift|20261103_120000__03__good1.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          25,
+          20,
+          115,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/clustered-data|forklift|20261103_120000__03__bad0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          25,
+          20,
+          115,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/clustered-data|forklift|20261103_120000__03__unjudged0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "unjudged"
+      }
+    ],
+    "group": "dump/grounded/clustered-data",
+    "height": 500,
+    "image": "images/dump/dump/grounded/clustered-data/20261103_120000__03.jpg",
+    "source": "dump",
+    "width": 1000
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          30,
+          20,
+          120,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/construction-site-detection|forklift|20261104_120000__04__good0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          31,
+          20,
+          121,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/construction-site-detection|forklift|20261104_120000__04__good1.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          30,
+          20,
+          120,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/construction-site-detection|forklift|20261104_120000__04__bad0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          30,
+          20,
+          120,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "dump|dump/grounded/construction-site-detection|forklift|20261104_120000__04__unjudged0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "unjudged"
+      }
+    ],
+    "group": "dump/grounded/construction-site-detection",
+    "height": 500,
+    "image": "images/dump/dump/grounded/construction-site-detection/20261104_120000__04.jpg",
+    "source": "dump",
+    "width": 1000
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          35,
+          20,
+          125,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_a|forklift|20261105_120000__05__good0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          36,
+          20,
+          126,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_a|forklift|20261105_120000__05__good1.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          35,
+          20,
+          125,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_a|forklift|20261105_120000__05__bad0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          35,
+          20,
+          125,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_a|forklift|20261105_120000__05__unjudged0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "unjudged"
+      }
+    ],
+    "group": "inf/cv2_a",
+    "height": 500,
+    "image": "images/inf/inf/cv2_a/20261105_120000__05.jpg",
+    "source": "inf",
+    "width": 1000
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          40,
+          20,
+          130,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_b|forklift|20261106_120000__06__good0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          41,
+          20,
+          131,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_b|forklift|20261106_120000__06__good1.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          40,
+          20,
+          130,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_b|forklift|20261106_120000__06__bad0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          40,
+          20,
+          130,
+          120
+        ],
+        "box_yolo": [
+          0.5,
+          0.5,
+          0.1,
+          0.1
+        ],
+        "class": "forklift",
+        "drawn": true,
+        "key": "inf|inf/cv2_b|forklift|20261106_120000__06__unjudged0.jpg",
+        "label": "Forklift",
+        "score": null,
+        "status": "unjudged"
+      }
+    ],
+    "group": "inf/cv2_b",
+    "height": 500,
+    "image": "images/inf/inf/cv2_b/20261106_120000__06.jpg",
+    "source": "inf",
+    "width": 1000
+  }
+]
