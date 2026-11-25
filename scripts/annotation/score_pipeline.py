@@ -24,13 +24,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import selection  # noqa: E402
 from sweep_rules import RULES, verdict  # noqa: E402
 from vlm import ROOT, area, inter_area, iou, read_jsonl  # noqa: E402
 
 DATASETS = os.path.join(ROOT, "Datasets")
-KIT = os.path.join(ROOT, "reports", "annotation", "telehandler", "inspect",
-                   "adjudicate_v3")
-TARGET = "telehandler"
 
 
 def pct(v, p):
@@ -45,9 +43,9 @@ def overlap(p, g):
     return iou(p, g), i / max(1e-6, area(g))
 
 
-def load_key():
+def load_key(kit):
     answers = {}
-    with open(os.path.join(KIT, "answers.csv"), encoding="utf-8") as f:
+    with open(os.path.join(kit, "answers.csv"), encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("index"):
@@ -56,7 +54,7 @@ def load_key():
             a = (p[1] or "").strip().lower().replace(" ", "_")
             if a:
                 answers[int(p[0])] = a
-    key = json.load(open(os.path.join(KIT, "key.json"), encoding="utf-8"))
+    key = json.load(open(os.path.join(kit, "key.json"), encoding="utf-8"))
     return [{"index": it["index"], "image": it["image"], "box": list(it["box"]),
              "answer": answers.get(it["index"], "")} for it in key["items"]]
 
@@ -81,10 +79,14 @@ def main():
     ap.add_argument("--frames", type=int, default=20)
     ap.add_argument("--rescue", default="all",
                     help="which proposal labels may be RESCUED (promoted to "
-                         "telehandler by the verification): 'all', 'none', or "
+                         "the target by the verification): 'all', 'none', or "
                          "a comma list of labels")
     ap.add_argument("--label", default="")
+    selection.add_args(ap)
     args = ap.parse_args()
+    selection_ctx = selection.from_args(args)
+    target = selection_ctx.target
+    kit = selection_ctx.answer_key_dir
 
     if args.rescue == "none":
         rescue_set = set()
@@ -98,7 +100,7 @@ def main():
     ann = json.load(open(os.path.join(DATASETS, args.dataset, "annotations.json"),
                          encoding="utf-8"))
     byimg = {e["image"]: e for e in ann}
-    key = load_key()
+    key = load_key(kit)
 
     # the proposal stage
     props = {}
@@ -135,15 +137,15 @@ def main():
             if r is None:
                 continue
             v = verdict(r.get("features"), rule) if r.get("question") == "feat" \
-                else (r.get("label") == TARGET)
-            if p["label"] == TARGET:
+                else (r.get("label") == target)
+            if p["label"] == target:
                 n_cand += 1
             elif v and (rescue_set is None or p["label"] in rescue_set):
                 rescued += 1
-            if v and (p["label"] == TARGET
+            if v and (p["label"] == target
                       or rescue_set is None or p["label"] in rescue_set):
                 accepted.append((image, box, p["label"],
-                                 "candidate" if p["label"] == TARGET else "rescued"))
+                                 "candidate" if p["label"] == target else "rescued"))
 
     def classify(image, box):
         best, bk = 0.0, None
@@ -156,7 +158,7 @@ def main():
         if bk is not None:
             v, c = overlap(box, bk["box"])
             if v >= 0.3 or c >= 0.5:
-                return ("true" if bk["answer"] == TARGET else "wrong"), bk
+                return ("true" if bk["answer"] == target else "wrong"), bk
         g = [b["box_xyxy"] for b in byimg[image]["boxes"] if b["status"] == "good"]
         v, c = 0.0, 0.0
         for x in g:
@@ -189,8 +191,8 @@ def main():
                     if r is None:
                         continue
                     vv = verdict(r.get("features"), rule) if r.get("question") == "feat" \
-                        else (r.get("label") == TARGET)
-                    if vv and (p["label"] == TARGET
+                        else (r.get("label") == target)
+                    if vv and (p["label"] == target
                                or rescue_set is None or p["label"] in rescue_set):
                         hit_named = True
             det += hit
@@ -200,8 +202,8 @@ def main():
                     nmm[l] = nmm.get(l, 0) + 1
 
     # ---------- the 35 adjudicated locations ----------
-    n_true = sum(1 for k in key if k["answer"] == TARGET)
-    n_wrong = sum(1 for k in key if k["answer"] and k["answer"] != TARGET)
+    n_true = sum(1 for k in key if k["answer"] == target)
+    n_wrong = sum(1 for k in key if k["answer"] and k["answer"] != target)
     true_ok = wrong_ok = 0
     for k in key:
         hit = False
@@ -217,11 +219,11 @@ def main():
                 if r is None:
                     continue
                 vv = verdict(r.get("features"), rule) if r.get("question") == "feat" \
-                    else (r.get("label") == TARGET)
-                if vv and (p["label"] == TARGET
+                    else (r.get("label") == target)
+                if vv and (p["label"] == target
                            or rescue_set is None or p["label"] in rescue_set):
                     hit = True
-        if k["answer"] == TARGET:
+        if k["answer"] == target:
             true_ok += hit
         elif k["answer"]:
             wrong_ok += hit
@@ -230,35 +232,39 @@ def main():
     queued = 0
     for image, plist in props.items():
         for p in plist:
-            if p["label"] != TARGET:
+            if p["label"] != target:
                 continue
             r = find_ver(p["box"], image)
             if r is None:
                 continue
             vv = verdict(r.get("features"), rule) if r.get("question") == "feat" \
-                else (r.get("label") == TARGET)
+                else (r.get("label") == target)
             if not vv:
                 queued += 1
 
     print()
     print("  proposals (all labels)        %d  = %.1f per frame"
           % (n_prop, n_prop / max(1, len(rows))))
-    print("  candidates (claim telehandler) %d  = %.2f per frame"
-          % (n_cand, n_cand / max(1, len(rows))))
+    print("  candidates (claim %s) %d  = %.2f per frame"
+          % (target, n_cand, n_cand / max(1, len(rows))))
     print("  accepted by verification      %d  (%d rescued from a wrong label)"
           % (len(accepted), rescued))
     print()
     print("  --- the 47 human-'good' boxes ---")
     print("  DETECTION  a box on the object      %d/%d = %.1f%%"
           % (det, n_good, 100.0 * det / max(1, n_good)))
-    print("  NAMING     called 'telehandler'     %d/%d = %.1f%%"
-          % (named, n_good, 100.0 * named / max(1, n_good)))
+    # NAMING includes RESCUE: with --rescue all, any box the verifier confirms
+    # counts as named <target> regardless of the proposal's label. Use
+    # --rescue none for a target-faithful naming metric (label must match).
+    print("  NAMING     called '%s'     %d/%d = %.1f%%"
+          % (target, named, n_good, 100.0 * named / max(1, n_good)))
     print("  boxed but not named: %s" % nmm)
     print()
     print("  --- the 35 adjudicated locations ---")
-    print("  real telehandlers accepted       %d/%d" % (true_ok, n_true))
-    print("  non-telehandlers accepted       %d/%d = %.1f%%   <-- BAR B2 (bar <= 2%%)"
-          % (wrong_ok, n_wrong, 100.0 * wrong_ok / max(1, n_wrong)))
+    plural = selection_ctx.plural
+    print("  real %s accepted       %d/%d" % (plural, true_ok, n_true))
+    print("  non-%s accepted       %d/%d = %.1f%%   <-- BAR B2 (bar <= 2%%)"
+          % (plural, wrong_ok, n_wrong, 100.0 * wrong_ok / max(1, n_wrong)))
     # ---------- BAR B1: detector-miss recovery ----------
     n_missed = n_missed_ok = 0
     for image, plist in props.items():
@@ -280,8 +286,8 @@ def main():
                 if r is None:
                     continue
                 vv = verdict(r.get("features"), rule) if r.get("question") == "feat" \
-                    else (r.get("label") == TARGET)
-                if vv and (p["label"] == TARGET
+                    else (r.get("label") == target)
+                if vv and (p["label"] == target
                            or rescue_set is None or p["label"] in rescue_set):
                     ok = True
             n_missed_ok += ok

@@ -259,6 +259,11 @@ classes:
     # spellings seen in annotations.json `label`; `class` is always the key above
     label_aliases: [telehandler, Telehandler]
     dataset_dir: telehandler_all_all_20261107_122637
+    # Whole-frame annotation: the hash-locked model-facing config for this class.
+    # scripts/annotation/selection.py resolves it per run; no source constant is
+    # edited to switch target.
+    annotation:
+      discriminator_config: configs/discriminators_telehandler.yaml
     crop_glob: crops/<status>/<class>/<image-stem>__<box-index>.jpg  # 1,097/1,097 eligible boxes resolve
     exclusion_file: docs/verification/telehandler-design-set.json   # the 35 spent crops
     decision_bar: docs/verification/telehandler-decision-bar.md

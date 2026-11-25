@@ -34,19 +34,16 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import selection  # noqa: E402
 from vlm import (ROOT, call_vlm, crop_b64, iou, parse_json_object,  # noqa: E402
-                 read_jsonl, sha256_file, sha256_text, write_jsonl)
+                 read_jsonl, sha256_text, write_jsonl)
 
 DATASETS = os.path.join(ROOT, "Datasets")
-DISC_FILE = os.path.join(ROOT, "configs", "discriminators_telehandler.yaml")
-
-
-def load_spec():
-    return yaml.safe_load(open(DISC_FILE, encoding="utf-8"))
+# Top-level config keys that are not arm wording blocks.
+RESERVED_KEYS = {"labels", "meta", "feature_question", "feature_rule"}
 
 
 def menu_prompt(labels, wording):
@@ -142,7 +139,6 @@ def collect_candidates(path, target, all_labels=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="telehandler_all_all_20261107_122637")
-    ap.add_argument("--target", default="telehandler")
     ap.add_argument("--candidates", required=True)
     ap.add_argument("--arms", required=True,
                     help="comma list of arm names, e.g. menu_current_pad50")
@@ -154,12 +150,14 @@ def main():
                     help="expand every box by this fraction of its size on each "
                          "side before cutting the crop (the box-size fix)")
     ap.add_argument("--out", required=True)
+    selection.add_args(ap)
     args = ap.parse_args()
+    selection_ctx = selection.from_args(args)
 
-    spec = load_spec()
+    spec = selection_ctx.spec
     labels = spec["labels"]
     rule = spec["feature_rule"]
-    disc_hash = sha256_file(DISC_FILE)
+    disc_hash = selection_ctx.discriminator_hash
 
     # arm name -> (question kind, wording key, pad fraction, zoom)
     def build_arm(name):
@@ -173,10 +171,10 @@ def main():
                 pad = float(p[3:]) / 100.0
             elif p.startswith("zoom"):
                 zoom = int(p[4:])
-            elif p in ("current", "sharpened"):
+            elif p in spec and p not in RESERVED_KEYS and isinstance(spec[p], str):
                 wkey = p
         if kind == "menu":
-            pr = menu_prompt(labels, spec[wkey])
+            pr = menu_prompt(labels, selection_ctx.wording(wkey))
         elif kind == "feat":
             pr = feature_prompt(spec["feature_question"])
         else:

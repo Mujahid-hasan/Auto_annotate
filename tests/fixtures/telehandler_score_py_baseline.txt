@@ -1,0 +1,36 @@
+==========================================================================
+PROPOSAL STAGE - raw_propose_v4.jsonl
+==========================================================================
+  discriminators=sharpened box_rule=whole expand=0.00
+  prompt_sha256=0097f2f6801f4df9f42235e745aed7eb55f4a7746d95011ae988e91b5bbc2bed
+  frames                                     20
+  human-'good' boxes in those frames         47
+  DETECTION  boxed (any label)  iou>=0.5     45/47 = 95.7%
+  DETECTION  boxed (any label)  cover>=0.5   47/47 = 100.0%
+  NAMING     called 'telehandler'         iou>=0.5     41/47 = 87.2%
+  NAMING     called 'telehandler'         cover>=0.5   42/47 = 89.4%
+  misnamed (detected but not called 'telehandler'):
+      mobile_crane       1
+      other              2
+      skid_steer         1
+      wheel_loader       1
+
+  --- the 35 adjudicated (the answer key) ---
+  real telehandlers still named 'telehandler'      12/12
+  non-telehandlers named 'telehandler'      21/23 = 91.3%  <-- BAR B2
+  labels the model gave those 23 objects: {'telehandler': 21, 'other': 7, 'skid_steer': 1}
+  objects with ANY proposal at all:      12/12 true, 23/23 wrong
+
+  --- box geometry against the human box ---
+  model area / human area      p10=0.74  p50=0.91  p90=1.03
+  human box covered by model   p10=0.73  p50=0.90  p90=1.00
+  model box inside human box   p10=0.93  p50=0.99  p90=1.00
+  IoU of the named matches      p10=0.73  p50=0.88  p90=0.96
+  model box SMALLER than human  33/41 (80%)
+  model box covers >=90% of human box 19/41 (46%)
+
+==========================================================================
+VERIFICATION STAGE - raw_verify_v4_all_exp.jsonl
+==========================================================================
+  arm                          true kept        human-good kept  wrong accepted (B2)
+  feat_pad100                  22/29        11/39            0/28 =   0.0%

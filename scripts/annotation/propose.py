@@ -28,16 +28,14 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import selection  # noqa: E402
 from vlm import (MAX_PIXELS, ROOT, aspect, call_vlm, iou, nms, parse_boxes,  # noqa: E402
-                 read_jsonl, sha256_file, sha256_text, tiles, to_pixels,
-                 write_jsonl)
+                 read_jsonl, sha256_text, tiles, to_pixels, write_jsonl)
 
 DATASETS = os.path.join(ROOT, "Datasets")
-DISC_FILE = os.path.join(ROOT, "configs", "discriminators_telehandler.yaml")
 
 # The scaffolding around the menu. The discriminators themselves come from the
 # config file, so only the shape of the prompt lives here.
@@ -80,11 +78,6 @@ BOX_RULES = {
 SLIVER_ASPECT = 3.0
 
 
-def load_discriminators(which):
-    spec = yaml.safe_load(open(DISC_FILE, encoding="utf-8"))
-    return spec, spec[which]
-
-
 def pick_frames(ann, n, images):
     if images:
         want = {s.strip() for s in images.split(",") if s.strip()}
@@ -101,7 +94,6 @@ def pick_frames(ann, n, images):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="telehandler_all_all_20261107_122637")
-    ap.add_argument("--target", default="telehandler")
     ap.add_argument("--frames", type=int, default=20)
     ap.add_argument("--images", default="")
     ap.add_argument("--workers", type=int, default=10)
@@ -111,22 +103,25 @@ def main():
     ap.add_argument("--resample", default="NEAREST")
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--discriminators", default="sharpened",
-                    choices=["current", "sharpened"])
+                    help="wording block in the selected config (e.g. current, "
+                         "sharpened)")
     ap.add_argument("--box-rule", default="whole", choices=list(BOX_RULES))
     ap.add_argument("--expand", type=float, default=0.0,
                     help="expand every kept box by this fraction of its size on "
                          "each side, after NMS (0 = off)")
     ap.add_argument("--out", required=True)
+    selection.add_args(ap)
     args = ap.parse_args()
+    selection_ctx = selection.from_args(args)
 
-    spec, disc = load_discriminators(args.discriminators)
+    spec, disc = selection_ctx.spec, selection_ctx.wording(args.discriminators)
     labels = spec["labels"]
     prompt = PROMPT_TEMPLATE.format(
         options="\n".join("  - " + o for o in labels),
         discriminators=disc,
         box_rule=BOX_RULES[args.box_rule])
     prompt_hash = sha256_text(prompt)
-    disc_hash = sha256_file(DISC_FILE)
+    disc_hash = selection_ctx.discriminator_hash
 
     base = os.path.join(DATASETS, args.dataset)
     ann = json.load(open(os.path.join(base, "annotations.json"), encoding="utf-8"))

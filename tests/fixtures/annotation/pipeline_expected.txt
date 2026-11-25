@@ -1,0 +1,24 @@
+==========================================================================
+END-TO-END PIPELINE - fixture
+==========================================================================
+  rule=tip_only  expand=0.00  frames=2
+
+  proposals (all labels)        3  = 1.5 per frame
+  candidates (claim telehandler) 2  = 1.00 per frame
+  accepted by verification      2  (0 rescued from a wrong label)
+
+  --- the 47 human-'good' boxes ---
+  DETECTION  a box on the object      3/3 = 100.0%
+  NAMING     called 'telehandler'     2/3 = 66.7%
+  boxed but not named: {'other': 1}
+
+  --- the 35 adjudicated locations ---
+  real telehandlers accepted       1/1
+  non-telehandlers accepted       0/1 = 0.0%   <-- BAR B2 (bar <= 2%)
+
+  --- BAR B1: detector-miss recovery ---
+  human-drawn boxes the detector MISSED   2
+  of those, accepted by the pipeline       2 = 100.0%   (bar >= 80%)
+
+  human queue                      0 boxes = 0.00 per frame
+  precision of the accepted set    2/2 = 100.0%

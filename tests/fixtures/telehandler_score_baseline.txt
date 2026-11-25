@@ -1,0 +1,24 @@
+==========================================================================
+END-TO-END PIPELINE - telehandler v4 baseline
+==========================================================================
+  rule=tip_only  expand=0.03  frames=20
+
+  proposals (all labels)        883  = 44.1 per frame
+  candidates (claim telehandler) 91  = 4.55 per frame
+  accepted by verification      277  (228 rescued from a wrong label)
+
+  --- the 47 human-'good' boxes ---
+  DETECTION  a box on the object      47/47 = 100.0%
+  NAMING     called 'telehandler'     45/47 = 95.7%
+  boxed but not named: {'mobile_crane': 1, 'telehandler': 1}
+
+  --- the 35 adjudicated locations ---
+  real telehandlers accepted       11/12
+  non-telehandlers accepted       1/23 = 4.3%   <-- BAR B2 (bar <= 2%)
+
+  --- BAR B1: detector-miss recovery ---
+  human-drawn boxes the detector MISSED   39
+  of those, accepted by the pipeline       38 = 97.4%   (bar >= 80%)
+
+  human queue                      42 boxes = 2.10 per frame
+  precision of the accepted set    66/277 = 23.8%

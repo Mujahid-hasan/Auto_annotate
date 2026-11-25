@@ -1,0 +1,42 @@
+[
+ {
+  "image": "a.jpg",
+  "boxes": [
+   {
+    "status": "good",
+    "box_xyxy": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "drawn": true
+   },
+   {
+    "status": "good",
+    "box_xyxy": [
+     200,
+     200,
+     300,
+     300
+    ],
+    "drawn": false
+   }
+  ]
+ },
+ {
+  "image": "b.jpg",
+  "boxes": [
+   {
+    "status": "good",
+    "box_xyxy": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "drawn": true
+   }
+  ]
+ }
+]

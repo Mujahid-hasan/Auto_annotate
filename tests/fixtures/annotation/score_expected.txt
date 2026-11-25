@@ -1,0 +1,33 @@
+==========================================================================
+PROPOSAL STAGE - proposals.jsonl
+==========================================================================
+  discriminators=None box_rule=None expand=0.00
+  prompt_sha256=None
+  frames                                     2
+  human-'good' boxes in those frames         3
+  DETECTION  boxed (any label)  iou>=0.5     3/3 = 100.0%
+  DETECTION  boxed (any label)  cover>=0.5   3/3 = 100.0%
+  NAMING     called 'telehandler'         iou>=0.5     2/3 = 66.7%
+  NAMING     called 'telehandler'         cover>=0.5   2/3 = 66.7%
+  misnamed (detected but not called 'telehandler'):
+      other              1
+
+  --- the 35 adjudicated (the answer key) ---
+  real telehandlers still named 'telehandler'      1/1
+  non-telehandlers named 'telehandler'      0/1 = 0.0%  <-- BAR B2
+  labels the model gave those 23 objects: {'other': 1}
+  objects with ANY proposal at all:      1/1 true, 1/1 wrong
+
+  --- box geometry against the human box ---
+  model area / human area      p10=1.00  p50=1.00  p90=1.00
+  human box covered by model   p10=1.00  p50=1.00  p90=1.00
+  model box inside human box   p10=1.00  p50=1.00  p90=1.00
+  IoU of the named matches      p10=1.00  p50=1.00  p90=1.00
+  model box SMALLER than human  0/2 (0%)
+  model box covers >=90% of human box 2/2 (100%)
+
+==========================================================================
+VERIFICATION STAGE - verifications.jsonl
+==========================================================================
+  arm                          true kept        human-good kept  wrong accepted (B2)
+  feat_pad50                    1/1          1/1             0/1  =   0.0%

@@ -1,0 +1,2 @@
+{"image": "a.jpg", "all": [{"box": [0, 0, 100, 100], "label": "telehandler"}, {"box": [200, 200, 300, 300], "label": "other"}]}
+{"image": "b.jpg", "all": [{"box": [0, 0, 100, 100], "label": "telehandler"}]}

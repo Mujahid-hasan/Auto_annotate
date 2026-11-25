@@ -32,13 +32,12 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import selection  # noqa: E402
 from score_pipeline import expand, load_key  # noqa: E402
 from sweep_rules import RULES, verdict  # noqa: E402
 from vlm import ROOT, area, inter_area, iou, read_jsonl  # noqa: E402
 
 DATASETS = os.path.join(ROOT, "Datasets")
-INSPECT = os.path.join(ROOT, "reports", "annotation", "telehandler", "inspect")
-TARGET = "telehandler"
 
 CLASSES = ["telehandler", "skid_steer", "excavator", "boom_lift",
            "wheel_loader", "utility_vehicle", "cement_mixer_truck",
@@ -70,7 +69,15 @@ def main():
     ap.add_argument("--cols", type=int, default=4)
     ap.add_argument("--sheet-cols", default="2,3,4,6")
     ap.add_argument("--pad", type=float, default=4.0)
+    selection.add_args(ap)
     args = ap.parse_args()
+    selection_ctx = selection.from_args(args)
+    target = selection_ctx.target
+    classes = list(CLASSES)
+    if target not in classes:
+        classes.insert(0, target)
+    inspect = selection_ctx.inspect_dir
+    kit = selection_ctx.answer_key_dir
 
     rule = RULES[args.rule]
     if args.rescue == "none":
@@ -81,12 +88,12 @@ def main():
         rescue_set = {s.strip() for s in args.rescue.split(",") if s.strip()}
 
     base = os.path.join(DATASETS, args.dataset)
-    out = os.path.join(INSPECT, args.out)
+    out = os.path.join(inspect, args.out)
     os.makedirs(out, exist_ok=True)
 
     ann = json.load(open(os.path.join(base, "annotations.json"), encoding="utf-8"))
     byimg = {e["image"]: e for e in ann}
-    key = load_key()
+    key = load_key(kit)
     key_by_image = {}
     for k in key:
         key_by_image.setdefault(k["image"], []).append(k)
@@ -124,10 +131,10 @@ def main():
             if r is None:
                 continue
             v = verdict(r.get("features"), rule) if r.get("question") == "feat" \
-                else (r.get("label") == TARGET)
+                else (r.get("label") == target)
             if not v:
                 continue
-            if p["label"] != TARGET and not (rescue_set is None
+            if p["label"] != target and not (rescue_set is None
                                              or p["label"] in rescue_set):
                 continue
             box = expand(p["box"], args.expand)
@@ -193,8 +200,9 @@ def main():
         sheet = Image.new("RGB", (gutter + cols * (cell_w + 10) + 10,
                                   60 + rows_n * (cell_h + 26) + 10), (18, 18, 20))
         ds = ImageDraw.Draw(sheet)
-        ds.text((10, 16), "Telehandler candidates the reference does not contain - %d items"
-                % len(items), fill=(240, 240, 240), font=font)
+        ds.text((10, 16),
+                "%s candidates the reference does not contain - %d items"
+                % (target, len(items)), fill=(240, 240, 240), font=font)
         for i, it in enumerate(items):
             r, c = divmod(i, cols)
             ox = gutter + c * (cell_w + 10)
@@ -246,17 +254,17 @@ def main():
       padding:9px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
  .ok{color:#6f6f78}.saved{color:#7bd39b}
 </style>
-<h1>Telehandler candidates the reference does <u>not</u> contain</h1>
+<h1>__TARGET__ candidates the reference does <u>not</u> contain</h1>
 <p>Left picture = the machine in its surroundings (red box = the model's box).
 Right = the box cut tight. Click the class it actually is; <b>other</b> =
-not a telehandler / unrecognisable. <b>Answers save automatically</b> - you can
+not a __TARGET__ / unrecognisable. <b>Answers save automatically</b> - you can
 close the page and come back. Keyboard: <b>1-9</b> picks a class, <b>0</b> = other,
 <b>n/p</b> = next/previous.</p>
-<div class="grid">"""]
+<div class="grid">""".replace("__TARGET__", target)]
     for i, it in enumerate(items):
         html.append('<div class="card" id="c%d"><img src="%02d.png">'
                     '<div class="btns" data-i="%d">' % (i + 1, i + 1, i + 1))
-        for j, c in enumerate(CLASSES):
+        for j, c in enumerate(classes):
             html.append('<button data-c="%s" data-k="%d">%s</button>'
                         % (c, j + 1, c))
         html.append("</div></div>")
@@ -278,7 +286,7 @@ function paint(){
  document.querySelectorAll('.btns').forEach(g=>{const i=+g.dataset.i;
   g.querySelectorAll('button').forEach(b=>{
    const on=(ans[i]===b.dataset.c);
-   b.classList.toggle('on',on); b.classList.toggle('bad',on&&b.dataset.c!=='telehandler');});});
+   b.classList.toggle('on',on); b.classList.toggle('bad',on&&b.dataset.c!=='__TARGET__');});});
  document.getElementById('cnt').textContent=Object.keys(ans).length+' / '+N+' answered';}
 document.querySelectorAll('.btns').forEach(g=>{
  const i=+g.dataset.i;
@@ -297,15 +305,14 @@ document.getElementById('copy').onclick=()=>{
 let cur=1;
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT') return;
- const cls=['telehandler','skid_steer','excavator','boom_lift','wheel_loader',
-  'utility_vehicle','cement_mixer_truck','water_truck','mobile_crane','forklift'];
+ const cls=__CLASSES__;
  if(e.key>='1'&&e.key<='9'){const c=cls[+e.key-1]; if(c){ans[cur]=c;save();paint();}}
  else if(e.key==='0'){ans[cur]='other';save();paint();}
  else if(e.key==='n'||e.key==='p'){const d=(e.key==='n')?1:-1;
   cur=Math.min(N,Math.max(1,cur+d));
   const el=document.getElementById('c'+cur); if(el)el.scrollIntoView({block:'center'});}});
 paint();
-</script>""")
+</script>""".replace("__TARGET__", target).replace("__CLASSES__", json.dumps(classes[:10])))
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write("\n".join(html))
 

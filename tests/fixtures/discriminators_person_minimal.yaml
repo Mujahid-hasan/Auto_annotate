@@ -1,0 +1,27 @@
+# Minimal per-class discriminator config used only by the scorer-seam tests.
+# It stands in for the real person config (a later ticket drafts that from the
+# glossary) so target selection can be exercised without a GPU or a new run.
+meta:
+  class: person
+  source: CONTEXT.md -> Person (class)
+
+labels:
+  - person
+  - telehandler
+  - concrete_mixer_truck
+  - other
+
+current: |
+  person = a visible human with an identifiable head, helmet, hand or leg.
+
+sharpened: |
+  1. Is an identifiable human feature visible - a head, a clearly visible
+     helmet, a hand or a leg? YES -> person. A high-vis vest alone is not
+     enough; partial figures count.
+  2. Anything else -> other.
+
+feature_question: |
+  Answer what you can see: is a head, helmet, hand or leg visible? Reply with
+  JSON: {"human_feature_visible": true|false}
+feature_rule:
+  require_all: [human_feature_visible]

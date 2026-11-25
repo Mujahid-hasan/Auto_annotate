@@ -38,12 +38,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import selection  # noqa: E402
 from vlm import ROOT, area, inter_area, iou, read_jsonl  # noqa: E402
 
 DATASETS = os.path.join(ROOT, "Datasets")
-KIT = os.path.join(ROOT, "reports", "annotation", "telehandler", "inspect",
-                   "adjudicate_v3")
-TARGET = "telehandler"
 
 
 def pct(vals, p):
@@ -53,10 +51,10 @@ def pct(vals, p):
     return v[min(len(v) - 1, int(len(v) * p))]
 
 
-def load_answer_key():
-    """The owner's adjudication: 12 telehandler, 23 not, on the 35 candidates."""
+def load_answer_key(kit):
+    """The owner's adjudication for one target's adjudication kit."""
     answers = {}
-    with open(os.path.join(KIT, "answers.csv"), encoding="utf-8") as f:
+    with open(os.path.join(kit, "answers.csv"), encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("index"):
@@ -65,7 +63,7 @@ def load_answer_key():
             a = (parts[1] or "").strip().lower().replace(" ", "_")
             if a:
                 answers[int(parts[0])] = a
-    key = json.load(open(os.path.join(KIT, "key.json"), encoding="utf-8"))
+    key = json.load(open(os.path.join(kit, "key.json"), encoding="utf-8"))
     return [{"index": it["index"], "image": it["image"], "box": list(it["box"]),
              "answer": answers.get(it["index"], "")} for it in key["items"]]
 
@@ -94,7 +92,7 @@ def best_overlap(box, others):
     return bi, bc, bj
 
 
-def score_propose(path, byimg, keyitems):
+def score_propose(path, byimg, keyitems, target):
     rows = read_jsonl(path)
     print("=" * 74)
     print("PROPOSAL STAGE - %s" % os.path.basename(path))
@@ -126,7 +124,7 @@ def score_propose(path, byimg, keyitems):
                 v, c = overlap(p["box"], g)
                 if v >= 0.5 or c >= 0.5:
                     labs.append(p["label"])
-                if p["label"] == TARGET:
+                if p["label"] == target:
                     if v >= 0.5:
                         nhit_iou = True
                     if c >= 0.5:
@@ -143,7 +141,7 @@ def score_propose(path, byimg, keyitems):
             # geometry, measured on the best target-labelled match
             best = None
             for p in props:
-                if p["label"] != TARGET:
+                if p["label"] != target:
                     continue
                 v, c = overlap(p["box"], g)
                 if v >= 0.5 and (best is None or v > best[0]):
@@ -162,25 +160,25 @@ def score_propose(path, byimg, keyitems):
     print("  DETECTION  boxed (any label)  cover>=0.5   %d/%d = %.1f%%"
           % (det_cover, n_human_good, 100.0 * det_cover / max(1, n_human_good)))
     print("  NAMING     called '%s'         iou>=0.5     %d/%d = %.1f%%"
-          % (TARGET, name_iou, n_human_good,
+          % (target, name_iou, n_human_good,
              100.0 * name_iou / max(1, n_human_good)))
     print("  NAMING     called '%s'         cover>=0.5   %d/%d = %.1f%%"
-          % (TARGET, name_cover, n_human_good,
+          % (target, name_cover, n_human_good,
              100.0 * name_cover / max(1, n_human_good)))
     miss = {}
     for k, labs in labels_at_good.items():
         if not labs:
             miss.setdefault("not named at all", []).append(k)
-        elif TARGET not in labs:
+        elif target not in labs:
             for l in labs:
                 miss.setdefault(l, []).append(k)
-    print("  misnamed (detected but not called '%s'):" % TARGET)
+    print("  misnamed (detected but not called '%s'):" % target)
     for l, ks in sorted(miss.items()):
         print("      %-18s %d" % (l, len(ks)))
 
     # ---- the 35 adjudicated candidates ----
-    n_true = sum(1 for k in keyitems if k["answer"] == TARGET)
-    n_wrong = sum(1 for k in keyitems if k["answer"] and k["answer"] != TARGET)
+    n_true = sum(1 for k in keyitems if k["answer"] == target)
+    n_wrong = sum(1 for k in keyitems if k["answer"] and k["answer"] != target)
     true_named = wrong_named = true_any = wrong_any = 0
     wrong_labels = {}
     for k in keyitems:
@@ -193,9 +191,9 @@ def score_propose(path, byimg, keyitems):
             if v >= 0.3 or c >= 0.5:
                 hit_any = True
                 labs.append(p["label"])
-                if p["label"] == TARGET:
+                if p["label"] == target:
                     hit_named = True
-        if k["answer"] == TARGET:
+        if k["answer"] == target:
             true_any += hit_any
             true_named += hit_named
         elif k["answer"]:
@@ -206,9 +204,12 @@ def score_propose(path, byimg, keyitems):
                 wrong_labels[l] = wrong_labels.get(l, 0) + 1
     print()
     print("  --- the 35 adjudicated (the answer key) ---")
-    print("  real telehandlers still named '%s'      %d/%d" % (TARGET, true_named, n_true))
-    print("  non-telehandlers named '%s'      %d/%d = %.1f%%  <-- BAR B2"
-          % (TARGET, wrong_named, n_wrong, 100.0 * wrong_named / max(1, n_wrong)))
+    plural = selection.plural(target)
+    print("  real %s still named '%s'      %d/%d"
+          % (plural, target, true_named, n_true))
+    print("  non-%s named '%s'      %d/%d = %.1f%%  <-- BAR B2"
+          % (plural, target, wrong_named, n_wrong,
+             100.0 * wrong_named / max(1, n_wrong)))
     print("  labels the model gave those 23 objects: %s" % wrong_labels)
     print("  objects with ANY proposal at all:      %d/%d true, %d/%d wrong"
           % (true_any, n_true, wrong_any, n_wrong))
@@ -263,7 +264,7 @@ def _classify(rec, keyitems, byimg):
     return "unknown", None
 
 
-def _verdict(r, target=TARGET):
+def _verdict(r, target=selection.DEFAULT_TARGET):
     """The accepted/rejected flag of a verification record.
 
     Newer records carry an explicit `verdict`; older ones (the v3 file) only
@@ -274,7 +275,7 @@ def _verdict(r, target=TARGET):
     return r.get("label") == target
 
 
-def score_verify(path, byimg, keyitems):
+def score_verify(path, byimg, keyitems, target):
     rows = read_jsonl(path)
     print()
     print("=" * 74)
@@ -291,9 +292,9 @@ def score_verify(path, byimg, keyitems):
         nt = nw = nh = ta = wa = ha = 0
         for r in arms[arm]:
             kind, k = _classify(r, keyitems, byimg)
-            v = _verdict(r) is True
+            v = _verdict(r, target) is True
             if kind == "key":
-                if k["answer"] == TARGET:
+                if k["answer"] == target:
                     nt += 1
                     ta += v
                 elif k["answer"]:
@@ -308,7 +309,7 @@ def score_verify(path, byimg, keyitems):
     return summary
 
 
-def score_two_view(path, byimg, keyitems, pairs):
+def score_two_view(path, byimg, keyitems, pairs, target):
     """The pipeline rule: accept only when BOTH views agree."""
     rows = read_jsonl(path)
     byarm = {}
@@ -326,8 +327,8 @@ def score_two_view(path, byimg, keyitems, pairs):
             kind, kk = _classify(va[k], keyitems, byimg)
             if kind != "key":
                 continue
-            both = _verdict(va[k]) is True and _verdict(vb[k]) is True
-            if kk["answer"] == TARGET:
+            both = _verdict(va[k], target) is True and _verdict(vb[k], target) is True
+            if kk["answer"] == target:
                 nt += 1
                 ta += both
             elif kk["answer"]:
@@ -344,21 +345,25 @@ def main():
     ap.add_argument("--verify", default="")
     ap.add_argument("--pairs", default="",
                     help="comma list of arm+arm pairs for the two-view rule")
+    selection.add_args(ap)
     args = ap.parse_args()
+    selection_ctx = selection.from_args(args)
+    target = selection_ctx.target
+    kit = selection_ctx.answer_key_dir
 
     byimg = load_annotations(args.dataset)
-    keyitems = load_answer_key()
+    keyitems = load_answer_key(kit)
     if args.propose:
-        score_propose(args.propose, byimg, keyitems)
+        score_propose(args.propose, byimg, keyitems, target)
     if args.verify:
-        score_verify(args.verify, byimg, keyitems)
+        score_verify(args.verify, byimg, keyitems, target)
         if args.pairs:
             pairs = []
             for p in args.pairs.split(","):
                 if "+" in p:
                     a, b = p.split("+", 1)
                     pairs.append((a.strip(), b.strip()))
-            score_two_view(args.verify, byimg, keyitems, pairs)
+            score_two_view(args.verify, byimg, keyitems, pairs, target)
 
 
 if __name__ == "__main__":
