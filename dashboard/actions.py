@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import re
 import subprocess
 
@@ -41,11 +42,13 @@ def _refuse(events_path, action, digest, message):
 
 
 def preview(action, options=None, events_path=config.EVENTS_PATH, extra_checks=None):
-    # Backward compatibility: legacy callers pass events_path as the second
-    # positional argument (preview(action, events_path)). The new options
-    # argument is a dict; anything else in that slot is an audit path.
-    if options is not None and not isinstance(options, dict):
-        events_path, options = options, None
+    if options is None:
+        options = {}
+    elif isinstance(options, (str, os.PathLike)):
+        # Backward compatibility: legacy callers pass events_path as the second
+        # positional argument. Only path-like values mean the audit path;
+        # dict-like mappings must never be misrouted into that slot.
+        events_path, options = options, {}
     if action not in COMMANDS and action not in DISPLAY_ONLY_ACTIONS:
         raise ValueError(f"action {action!r} is not allowlisted")
     options = dict(options or {})

@@ -115,6 +115,9 @@ def api_preview(payload: dict):
     if not isinstance(action, str) or (action not in COMMANDS
                                        and action not in DISPLAY_ONLY_ACTIONS):
         raise HTTPException(status_code=400, detail=f"action {action!r} is not allowlisted")
+    options = payload.get("options") or {}
+    if not isinstance(options, dict):
+        raise HTTPException(status_code=400, detail="options must be a dict")
     guard = _gpu_owner_guard(action)
     if guard:
         raise HTTPException(status_code=409, detail=guard)
@@ -122,8 +125,8 @@ def api_preview(payload: dict):
     if action == "resume_last_frame":
         extra = state.progress_from_file()
     try:
-        return do_preview(action, options=payload.get("options") or {},
-                          events_path=config.EVENTS_PATH, extra_checks=extra)
+        return do_preview(action, options=options, events_path=config.EVENTS_PATH,
+                          extra_checks=extra)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -135,10 +138,15 @@ def _gpu_owner_guard(action):
     # Amendment A.1: classifier.load_progress is added in Task 6. Resolve it
     # defensively so this task stays self-contained and picks it up later.
     reader = getattr(classifier, "load_progress", None)
-    progress = reader() if callable(reader) else None
-    if progress and progress.get("status") == "running":
+    try:
+        progress = reader() if callable(reader) else None
+    except Exception:
+        progress = None  # a broken reader must not leak a 500; treat as unknown
+    # This guard deliberately runs before confirm/hash validation. A 409 while
+    # the harness or runner owns the box is acceptable fail-closed behavior.
+    if isinstance(progress, dict) and progress.get("status") == "running":
         return "classifier run in progress - GPU launch/release disabled (owner must be told before launch)"
-    if state.lock_snapshot()["state"] == "held":
+    if (state.lock_snapshot() or {}).get("state") == "held":
         return "VLM runner lock held - GPU launch/release disabled"
     return None
 

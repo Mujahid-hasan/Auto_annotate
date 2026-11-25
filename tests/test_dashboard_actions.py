@@ -1,6 +1,7 @@
 import hashlib
 import json
-import json as _json
+from collections import UserDict
+
 from dashboard import actions
 
 def test_preview_is_allowlisted_and_hashed(tmp_path):
@@ -148,3 +149,20 @@ def test_preview_validates_stage_class_and_gate(tmp_path):
             assert "not allowlisted" in str(exc)
         else:
             raise AssertionError(f"options {options} must be refused")
+
+
+def test_preview_options_shim_is_path_like_only(tmp_path):
+    events = tmp_path / "events.jsonl"
+    # Dict-like non-dict mappings are options, never an audit path.
+    for options in (UserDict({"stage": "verify"}), [("stage", "verify")]):
+        p = actions.preview("launch_gpu", options, events_path=events)
+        assert p["options"]["stage"] == "verify"
+        assert events.exists()
+    # A non-path-like scalar must never become an audit path either.
+    before = set(tmp_path.iterdir())
+    try:
+        actions.preview("launch_gpu", 7, events_path=events)
+    except (TypeError, ValueError):
+        pass  # refused in-process before any audit write
+    assert set(tmp_path.iterdir()) == before
+

@@ -242,3 +242,46 @@ def test_gpu_owner_guard_blocks_when_runner_lock_held(monkeypatch):
     assert r.status_code == 409
     assert "lock" in r.json()["detail"].lower()
 
+
+def test_preview_refuses_path_like_options_at_trust_boundary(tmp_path):
+    attacker = tmp_path / "ATTACKER.jsonl"
+    r = client.post("/api/actions/preview", json={
+        "action": "launch_gpu", "options": str(attacker),
+    })
+    assert r.status_code == 400
+    assert not attacker.exists()
+
+
+def test_gpu_owner_guard_blocks_execute_when_runner_lock_held(monkeypatch):
+    calls = []
+    monkeypatch.setattr(actions.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=False)
+    monkeypatch.setattr(state, "lock_snapshot",
+                        lambda *a, **k: {"state": "held", "owner": "operator"})
+    payload = actions.preview("launch_gpu", config.EVENTS_PATH)
+    r = client.post("/api/actions/execute", json={"preview": payload, "confirm": True})
+    assert r.status_code == 409
+    assert "lock" in r.json()["detail"].lower()
+    assert calls == []
+
+
+def test_gpu_owner_guard_handles_non_dict_progress(monkeypatch):
+    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: ["bad"], raising=False)
+    r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
+    assert r.status_code != 500
+    assert r.status_code in (200, 409)
+
+
+def test_gpu_owner_guard_bridge_when_reader_absent(monkeypatch):
+    calls = []
+    monkeypatch.setattr(actions.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
+    monkeypatch.delattr(classifier, "load_progress", raising=False)
+    assert client.post("/api/actions/preview", json={"action": "gpu_status"}).status_code == 200
+    p = client.post("/api/actions/preview", json={"action": "launch_gpu"})
+    assert p.status_code == 200
+    r = client.post("/api/actions/execute", json={"preview": p.json(), "confirm": True})
+    assert r.status_code == 200
+    assert calls and calls[0] == actions.COMMANDS["launch_gpu"]
+
