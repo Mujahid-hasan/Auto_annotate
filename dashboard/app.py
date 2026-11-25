@@ -1,0 +1,116 @@
+"""FastAPI routes for the local auto-annotation control panel."""
+
+import asyncio
+from collections.abc import AsyncIterable
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.sse import EventSourceResponse
+from fastapi.staticfiles import StaticFiles
+
+from dashboard import charts, classifier, config, metrics, state
+from dashboard.actions import COMMANDS
+from dashboard.actions import execute as do_execute
+from dashboard.actions import preview as do_preview
+from dashboard.events import read_events
+
+app = FastAPI(title="Auto-Annotate Control Panel")
+app.mount("/static", StaticFiles(directory=config.DASHBOARD_DIR / "static"), name="static")
+
+
+def snapshot():
+    return {
+        "server": state.server_snapshot(),
+        "gpu": state.gpu_snapshot(),
+        "lock": state.lock_snapshot(),
+        "tasks": state.task_snapshot(),
+        "metrics_available": sorted(config.SCORES_FILES),
+    }
+
+
+@app.get("/api/status")
+def status():
+    return {"ok": True}
+
+
+@app.get("/")
+def index():
+    # Task 9 supplies the real static/index.html; until then serve a shell so
+    # the health check still returns 200. No new files are created here.
+    path = config.DASHBOARD_DIR / "static" / "index.html"
+    if path.is_file():
+        return FileResponse(path)
+    return HTMLResponse("<!doctype html><html><body>Dashboard shell pending</body></html>")
+
+
+@app.get("/api/state")
+def api_state():
+    return snapshot()
+
+
+@app.get("/api/metrics")
+def api_metrics():
+    return {key: metrics.load_scores(path) for key, path in config.SCORES_FILES.items()}
+
+
+@app.get("/api/curve")
+def api_curve(key: str = "crop-verification/telehandler"):
+    if key not in config.CURVE_FILES:
+        raise HTTPException(status_code=400, detail="unknown curve key")
+    return metrics.load_curve(config.CURVE_FILES[key])
+
+
+@app.get("/api/charts")
+def api_charts():
+    return {"sparkline": charts.sparkline([1, 3, 2, 5]),
+            "progress": charts.progress_segments(0, 0, 0)}
+
+
+@app.get("/api/classifier")
+def api_classifier():
+    result = classifier.load_results()
+    if result is None:
+        return {"status": "unavailable", "message": "results not yet available",
+                "primary": [], "secondary": [], "scored": [], "in_flight": [],
+                "source_path": None, "source_sha256": None}
+    scored, in_flight = classifier.split_rows(result)
+    return {"status": result["status"],
+            "message": classifier.availability_message(result),
+            "primary": result.get("primary", []),
+            "secondary": result.get("secondary", []),
+            "scored": scored, "in_flight": in_flight,
+            "source_path": result.get("source_path"),
+            "source_sha256": result.get("source_sha256")}
+
+
+@app.get("/api/events")
+def api_events(tail: int = Query(100, ge=1, le=1000)):
+    return read_events(config.EVENTS_PATH, tail)
+
+
+@app.get("/api/stream", response_class=EventSourceResponse)
+async def stream() -> AsyncIterable[dict]:
+    while True:
+        # snapshot() performs blocking I/O; keep it off the ASGI event loop.
+        yield await asyncio.to_thread(snapshot)
+        await asyncio.sleep(config.POLL_SECONDS)
+
+
+@app.post("/api/actions/preview")
+def api_preview(payload: dict):
+    action = payload.get("action")
+    if not isinstance(action, str) or action not in COMMANDS:
+        raise HTTPException(status_code=400, detail=f"action {action!r} is not allowlisted")
+    try:
+        return do_preview(action, events_path=config.EVENTS_PATH)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/actions/execute")
+def api_execute(payload: dict):
+    try:
+        return do_execute(payload.get("preview"), payload.get("confirm") is True,
+                          events_path=config.EVENTS_PATH)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
