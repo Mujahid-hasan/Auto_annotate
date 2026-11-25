@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto-Annotate Control Panel</title>
+<link rel="stylesheet" href="/static/styles.css"></head>
+<body><div class="dash">
+  <div id="statusbar" class="top"></div>
+  <div id="kpis" class="kpis"></div>
+  <div class="grid">
+    <section class="panel"><h4>LIVE PROGRESS + THROUGHPUT</h4><div id="progress"></div></section>
+    <section class="panel"><h4>DIAL CURVE + WILSON BAND</h4><div id="charts"></div></section>
+  </div>
+  <div class="grid">
+    <section class="panel"><h4>LOGS + RUN HISTORY</h4><div id="logs"></div></section>
+    <section class="panel"><h4>CONTROL SURFACE</h4><div id="control"></div></section>
+  </div>
+  <section class="panel"><h4>MODEL COMPARISON</h4><div id="classifier"></div></section>
+</div>
+<script src="/static/app.js"></script></body></html>
