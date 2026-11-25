@@ -165,6 +165,64 @@ column value:
 A missing or malformed results file renders "Model comparison — results not yet available" and
 no error; a stale file is labelled with its age. No control actions exist for this path.
 
+### 4.6 Classifier feed contract (harness chat, 2026-11-25)
+
+The harness writes **two** local files per class; the dashboard never writes either.
+
+1. `reports/model_comparison/<class>/results.json` — **FINAL, authoritative**. First instance
+   `reports/model_comparison/excavator/results.json`. This is the *only* source of scored numbers.
+2. `reports/model_comparison/<class>/progress.json` — **IN-FLIGHT, never scored**. Atomically
+   rewritten (tmp + rename) after each seed/epoch, so no partial JSON is read.
+
+Both carry `schema_version`, `class`, `generated_at`/`updated_at`, `split_id`, `recipe`,
+`baseline: {model, label}` (ResNet‑18, labelled `current baseline`), `harness_commit`,
+`command`, `cuda_cudnn_versions`, `library_versions`, `n_seeds`, `group_ids`,
+`test_prevalence`, `metric_estimators`.
+
+`progress.json` fields: `status` (`running|complete|failed`), `run_id`, `table`
+(`primary|secondary`), `current_model`, `adaptation` (`LP|FT|PEFT`), `current_seed`,
+`seeds_completed`/`seeds_total`, `stage` (`build_dataset|features|train|evaluate|latency`),
+`current_epoch`/`epochs_total`, `started_at`, `last_update_at`, `eta`, partial
+`current_metrics`, `checkpoint_sha256`, `errors`.
+
+**UI rules**
+- Every value from `progress.json` is labelled **"in‑flight — not a scored result"**.
+  `status != complete` rows are provisional only.
+- PRIMARY (one frozen recipe, all backbones) and SECONDARY (tuned, shortlist only) are separate
+  sections; their ranks are never merged.
+- ResNet‑18 is **`current baseline`**; every paired delta is named `AP_delta_vs_baseline`. The old
+  research‑doc column `AP_delta_vs_ResNet50` is superseded and must not be displayed.
+- **While `progress.json.status == running`, GPU start/release actions are disabled** — one operator
+  on the GPU box at a time, and the owner is told before each launch.
+- Every number carries provenance: checkpoint SHA‑256, library versions, split id.
+- **No p‑values, no "significant" claims** — n = 3 cannot support them. Show per‑seed values and
+  mean ± std with "for this grouped split" wording.
+
+**Full metric set — all 21 columns in `results.json rows[].metrics`:**
+`model_id`, `pretrain_source`, `adaptation`; `seed` + `split_id`; `pos_prevalence` (PR chance
+baseline, printed next to AP); AP / PR‑AUC (primary; sklearn `average_precision_score`, step AP,
+version pinned); ROC‑AUC (secondary threshold‑free view); `threshold` (fixed on grouped validation,
+never test); precision / recall / specificity / F1 / balanced_accuracy / MCC at threshold (F1 never
+alone; MCC shows counts, undefined on degenerate matrices); `confusion_matrix` raw TP/FP/FN/TN,
+pooled **and** per‑site; Brier score; ECE + reliability plot with bins M stated (diagnostic, not a
+ranking criterion); `latency_p50/p90/p99_ms` (CUDA‑event synchronised, batch/warmup/flags declared);
+`throughput_img_s` (large‑batch/offline regime stated); `peak_VRAM_alloc_MiB` and
+`peak_VRAM_reserved_MiB` (same run; reserved is allocator footprint, not the fit criterion);
+config snapshot (`params_M`, resolution, epochs, `early_stop_epoch`, loss/sampler);
+`AP_delta_vs_baseline` (per‑seed paired difference vs ResNet‑18).
+
+Aggregation: mean ± std over 3 seeds for numeric columns; thresholds and early‑stop epochs per seed
+(never averaged); per‑site metrics pooled and as distributions.
+
+Charts: PR curves and confusion matrices per top model keyed by `model + table + seed`, latency
+p50/p90/p99, peak vs reserved VRAM side by side, and the two result tables with the baseline row
+pinned.
+
+Caveats displayed: name the AP estimator (trapezoidal AUPRC is a different estimator and is never
+mixed into one ranking column); F1 ignores true negatives; ROC‑AUC can look optimistic under skew;
+accuracy is not a headline; test‑tuned thresholds are invalid; LP and zero‑shot thresholds/temperature
+fitted on grouped validation only.
+
 ---
 
 ## 5. Data model
@@ -183,6 +241,10 @@ All adapters are read‑only over existing artifacts.
   `{model, table (primary/secondary), seed, metrics, provenance, in_flight: bool}`, `pr_curves`,
   `confusion_matrices`, `latency`, `vram`, `source_path`, `source_sha256`.
   Only `status == complete` rows with `in_flight == false` may feed scored tables or charts.
+- `ClassifierProgress` — read from `progress.json`: `schema_version`, `class`, `status`
+  (`running|complete|failed`), `run_id`, `updated_at`, `table`, `current_model`, `adaptation`,
+  `current_seed`, `seeds_completed/seeds_total`, `stage`, `current_epoch/epochs_total`, `eta`,
+  `current_metrics` (partial), `checkpoint_sha256`, `errors`. Never contributes to scored output.
 - Audit writer: `dashboard/events.jsonl` — `ts, actor, action, target, preview_sha256, result`.
   Snapshot cache: `dashboard/state.json`. Neither touches `Datasets/`, `reports/**` or gate folders.
 
@@ -270,8 +332,11 @@ instead of a shared legend; critical encodings use length and 2D position, not c
   message or `failed`, never a zero score; no fallback to VLM metrics.
 - **Partial classifier rows** — `running` status or `in_flight: true` rows are routed to the
   in‑flight area only; they never enter a scored table, mean±std, ranking or chart.
-- **Competing GPU owners** — launch/release refuses while the classifier run holds the box; the
-  operator gets a clear "owned by another run" state instead of a half-started server.
+- **Competing GPU owners** — launch/release refuses while `progress.json.status == running` (or
+  while the VLM runner lock is held); the operator gets a clear "owned by another run" state
+  instead of a half-started server. The owner is told before each launch.
+- **In‑flight classifier data** — `progress.json` values are provisional only and are labelled
+  "in‑flight — not a scored result"; a malformed atomic file is an error state, never a zero.
 
 ---
 
@@ -280,7 +345,7 @@ instead of a shared legend; critical encodings use length and 2D position, not c
 - Unit tests at deterministic seams with pytest: state builders (lock/port/GPU parsing),
   metric adapters (exact `scores.json`/`curve.csv` values, Wilson intervals, no recompute),
   action gateway (allowlist, preview hash, confirm requirement, audit record, refusal paths),
-  chart builders (stable data, viewBox, point counts), classifier adapter (missing/malformed file, ResNet‑18 baseline label, no cross‑path mixing, no remote calls).
+  chart builders (stable data, viewBox, point counts), classifier adapter (missing/malformed file, ResNet‑18 baseline label, no cross‑path mixing, no remote calls), classifier progress reader (both files, in-flight never scored, GPU-action suppression while running, 21 columns, no p-values/significance claims, provenance rendering).
 - Regression: committed `scores.json` re‑read byte‑identically; no writes into `reports/**`.
 - UI test with the `webapp-testing` skill: serve the real ASGI app on an ephemeral port, verify
   live SSE updates, chart rendering, responsive geometry, and confirm/cancel flows.
@@ -319,4 +384,5 @@ Firecrawl search and page fetches.
 **Project evidence for the model‑comparison section:** `DEEP_RESEARCH_backbone-benchmark-metrics.md`
 (metric protocol), `DEEP_RESEARCH_classifier-design-and-comparison-strategy.md` (build/compare
 strategy), `DEEP_RESEARCH_current-classifier-baseline.md` (observed ResNet‑18 baseline), and the
-owner decisions recorded in the `classifier` session on 2026‑11‑25 (Q17–Q21).
+owner decisions recorded in the `classifier` session on 2026‑11‑25 (Q17–Q21), and the classifier
+feed contract pasted by the owner on 2026‑11‑25 (`results.json` + `progress.json`, 21 columns).
