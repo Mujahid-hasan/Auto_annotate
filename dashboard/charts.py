@@ -55,3 +55,53 @@ def small_multiples(series, per_row=3):
     """Lay out titled ``(title, values)`` tiles in rows of at most ``per_row``."""
     return [{"title": title, "values": list(values), "row": i // per_row}
             for i, (title, values) in enumerate(series)]
+
+
+DIAL_METRICS = ("false_accept", "false_reject", "touches")
+
+
+def dial_curves(rows, metrics=DIAL_METRICS, height=60, width=200):
+    """Build one labelled curve + Wilson band per metric x (arm, column)."""
+    curves = []
+    groups = {}
+    for row in rows:
+        groups.setdefault((row.get("arm", "?"), row.get("column", "?")), []).append(row)
+    for metric in metrics:
+        rate_key = f"{metric}_rate"
+        lo_key = f"{metric}_wilson_lo"
+        hi_key = f"{metric}_wilson_hi"
+        for (arm, column), group in groups.items():
+            ordered = sorted(group, key=lambda r: float(r.get("threshold") or 0))
+            points = []
+            intervals = []
+            for row in ordered:
+                try:
+                    threshold = float(row["threshold"])
+                    rate = float(row[rate_key])
+                    lo = float(row[lo_key])
+                    hi = float(row[hi_key])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                points.append({"threshold": threshold, "rate": round(rate, 6)})
+                intervals.append((lo, hi))
+            if not points:
+                continue
+            curves.append({
+                "metric": metric, "arm": arm, "column": column,
+                "title": f"{metric} - {arm} / {column}",
+                "viewBox": f"0 0 {width} {height}",
+                "points": points,
+                "band": wilson_band(intervals, height=height, width=width),
+            })
+    return curves
+
+
+def chart_payload(curves_by_key):
+    """Assemble dial curves for the charts panel; no fake placeholder series."""
+    dials = []
+    for key, rows in curves_by_key.items():
+        for curve in dial_curves(rows):
+            curve["source"] = key
+            dials.append(curve)
+    tiles = small_multiples([(f"{c['title']} | {c['source']}", c["points"]) for c in dials])
+    return {"dials": dials, "multiples": tiles}

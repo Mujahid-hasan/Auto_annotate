@@ -68,8 +68,10 @@ def api_curve(key: str = "crop-verification/telehandler"):
 
 @app.get("/api/charts")
 def api_charts():
-    return {"sparkline": charts.sparkline([1, 3, 2, 5]),
-            "progress": charts.progress_segments(0, 0, 0)}
+    curves = {key: metrics.load_curve(path) for key, path in config.CURVE_FILES.items()}
+    payload = charts.chart_payload(curves)
+    payload["progress"] = state.progress_from_file()
+    return payload
 
 
 @app.get("/api/classifier")

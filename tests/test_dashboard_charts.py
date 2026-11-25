@@ -26,3 +26,41 @@ def test_small_multiples_max_three_per_row():
                              ("arm-c", [3, 4]), ("arm-d", [4, 5])])
     assert len(tiles) == 4
     assert tiles[0]["row"] == 0 and tiles[3]["row"] == 1
+
+
+from dashboard.charts import dial_curves, chart_payload
+
+ROWS = [
+    {"arm": "arm-b", "column": "twins-allowed", "threshold": "0.9",
+     "false_accept_rate": "0.0", "false_accept_wilson_lo": "0.0",
+     "false_accept_wilson_hi": "0.018754",
+     "false_reject_rate": "0.1", "false_reject_wilson_lo": "0.08",
+     "false_reject_wilson_hi": "0.12",
+     "touches_rate": "0.4", "touches_wilson_lo": "0.35",
+     "touches_wilson_hi": "0.45"},
+    {"arm": "arm-b", "column": "twins-allowed", "threshold": "0.6",
+     "false_accept_rate": "0.01", "false_accept_wilson_lo": "0.005",
+     "false_accept_wilson_hi": "0.02",
+     "false_reject_rate": "0.2", "false_reject_wilson_lo": "0.18",
+     "false_reject_wilson_hi": "0.22",
+     "touches_rate": "0.5", "touches_wilson_lo": "0.45",
+     "touches_wilson_hi": "0.55"},
+]
+
+
+def test_dial_curves_sorted_and_banded():
+    curves = dial_curves(ROWS)
+    assert [c["metric"] for c in curves] == ["false_accept", "false_reject", "touches"]
+    fa = curves[0]
+    assert fa["viewBox"] == "0 0 200 60"
+    assert [p["threshold"] for p in fa["points"]] == [0.6, 0.9]
+    assert fa["band"][0] == "polygon"
+    assert len(fa["band"][3].split()) == 4
+    assert all(0 <= y <= 60 for _, y in fa["band"][1] + fa["band"][2])
+
+
+def test_chart_payload_uses_small_multiples():
+    payload = chart_payload({"crop-verification/telehandler": ROWS})
+    assert len(payload["dials"]) == 3
+    assert {t["row"] for t in payload["multiples"]} == {0}
+    assert all(t["title"] for t in payload["multiples"])

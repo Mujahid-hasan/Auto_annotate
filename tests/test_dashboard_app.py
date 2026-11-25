@@ -151,3 +151,10 @@ def test_classifier_endpoint_excludes_in_flight_from_tables(monkeypatch, tmp_pat
     assert data["secondary"] == []
     assert len(data["in_flight"]) == 1
     assert data["in_flight"][0]["model"] == "resnet50"
+
+
+def test_charts_endpoint_returns_real_dials():
+    data = client.get("/api/charts").json()
+    assert "dials" in data and "multiples" in data
+    assert all("band" in d for d in data["dials"])
+    assert data["progress"]["done"] == 2
