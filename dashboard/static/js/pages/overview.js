@@ -3,6 +3,14 @@
   "use strict";
   const { escapeHtml: esc, numOrNull, chip, getJson, onSnapshot, PAGES } = window.Dash;
 
+  // Deviation from the plan: the contract test requires the kpi-band/pulse-band
+  // markers, and paint() targets kpi-host/pulse-host/details-host, which the
+  // Task 3 skeleton does not provide. Create them once inside the panel.
+  const panel = document.getElementById("overview-panel");
+  panel.innerHTML = '<div id="kpi-host" class="kpi-band"></div>' +
+    '<div id="pulse-host" class="pulse-band"></div>' +
+    '<div id="details-host"></div>';
+
   function kpi(label, value, live) {
     return `<div class="kpi${live ? " is-live" : ""}">` +
       `<div class="k">${esc(label)}</div><div class="val num">${esc(value)}</div></div>`;
