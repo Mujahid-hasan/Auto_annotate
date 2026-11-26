@@ -123,16 +123,18 @@ def _gpu_owner_guard(action):
     """One operator on the GPU box: refuse launch/release while the harness runs or the runner holds the lock."""
     if action not in config.GPU_OWNED_ACTIONS:
         return None
-    # The real reader landed in Task 6. Resolve it defensively so a missing or
-    # broken reader cannot turn a GPU launch/release into a 500.
-    reader = getattr(classifier, "load_progress", None)
+    # Resolve the reader defensively. A missing or broken reader must fail
+    # closed, never turn into an unguarded launch/release or a 500.
+    reader = getattr(classifier, "any_progress_running", None)
+    if not callable(reader):
+        return "classifier progress reader unavailable - GPU launch/release disabled (owner must confirm the box is free)"
     try:
-        progress = reader() if callable(reader) else None
+        running = reader()
     except Exception:
-        progress = None  # a broken reader must not leak a 500; treat as unknown
+        return "classifier progress reader unavailable - GPU launch/release disabled (owner must confirm the box is free)"
     # This guard deliberately runs before confirm/hash validation. A 409 while
     # the harness or runner owns the box is acceptable fail-closed behavior.
-    if isinstance(progress, dict) and progress.get("status") == "running":
+    if running:
         return "classifier run in progress - GPU launch/release disabled (owner must be told before launch)"
     if (state.lock_snapshot() or {}).get("state") == "held":
         return "VLM runner lock held - GPU launch/release disabled"

@@ -7,6 +7,33 @@ from dashboard import config
 
 STATUS = ("running", "complete", "failed")
 
+
+def any_progress_running(root=config.CLASSIFIER_RESULTS_ROOT):
+    """True when ANY class folder's progress.json explicitly says 'running'.
+
+    Unlike load_progress(), which deliberately reads only the first sorted
+    file, the GPU owner guard must see every class: a completed class sorting
+    first must not hide a harness running in another class. This reader is
+    defensive and never raises. Missing, unreadable and malformed files are
+    failed statuses, never running ones, so only an explicit "running" blocks.
+    """
+    try:
+        root = Path(root)
+        if not root.is_dir():
+            return False
+        for path in sorted(root.glob("*/progress.json")):
+            try:
+                data = json.loads(path.read_bytes())
+            except (OSError, ValueError):
+                continue  # failed status: never mistaken for a running harness
+            if isinstance(data, dict) and data.get("status") == "running":
+                return True
+    except Exception:
+        # An unusable root cannot prove a run is in progress. The guard fails
+        # closed separately if this reader is unavailable or raises.
+        return False
+    return False
+
 PROVENANCE_ALIASES = {
     "checkpoint_sha256": ("checkpoint_sha256", "checkpoint_hash", "ckpt_sha256"),
     "library_versions": ("library_versions", "libs", "versions"),

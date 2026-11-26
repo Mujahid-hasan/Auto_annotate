@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from dashboard import actions, classifier, config, state
 from dashboard.app import app
+from dashboard.classifier import any_progress_running as real_any_progress_running
 from dashboard.classifier import load_results as real_load_results
 from dashboard.classifier import load_progress as real_load_progress
 from dashboard.classifier import DISPLAY_METRICS, PROGRESS_LABEL
@@ -54,9 +55,11 @@ def hermetic_dashboard(monkeypatch, tmp_path):
         "status": "complete", "rows": [row], "primary": [row], "secondary": [],
         "source_path": "fake://results.json", "source_sha256": "0" * 64,
     })
-    # load_progress is real as of Task 6: raising=True makes the fixture fail
-    # loudly if that reader ever disappears.
+    # Both classifier readers are patched so unrelated tests stay hermetic;
+    # raising=True makes a renamed or missing reader fail loudly. The real
+    # functions are captured at module scope above (insight #84).
     monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
+    monkeypatch.setattr(classifier, "any_progress_running", lambda *a, **k: False, raising=True)
 
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
 
@@ -215,8 +218,8 @@ def test_gpu_owner_guard_blocks_gpu_actions_while_classifier_running(monkeypatch
     calls = []
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
-    monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: {"status": "running"}, raising=True)
+    monkeypatch.setattr(classifier, "any_progress_running",
+                        lambda *a, **k: True, raising=True)
     for action in ("launch_gpu", "release_gpu"):
         p = client.post("/api/actions/preview", json={"action": action})
         assert p.status_code == 409, p.text
@@ -232,8 +235,8 @@ def test_gpu_owner_guard_leaves_other_actions_alone(monkeypatch):
     calls = []
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
-    monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: {"status": "running"}, raising=True)
+    monkeypatch.setattr(classifier, "any_progress_running",
+                        lambda *a, **k: True, raising=True)
     for action in ("gpu_status", "cancel", "resume_last_frame",
                    "start_annotate", "stop_annotate"):
         assert client.post("/api/actions/preview", json={"action": action}).status_code == 200
@@ -252,15 +255,13 @@ def test_gpu_owner_guard_leaves_other_actions_alone(monkeypatch):
 
 
 def test_gpu_owner_guard_allows_when_progress_not_running(monkeypatch):
-    monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: {"status": "complete"}, raising=True)
+    monkeypatch.setattr(classifier, "any_progress_running",
+                        lambda *a, **k: False, raising=True)
     assert client.post("/api/actions/preview", json={"action": "launch_gpu"}).status_code == 200
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     assert client.post("/api/actions/preview", json={"action": "release_gpu"}).status_code == 200
 
 
 def test_gpu_owner_guard_blocks_when_runner_lock_held(monkeypatch):
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     monkeypatch.setattr(state, "lock_snapshot",
                         lambda *a, **k: {"state": "held", "owner": "operator"})
     r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
@@ -281,7 +282,6 @@ def test_gpu_owner_guard_blocks_execute_when_runner_lock_held(monkeypatch):
     calls = []
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     monkeypatch.setattr(state, "lock_snapshot",
                         lambda *a, **k: {"state": "held", "owner": "operator"})
     payload = actions.preview("launch_gpu", config.EVENTS_PATH)
@@ -291,24 +291,31 @@ def test_gpu_owner_guard_blocks_execute_when_runner_lock_held(monkeypatch):
     assert calls == []
 
 
-def test_gpu_owner_guard_handles_non_dict_progress(monkeypatch):
-    monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: ["bad"], raising=True)
+def test_gpu_owner_guard_fails_closed_when_reader_raises(monkeypatch):
+    def broken_reader(*a, **k):
+        raise RuntimeError("progress reader unavailable")
+
+    monkeypatch.setattr(classifier, "any_progress_running", broken_reader, raising=True)
     r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
-    assert r.status_code != 500
-    assert r.status_code in (200, 409)
+    assert r.status_code == 409, r.text
+    assert "reader unavailable" in r.json()["detail"]
+    assert client.post("/api/actions/preview", json={"action": "gpu_status"}).status_code == 200
 
 
 def test_gpu_owner_guard_bridge_when_reader_absent(monkeypatch):
     calls = []
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
-    monkeypatch.delattr(classifier, "load_progress", raising=False)
+    monkeypatch.delattr(classifier, "any_progress_running", raising=True)
     assert client.post("/api/actions/preview", json={"action": "gpu_status"}).status_code == 200
     p = client.post("/api/actions/preview", json={"action": "launch_gpu"})
-    assert p.status_code == 200
-    r = client.post("/api/actions/execute", json={"preview": p.json(), "confirm": True})
-    assert r.status_code == 200
-    assert calls and calls[0] == actions.COMMANDS["launch_gpu"]
+    assert p.status_code == 409, p.text
+    assert "reader unavailable" in p.json()["detail"]
+    r = client.post("/api/actions/execute", json={"preview": actions.preview(
+        "launch_gpu", config.EVENTS_PATH), "confirm": True})
+    assert r.status_code == 409, r.text
+    assert "reader unavailable" in r.json()["detail"]
+    assert calls == []
 
 
 def test_gpu_owner_guard_activates_with_real_progress_reader(monkeypatch, tmp_path):
@@ -318,8 +325,9 @@ def test_gpu_owner_guard_activates_with_real_progress_reader(monkeypatch, tmp_pa
     path.write_text(json.dumps({"status": "running"}), encoding="utf-8")
     # Import captured the real reader at module scope (insight #84), so this
     # exercises the getattr bridge in _gpu_owner_guard against real file input.
-    monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: real_load_progress(root))
+    monkeypatch.setattr(classifier, "any_progress_running",
+                        lambda *a, **k: real_any_progress_running(root), raising=True)
+    assert real_any_progress_running(root) is True
     r = client.post("/api/actions/preview", json={"action": "launch_gpu"})
     assert r.status_code == 409
     assert "classifier run in progress" in r.json()["detail"]
@@ -333,9 +341,10 @@ def test_gpu_owner_guard_allows_when_progress_failed(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(actions.subprocess, "run",
                         lambda argv, **kw: calls.append(argv) or type("R", (), {"returncode": 0})())
-    monkeypatch.setattr(classifier, "load_progress",
-                        lambda *a, **k: real_load_progress(root), raising=True)
+    monkeypatch.setattr(classifier, "any_progress_running",
+                        lambda *a, **k: real_any_progress_running(root), raising=True)
     assert real_load_progress(root)["status"] == "failed"
+    assert real_any_progress_running(root) is False
 
     p = client.post("/api/actions/preview", json={"action": "launch_gpu"})
     assert p.status_code == 200, p.text
@@ -344,4 +353,23 @@ def test_gpu_owner_guard_allows_when_progress_failed(monkeypatch, tmp_path):
     assert r.status_code == 200, r.text
     # Only the fake subprocess seam was exercised; no real process launched.
     assert calls and all(isinstance(argv, list) for argv in calls)
+
+
+def test_gpu_owner_guard_scans_every_class_not_only_the_first(monkeypatch, tmp_path):
+    """A completed class sorting first must not hide a running harness in another class."""
+    root = tmp_path / "results"
+    # "excavator" sorts before "telehandler" in glob order.
+    first = root / "excavator" / "progress.json"
+    first.parent.mkdir(parents=True, exist_ok=True)
+    first.write_text(json.dumps({"status": "complete"}), encoding="utf-8")
+    second = root / "telehandler" / "progress.json"
+    second.parent.mkdir(parents=True, exist_ok=True)
+    second.write_text(json.dumps({"status": "running"}), encoding="utf-8")
+
+    assert real_any_progress_running(root) is True
+    monkeypatch.setattr(classifier, "any_progress_running",
+                        lambda *a, **k: real_any_progress_running(root), raising=True)
+    p = client.post("/api/actions/preview", json={"action": "launch_gpu"})
+    assert p.status_code == 409, p.text
+    assert "classifier run in progress" in p.json()["detail"]
 
