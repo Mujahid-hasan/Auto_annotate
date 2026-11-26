@@ -425,6 +425,14 @@ def test_password_profile_stop_is_by_port_not_a_name_pattern():
     assert "tmux" not in cmd
 
 
+def test_bigbeast_launch_uses_the_muja_folder_and_one_gpu():
+    launch = rs.resolve_profile("bigbeast-single").launch
+    assert "/home/miraz/muja/models/qwen3vl-awq" in launch
+    assert "/home/miraz/muja/logs/vllm.log" in launch
+    assert "--tensor-parallel-size 1" in launch
+    assert "--max-model-len {maxlen}" in launch
+
+
 def test_password_profile_requires_an_explicit_ssh_helper():
     with pytest.raises(SystemExit) as exc:
         rs.ServerControl(profile="bigbeast-single")

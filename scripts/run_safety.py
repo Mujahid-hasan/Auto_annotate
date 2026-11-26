@@ -69,13 +69,14 @@ LAUNCH_BIGBEAST_SINGLE = (
     "CUDA13=/home/miraz/vllm-env/lib/python3.12/site-packages/nvidia/cu13 && "
     "export PATH=$CUDA13/bin:$PATH CUDA_HOME=$CUDA13 "
     "VLLM_USE_FLASHINFER_SAMPLER=0 && "
+    "mkdir -p /home/miraz/muja/logs && "
     "nohup ./vllm-env/bin/vllm serve "
-    "QuantTrio/Qwen3-VL-30B-A3B-Instruct-AWQ "
+    "/home/miraz/muja/models/qwen3vl-awq "
     "--served-model-name qwen3-vl-verification "
     "--port {port} --tensor-parallel-size 1 --max-model-len {maxlen} "
     "--gpu-memory-utilization 0.95 --quantization awq_marlin "
     "--limit-mm-per-prompt '{{\"image\":1}}' "
-    "> /tmp/vllm_bigbeast.log 2>&1 &"
+    "> /home/miraz/muja/logs/vllm.log 2>&1 &"
 )
 
 PROFILES = {
@@ -507,7 +508,7 @@ class ServerControl:
                 print(f"Server healthy after {time.monotonic() - t0:.0f}s")
                 return
             time.sleep(10)
-        diag = self.ssh("tail -8 /tmp/vllm_bigbeast.log 2>/dev/null || "
+        diag = self.ssh("tail -8 /home/miraz/muja/logs/vllm.log 2>/dev/null || "
                         "tmux list-panes -t auto-annotate:verification -F "
                         "'#{pane_dead}' 2>/dev/null")
         sys.exit(f"FATAL: server not healthy within {startup_timeout}s\n{diag.stdout}")
