@@ -27,8 +27,12 @@ def progress_segments(done, planned, in_flight=0):
             {"kind": "remaining", "value": float(remaining)}]
 
 
-def wilson_band(intervals, height=60, width=200):
+def wilson_band(intervals, height=60, width=200, thresholds=None):
     """Build a Wilson confidence band from ``(lower, upper)`` pairs in 0..1.
+
+    ``thresholds`` are the x positions of the intervals. When supplied, the
+    band uses the SAME value-based x scale as the client's rate polyline;
+    without them it falls back to even index spacing (legacy callers).
 
     Returns a 4-element list::
 
@@ -40,12 +44,17 @@ def wilson_band(intervals, height=60, width=200):
     value for an SVG ``<polygon points="...">`` attribute. Every y stays in
     ``0..height`` for inputs in 0..1, and output is deterministic.
     """
-    upper = [(round(i * width / max(len(intervals) - 1, 1), 2),
-              round(height - u * height, 2))
-             for i, (_, u) in enumerate(intervals)]
-    lower = [(round(i * width / max(len(intervals) - 1, 1), 2),
-              round(height - lo * height, 2))
-             for i, (lo, _) in enumerate(intervals)]
+    xs = list(thresholds) if thresholds is not None else list(range(len(intervals)))
+    low_x, high_x = (min(xs), max(xs)) if xs else (0, 1)
+    span_x = (high_x - low_x) or 1
+
+    def x_pos(value):
+        return round((value - low_x) / span_x * width, 2)
+
+    upper = [(x_pos(x), round(height - u * height, 2))
+             for x, (_, u) in zip(xs, intervals)]
+    lower = [(x_pos(x), round(height - lo * height, 2))
+             for x, (lo, _) in zip(xs, intervals)]
     lower.reverse()  # trace the lower bound right-to-left to close the band
     points_string = " ".join(f"{x},{y}" for x, y in upper + lower)
     return ["polygon", upper, lower, points_string]
@@ -96,7 +105,10 @@ def dial_curves(rows, metrics=DIAL_METRICS, height=60, width=200):
                 "title": f"{metric} - {arm} / {column}",
                 "viewBox": f"0 0 {width} {height}",
                 "points": points,
-                "band": wilson_band(intervals, height=height, width=width),
+                "intervals": [{"lo": round(lo, 6), "hi": round(hi, 6)}
+                              for lo, hi in intervals],
+                "band": wilson_band(intervals, height=height, width=width,
+                                    thresholds=[p["threshold"] for p in points]),
             })
     return curves
 

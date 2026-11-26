@@ -21,6 +21,34 @@ def test_wilson_band():
     assert "polygon" in poly[0]
 
 
+def test_wilson_band_uses_threshold_x_when_supplied():
+    # Regression: index-based x spacing misaligns the band with a curve whose
+    # thresholds are unevenly spaced (e.g. 0, 0.1, 0.3, 0.6, 1.01 in curve.csv).
+    thresholds = [0.0, 0.1, 0.3, 0.6, 1.01]
+    intervals = [(0.01, 0.02)] * len(thresholds)
+    poly = wilson_band(intervals, thresholds=thresholds)
+    lo, hi = min(thresholds), max(thresholds)
+    expected = [round((t - lo) / (hi - lo) * 200, 2) for t in thresholds]
+    assert [x for x, _ in poly[1]] == expected
+    assert [x for x, _ in poly[2]] == list(reversed(expected))
+
+
+def test_dial_band_aligns_with_rate_line_and_exposes_intervals():
+    rows = []
+    for threshold in (0.0, 0.1, 0.3, 0.6, 1.01):
+        rows.append({
+            "arm": "arm-a", "column": "twins-allowed", "threshold": str(threshold),
+            "false_accept_rate": "0.02", "false_accept_wilson_lo": "0.01",
+            "false_accept_wilson_hi": "0.03",
+        })
+    curve = dial_curves(rows)[0]
+    thresholds = [p["threshold"] for p in curve["points"]]
+    lo, hi = min(thresholds), max(thresholds)
+    expected = [round((t - lo) / (hi - lo) * 200, 2) for t in thresholds]
+    assert [x for x, _ in curve["band"][1]] == expected
+    assert curve["intervals"] == [{"lo": 0.01, "hi": 0.03}] * len(rows)
+
+
 def test_small_multiples_max_three_per_row():
     tiles = small_multiples([("arm-a", [1, 2]), ("arm-b", [2, 3]),
                              ("arm-c", [3, 4]), ("arm-d", [4, 5])])
