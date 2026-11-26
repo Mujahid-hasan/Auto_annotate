@@ -27,6 +27,7 @@ import json
 import math
 import os
 import platform
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -38,6 +39,7 @@ from backbones import (
     BACKBONES, BASELINE_DISPLAY, BASELINE_LABEL, BASELINE_MODEL_ID,
     DEFAULT_HEAD_LAYERS, VERSION_MODULES, Backbone, load_shortlist,
 )
+from metric_estimators import average_precision, estimator_info
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET_ROOT = REPO / "tests" / "fixtures" / "model_comparison" / "dataset"
@@ -75,6 +77,9 @@ class EvaluationContext(NamedTuple):
     versions: dict
     cache: FeatureCache
     execution_mode: str
+    val_labels: list[int] = ()
+    val_keys: list[str] = ()
+    val_groups: tuple[str, ...] = ()
 
 
 def primary_specs() -> list[RowSpec]:
@@ -243,22 +248,6 @@ def discover_labels(dataset_root: Path, cls: str, negatives: dict) -> dict:
     }
 
 
-def estimator_info(versions: dict) -> dict:
-    """Name one pinned estimator per metric; never mix trapezoid AUPRC into AP."""
-    sklearn = versions.get("sklearn", "not installed")
-    ap = ("sklearn.metrics.average_precision_score (step AP) v" + sklearn
-          if sklearn != "not installed"
-          else "pinned step-AP v1 (sklearn-equivalent; sklearn not installed)")
-    return {
-        "AP_PR_AUC": ap,
-        "AP": ap,
-        "ROC_AUC": "Mann-Whitney U (sklearn roc_auc_score equivalent)",
-        "Brier": "mean squared error (sklearn brier_score_loss equivalent)",
-        "ECE": f"equal-width binning, M={ECE_BINS}",
-        "trapezoidal_AUPRC": "not used - different estimator, never mixed into AP",
-    }
-
-
 def harness_commit() -> str:
     repo = Path(__file__).resolve().parents[2]
     try:
@@ -289,6 +278,25 @@ def load_frozen(frozen_dir: Path, cls: str) -> tuple[dict, dict, str]:
     return manifest, negatives, hashlib.sha256(raw).hexdigest()
 
 
+def partition_set(manifest: dict, negatives: dict, split: str,
+                  positive_prefix: str) -> tuple[list[int], list[str], list[str], list[str]]:
+    """Build one frozen partition from its counts, groups and negative boxes.
+
+    Both the test and validation partitions go through this one builder so the
+    two cannot drift apart; that is what makes "test data selects nothing"
+    a property of the data flow and not just of a metadata claim.
+    """
+    part = manifest["splits"][split]
+    n_pos = part["positives"]
+    neg_boxes = [box for box in negatives.get("boxes", []) if box.get("split") == split]
+    labels = [1] * n_pos + [0] * len(neg_boxes)
+    keys = [f"{positive_prefix}|{manifest['split_id']}|{i}" for i in range(n_pos)]
+    keys += [str(box.get("key", f"negative|{i}")) for i, box in enumerate(neg_boxes)]
+    groups = part.get("groups") or ["unknown"]
+    sites = [groups[i % len(groups)] for i in range(len(labels))]
+    return labels, keys, groups, sites
+
+
 def evaluation_set(manifest: dict, negatives: dict) -> tuple[list[int], list[str], list[str]]:
     """Build labels/keys/sites from frozen counts and frozen negative boxes.
 
@@ -296,19 +304,66 @@ def evaluation_set(manifest: dict, negatives: dict) -> tuple[list[int], list[str
     later real harness replaces them with dataset crop keys. Every backbone
     still sees the exact same frozen negative boxes.
     """
-    test = manifest["splits"]["test"]
-    n_pos = test["positives"]
-    if n_pos < 1:
+    if manifest["splits"]["test"]["positives"] < 1:
         raise BenchmarkError("frozen test split has no positives")
-    neg_boxes = [box for box in negatives.get("boxes", []) if box.get("split") == "test"]
-    if not neg_boxes:
+    if not [box for box in negatives.get("boxes", []) if box.get("split") == "test"]:
         raise BenchmarkError("frozen negative set has no test boxes")
-    labels = [1] * n_pos + [0] * len(neg_boxes)
-    keys = [f"positive|{manifest['split_id']}|{i}" for i in range(n_pos)]
-    keys += [str(box.get("key", f"negative|{i}")) for i, box in enumerate(neg_boxes)]
-    groups = test.get("groups") or ["unknown"]
-    sites = [groups[i % len(groups)] for i in range(len(labels))]
+    labels, keys, _, sites = partition_set(manifest, negatives, "test", "positive")
     return labels, keys, sites
+
+
+TEMPERATURE_GRID = (0.5, 0.75, 1.0, 1.25, 1.5)
+
+
+def validation_set(manifest: dict, negatives: dict) -> tuple[list[int], list[str], list[str]]:
+    """The grouped validation partition; the only source of decision choices."""
+    labels, keys, groups, _ = partition_set(manifest, negatives, "val", "val_positive")
+    return labels, keys, groups
+
+
+def _best_f1_threshold(labels: list[int], scores: list[float]) -> float:
+    threshold = None
+    best_f1 = -1.0
+    for candidate in sorted(set(scores)):
+        tp = fp = fn = 0
+        for label, score in zip(labels, scores):
+            if score >= candidate:
+                if label:
+                    tp += 1
+                else:
+                    fp += 1
+            elif label:
+                fn += 1
+        denom = 2 * tp + fp + fn
+        f1 = 2 * tp / denom if denom else 0.0
+        if f1 > best_f1:
+            best_f1, threshold = f1, candidate
+    return threshold if threshold is not None else 0.5
+
+
+def fit_decision(labels: list[int], scores: list[float],
+                 groups: list[str]) -> tuple[float, float, dict]:
+    """Fit temperature then threshold on validation only; test data never reads.
+
+    Temperature minimises validation Brier over a declared grid; the threshold
+    maximises validation F1 at that temperature. Ties break on the smaller
+    grid value / lower threshold, so the fit is reproducible.
+    """
+    temperature = min(
+        TEMPERATURE_GRID,
+        key=lambda t: (sum((p ** t - y) ** 2 for p, y in zip(scores, labels)) / len(labels), t),
+    )
+    adjusted = [p ** temperature for p in scores]
+    threshold = _best_f1_threshold(labels, adjusted)
+    metadata = {
+        "source": "grouped validation only",
+        "groups": list(groups),
+        "validation_n": len(labels),
+        "test_used_for_selection": False,
+        "temperature_grid": list(TEMPERATURE_GRID),
+        "criterion": "temperature: minimum validation Brier; threshold: maximum validation F1",
+    }
+    return temperature, round(threshold, 6), metadata
 
 
 def stub_scores(labels: list[int], keys: list[str], seed: int,
@@ -327,27 +382,6 @@ def stub_scores(labels: list[int], keys: list[str], seed: int,
         score = 0.18 + 0.62 * u + (0.06 * bias if label else 0.0)
         scores.append(min(0.999, max(0.001, round(score, 6))))
     return scores
-
-
-def average_precision(labels: list[int], scores: list[float]) -> float:
-    positives = sum(labels)
-    if not positives:
-        return 0.0
-    try:
-        from sklearn.metrics import average_precision_score
-        return float(average_precision_score(labels, scores))
-    except ImportError:
-        pass  # pinned equivalent below; estimator_info records which ran
-    order = sorted(range(len(labels)), key=lambda i: (-scores[i], i))
-    tp = fp = 0
-    total = 0.0
-    for index in order:
-        if labels[index]:
-            tp += 1
-            total += tp / (tp + fp)
-        else:
-            fp += 1
-    return total / positives
 
 
 def roc_auc(labels: list[int], scores: list[float]) -> float:
@@ -427,6 +461,7 @@ def compute_row(spec: RowSpec, seed: int,
     model_id = backbone.model_id
     labels, keys, sites = ctx.labels, ctx.keys, ctx.sites
     head = head_config(head_layers)
+    checkpoint_sha = backbone.checkpoint_sha256()
     if adaptation == "LP":
         features = ctx.cache.get(backbone)
         identity = features["features_sha256"]
@@ -434,9 +469,15 @@ def compute_row(spec: RowSpec, seed: int,
         ctx.cache.reuse(backbone, f"{table}|{model_id}|{seed}")
     else:
         features, vector = None, None
-        identity = backbone.checkpoint_sha256()
+        identity = checkpoint_sha
     scores = stub_scores(labels, keys, seed, identity, vector)
-    threshold = round(0.2 + 0.6 * (int(digest(f"threshold|{seed}|{model_id}")[:8], 16) / 2**32), 4)
+    # Fit identity must not depend on test keys: the test partition selects
+    # nothing, not even the stub's feature hash.
+    fit_identity = f"val|{checkpoint_sha}|{head_layers}"
+    val_scores = stub_scores(ctx.val_labels, ctx.val_keys, seed, fit_identity)
+    temperature, threshold, fit = fit_decision(
+        ctx.val_labels, val_scores, ctx.val_groups)
+    scores = [p ** temperature for p in scores]
     pooled = confusion(labels, scores, threshold)
     per_site = {}
     for site in sorted(set(sites)):
@@ -484,6 +525,8 @@ def compute_row(spec: RowSpec, seed: int,
             "early_stop_epoch": 3 + int(digest(f"stop|{seed}|{model_id}")[:4], 16) % 6,
             "loss_sampler": "weighted CE; plain negatives at 1.5x positives",
             "head": head,
+            "temperature": temperature,
+            "decision_fit": fit,
         },
         "AP_delta_vs_baseline": 0.0,  # patched after the baseline AP is known
     }
@@ -495,7 +538,7 @@ def compute_row(spec: RowSpec, seed: int,
         "metrics": metrics,
         "in_flight": False,
         "provenance": {
-            "checkpoint_sha256": backbone.checkpoint_sha256(),
+            "checkpoint_sha256": checkpoint_sha,
             "checkpoint": backbone.checkpoint,
             "library": backbone.library,
             "entrypoint": backbone.entrypoint,
@@ -547,6 +590,59 @@ def compute_row(spec: RowSpec, seed: int,
         raise BenchmarkError(f"metric columns drift for {row_id}: "
                              f"{sorted(set(METRIC_COLUMNS) ^ set(metrics))}")
     return row, chart
+
+
+AGGREGATED_COLUMNS = (
+    "AP_PR_AUC", "AP", "ROC_AUC", "precision", "recall", "specificity",
+    "F1", "balanced_accuracy", "MCC", "Brier", "ECE",
+    "latency_p50_ms", "latency_p90_ms", "latency_p99_ms", "throughput_img_s",
+    "peak_VRAM_alloc_MiB", "peak_VRAM_reserved_MiB", "AP_delta_vs_baseline",
+)
+
+TABLE_LABELS = {
+    "primary": "primary - frozen production recipe; the only winner basis",
+    "secondary": "secondary - tuned shortlist; illustrative ceiling only",
+}
+
+
+def build_tables(rows: list[dict]) -> dict:
+    """Publish two separately labelled tables; never merge them into one rank.
+
+    Numeric columns aggregate across seeds as mean +/- std. Thresholds and
+    early-stop epochs stay per seed: they are fitted quantities, not scores to
+    be averaged. Only the primary table selects a winner (ADR 0003).
+    """
+    tables = {}
+    for name in ("primary", "secondary"):
+        selected = [row for row in rows if row["table"] == name]
+        by_model: dict[str, list[dict]] = {}
+        for row in selected:
+            by_model.setdefault(row["model"], []).append(row)
+        aggregates: dict[str, dict] = {}
+        per_seed = {"threshold": {}, "early_stop_epoch": {}}
+        for model, model_rows in by_model.items():
+            aggregates[model] = {}
+            for column in AGGREGATED_COLUMNS:
+                values = [row["metrics"][column] for row in model_rows
+                          if isinstance(row["metrics"][column], (int, float))]
+                aggregates[model][column] = {
+                    "mean": round(statistics.fmean(values), 6) if values else None,
+                    "std": round(statistics.pstdev(values), 6) if values else None,
+                    "n": len(values),
+                }
+            per_seed["threshold"][model] = {
+                str(row["seed"]): row["metrics"]["threshold"] for row in model_rows}
+            per_seed["early_stop_epoch"][model] = {
+                str(row["seed"]): row["metrics"]["config_snapshot"]["early_stop_epoch"]
+                for row in model_rows}
+        tables[name] = {
+            "label": TABLE_LABELS[name],
+            "selects_winner": name == "primary",
+            "rows": selected,
+            "aggregates": aggregates,
+            "per_seed": per_seed,
+        }
+    return tables
 
 
 def make_progress(cls, manifest, recipe, command, commit, status,
@@ -604,7 +700,7 @@ def run(args, command, commit) -> int:
         "n_seeds": len(SEEDS),
         "group_ids": [],
         "test_prevalence": 0.0,
-        "metric_estimators": estimator_info(versions),
+        "metric_estimators": estimator_info(versions, ECE_BINS),
         "execution_mode": execution_mode,
         "backends": backend_availability(versions),
         "labels": {},
@@ -619,6 +715,9 @@ def run(args, command, commit) -> int:
             feed_meta=feed_meta, **kwargs))
 
     try:
+        # Invalidate the previous generation before any work: a failed rerun
+        # must never leave complete results beside a failed progress file.
+        results_path.unlink(missing_ok=True)
         publish("running", STAGE_BUILD)
         if args.backend == "real" and not args.dry_run:
             if not args.checkpoint_root or not Path(args.checkpoint_root).is_dir():
@@ -628,6 +727,9 @@ def run(args, command, commit) -> int:
                 "real backbone execution is gated on the authorised run ticket; ticket #14 is dry-run only")
         manifest, negatives, source_sha256 = load_frozen(args.frozen_dir, args.class_name)
         labels, keys, sites = evaluation_set(manifest, negatives)
+        val_labels, val_keys, val_groups = validation_set(manifest, negatives)
+        if not val_labels or not set(val_labels) <= {0, 1} or len(set(val_labels)) < 2:
+            raise BenchmarkError("grouped validation split needs both classes to fit decisions")
         prevalence = sum(labels) / len(labels)
         feed_meta["labels"] = discover_labels(args.dataset_root, args.class_name, negatives)
         feed_meta["group_ids"] = manifest["splits"]["test"]["groups"]
@@ -639,7 +741,8 @@ def run(args, command, commit) -> int:
                              keys)
         ctx = EvaluationContext(labels, keys, sites, manifest["split_id"],
                                 prevalence, source_sha256, versions, cache,
-                                execution_mode)
+                                execution_mode, val_labels, val_keys,
+                                tuple(val_groups))
         publish("running", STAGE_FEATURES, current_model=primary[0].backbone.model_id,
                 adaptation=primary[0].adaptation, table=primary[0].table)
 
@@ -726,6 +829,7 @@ def run(args, command, commit) -> int:
             },
             "feature_cache": cache.as_dict(),
             "rows": rows,
+            "tables": build_tables(rows),
             **charts,
         }
         atomic_write_json(results_path, results)
@@ -743,6 +847,7 @@ def run(args, command, commit) -> int:
         print("[dry-run] deterministic stub scoring over the registry; no GPU, no network, no remote writes")
     else:
         print("note: ticket #14 keeps the deterministic stub; no GPU launch")
+    print(f"prevalence={prevalence:.6f} (test prevalence; AP chance level)")
     print(f"wrote {results_path}")
     print(f"wrote {progress_path}")
     return 0
