@@ -440,19 +440,37 @@ def safe_div(numerator: float, denominator: float) -> float:
     return numerator / denominator if denominator else 0.0
 
 
-def latency_percentiles(seed: int, model_id: str) -> tuple[float, float, float, float]:
-    base = int(digest(f"latency|{seed}|{model_id}")[:8], 16) % 40
-    p50 = round(4.0 + base / 10, 3)
-    p90 = round(p50 * 1.35 + 1.1, 3)
-    p99 = round(p90 * 1.18 + 2.2, 3)
-    throughput = round(1000 / p50 * 1.4, 3)
-    return p50, p90, p99, throughput
+MEASUREMENT_STATUS = {
+    "status": "not_measured",
+    "reason": ("dry-run: no CUDA device is used; latency and VRAM are not "
+               "measured and must never be fabricated"),
+}
 
-
-def vram_peak(seed: int, model_id: str) -> tuple[int, int]:
-    alloc = 512 + int(digest(f"vram|alloc|{seed}|{model_id}")[:8], 16) % 2048
-    reserved = alloc + 128 + int(digest(f"vram|reserved|{seed}|{model_id}")[:8], 16) % 512
-    return alloc, reserved
+# Written protocol for the authorised real run (ticket #16). Dry-run has no
+# CUDA device, so it publishes the declaration plus null values — never numbers
+# invented from a digest. The measuring path is gated on the run ticket.
+MEASUREMENT_PROTOCOL_DISCLOSURE = {
+    **MEASUREMENT_STATUS,
+    "latency": {
+        "estimator": ("CUDA events (torch.cuda.Event start/end) around "
+                      "inference with torch.cuda.synchronize() after warmup"),
+        "warmup": 10,
+        "iterations": 50,
+        "batch": 1,
+        "precision": ("AWQ 4-bit weight-only quantisation; activation precision "
+                      "from checkpoint config (not assumed)"),
+        "flags": ["cuda_events", "synchronized", "warmup_before_timing"],
+        "percentiles": ["p50", "p90", "p99"],
+        "throughput_regime": ("large-batch images/s measured at batch_size=64 over "
+                              "50 timed iterations; latency is measured at batch=1"),
+    },
+    "vram": {
+        "allocated": ("torch.cuda.reset_peak_memory_stats() then "
+                      "torch.cuda.max_memory_allocated()"),
+        "reserved": "torch.cuda.max_memory_reserved()",
+        "separate_columns": True,
+    },
+}
 
 
 def compute_row(spec: RowSpec, seed: int,
@@ -487,8 +505,9 @@ def compute_row(spec: RowSpec, seed: int,
     tp, fp, fn, tn = (pooled[key] for key in ("TP", "FP", "FN", "TN"))
     denom = math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
     mcc = (tp * tn - fp * fn) / denom if denom else None  # undefined on degenerate matrices
-    p50, p90, p99, throughput = latency_percentiles(seed, model_id)
-    alloc, reserved = vram_peak(seed, model_id)
+    # Dry-run has no timing device. Never publish plausible-looking numbers.
+    p50 = p90 = p99 = throughput = None
+    alloc = reserved = None
     ap = average_precision(labels, scores)
     row_id = f"{model_id}|{seed}"
     metrics = {
@@ -578,12 +597,11 @@ def compute_row(spec: RowSpec, seed: int,
         "latency": {
             "p50_ms": p50, "p90_ms": p90, "p99_ms": p99,
             "throughput_img_s": throughput,
-            "batch": 1, "warmup": 10,
-            "flags": "CUDA events declared; stub mode has no CUDA device",
+            **MEASUREMENT_STATUS,
         },
         "vram": {
             "peak_allocated_MiB": alloc, "peak_reserved_MiB": reserved,
-            "source": "deterministic stub; no CUDA device",
+            **MEASUREMENT_STATUS,
         },
     }
     if set(metrics) != set(METRIC_COLUMNS):
@@ -788,6 +806,9 @@ def run(args, command, commit) -> int:
         for row in rows:
             row["metrics"]["AP_delta_vs_baseline"] = round(
                 row["metrics"]["AP"] - baseline_ap[row["seed"]], 6)
+            # Criterion 4: version provenance lives on every row, not only in
+            # the results header. Dry-run states honestly that no CUDA was used.
+            row["provenance"]["cuda_cudnn_versions"] = feed_meta["cuda_cudnn_versions"]
 
         last_model = secondary[-1]
         last_checkpoint = digest(f"ckpt|{last_model.backbone.model_id}|{SEEDS[-1]}")
@@ -816,6 +837,7 @@ def run(args, command, commit) -> int:
             "harness_commit": commit,
             "command": command,
             "execution_mode": execution_mode,
+            "measurement": MEASUREMENT_PROTOCOL_DISCLOSURE,
             "checkpoint_hash_source": CHECKPOINT_HASH_SOURCE,
             "backends": backend_availability(versions),
             "labels": feed_meta["labels"],

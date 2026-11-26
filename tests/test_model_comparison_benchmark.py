@@ -133,7 +133,9 @@ def test_chart_data_is_keyed_by_model_table_and_seed(tmp_path):
     assert {"TP", "FP", "FN", "TN"} <= set(results["confusion_matrices"][key]["pooled"])
     assert results["confusion_matrices"][key]["per_site"]
     assert {"p50_ms", "p90_ms", "p99_ms"} <= set(results["latency"][key])
-    assert results["vram"][key]["peak_reserved_MiB"] >= results["vram"][key]["peak_allocated_MiB"]
+    assert results["vram"][key]["status"] == "not_measured"
+    assert results["vram"][key]["peak_reserved_MiB"] is None
+    assert results["vram"][key]["peak_allocated_MiB"] is None
 
 
 def test_ece_reliability_plot_states_its_bin_count(tmp_path):
