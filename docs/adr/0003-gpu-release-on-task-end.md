@@ -22,6 +22,16 @@ not a follow-up chore or something the owner has to remember.
   SSH wrapper and kills the session.
 - Small deterministic tests and scorer-seam work use no GPU and must never
   start the server. Report "no GPU" explicitly on those tickets.
+- **Additional profile `bigbeast-single` (owner decision 2026-11-26):** the same
+  lifecycle guarantees apply on `miraz@192.168.55.22` (a separate host, GPU 0,
+  port 9013, vLLM 0.30 in `~/vllm-env`) for a single-GPU feasibility stress test
+  only. The wrapper selects the host, GPU set, auth and stop strategy by named
+  profile (`--profile`), never by a bare command name. This profile does **not**
+  change the ownership rule on `megabeast`: GPUs 0 and 5 there remain miraz's
+  and are never touched. The password profile requires an explicit single-attempt
+  SSH helper and reads credentials from the environment; it never writes them
+  to the repo or logs. Stop is by owned port (`fuser -k <port>/tcp`), never by a
+  process-name pattern. Release is verified as GPU 0 idle plus port 9013 closed.
 
 ## Why
 

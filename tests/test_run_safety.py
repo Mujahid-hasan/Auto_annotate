@@ -376,3 +376,87 @@ def test_wrapper_second_instance_exits_without_touching_state(tmp_path):
     finally:
         holder.terminate()
         holder.wait()
+
+
+# ------------------------------------------------------------- remote profiles
+
+
+def test_default_profile_is_megabeast_unchanged():
+    p = rs.resolve_profile()
+    assert p.name == "megabeast"
+    assert p.host == "192.168.55.23"
+    assert p.user == "muja"
+    assert p.gpu_ids == (1, 2)
+    assert p.port == 9013
+    assert p.auth == "key"
+    assert p.stop_mode == "tmux"
+
+
+def test_bigbeast_single_profile_targets_one_gpu_and_port_stop():
+    p = rs.resolve_profile("bigbeast-single")
+    assert p.host == "192.168.55.22"
+    assert p.user == "miraz"
+    assert p.gpu_ids == (0,)
+    assert p.port == 9013
+    assert p.auth == "password"
+    assert p.stop_mode == "port"
+
+
+def test_unknown_profile_fails_closed():
+    with pytest.raises(SystemExit) as exc:
+        rs.resolve_profile("no-such-host")
+    assert "unknown server profile" in str(exc.value).lower()
+
+
+def test_release_checks_the_profiled_gpu_and_port():
+    csv = "index, memory.used [MiB]\n0, 4 MiB\n1, 22000 MiB\n"
+    assert rs.gpus_released(csv, gpu_ids=(0,))[0] is True
+    assert rs.release_verdict(csv, False, gpu_ids=(0,), port=9014)[0] is True
+    ok, detail = rs.release_verdict(csv, True, gpu_ids=(0,), port=9014)
+    assert ok is False
+    assert "9014" in detail
+
+
+def test_password_profile_stop_is_by_port_not_a_name_pattern():
+    cmd = rs.remote_stop_command(gpu_ids=(0,), port=9013, stop_mode="port")
+    assert "fuser -k 9013/tcp" in cmd
+    assert "nvidia-smi --query-gpu=index,memory.used" in cmd
+    assert "pkill" not in cmd
+    assert "tmux" not in cmd
+
+
+def test_password_profile_requires_an_explicit_ssh_helper():
+    with pytest.raises(SystemExit) as exc:
+        rs.ServerControl(profile="bigbeast-single")
+    assert "ssh-helper" in str(exc.value).lower()
+
+    sc = rs.ServerControl(profile="bigbeast-single",
+                          ssh_helper="C:/tools/ssh_once.py")
+    assert sc.ssh_cmd[1].endswith("ssh_once.py")
+    assert sc.ssh_cmd[2] == "192.168.55.22"
+    assert sc.ssh_cmd[3] == "miraz"
+
+
+def test_cli_profile_reaches_server_control(tmp_path, monkeypatch):
+    captured = {}
+
+    class FakeServer:
+        launch_issued = False
+
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def start(self, startup_timeout=600):
+            self.launch_issued = True
+
+        def stop_and_verify(self):
+            return True, "GPU 0: 4 MiB", "", ""
+
+    monkeypatch.setattr(rs, "ServerControl", FakeServer)
+    rc = rs.main(["run", "--manage-server", "--profile", "bigbeast-single",
+                  "--out-dir", str(tmp_path),
+                  "--lock-path", str(tmp_path / "runner.lock"),
+                  "--", sys.executable, "-c", "pass"])
+    assert rc == 0
+    assert captured["profile"] == "bigbeast-single"
+    assert captured["ssh_helper"] is None

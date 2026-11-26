@@ -30,6 +30,7 @@ import socket
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -41,6 +42,61 @@ SERVER_URL = "http://192.168.55.23:9013"
 RELEASE_GPUS = (1, 2)  # GPUs 0 and 5 are miraz's - never touched, never required idle
 IDLE_MAX_MIB = 32      # measured idle baseline is 4 MiB; fail-closed ceiling
 DEFAULT_LOCK = REPO / ".runner.lock"
+
+
+@dataclass(frozen=True)
+class Profile:
+    """One GPU host: server URL, released GPUs, auth and stop strategy."""
+
+    name: str
+    host: str
+    user: str
+    url: str
+    gpu_ids: tuple[int, ...]
+    gpus_env: str
+    port: int
+    auth: str
+    stop_mode: str
+    launch: str
+
+
+LAUNCH_MEGABEAST = (
+    "GPUS={gpus} PORT={port} MAXLEN={maxlen} "
+    "bash ~/auto-annotate/launch_vl_only.sh"
+)
+LAUNCH_BIGBEAST_SINGLE = (
+    "cd /home/miraz && "
+    "CUDA13=/home/miraz/vllm-env/lib/python3.12/site-packages/nvidia/cu13 && "
+    "export PATH=$CUDA13/bin:$PATH CUDA_HOME=$CUDA13 "
+    "VLLM_USE_FLASHINFER_SAMPLER=0 && "
+    "nohup ./vllm-env/bin/vllm serve "
+    "QuantTrio/Qwen3-VL-30B-A3B-Instruct-AWQ "
+    "--served-model-name qwen3-vl-verification "
+    "--port {port} --tensor-parallel-size 1 --max-model-len {maxlen} "
+    "--gpu-memory-utilization 0.95 --quantization awq_marlin "
+    "--limit-mm-per-prompt '{{\"image\":1}}' "
+    "> /tmp/vllm_bigbeast.log 2>&1 &"
+)
+
+PROFILES = {
+    "megabeast": Profile(
+        name="megabeast", host="192.168.55.23", user="muja",
+        url=SERVER_URL, gpu_ids=(1, 2), gpus_env="1,2", port=9013,
+        auth="key", stop_mode="tmux", launch=LAUNCH_MEGABEAST),
+    "bigbeast-single": Profile(
+        name="bigbeast-single", host="192.168.55.22", user="miraz",
+        url="http://192.168.55.22:9013", gpu_ids=(0,), gpus_env="0", port=9013,
+        auth="password", stop_mode="port", launch=LAUNCH_BIGBEAST_SINGLE),
+}
+
+
+def resolve_profile(name: str | None = None) -> Profile:
+    name = name or "megabeast"
+    if name not in PROFILES:
+        sys.exit("unknown server profile: %s" % name)
+    return PROFILES[name]
+
+
 # 0xC000013A (Ctrl-C / close) as signed and unsigned, in case the child dies from
 # the console event before the wrapper does.
 INTERRUPT_CODES = {-1073741510, 3221225786}
@@ -325,21 +381,33 @@ def extract_gpu_csv(stop_output):
 
 
 def release_verdict(stop_output, port_still_open, gpu_ids=RELEASE_GPUS,
-                    max_mib=IDLE_MAX_MIB):
+                    max_mib=IDLE_MAX_MIB, port=9013):
     ok, detail = gpus_released(extract_gpu_csv(stop_output), gpu_ids, max_mib)
     if ok and port_still_open:
-        return False, detail + "; port 9013 still answering"
+        return False, detail + f"; port {port} still answering"
     return ok, detail
 
 
 def remote_stop_command(session="auto-annotate", window="verification",
-                        gpu_ids=RELEASE_GPUS, max_mib=IDLE_MAX_MIB):
-    """QUICKSTART section 5 stop + in-connection nvidia-smi release poll (no SSH polling)."""
+                        gpu_ids=RELEASE_GPUS, max_mib=IDLE_MAX_MIB,
+                        port=9013, stop_mode="tmux"):
+    """Stop the server by tmux window or by the port it owns, then poll release.
+
+    Pattern-based kills are never used: `pkill -f 'vllm serve'` matches the SSH
+    wrapper and kills the session. A port kill only touches the process that
+    owns our port.
+    """
     ids = " ".join(str(g) for g in gpu_ids)
+    if stop_mode == "port":
+        stop = f'fuser -k {port}/tcp 2>/dev/null; sleep 8; '
+    elif stop_mode == "tmux":
+        stop = (f'tmux send-keys -t {session}:{window} C-c 2>/dev/null; '
+                'sleep 8; '
+                f'tmux kill-window -t {session}:{window} 2>/dev/null; ')
+    else:
+        sys.exit("unknown server stop mode: %s" % stop_mode)
     return (
-        f'tmux send-keys -t {session}:{window} C-c 2>/dev/null; '
-        'sleep 8; '
-        f'tmux kill-window -t {session}:{window} 2>/dev/null; '
+        stop +
         'for i in $(seq 1 24); do '
         f'OUT=$(nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits); '
         f'OK=1; for g in {ids}; do '
@@ -359,20 +427,33 @@ class ServerControl:
     start is never stopped (fail-closed refusal, not an invitation to kill).
     """
 
-    def __init__(self, host=SSH_HOST, url=SERVER_URL, gpus="1,2", port=9013, maxlen=8192):
-        if gpus != "1,2":
-            sys.exit("FATAL: only GPUs 1,2 may be used (0 and 5 are miraz's)")
-        self.host = host
-        self.url = url.rstrip("/")
-        self.gpus = gpus
-        self.port = port
+    def __init__(self, profile="megabeast", ssh_helper=None, maxlen=8192,
+                 host=None, url=None, gpus=None, port=None):
+        p = resolve_profile(profile)
+        self.profile = p
+        self.host = host or p.host
+        self.user = p.user
+        self.url = (url or p.url).rstrip("/")
+        self.gpus = gpus or p.gpus_env
+        self.gpu_ids = p.gpu_ids
+        self.port = port or p.port
         self.maxlen = maxlen
+        if self.gpus != p.gpus_env:
+            sys.exit("FATAL: profile %s may only use GPUs %s"
+                     % (p.name, p.gpus_env))
+        if p.auth == "key":
+            self.ssh_cmd = ["ssh", "-o", "ConnectTimeout=15", "-o", "BatchMode=yes",
+                            f"{self.user}@{self.host}"]
+        else:
+            if not ssh_helper:
+                sys.exit("FATAL: password profile %s requires --ssh-helper"
+                         % p.name)
+            self.ssh_cmd = [sys.executable, str(ssh_helper), self.host, self.user]
         self.launch_issued = False
 
     def ssh(self, remote_cmd, timeout=240):
         return subprocess.run(
-            ["ssh", "-o", "ConnectTimeout=15", "-o", "BatchMode=yes",
-             self.host, remote_cmd],
+            [*self.ssh_cmd, remote_cmd],
             capture_output=True, text=True, timeout=timeout)
 
     def healthy(self):
@@ -385,7 +466,7 @@ class ServerControl:
 
     def port_open(self, timeout=3):
         try:
-            with socket.create_connection(("192.168.55.23", self.port), timeout=timeout):
+            with socket.create_connection((self.host, self.port), timeout=timeout):
                 return True
         except OSError:
             return False
@@ -394,6 +475,8 @@ class ServerControl:
         """Any sign of a server - including one still loading (health down)."""
         if self.port_open():
             return f"port {self.port} is already accepting connections"
+        if self.profile.stop_mode != "tmux":
+            return None
         try:
             p = self.ssh("tmux list-windows -t auto-annotate -F '#{window_name}' "
                         "2>/dev/null | grep -qx verification && echo TMUX_YES || true",
@@ -410,33 +493,37 @@ class ServerControl:
             sys.exit(f"FATAL: the inference server is already there ({why}); this "
                      "wrapper owns the whole lifecycle - stop it first "
                      "(QUICKSTART section 5)")
-        cmd = (f"GPUS={self.gpus} PORT={self.port} MAXLEN={self.maxlen} "
-               "bash ~/auto-annotate/launch_vl_only.sh")
+        cmd = self.profile.launch.format(gpus=self.gpus, port=self.port,
+                                         maxlen=self.maxlen)
         self.launch_issued = True
         p = self.ssh(cmd)
         if p.returncode != 0:
             sys.exit(f"FATAL: server launch failed over SSH:\n{p.stdout}\n{p.stderr}")
-        print(f"Server launch issued (GPUs={self.gpus} port={self.port} "
-              f"MAXLEN={self.maxlen}); waiting for /health over HTTP")
+        print(f"Server launch issued (profile={self.profile.name} GPUs={self.gpus} "
+              f"port={self.port} MAXLEN={self.maxlen}); waiting for /health over HTTP")
         t0 = time.monotonic()
         while time.monotonic() - t0 < startup_timeout:
             if self.healthy():
                 print(f"Server healthy after {time.monotonic() - t0:.0f}s")
                 return
             time.sleep(10)
-        diag = self.ssh("tmux list-panes -t auto-annotate:verification -F "
-                        "'#{pane_dead}' 2>/dev/null; tail -5 /tmp/vllm_verification.log")
+        diag = self.ssh("tail -8 /tmp/vllm_bigbeast.log 2>/dev/null || "
+                        "tmux list-panes -t auto-annotate:verification -F "
+                        "'#{pane_dead}' 2>/dev/null")
         sys.exit(f"FATAL: server not healthy within {startup_timeout}s\n{diag.stdout}")
 
     def stop_and_verify(self):
         try:
-            p = self.ssh(remote_stop_command(), timeout=300)
+            p = self.ssh(remote_stop_command(
+                gpu_ids=self.gpu_ids, port=self.port,
+                stop_mode=self.profile.stop_mode), timeout=300)
             out, err = p.stdout, p.stderr
         except (subprocess.TimeoutExpired, OSError) as exc:
             return False, f"stop command failed: {exc}", "", ""
         if p.returncode != 0:
             return False, f"stop command exited {p.returncode}", out, err
-        ok, detail = release_verdict(out, self.healthy())
+        ok, detail = release_verdict(out, self.healthy(), gpu_ids=self.gpu_ids,
+                                     port=self.port)
         return ok, detail, out, err
 
 
@@ -456,7 +543,7 @@ def wait_inner(proc):
 
 
 def run_wrapped(cmd, out_dir, manage_server=False, server=None, startup_timeout=600,
-                lock_path=DEFAULT_LOCK):
+                lock_path=DEFAULT_LOCK, profile="megabeast", ssh_helper=None):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     lock = RunLock(lock_path)
@@ -466,7 +553,7 @@ def run_wrapped(cmd, out_dir, manage_server=False, server=None, startup_timeout=
     reason = "failure"
     try:
         if manage_server:
-            server = server or ServerControl()
+            server = server or ServerControl(profile=profile, ssh_helper=ssh_helper)
             server.start(startup_timeout)
         try:
             proc = subprocess.Popen(cmd)
@@ -525,6 +612,10 @@ def main(argv=None):
                        help="start the vLLM server before, stop + verify release after")
     p_run.add_argument("--startup-timeout", type=int, default=600)
     p_run.add_argument("--lock-path", type=Path, default=DEFAULT_LOCK)
+    p_run.add_argument("--profile", default="megabeast",
+                       help="GPU host profile (megabeast default, bigbeast-single)")
+    p_run.add_argument("--ssh-helper", type=Path, default=None,
+                       help="local single-attempt SSH helper for password profiles")
     p_run.add_argument("inner", nargs=argparse.REMAINDER,
                        help="the inner command (after --)")
 
@@ -544,7 +635,8 @@ def main(argv=None):
             ap.error("run requires an inner command after --")
         return run_wrapped(cmd, args.out_dir, args.manage_server,
                            startup_timeout=args.startup_timeout,
-                           lock_path=args.lock_path)
+                           lock_path=args.lock_path,
+                           profile=args.profile, ssh_helper=args.ssh_helper)
     if args.cmd == "dedupe":
         kept, quarantined = dedupe_log(args.log, args.lock_path)
         print(f"kept={kept} quarantined={quarantined} (earliest reply per pair wins)")
