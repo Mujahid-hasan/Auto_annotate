@@ -62,7 +62,24 @@ def main():
                 for route, selector, text in ROUTES:
                     page.goto(BASE + route, wait_until="domcontentloaded")
                     page.wait_for_selector("#" + selector)
-                    assert text in page.inner_text("#" + selector)
+                    # Deviation from the plan: wait for the page module's async render rather
+                    # than asserting on the static skeleton, compare case-insensitively
+                    # because CSS uppercases KPI labels, and accept the honest unavailable
+                    # placeholder when no classifier scores exist (spec §5.3).
+                    expected = (("PRIMARY", "results not yet available")
+                                if route == "/classifier/results" else (text,))
+                    page.wait_for_function(
+                        """([sel, words]) => {
+                            const el = document.querySelector('#' + sel);
+                            if (!el) return false;
+                            const shown = (el.innerText || '').toLowerCase();
+                            return words.some(w => shown.includes(w.toLowerCase()));
+                        }""",
+                        arg=[selector, list(expected)],
+                        timeout=15000,
+                    )
+                    shown = page.inner_text("#" + selector).lower()
+                    assert any(word.lower() in shown for word in expected)
                     assert page.locator(".rail .nav-row").count() == 10
                     assert page.locator(".legend .chip").count() == 7
                     assert page.evaluate("document.documentElement.dataset.theme") == theme
