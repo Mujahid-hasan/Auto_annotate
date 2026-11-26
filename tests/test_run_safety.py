@@ -431,6 +431,7 @@ def test_bigbeast_launch_uses_the_muja_folder_and_one_gpu():
     assert "/home/miraz/muja/logs/vllm.log" in launch
     assert "--tensor-parallel-size 1" in launch
     assert "--max-model-len {maxlen}" in launch
+    assert "</dev/null" in launch
 
 
 def test_password_profile_requires_an_explicit_ssh_helper():

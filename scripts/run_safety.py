@@ -76,7 +76,7 @@ LAUNCH_BIGBEAST_SINGLE = (
     "--port {port} --tensor-parallel-size 1 --max-model-len {maxlen} "
     "--gpu-memory-utilization 0.95 --quantization awq_marlin "
     "--limit-mm-per-prompt '{{\"image\":1}}' "
-    "> /home/miraz/muja/logs/vllm.log 2>&1 &"
+    "< /dev/null > /home/miraz/muja/logs/vllm.log 2>&1 &"
 )
 
 PROFILES = {
