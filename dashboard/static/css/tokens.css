@@ -1,0 +1,36 @@
+/* dashboard/static/css/tokens.css — measured Editorial Grid tokens, both modes. */
+:root {
+  color-scheme: light;
+  --page: #f3f5f7;
+  --surface: #ffffff;
+  --raised: #e9edf1;
+  --high: #dde3e9;
+  --edge: #5b6775;
+  --text: #0f172a;
+  --dim: #475569;
+  --accent: #0e7490;
+  --emerald: #047857;
+  --amber: #b45309;
+  --rose: #b91c1c;
+  --violet: #6d28d9;
+  --font-display: "Space Grotesk", "Segoe UI", "Trebuchet MS", sans-serif;
+  --font-data: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --rail-w: 206px;
+  --radius: 2px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0a0c10;
+  --surface: #12151a;
+  --raised: #1b2027;
+  --high: #262d36;
+  --edge: #7a8797;
+  --text: #f0f3f7;
+  --dim: #a3afbe;
+  --accent: #2dd4bf;
+  --emerald: #34d399;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  --violet: #a78bfa;
+}
