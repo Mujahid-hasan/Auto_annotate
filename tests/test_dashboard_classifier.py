@@ -290,6 +290,22 @@ def test_forbidden_metric_removed_and_baseline_delta_present(tmp_path):
         assert "AP_delta_vs_baseline" in row["metrics"]
 
 
+def test_progress_current_metrics_strip_forbidden_metric(tmp_path):
+    """Amendment A.0: no AP_delta_vs_ResNet50 in in-flight progress either."""
+    root = tmp_path / "results"
+    _write_progress(root, {"status": "running", "current_metrics": {
+        "AP_delta_vs_ResNet50": 0.7, "AP": 0.5,
+    }})
+    progress = load_progress(root)
+    assert progress["status"] == "running"
+    assert FORBIDDEN_METRICS[0] not in progress["current_metrics"]
+    assert progress["current_metrics"]["AP"] == 0.5
+
+    payload = classifier_payload(root)
+    assert "AP_delta_vs_ResNet50" not in json.dumps(payload)
+    assert payload["progress"]["current_metrics"]["AP"] == 0.5
+
+
 def test_aggregate_seeds_uses_sample_stddev(tmp_path):
     values = (0.60, 0.70, 0.80)
     root = _write(tmp_path, {"class": "excavator", "status": "complete",

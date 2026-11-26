@@ -156,6 +156,17 @@ NON_AGGREGATABLE = ("threshold", "seed", "split_id")
 PROGRESS_LABEL = "in-flight - not a scored result"
 
 
+def _strip_forbidden_progress_metrics(data):
+    """Remove forbidden metrics from a progress view; leave all other fields alone."""
+    metrics = data.get("current_metrics")
+    if isinstance(metrics, dict):
+        data["current_metrics"] = {
+            key: value for key, value in metrics.items()
+            if key not in FORBIDDEN_METRICS
+        }
+    return data
+
+
 def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
     """Read progress.json only. Never scored; malformed file is an error, never a zero."""
     root = Path(root)
@@ -171,10 +182,11 @@ def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
         raw = path.read_bytes()
         data = json.loads(raw)
     except (OSError, ValueError):
-        return {"status": "failed", "source_path": str(path),
-                "source_sha256": hashlib.sha256(raw).hexdigest(),
-                "errors": ["malformed progress file"], "provisional": True,
-                "label": PROGRESS_LABEL}
+        return _strip_forbidden_progress_metrics({
+            "status": "failed", "source_path": str(path),
+            "source_sha256": hashlib.sha256(raw).hexdigest(),
+            "errors": ["malformed progress file"], "provisional": True,
+            "label": PROGRESS_LABEL})
     if not isinstance(data, dict):
         data = {"status": "failed", "errors": ["malformed progress file"]}
     if data.get("status") not in STATUS:
@@ -183,7 +195,7 @@ def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
     data["source_sha256"] = hashlib.sha256(raw).hexdigest()
     data["provisional"] = True
     data["label"] = PROGRESS_LABEL
-    return data
+    return _strip_forbidden_progress_metrics(data)
 
 
 def chart_key(row):
