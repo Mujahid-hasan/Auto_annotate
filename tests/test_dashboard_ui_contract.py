@@ -13,7 +13,7 @@ def test_required_panels_and_labels():
 
 
 def test_explicit_table_titles_and_baseline_label():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
     assert "PRIMARY — frozen production recipe" in js
     assert "SECONDARY — labelled ablations" in js
     assert "current baseline" in js
@@ -21,7 +21,7 @@ def test_explicit_table_titles_and_baseline_label():
 
 
 def test_classifier_legend_is_derived_from_payload():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
     assert "ResNet-18 = current baseline. ResNet-50 = candidate." not in js
     assert "c.baseline" in js
     assert 'label !== "current baseline"' in js
@@ -40,7 +40,7 @@ def test_chart_tiles_are_readable_instruments():
 
 
 def test_phase2_classifier_feed_contract():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
     for label in ("in-flight - not a scored result", "AP_delta_vs_baseline",
                   "PRIMARY — frozen production recipe", "SECONDARY — labelled ablations",
                   "for this grouped split", "for this grouped split (mean ± std",
@@ -118,3 +118,10 @@ def test_overview_is_one_pulse_not_an_inventory():
     assert 'id="overview-panel"' in html
     assert "js/pages/overview.js" in html
     assert "chart-tile" not in js and "renderClassifier" not in js
+
+
+def test_results_page_owns_its_endpoints_and_baseline_stripe():
+    js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
+    assert '"/api/classifier"' in js and '"/api/events"' in js
+    assert '"/api/logs"' not in js and '"/api/stream"' not in js
+    assert 'data-baseline="true"' in js
