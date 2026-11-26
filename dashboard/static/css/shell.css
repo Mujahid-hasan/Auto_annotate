@@ -91,6 +91,7 @@ tr[data-baseline="true"] td:first-child { border-left: 4px solid var(--violet); 
 .chart-axis { font-size: 11px; fill: var(--dim); }
 .chart-grid { stroke: var(--edge); }
 .chart-line { stroke: var(--accent); fill: none; }
+.chart-band { fill: var(--dim); fill-opacity: .18; stroke: var(--dim); stroke-dasharray: 3 2; }
 .chart-ref-label { font-size: 11px; fill: var(--dim); }
 
 .legend { border-top: 2px solid var(--text); padding-top: 10px; margin-top: 24px;
