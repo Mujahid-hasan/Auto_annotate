@@ -35,14 +35,15 @@
 
   function detailsTable() {
     const rows = PAGES.slice(1).map((p) => {
-      const state = p.n <= "05" ? chip("PLANNED", "locked", "□")
-                                 : chip("READY", "locked", "□");
+      const state = chip(p.state, "locked", "□"); // real page-map state, not a page-number guess
       return `<tr><td class="num">${esc(p.n)}</td>` +
         `<td><a href="${esc(p.href)}">${esc(p.label)}</a></td>` +
         `<td>${esc(p.holds)}</td><td>${state}</td></tr>`;
     }).join("");
     return `<table class="detail-table"><thead><tr><th>NO</th><th>DESTINATION</th>` +
-      `<th>WHAT IT HOLDS</th><th>STATE</th></tr></thead><tbody>${rows}</tbody></table>`;
+      `<th>WHAT IT HOLDS</th><th>STATE</th></tr></thead><tbody>${rows}</tbody></table>` +
+      `<p class="muted">Violet stripe marks the pinned baseline; see ` +
+      `<a href="/classifier/results">Classifier Results</a>.</p>`;
   }
 
   function paint(p, s, samples) {

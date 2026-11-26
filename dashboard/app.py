@@ -34,6 +34,21 @@ def status():
     return {"ok": True}
 
 
+@app.get("/api/settings/classifier")
+def classifier_settings():
+    """Allowlisted, read-only options for the Classifier Results comparison drawer.
+
+    Selections are chosen from these real config keys; no scores are computed here.
+    Writing a selection is the settings endpoint in the later plans.
+    """
+    return {
+        "score_files": sorted(config.SCORES_FILES),
+        "curve_files": sorted(config.CURVE_FILES),
+        "metric_columns": ["AP_PR_AUC", "AP_delta_vs_baseline"],
+        "baseline_label": "current baseline",
+    }
+
+
 @app.get("/")
 def index():
     # Serve the real static/index.html when it exists; the shell below is only

@@ -14,7 +14,8 @@
     return null;
   }
 
-  function prSection(entries) {
+  function prSection(entries, width) {
+    const w = width;
     const tiles = [];
     for (const entry of Array.isArray(entries) ? entries : []) {
       // Deviation from the plan: guard malformed payloads so one bad chart field
@@ -24,13 +25,13 @@
       const pts = points.map((p) => {
         const r = Array.isArray(p) ? p[0] : p.recall;
         const q = Array.isArray(p) ? p[1] : p.precision;
-        return `${(Math.max(0, Math.min(1, r)) * 300).toFixed(1)},` +
+        return `${(Math.max(0, Math.min(1, r)) * w).toFixed(1)},` +
                `${(60 - Math.max(0, Math.min(1, q)) * 60).toFixed(1)}`;
       }).join(" ");
       tiles.push(`<div class="spec-tile"><h5>${esc(entry.key)}</h5>` +
-        `<svg viewBox="0 0 300 60" role="img" aria-label="PR curve ${esc(entry.key)}">` +
-        `<line class="chart-grid" x1="0" y1="0" x2="300" y2="0"></line>` +
-        `<line class="chart-grid" x1="0" y1="30" x2="300" y2="30"></line>` +
+        `<svg viewBox="0 0 ${w} 60" class="pr-chart" role="img" aria-label="PR curve ${esc(entry.key)}">` +
+        `<line class="chart-grid" x1="0" y1="0" x2="${w}" y2="0"></line>` +
+        `<line class="chart-grid" x1="0" y1="30" x2="${w}" y2="30"></line>` +
         `<text class="chart-axis" x="2" y="8">precision 1.0</text>` +
         `<text class="chart-axis" x="2" y="38">0.5</text>` +
         `<polyline class="chart-line" points="${esc(pts)}"></polyline></svg>` +
@@ -77,23 +78,53 @@
       : `<p class="muted">no chart data recorded${note ? " · " + esc(note) : ""}</p>`);
   }
 
-  Promise.all([getJson("/api/classifier"), getJson("/api/metrics"),
-               getJson("/api/charts"),
-               getJson("/api/curve?key=crop-verification%2Ftelehandler")]).then(([c, metrics, charts, curve]) => {
-    document.getElementById("analysis-panel").innerHTML =
-      prSection(c && c.pr_curves) + confusion(c && c.confusion_matrices) +
+  function vram(entries) {
+    const tiles = [];
+    const allocAliases = ["peak_allocated_MiB", "peak_alloc_MiB", "peak_VRAM_alloc_MiB", "alloc_MiB"];
+    const reservedAliases = ["peak_reserved_MiB", "peak_VRAM_reserved_MiB", "reserved_MiB"];
+    for (const entry of Array.isArray(entries) ? entries : []) {
+      const alloc = value(entry && entry.payload, allocAliases);
+      const reserved = value(entry && entry.payload, reservedAliases);
+      if (alloc == null && reserved == null) continue;
+      const max = Math.max(alloc || 0, reserved || 0, 1);
+      const allocWidth = ((alloc || 0) / max * 100).toFixed(1);
+      const reservedWidth = ((reserved || 0) / max * 100).toFixed(1);
+      tiles.push(`<div class="spec-tile"><h5>${esc(entry.key)}</h5>` +
+        `<div class="vram-track" role="img" aria-label="alloc ${numOrNull(alloc)} MiB, ` +
+        `reserved ${numOrNull(reserved)} MiB">` +
+        `<div class="vram-reserved" style="width:${reservedWidth}%"></div>` +
+        `<div class="vram-alloc" style="width:${allocWidth}%"></div></div>` +
+        `<p class="muted">alloc ${numOrNull(alloc)} MiB · reserved ${numOrNull(reserved)} MiB</p></div>`);
+    }
+    return `<h3>PEAK VRAM — ALLOC vs RESERVED</h3>` + (tiles.length
+      ? `<div class="spec-tiles">${tiles.join("")}</div>`
+      : `<p class="muted">no chart data recorded · allocator footprint, not the fit criterion</p>`);
+  }
+
+  let lastPayloads = null;
+  function renderAnalysis() {
+    if (!lastPayloads) return;
+    const [c, metrics, charts, curve] = lastPayloads;
+    const host = document.getElementById("analysis-panel");
+    const width = Math.max(120, Math.round((host.clientWidth || 320) - 32));
+    host.innerHTML =
+      prSection(c && c.pr_curves, width) + confusion(c && c.confusion_matrices) +
       bars("LATENCY", c && c.latency, [
         ["p50", "p50_ms", "latency_p50_ms"],
         ["p90", "p90_ms", "latency_p90_ms"],
         ["p99", "p99_ms", "latency_p99_ms"],
       ], "ms", "p50 p90 p99") +
-      bars("PEAK VRAM — ALLOC vs RESERVED", c && c.vram, [
-        ["alloc", "peak_allocated_MiB", "peak_alloc_MiB", "peak_VRAM_alloc_MiB", "alloc_MiB"],
-        ["reserved", "peak_reserved_MiB", "peak_VRAM_reserved_MiB", "reserved_MiB"],
-      ], "MiB", "allocator footprint, not the fit criterion") +
+      vram(c && c.vram) +
       `<p class="muted">fit criterion and pooled/per-site counts come from the results file; ` +
       `unmeasured values are null (status: not_measured). ` +
       `${curve ? "Dial curve available." : "Dial curve unavailable."} ` +
       `${charts ? "Chart payload loaded." : "Chart payload unavailable."}</p>`;
+  }
+  Promise.all([getJson("/api/classifier"), getJson("/api/metrics"),
+               getJson("/api/charts"),
+               getJson("/api/curve?key=crop-verification%2Ftelehandler")]).then((payloads) => {
+    lastPayloads = payloads;
+    renderAnalysis();
   });
+  window.addEventListener("resize", renderAnalysis);
 })();

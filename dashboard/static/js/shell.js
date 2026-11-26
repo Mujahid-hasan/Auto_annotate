@@ -3,23 +3,23 @@
   "use strict";
 
   const PAGES = [
-    { n: "01", label: "Overview", href: "/", holds: "pulse, KPIs, destination table" },
-    { n: "02", label: "Progress", href: "/progress", holds: "live frames, latency, dial curve" },
-    { n: "03", label: "Crop Verification", href: "/crop-verification", holds: "settings, runs, verdicts" },
-    { n: "04", label: "Full-image Annotation", href: "/annotation", holds: "tiling settings, boxes" },
-    { n: "05", label: "Single-image Inference", href: "/inference", holds: "crop and full-image probes" },
-    { n: "06", label: "Classifier Results", href: "/classifier/results", holds: "score tables, baseline" },
-    { n: "07", label: "Classifier Analysis", href: "/classifier/analysis", holds: "PR, confusion, latency, VRAM" },
-    { n: "08", label: "Export", href: "/export", holds: "JSON/CSV/Markdown results" },
-    { n: "09", label: "Logs", href: "/logs", holds: "tailed logs, run history" },
-    { n: "10", label: "Controls", href: "/controls", holds: "allowlisted actions, audit" },
+    { n: "01", label: "Overview", href: "/", holds: "pulse, KPIs, destination table", state: "READY" },
+    { n: "02", label: "Progress", href: "/progress", holds: "live frames, latency, dial curve", state: "READY" },
+    { n: "03", label: "Crop Verification", href: "/crop-verification", holds: "settings, runs, verdicts", state: "PLANNED" },
+    { n: "04", label: "Full-image Annotation", href: "/annotation", holds: "tiling settings, boxes", state: "PLANNED" },
+    { n: "05", label: "Single-image Inference", href: "/inference", holds: "crop and full-image probes", state: "PLANNED" },
+    { n: "06", label: "Classifier Results", href: "/classifier/results", holds: "score tables, baseline", state: "READY" },
+    { n: "07", label: "Classifier Analysis", href: "/classifier/analysis", holds: "PR, confusion, latency, VRAM", state: "READY" },
+    { n: "08", label: "Export", href: "/export", holds: "JSON/CSV/Markdown results", state: "PLANNED" },
+    { n: "09", label: "Logs", href: "/logs", holds: "tailed logs, run history", state: "READY" },
+    { n: "10", label: "Controls", href: "/controls", holds: "allowlisted actions, audit", state: "PLANNED" },
   ];
   const GROUPS = [
     ["Monitor", "01", "02"], ["Workflows", "03", "05"],
     ["Results", "06", "08"], ["System", "09", "10"],
   ];
   const LEGEND = [
-    ["UP", "up", "●"], ["IN-FLIGHT", "flight", "▲"], ["DOWN", "down", "◆"],
+    ["UP", "up", "●"], ["IN-FLIGHT", "flight", "▲"], ["DOWN", "down", "⊘"],
     ["LIVE", "live", "◎"], ["LOCKED", "locked", "□"],
     ["BASELINE", "baseline", "▮"], ["GOOD / BAD", "verdict", "✓ / ✕"],
   ];
@@ -51,6 +51,7 @@
   }
 
   let last = null;
+  let sseState = "CONNECTING";
   const subs = [];
   function onSnapshot(fn) { subs.push(fn); if (last) fn(last); }
   function publish(s) { last = s; subs.forEach((fn) => fn(s)); }
@@ -75,20 +76,22 @@
     return html;
   }
 
-  function statusHtml(s) {
+  function statusHtml(s, connection) {
     if (!s) return chip("SSE CONNECTING", "flight", "▲");
     const server = s.server || {};
     const lock = s.lock || {};
     const rows = [chip(server.healthy ? "UP" : "DOWN",
-                       server.healthy ? "up" : "down", server.healthy ? "●" : "◆")];
+                       server.healthy ? "up" : "down", server.healthy ? "●" : "⊘")];
     rows.push(chip(`LOCK ${lock.state || "unknown"}`, "locked", "□"));
+    if (lock.state === "held") rows.push(chip("IN-FLIGHT", "flight", "▲"));
     for (const [name, task] of Object.entries(s.tasks || {})) {
-      const running = task && task.state === "running";
-      rows.push(chip(`${name}: ${running ? "IN-FLIGHT" : "IDLE"}`,
-                     running ? "flight" : "locked", running ? "▲" : "□"));
+      const word = String(task && task.state || "unknown").toUpperCase();
+      rows.push(chip(`${name}: ${word}`, "locked", "□"));
     }
-    rows.push(chip("GPU 0,5: LOCKED", "locked", "□"));
-    rows.push(chip("SSE LIVE", "live", "◎"));
+    const live = connection === "LIVE";
+    const offline = connection === "OFFLINE";
+    rows.push(chip(live ? "SSE LIVE" : (offline ? "SSE OFFLINE" : "SSE CONNECTING"),
+                   live ? "live" : (offline ? "down" : "flight"), live ? "◎" : "◆"));
     return rows.join("");
   }
 
@@ -97,10 +100,10 @@
     const rows = (g.gpus || []).map((card) => {
       const ours = !!card.ours;
       const forbidden = !!card.forbidden;
-      const state = forbidden ? "locked" : (ours ? "up" : "locked");
+      const state = "locked"; // tenancy is a neutral fact, never an UP/DOWN health hue
       const word = forbidden ? "RESTRICTED" : (ours ? "OURS" : "NOT OURS");
-      return `<span class="chip" data-state="${state}">GPU ${escapeHtml(card.index)} · ` +
-        `${escapeHtml(word)} · ${numOrNull(card.mib)} MiB</span>`;
+      return chip(`GPU ${escapeHtml(card.index)} · ${word} · ${numOrNull(card.mib)} MiB`,
+                  state, "□");
     }).join(" ");
     const age = g.age_s == null ? "age unknown" : `${escapeHtml(g.age_s)}s old`;
     return `<div>${rows || '<span class="muted">no GPU rows</span>'}</div>` +
@@ -121,6 +124,8 @@
       `<main id="page"></main>` +
       `<footer class="legend">${LEGEND.map(([w, st, sh]) => chip(w, st, sh)).join("")}</footer>` +
       `</div>`;
+    const panels = document.getElementById("page-panels");
+    if (panels) document.getElementById("page").appendChild(panels);
     document.getElementById("theme-toggle").addEventListener("click", () => {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
@@ -128,18 +133,22 @@
     });
   }
 
+  function renderStatus(s) {
+    document.getElementById("status-strip").innerHTML = statusHtml(s, sseState);
+    document.getElementById("gpu-snapshot").innerHTML = gpuHtml(s && s.gpu);
+  }
+
   function boot() {
     initTheme();
     mount();
     getJson("/api/state").then((s) => { if (s) publish(s); });
     const es = new EventSource("/api/stream");
+    es.onopen = () => { sseState = "LIVE"; renderStatus(last); };
+    es.onerror = () => { sseState = "OFFLINE"; renderStatus(last); };
     es.onmessage = (event) => {
       try { publish(JSON.parse(event.data)); } catch (e) { /* keep last good snapshot */ }
     };
-    onSnapshot((s) => {
-      document.getElementById("status-strip").innerHTML = statusHtml(s);
-      document.getElementById("gpu-snapshot").innerHTML = gpuHtml(s && s.gpu);
-    });
+    onSnapshot(renderStatus);
   }
 
   window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot, PAGES, LEGEND };

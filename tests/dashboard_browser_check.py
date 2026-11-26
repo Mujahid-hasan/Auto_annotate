@@ -82,6 +82,9 @@ def main():
                     assert any(word.lower() in shown for word in expected)
                     assert page.locator(".rail .nav-row").count() == 10
                     assert page.locator(".legend .chip").count() == 7
+                    assert page.evaluate(
+                        "(sel) => !!document.querySelector(sel).closest('.canvas')",
+                        "#" + selector), "%s panel is outside the shell canvas" % route
                     assert page.evaluate("document.documentElement.dataset.theme") == theme
                 context.close()
             print("browser check OK: 10 routes x 2 themes")
