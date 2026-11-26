@@ -64,6 +64,8 @@ def gpu_snapshot(state_path=config.STATE_PATH):
     """Last verified nvidia-smi output captured by an action, never a live SSH poll."""
     try:
         data = json.loads(Path(state_path).read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {"ts": None, "gpus": [], "age_s": None}
         gpu = data.get("gpu", {})
         ts = gpu.get("ts")
         age = None

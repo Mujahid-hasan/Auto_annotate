@@ -215,6 +215,14 @@ def test_extract_gpu_csv_and_write_snapshot(tmp_path):
     assert snap["age_s"] is not None
 
 
+@pytest.mark.parametrize("payload", ["[]", "42", '"scalar"', "null"])
+def test_gpu_snapshot_tolerates_non_dict_state(tmp_path, payload):
+    # A malformed state.json must fail closed like a missing file, never raise.
+    path = tmp_path / "state.json"
+    path.write_text(payload, encoding="utf-8")
+    assert gpu_snapshot(path) == {"ts": None, "gpus": [], "age_s": None}
+
+
 def test_write_gpu_snapshot_refuses_empty_stdout(tmp_path):
     try:
         write_gpu_snapshot("no gpu rows here", tmp_path / "state.json")
