@@ -213,8 +213,8 @@ function renderControl(c) {
     `${select("class-select", "class", classes)}${select("gate-select", "gate", gates)}</div>` +
     buttons +
     `<p class="muted" id="preview-box">Stage is display-only context; tasks continue by frame.</p>` +
-    (harnessRunning
-      ? `<p class="muted" id="gpu-owner-note">GPU actions disabled — harness running</p>` : "") +
+    `<p class="muted" id="gpu-owner-note"${harnessRunning ? "" : " hidden"}>` +
+    `GPU actions disabled — harness running</p>` +
     `<p class="muted">Audit trail: /api/events. Gates display the owner's answers.txt path only.</p>`;
   const modal = document.getElementById("confirm-modal");
   let pending = null;
@@ -301,6 +301,17 @@ function renderControl(c) {
         `preview failed: ${err && err.message ? err.message : err}`;
     }
   }));
+}
+
+function updateGpuActionState(c) {
+  // Display-only sync: toggle attributes in place so pending preview/modal state survives.
+  const running = !!(c && c.progress && c.progress.status === "running");
+  for (const action of ["launch_gpu", "release_gpu"]) {
+    const button = document.querySelector(`#control button[data-action="${action}"]`);
+    if (button) button.disabled = running;
+  }
+  const note = document.getElementById("gpu-owner-note");
+  if (note) note.hidden = !running;
 }
 
 function noChartData() {
@@ -515,11 +526,24 @@ function renderClassifier(c) {
         `</table>` + fullMetrics(agg)
       : `<p class="muted">No scored rows</p>`);
   };
+  // The legend is derived from the payload, never hardcoded to a known backbone.
+  const legend = () => {
+    const base = c && c.baseline;
+    if (!base || !base.model) return `<p class="muted">baseline not recorded</p>`;
+    const rows = [...(c.primary || []), ...(c.secondary || [])];
+    const candidates = [...new Set(rows
+      .filter((r) => r && r.label !== "current baseline" && r.model)
+      .map((r) => r.model))];
+    const suffix = candidates.length
+      ? ` ${candidates.map((m) => escapeHtml(m)).join(", ")} = candidate.` : "";
+    return `<p class="muted">${escapeHtml(base.model)} = ` +
+      `${escapeHtml(base.label || "current baseline")}.${suffix}</p>`;
+  };
   el.innerHTML = badge + `<p class="muted">${escapeHtml(c.message)} · ` +
     `split ${escapeHtml(c.split_id)} · ${escapeHtml(wording)}. ` +
     `ECE is diagnostic, not a ranking criterion. F1 ignores true negatives. ` +
     `ROC-AUC can look optimistic under skew. No p-values: n=${escapeHtml(c.n_seeds)}.</p>` +
-    `<p class="muted">ResNet-18 = current baseline. ResNet-50 = candidate.</p>` +
+    legend() +
     progressPanel +
     table("PRIMARY — frozen production recipe", c.primary || [], c.primary_aggregate || []) +
     table("SECONDARY — labelled ablations", c.secondary || [], c.secondary_aggregate || []) +
@@ -549,12 +573,33 @@ async function boot() {
   renderProgress(progressData);
   renderCharts(chartData);
   renderLogs(logData);
+  let lastClassifier = classifierData ? JSON.stringify(classifierData) : null;
+  let classifierRefreshInFlight = false;
   const es = new EventSource("/api/stream");
   es.onmessage = (event) => {
     try {
       const s = JSON.parse(event.data);
       renderStatus(s); renderGpu(s.gpu); renderProgress(s.progress);
     } catch (_) {}
+    // The authoritative classifier state comes from /api/classifier, not the
+    // SSE status frame. Re-render only on change; the 409 guard stays server-side.
+    if (classifierRefreshInFlight) return;
+    classifierRefreshInFlight = true;
+    (async () => {
+      try {
+        const c = await getJson("/api/classifier");
+        if (!c) return;
+        const key = JSON.stringify(c);
+        if (key === lastClassifier) return;
+        lastClassifier = key;
+        renderClassifier(c);
+        updateGpuActionState(c);
+      } catch (_) {
+        // A failed classifier fetch must never break the SSE stream.
+      } finally {
+        classifierRefreshInFlight = false;
+      }
+    })();
   };
 }
 boot();

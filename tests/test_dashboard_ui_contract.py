@@ -18,7 +18,15 @@ def test_explicit_table_titles_and_baseline_label():
     assert "SECONDARY — labelled ablations" in js
     assert "current baseline" in js
     assert "in flight - not yet scored" in js
-    assert "ResNet-50" in js
+
+
+def test_classifier_legend_is_derived_from_payload():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "ResNet-18 = current baseline. ResNet-50 = candidate." not in js
+    assert "c.baseline" in js
+    assert 'label !== "current baseline"' in js
+    assert "baseline not recorded" in js
+    assert "escapeHtml(base.model)" in js
 
 
 def test_chart_tiles_are_readable_instruments():
@@ -68,6 +76,18 @@ def test_phase2_renderers_and_labels():
     assert "aria-valuetext" in js
     # Dead helper removed.
     assert "const fmt" not in js
+
+
+def test_sse_keeps_classifier_and_gpu_controls_live():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function updateGpuActionState" in js
+    assert 'c.progress.status === "running"' in js
+    assert "GPU actions disabled — harness running" in js
+    # The refresh must live in the SSE handler, not only in the boot-time fetch.
+    handler = js.split("es.onmessage = (event) => {", 1)[1].split("\n  };", 1)[0]
+    assert "/api/classifier" in handler
+    assert "renderClassifier(c)" in handler
+    assert "updateGpuActionState(c)" in handler
 
 
 def test_spec_4_6_classifier_chart_sections():

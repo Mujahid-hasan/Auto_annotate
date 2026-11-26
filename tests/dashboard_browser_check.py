@@ -86,6 +86,9 @@ def main():
                 assert "for this grouped split" in cl
                 # A.3 always renders this heading; lowercase "in-flight" needs progress.json.
                 assert "In flight" in cl
+                for title in ("PR CURVES", "CONFUSION MATRICES", "LATENCY",
+                              "PEAK VRAM"):
+                    assert title in cl, f"missing classifier chart title: {title}"
             else:
                 # A.4: the availability placeholder is the accepted alternative,
                 # but it must still render positively rather than be skipped.
