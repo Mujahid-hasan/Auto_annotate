@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANALYSIS — Auto-Annotate</title>
+<script>
+  try {
+    var t = localStorage.getItem("ls-theme");
+    document.documentElement.dataset.theme = t ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) { document.documentElement.dataset.theme = "light"; }
+</script>
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/shell.css"></head>
+<body data-page="analysis">
+<div id="shell"></div>
+<main id="page"><section id="analysis-panel" class="pending">Loading analysis…</section></main>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/pages/analysis.js"></script></body></html>

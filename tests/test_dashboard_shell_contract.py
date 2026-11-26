@@ -33,3 +33,25 @@ def test_shell_css_has_structural_rules():
                      ".detail-table", ".legend", ".settings-results",
                      "prefers-reduced-motion", "max-width: 900px"):
         assert selector in CSS
+
+
+def test_all_ten_page_files_exist_and_are_html():
+    pages = ["index.html", "progress.html", "crop-verification.html",
+             "annotation.html", "inference.html", "logs.html", "export.html",
+             "controls.html", "classifier/results.html", "classifier/analysis.html"]
+    for name in pages:
+        text = (STATIC / name).read_text(encoding="utf-8")
+        assert "<!doctype html>" in text.lower()
+        assert 'id="shell"' in text and 'id="page"' in text
+        assert "css/tokens.css" in text and "css/shell.css" in text
+        if name != "index.html":
+            assert 'data-page="' in text
+
+
+def test_each_page_loads_shell_then_its_own_module():
+    for name, module in (("progress.html", "progress.js"),
+                         ("logs.html", "logs.js"),
+                         ("classifier/results.html", "results.js"),
+                         ("classifier/analysis.html", "analysis.js")):
+        text = (STATIC / name).read_text(encoding="utf-8")
+        assert "js/shell.js" in text and module in text

@@ -44,6 +44,28 @@ def index():
     return HTMLResponse("<!doctype html><html><body>Dashboard shell pending</body></html>")
 
 
+PAGE_FILES = {
+    "/progress": "progress.html",
+    "/crop-verification": "crop-verification.html",
+    "/annotation": "annotation.html",
+    "/inference": "inference.html",
+    "/classifier/results": "classifier/results.html",
+    "/classifier/analysis": "classifier/analysis.html",
+    "/export": "export.html",
+    "/logs": "logs.html",
+    "/controls": "controls.html",
+}
+
+
+def _serve_page(filename):
+    return FileResponse(config.DASHBOARD_DIR / "static" / filename)
+
+
+for _route, _filename in PAGE_FILES.items():
+    app.add_api_route(_route, lambda filename=_filename: _serve_page(filename),
+                      methods=["GET"], include_in_schema=False)
+
+
 @app.get("/api/state")
 def api_state():
     return snapshot()
