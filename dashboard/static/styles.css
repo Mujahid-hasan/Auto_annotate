@@ -237,6 +237,16 @@ button:focus-visible { outline-color: var(--up); }
 .chart-tile h5 { margin:0 0 4px; font:600 10px var(--font-display); color:var(--text-dim); }
 .chart-tile svg { height:80px; }
 .chart-tile .ref { stroke:var(--flight); stroke-dasharray:3 3; stroke-width:1; }
+.chart-tile { cursor:pointer; transition:border-color 140ms ease, box-shadow 140ms ease; }
+.chart-tile:hover, .chart-tile:focus-visible { border-color:var(--accent); }
+.chart-tile.is-selected { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.chart-tile[hidden] { display:none; }
+.chart-grid { stroke:var(--line-soft); stroke-width:.5; }
+.chart-axis { fill:var(--text-dim); font:5.5px var(--font-data); }
+.chart-ref-label { fill:var(--flight); font:5.5px var(--font-data); }
+.chart-dot { fill:var(--accent); }
+.chart-dot:hover { fill:var(--text); }
+#chart-detail { margin:4px 0 7px; }
 .filterbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
 .filterbar input, .filterbar select { background:var(--surface-2); color:var(--text);
   border:1px solid var(--line); border-radius:4px; padding:4px 6px; font:10px var(--font-data); }

@@ -21,6 +21,16 @@ def test_explicit_table_titles_and_baseline_label():
     assert "ResNet-50" in js
 
 
+def test_chart_tiles_are_readable_instruments():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    for label in ("chart-metric", "chart-dot", "chart-axis", "chart-ref-label",
+                  "chart-grid", "is-selected", "Select a tile", "FA 1% ceiling",
+                  "FR 10% ceiling", "touch 30% PASS", "Wilson 95%", "threshold "):
+        assert label in js
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    assert ".chart-grid" in css and ".chart-axis" in css and ".chart-dot" in css
+
+
 def test_phase2_classifier_feed_contract():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     for label in ("in-flight - not a scored result", "AP_delta_vs_baseline",

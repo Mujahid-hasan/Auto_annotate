@@ -68,30 +68,98 @@ function renderGpu(g) {
 
 function renderCharts(c) {
   if (!c) return;
+  const el = document.getElementById("charts");
+  const dials = c.dials || [];
+  const tiles = c.multiples || [];
+  if (!dials.length || !tiles.length) {
+    el.innerHTML = `<p class="muted">No curve data — committed curve.csv not available</p>`;
+    return;
+  }
+  const source = dials[0].source || "committed curve.csv";
+  const metrics = [...new Set(dials.map((d) => d.metric))];
+  const decision = {
+    false_accept: {y: 0.01, label: "FA 1% ceiling"},
+    false_reject: {y: 0.10, label: "FR 10% ceiling"},
+    touches: {y: 0.30, label: "touch 30% PASS · 30-50% MARGINAL"},
+  };
   const svgFor = (d) => {
     if (!d.points || !d.points.length) return `<p class="muted">no points</p>`;
     const xs = d.points.map((p) => p.threshold);
     const lo = Math.min(...xs), hi = Math.max(...xs), span = hi - lo || 1;
-    const pts = d.points.map((p) =>
-      `${((p.threshold - lo) / span * 200).toFixed(1)},${(60 - p.rate * 60).toFixed(1)}`).join(" ");
+    const px = (t) => ((t - lo) / span * 200).toFixed(1);
+    const py = (r) => (60 - r * 60).toFixed(1);
+    const pts = d.points.map((p) => `${px(p.threshold)},${py(p.rate)}`).join(" ");
     const band = (d.band && d.band[3]) || "";
-    const ref = d.metric === "false_accept" ? 60 - 0.01 * 60 :
-                (d.metric === "touches" ? 60 - 0.30 * 60 : null);
-    return `<svg viewBox="${escapeHtml(d.viewBox)}" role="img" aria-label="${escapeHtml(d.title)}">` +
-      (band ? `<polygon points="${escapeHtml(band)}" fill="rgba(76,201,240,.18)"></polygon>` : "") +
-      (ref == null ? "" : `<line class="ref" x1="0" y1="${escapeHtml(ref)}" ` +
-        `x2="200" y2="${escapeHtml(ref)}"></line>`) +
+    const bar = decision[d.metric];
+    const dots = d.points.map((p, i) => {
+      const iv = (d.intervals || [])[i] || {};
+      const tip = `threshold ${p.threshold} · rate ${(p.rate * 100).toFixed(2)}%` +
+        (iv.lo == null ? "" : ` · Wilson 95% ${iv.lo}-${iv.hi}`);
+      return `<circle class="chart-dot" cx="${px(p.threshold)}" cy="${py(p.rate)}" r="1.7">` +
+        `<title>${escapeHtml(tip)}</title></circle>`;
+    }).join("");
+    return `<svg viewBox="${escapeHtml(d.viewBox || "0 0 200 60")}" ` +
+      `role="img" aria-label="${escapeHtml(d.title)} Wilson 95% band">` +
+      `<line class="chart-grid" x1="0" y1="0" x2="200" y2="0"></line>` +
+      `<line class="chart-grid" x1="0" y1="30" x2="200" y2="30"></line>` +
+      `<line class="chart-grid" x1="0" y1="60" x2="200" y2="60"></line>` +
+      `<text class="chart-axis" x="2" y="6">100%</text>` +
+      `<text class="chart-axis" x="2" y="36">50%</text>` +
+      `<text class="chart-axis" x="2" y="58">0%</text>` +
+      (band ? `<polygon points="${escapeHtml(band)}" fill="rgba(76,201,240,.22)"></polygon>` : "") +
+      (bar ? `<line class="ref" x1="0" y1="${escapeHtml(py(bar.y))}" ` +
+        `x2="200" y2="${escapeHtml(py(bar.y))}"></line>` +
+        `<text class="chart-ref-label" x="198" ` +
+        `y="${Math.max(7, Math.min(55, +py(bar.y) - 2))}" ` +
+        `text-anchor="end">${escapeHtml(bar.label)}</text>` : "") +
       `<polyline points="${escapeHtml(pts)}" fill="none" stroke="var(--accent)" stroke-width="1.5"></polyline>` +
-      `</svg>`;
+      dots + `</svg>`;
   };
-  const tiles = (c.multiples || []).map((t) =>
-    `<div class="chart-tile"><h5>${escapeHtml(t.title)}</h5>` + (() => {
-      const d = (c.dials || []).find((x) => `${x.title} | ${x.source}` === t.title);
-      return d ? svgFor(d) : `<p class="muted">no points</p>`;
-    })() + `</div>`).join("");
-  document.getElementById("charts").innerHTML =
-    `<p class="muted">Committed curve.csv · Wilson 95% bands · dashed line = project decision bar</p>` +
-    `<div class="chart-tiles">${tiles || `<p class="muted">No curve data</p>`}</div>`;
+  const options = ["all", ...metrics].map((m) =>
+    `<option value="${escapeHtml(m)}">${escapeHtml(m === "all" ? "all metrics" : m)}</option>`).join("");
+  const card = (t) => {
+    const d = dials.find((x) => `${x.title} | ${x.source}` === t.title);
+    if (!d) return "";
+    const short = t.title.split(" | ")[0];
+    const range = d.points.length
+      ? `${d.points[0].threshold} to ${d.points[d.points.length - 1].threshold} · ${d.points.length} points`
+      : "no points";
+    return `<div class="chart-tile" data-metric="${escapeHtml(d.metric)}" tabindex="0" ` +
+      `aria-label="${escapeHtml(short)}"><h5>${escapeHtml(short)}</h5>` +
+      svgFor(d) + `<p class="muted">threshold ${escapeHtml(range)}</p></div>`;
+  };
+  el.innerHTML =
+    `<p class="muted">Committed curve.csv · Wilson 95% band (shaded) · source: ` +
+    `<code>${escapeHtml(source)}</code></p>` +
+    `<div class="filterbar"><label class="muted">metric ` +
+    `<select id="chart-metric">${options}</select></label></div>` +
+    `<p class="muted" id="chart-detail">Select a tile for exact values; hover a point for its Wilson interval.</p>` +
+    `<div class="chart-tiles">${tiles.map(card).join("") || `<p class="muted">No curve data</p>`}</div>`;
+  const detail = (tile) => {
+    const heading = tile.querySelector("h5");
+    const d = heading && dials.find((x) => heading.textContent === x.title);
+    if (!d) return;
+    el.querySelectorAll(".chart-tile").forEach((n) => n.classList.remove("is-selected"));
+    tile.classList.add("is-selected");
+    const rows = d.points.map((p, i) => {
+      const iv = (d.intervals || [])[i] || {};
+      return `t=${p.threshold} rate=${(p.rate * 100).toFixed(2)}%` +
+        (iv.lo == null ? "" : ` Wilson ${iv.lo}-${iv.hi}`);
+    }).join(" · ");
+    document.getElementById("chart-detail").textContent = `${d.title}: ${rows}`;
+  };
+  el.querySelectorAll(".chart-tile").forEach((tile) => {
+    tile.addEventListener("click", () => detail(tile));
+    tile.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); detail(tile); }
+    });
+  });
+  document.getElementById("chart-metric").addEventListener("change", (e) => {
+    const chosen = e.target.value;
+    el.querySelectorAll(".chart-tile").forEach((tile) => {
+      tile.hidden = chosen !== "all" && tile.dataset.metric !== chosen;
+    });
+  });
 }
 
 function renderLogs(data) {
