@@ -1,5 +1,9 @@
 # tests/test_dashboard_shell_contract.py
+import pytest
+from fastapi.testclient import TestClient
+
 from dashboard import config
+from dashboard.app import PAGE_FILES, app
 
 STATIC = config.DASHBOARD_DIR / "static"
 JS = (STATIC / "js" / "shell.js").read_text(encoding="utf-8")
@@ -55,3 +59,23 @@ def test_each_page_loads_shell_then_its_own_module():
                          ("classifier/analysis.html", "analysis.js")):
         text = (STATIC / name).read_text(encoding="utf-8")
         assert "js/shell.js" in text and module in text
+
+
+@pytest.mark.parametrize("route, filename", sorted(PAGE_FILES.items()))
+def test_page_routes_serve_their_own_html(route, filename):
+    response = TestClient(app).get(route)
+    assert response.status_code == 200
+    assert "<!doctype html>" in response.text.lower()
+    assert 'id="shell"' in response.text
+    assert 'id="page"' in response.text
+    assert "<title>" in response.text
+
+
+@pytest.mark.parametrize("override", ["../app.py", r"C:\Windows\win.ini", "static/app.js"])
+def test_page_routes_refuse_client_filename_override(override):
+    response = TestClient(app).get("/progress", params={"filename": override})
+    assert response.status_code == 200
+    assert "<!doctype html>" in response.text.lower()
+    assert 'id="shell"' in response.text
+    assert "def snapshot" not in response.text
+    assert "[extensions]" not in response.text

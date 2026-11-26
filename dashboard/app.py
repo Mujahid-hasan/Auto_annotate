@@ -57,13 +57,28 @@ PAGE_FILES = {
 }
 
 
+_STATIC_DIR = config.DASHBOARD_DIR / "static"
+
+
 def _serve_page(filename):
-    return FileResponse(config.DASHBOARD_DIR / "static" / filename)
+    if filename not in PAGE_FILES.values():
+        raise ValueError("page not allowlisted")
+    return FileResponse(_STATIC_DIR / filename)
+
+
+def _page_route(filename):
+    # Deviation from the plan: a lambda with `filename=_filename` makes FastAPI
+    # expose `filename` as an optional query parameter, allowing arbitrary file
+    # reads via /progress?filename=../app.py. A zero-argument closure has no
+    # client-controllable parameter.
+    def endpoint():
+        return _serve_page(filename)
+    return endpoint
 
 
 for _route, _filename in PAGE_FILES.items():
-    app.add_api_route(_route, lambda filename=_filename: _serve_page(filename),
-                      methods=["GET"], include_in_schema=False)
+    app.add_api_route(_route, _page_route(_filename), methods=["GET"],
+                      include_in_schema=False)
 
 
 @app.get("/api/state")
