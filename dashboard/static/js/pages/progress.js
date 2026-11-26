@@ -18,8 +18,8 @@
     const py = (r) => (60 - r * 60).toFixed(1);
     const pts = d.points.map((p) => `${px(p.threshold)},${py(p.rate)}`).join(" ");
     // Deviation from the plan: the chart is labelled "Wilson 95% band" but the
-    // plan's snippet never rendered it. Backend band points use a 200-unit x-axis;
-    // scale them into our container-sized viewBox.
+    // plan's snippet never rendered it. Backend band points use a 200-unit x-axis
+    // and are mapped onto the polyline's fixed 300-unit x-axis.
     const band = (d.band && d.band[3]) || "";
     const host = document.getElementById("dial-host");
     const w = Math.max(300, Math.round(host.clientWidth || 300));
@@ -31,7 +31,7 @@
       `<text class="chart-axis" x="2" y="38">50%</text>` +
       `<text class="chart-axis" x="2" y="58">0%</text>` +
       (band ? `<polygon class="chart-band" points="${esc(band)}" ` +
-        `transform="scale(${(w / 200).toFixed(4)},1)"></polygon>` : "") +
+        `transform="scale(1.5,1)"></polygon>` : "") +
       `<polyline class="chart-line" points="${esc(pts)}"></polyline></svg>` +
       `<p class="muted">${esc(d.title)} · Wilson 95% band · ` +
       `${esc(d.points.length)} points</p>`;
