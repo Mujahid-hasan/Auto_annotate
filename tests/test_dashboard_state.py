@@ -223,6 +223,14 @@ def test_gpu_snapshot_tolerates_non_dict_state(tmp_path, payload):
     assert gpu_snapshot(path) == {"ts": None, "gpus": [], "age_s": None}
 
 
+@pytest.mark.parametrize("gpu_value", ['"oops"', "[1, 2]", "42"])
+def test_gpu_snapshot_tolerates_non_dict_gpu_value(tmp_path, gpu_value):
+    # A dict state.json whose "gpu" value is not a dict must also fail closed.
+    path = tmp_path / "state.json"
+    path.write_text('{"gpu": ' + gpu_value + "}", encoding="utf-8")
+    assert gpu_snapshot(path) == {"ts": None, "gpus": [], "age_s": None}
+
+
 def test_write_gpu_snapshot_refuses_empty_stdout(tmp_path):
     try:
         write_gpu_snapshot("no gpu rows here", tmp_path / "state.json")
