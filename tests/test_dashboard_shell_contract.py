@@ -79,3 +79,11 @@ def test_page_routes_refuse_client_filename_override(override):
     assert 'id="shell"' in response.text
     assert "def snapshot" not in response.text
     assert "[extensions]" not in response.text
+
+
+def test_progress_page_owns_only_progress_endpoints():
+    js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
+    for path in ("/api/progress", "/api/metrics", "/api/curve", "/api/charts"):
+        assert f'"{path}"' in js
+    assert "/api/logs" not in js and "/api/classifier" not in js
+    assert "Wilson 95%" in js and "chart-axis" in js
