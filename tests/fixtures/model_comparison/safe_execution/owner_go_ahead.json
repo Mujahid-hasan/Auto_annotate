@@ -1,0 +1,11 @@
+{
+  "announcement_id": "0a77c1731c46f988fa7fec752ff66c6bfb6e37120e2ca5e4539ee6e65f83e1db",
+  "approved_at": "2026-11-26T00:00:01Z",
+  "approved_by": "owner",
+  "class": "excavator",
+  "gpu_ids": [2],
+  "note": "SYNTHETIC fixture - not an owner approval",
+  "schema_version": 1,
+  "scratch_root": "/home/muja/model_comparison_scratch",
+  "synthetic": true
+}
