@@ -87,3 +87,11 @@ def test_progress_page_owns_only_progress_endpoints():
         assert f'"{path}"' in js
     assert "/api/logs" not in js and "/api/classifier" not in js
     assert "Wilson 95%" in js and "chart-axis" in js
+
+
+def test_logs_page_filters_and_owns_its_endpoints():
+    js = (STATIC / "js" / "pages" / "logs.js").read_text(encoding="utf-8")
+    assert '"/api/logs"' in js and '"/api/events"' in js
+    assert "log-filter" in js and "log-severity" in js
+    assert "RUN HISTORY" in js and "sha256" in js
+    assert '"/api/classifier"' not in js
