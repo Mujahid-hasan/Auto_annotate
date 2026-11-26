@@ -106,3 +106,15 @@ def test_spec_4_6_classifier_chart_sections():
 def test_baseline_row_is_pinned_first_in_both_tables():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'label === "current baseline"' in js
+
+
+def test_overview_is_one_pulse_not_an_inventory():
+    js = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    for marker in ("kpi-band", "pulse-band", "detail-table", "NO", "DESTINATION",
+                   "WHAT IT HOLDS", "STATE", "sparkline", "frame progress",
+                   "tok/s", "ETA", "not_measured"):
+        assert marker in js
+    assert 'id="overview-panel"' in html
+    assert "js/pages/overview.js" in html
+    assert "chart-tile" not in js and "renderClassifier" not in js
