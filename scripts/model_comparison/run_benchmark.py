@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Ticket #13: benchmark CLI seam and results/progress contracts.
+"""Ticket #14: registry-backed benchmark CLI seam and results/progress contracts.
 
-Runs end to end on the committed synthetic fixture with a deterministic stub
-model. It consumes the frozen split manifest and negative set produced by
-``build_dataset.py`` (ticket #12) and writes two local files per class:
+Runs end to end on the committed synthetic fixture with deterministic stub
+scoring over the real backbone registry. It consumes the frozen split manifest
+and negative set produced by ``build_dataset.py`` (ticket #12) and writes two
+local files per class:
 
   results.json   FINAL, authoritative scored rows plus PR curves, confusion
                  matrices, latency percentiles and VRAM, atomically published.
@@ -20,6 +21,8 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import importlib.metadata as metadata
+import importlib.util as importlib_util
 import json
 import math
 import os
@@ -30,23 +33,77 @@ import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
+from adapters import TUNED_HEAD_LAYERS, FeatureCache, head_config
+from backbones import (
+    BACKBONES, BASELINE_DISPLAY, BASELINE_LABEL, BASELINE_MODEL_ID,
+    DEFAULT_HEAD_LAYERS, VERSION_MODULES, Backbone, load_shortlist,
+)
+
+REPO = Path(__file__).resolve().parents[2]
+DEFAULT_DATASET_ROOT = REPO / "tests" / "fixtures" / "model_comparison" / "dataset"
 SCHEMA_VERSION = 1
 SEEDS = (1337, 1338, 1339)
 ECE_BINS = 10
 EPOCHS_TOTAL = 8
 PROGRESS_LABEL = "in-flight - not a scored result"
+BACKENDS = ("stub", "real")
+CHECKPOINT_HASH_SOURCE = "registry checkpoint descriptor; no local weights in dry-run"
 STAGE_BUILD, STAGE_FEATURES, STAGE_TRAIN, STAGE_EVALUATE, STAGE_LATENCY = (
     "build_dataset", "features", "train", "evaluate", "latency",
 )
 
-class ModelSpec(NamedTuple):
-    """One benchmark row definition, including the table that owns it."""
 
-    model_id: str
-    pretrain_source: str
+class RowSpec(NamedTuple):
+    """One benchmark row: a registry backbone plus its table and recipe."""
+
+    backbone: Backbone
     adaptation: str
     label: str
     table: str
+    head_layers: int
+
+
+class EvaluationContext(NamedTuple):
+    """Immutable per-run inputs shared by every row computation."""
+
+    labels: list[int]
+    keys: list[str]
+    sites: list[str]
+    split_id: str
+    prevalence: float
+    source_sha256: str
+    versions: dict
+    cache: FeatureCache
+    execution_mode: str
+
+
+def primary_specs() -> list[RowSpec]:
+    """All addressable backbones under one frozen recipe; baseline is pinned."""
+    specs = []
+    for backbone in BACKBONES:
+        if backbone.model_id == BASELINE_MODEL_ID:
+            specs.append(RowSpec(backbone, "FT",
+                                 f"current baseline: {BASELINE_DISPLAY}",
+                                 "primary", DEFAULT_HEAD_LAYERS))
+        else:
+            specs.append(RowSpec(backbone, "LP", "candidate",
+                                 "primary", DEFAULT_HEAD_LAYERS))
+    return specs
+
+
+def secondary_specs(shortlist: tuple[Backbone, ...]) -> list[RowSpec]:
+    """Configurable shortlist; the tuned recipe is declared on the registry row."""
+    specs = []
+    for backbone in shortlist:
+        adaptation = backbone.tuned_adaptation
+        layers = (TUNED_HEAD_LAYERS if adaptation == "FT"
+                  else backbone.default_head_layers)
+        specs.append(RowSpec(
+            backbone, adaptation,
+            f"secondary: tuned {backbone.model_id}, {layers}-layer head",
+            "secondary", layers,
+        ))
+    return specs
 
 # Owner-supplied feed contract (dashboard spec 4.6). This is the research
 # table's 21 rows expanded into the distinct reader columns, with the old
@@ -78,30 +135,6 @@ RECIPE = {
     },
     "validation_fraction": 0.15,
 }
-
-# (model_id, pretrain_source, adaptation, row label). ResNet-18 is the pinned
-# baseline row, not a candidate; ResNet-50 is explicitly a candidate.
-PRIMARY_MODELS = (
-    ModelSpec("resnet18", "torchvision IN-1k", "FT", "current baseline: ResNet-18", "primary"),
-    ModelSpec("resnet50", "torchvision IN-1k", "LP", "candidate", "primary"),
-    ModelSpec("convnextv2_tiny", "timm IN-22k", "LP", "candidate", "primary"),
-    ModelSpec("efficientnetv2_s", "timm IN-1k", "LP", "candidate", "primary"),
-    ModelSpec("swin_t", "timm IN-22k", "LP", "candidate", "primary"),
-    ModelSpec("dinov2_vitb", "Hugging Face LVD-1689M", "LP", "candidate", "primary"),
-    ModelSpec("dinov3_vitb", "Hugging Face LVD-1689M", "LP", "candidate", "primary"),
-    ModelSpec("siglip2_b16", "Hugging Face WebLI", "LP", "candidate", "primary"),
-)
-SECONDARY_MODELS = (
-    ModelSpec("resnet18", "torchvision IN-1k", "FT", "secondary: tuned ResNet-18, 2-layer head", "secondary"),
-    ModelSpec("resnet50", "torchvision IN-1k", "FT", "secondary: tuned ResNet-50, 2-layer head", "secondary"),
-    ModelSpec("convnextv2_tiny", "timm IN-22k", "FT", "secondary: tuned ConvNeXtV2-Tiny, 2-layer head", "secondary"),
-    ModelSpec("efficientnetv2_s", "timm IN-1k", "PEFT", "secondary: EfficientNetV2-S PEFT, 1-layer head", "secondary"),
-    ModelSpec("swin_t", "timm IN-22k", "FT", "secondary: tuned Swin-T, 2-layer head", "secondary"),
-    ModelSpec("dinov2_vitb", "Hugging Face LVD-1689M", "LP", "secondary: DINOv2 ViT-B LP, 1-layer head", "secondary"),
-    ModelSpec("dinov3_vitb", "Hugging Face LVD-1689M", "LP", "secondary: DINOv3 ViT-B LP, 1-layer head", "secondary"),
-    ModelSpec("siglip2_b16", "Hugging Face WebLI", "LP", "secondary: SigLIP2 B/16 LP, 1-layer head", "secondary"),
-)
-
 
 class BenchmarkError(Exception):
     """Integrity failure in the frozen inputs or arguments."""
@@ -138,15 +171,76 @@ def atomic_write_json(path: Path, data: dict) -> None:
         raise
 
 
+DIST_NAMES = {"sklearn": "scikit-learn"}
+VERSION_PROBES = ("sklearn", "numpy", "torch", "torchvision", "timm", "transformers")
+
+
 def library_versions() -> dict:
+    """Record installed versions without importing the heavy libraries."""
     versions = {"python": platform.python_version()}
-    for name in ("sklearn", "numpy", "torch", "timm"):
-        try:
-            module = __import__(name)
-            versions[name] = getattr(module, "__version__", "unknown")
-        except ImportError:
+    for name in VERSION_PROBES:
+        if importlib_util.find_spec(name) is None:
             versions[name] = "not installed"
+            continue
+        try:
+            versions[name] = metadata.version(DIST_NAMES.get(name, name))
+        except metadata.PackageNotFoundError:
+            versions[name] = "unknown"
     return versions
+
+
+def backend_availability(versions: dict) -> dict:
+    """Every registry library is addressable; record whether it is installed."""
+    return {library: versions.get(module, "not installed")
+            for library, module in VERSION_MODULES.items()}
+
+
+def display_path(path: Path) -> str:
+    """Repo-relative when possible, absolute otherwise (tmp roots can be elsewhere)."""
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(REPO).as_posix()
+    except ValueError:
+        return str(resolved)
+
+
+def discover_labels(dataset_root: Path, cls: str, negatives: dict) -> dict:
+    """Read label names from data, never from a constant, without relying on order.
+
+    The frozen negative set says which status belongs to target-class bad boxes
+    (the negative role) and which to other-class good boxes (the positive role).
+    Only the remaining name is the excluded role; a dataset with two judged
+    labels records the third role as absent.
+    """
+    annotation = Path(dataset_root) / cls / "annotations.json"
+    try:
+        payload = json.loads(annotation.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise BenchmarkError(f"cannot read {annotation}: {exc}") from exc
+    statuses: list[str] = []
+    for entry in payload:
+        for box in entry.get("boxes", []):
+            status = box.get("status")
+            if isinstance(status, str) and status and status not in statuses:
+                statuses.append(status)
+    if not statuses:
+        raise BenchmarkError(f"class {cls!r} in {dataset_root} exposes no labels")
+
+    boxes = negatives.get("boxes", [])
+    target = {box.get("status") for box in boxes
+              if box.get("class") == cls and box.get("status") in statuses}
+    others = {box.get("status") for box in boxes
+              if box.get("class") != cls and box.get("status") in statuses}
+    absent = "not present"
+    positive = next(iter(others)) if len(others) == 1 else statuses[0]
+    negative = next(iter(target)) if len(target) == 1 else (
+        statuses[1] if len(statuses) > 1 else absent)
+    remaining = [status for status in statuses if status not in (positive, negative)]
+    return {
+        "positive": positive,
+        "negative": negative,
+        "excluded": remaining[0] if len(remaining) == 1 else absent,
+    }
 
 
 def estimator_info(versions: dict) -> dict:
@@ -217,12 +311,19 @@ def evaluation_set(manifest: dict, negatives: dict) -> tuple[list[int], list[str
     return labels, keys, sites
 
 
-def stub_scores(labels: list[int], keys: list[str], seed: int, model_id: str) -> list[float]:
-    """Deterministic stand-in for a backbone's predicted probabilities."""
-    bias = int(digest(f"bias|{model_id}")[:8], 16) / 2**32
+def stub_scores(labels: list[int], keys: list[str], seed: int,
+                identity: str, feature_vector: list[float] | None = None) -> list[float]:
+    """Deterministic stand-in for a backbone's predicted probabilities.
+
+    A linear probe passes the vector computed once by ``FeatureCache``, so
+    every head and seed scores from the same frozen features. A trained path
+    passes only the backbone's checkpoint identity.
+    """
+    bias = int(digest(f"bias|{identity}|{seed}")[:8], 16) / 2**32
     scores = []
-    for key, label in zip(keys, labels):
-        u = int(digest(f"score|{seed}|{model_id}|{key}")[:16], 16) / 2**64
+    for index, (key, label) in enumerate(zip(keys, labels)):
+        u = (feature_vector[index] if feature_vector is not None
+             else int(digest(f"score|{seed}|{identity}|{key}")[:16], 16) / 2**64)
         score = 0.18 + 0.62 * u + (0.06 * bias if label else 0.0)
         scores.append(min(0.999, max(0.001, round(score, 6))))
     return scores
@@ -320,10 +421,21 @@ def vram_peak(seed: int, model_id: str) -> tuple[int, int]:
     return alloc, reserved
 
 
-def compute_row(spec: ModelSpec, seed, labels, keys, sites, split_id, prevalence,
-                source_sha256, versions) -> tuple[dict, dict]:
-    model_id, pretrain_source, adaptation, label, table = spec
-    scores = stub_scores(labels, keys, seed, model_id)
+def compute_row(spec: RowSpec, seed: int,
+                ctx: EvaluationContext) -> tuple[dict, dict]:
+    backbone, adaptation, label, table, head_layers = spec
+    model_id = backbone.model_id
+    labels, keys, sites = ctx.labels, ctx.keys, ctx.sites
+    head = head_config(head_layers)
+    if adaptation == "LP":
+        features = ctx.cache.get(backbone)
+        identity = features["features_sha256"]
+        vector = ctx.cache.vector(backbone)
+        ctx.cache.reuse(backbone, f"{table}|{model_id}|{seed}")
+    else:
+        features, vector = None, None
+        identity = backbone.checkpoint_sha256()
+    scores = stub_scores(labels, keys, seed, identity, vector)
     threshold = round(0.2 + 0.6 * (int(digest(f"threshold|{seed}|{model_id}")[:8], 16) / 2**32), 4)
     pooled = confusion(labels, scores, threshold)
     per_site = {}
@@ -340,11 +452,11 @@ def compute_row(spec: ModelSpec, seed, labels, keys, sites, split_id, prevalence
     row_id = f"{model_id}|{seed}"
     metrics = {
         "model_id": model_id,
-        "pretrain_source": pretrain_source,
+        "pretrain_source": backbone.pretrain_source,
         "adaptation": adaptation,
         "seed": seed,
-        "split_id": split_id,
-        "pos_prevalence": round(prevalence, 6),
+        "split_id": ctx.split_id,
+        "pos_prevalence": round(ctx.prevalence, 6),
         "AP_PR_AUC": round(ap, 6),
         "AP": round(ap, 6),
         "ROC_AUC": round(roc_auc(labels, scores), 6),
@@ -371,6 +483,7 @@ def compute_row(spec: ModelSpec, seed, labels, keys, sites, split_id, prevalence
             "epochs": RECIPE["epochs"],
             "early_stop_epoch": 3 + int(digest(f"stop|{seed}|{model_id}")[:4], 16) % 6,
             "loss_sampler": "weighted CE; plain negatives at 1.5x positives",
+            "head": head,
         },
         "AP_delta_vs_baseline": 0.0,  # patched after the baseline AP is known
     }
@@ -382,11 +495,22 @@ def compute_row(spec: ModelSpec, seed, labels, keys, sites, split_id, prevalence
         "metrics": metrics,
         "in_flight": False,
         "provenance": {
-            "checkpoint_sha256": digest(f"ckpt|{model_id}|{adaptation}|{seed}"),
-            "library_versions": versions,
-            "split_id": split_id,
+            "checkpoint_sha256": backbone.checkpoint_sha256(),
+            "checkpoint": backbone.checkpoint,
+            "library": backbone.library,
+            "entrypoint": backbone.entrypoint,
+            "address": backbone.address,
+            "adaptations": list(backbone.adaptations),
+            "head": head,
+            "checkpoint_hash_source": CHECKPOINT_HASH_SOURCE,
+            "features_sha256": features["features_sha256"] if features else None,
+            "trained_checkpoint_sha256": digest(
+                f"ckpt|{model_id}|{adaptation}|{head_layers}|{seed}"),
+            "library_versions": ctx.versions,
+            "execution_mode": ctx.execution_mode,
+            "split_id": ctx.split_id,
             "source_path": "frozen/split_manifest.json + frozen/negative_set.json",
-            "source_sha256": source_sha256,
+            "source_sha256": ctx.source_sha256,
         },
     }
     chart = {
@@ -470,8 +594,9 @@ def run(args, command, commit) -> int:
     run_id = digest(f"run|{args.class_name}|{args.frozen_dir}")
     started_at = now_iso()
     versions = library_versions()
+    execution_mode = "stub (dry-run)"
     feed_meta = {
-        "baseline": {"model": "resnet18", "label": "current baseline"},
+        "baseline": {"model": BASELINE_MODEL_ID, "label": BASELINE_LABEL},
         "cuda_cudnn_versions": {
             "cuda": "not used (stub)", "cudnn": "not used (stub)", "gpu": "none",
         },
@@ -480,6 +605,11 @@ def run(args, command, commit) -> int:
         "group_ids": [],
         "test_prevalence": 0.0,
         "metric_estimators": estimator_info(versions),
+        "execution_mode": execution_mode,
+        "backends": backend_availability(versions),
+        "labels": {},
+        "label_source": "target-class annotations mapped by frozen negative-set role",
+        "dataset_root": display_path(args.dataset_root),
     }
 
     def publish(status, stage, **kwargs):
@@ -490,64 +620,78 @@ def run(args, command, commit) -> int:
 
     try:
         publish("running", STAGE_BUILD)
+        if args.backend == "real" and not args.dry_run:
+            if not args.checkpoint_root or not Path(args.checkpoint_root).is_dir():
+                raise BenchmarkError(
+                    "real backend requires an existing --checkpoint-root; no weights are downloaded")
+            raise BenchmarkError(
+                "real backbone execution is gated on the authorised run ticket; ticket #14 is dry-run only")
         manifest, negatives, source_sha256 = load_frozen(args.frozen_dir, args.class_name)
         labels, keys, sites = evaluation_set(manifest, negatives)
         prevalence = sum(labels) / len(labels)
+        feed_meta["labels"] = discover_labels(args.dataset_root, args.class_name, negatives)
         feed_meta["group_ids"] = manifest["splits"]["test"]["groups"]
         feed_meta["test_prevalence"] = round(prevalence, 6)
-        publish("running", STAGE_FEATURES, current_model=PRIMARY_MODELS[0].model_id,
-                adaptation=PRIMARY_MODELS[0].adaptation, table=PRIMARY_MODELS[0].table)
+        primary = primary_specs()
+        shortlist = load_shortlist(args.shortlist)
+        secondary = secondary_specs(shortlist)
+        cache = FeatureCache(manifest["split_id"], manifest.get("dataset_fingerprint", ""),
+                             keys)
+        ctx = EvaluationContext(labels, keys, sites, manifest["split_id"],
+                                prevalence, source_sha256, versions, cache,
+                                execution_mode)
+        publish("running", STAGE_FEATURES, current_model=primary[0].backbone.model_id,
+                adaptation=primary[0].adaptation, table=primary[0].table)
 
         rows = []
         charts = {"pr_curves": {}, "confusion_matrices": {},
                   "reliability_plots": {}, "latency": {}, "vram": {}}
-        for models in (PRIMARY_MODELS, SECONDARY_MODELS):
-            for model_index, model in enumerate(models):
+        for specs in (primary, secondary):
+            for spec_index, spec in enumerate(specs):
                 for seed_index, seed in enumerate(SEEDS):
-                    row, chart = compute_row(
-                        model, seed, labels, keys, sites, manifest["split_id"],
-                        prevalence, source_sha256, versions)
+                    row, chart = compute_row(spec, seed, ctx)
                     rows.append(row)
-                    chart_key = f"{row['model']}|{model.table}|{seed}"
+                    chart_key = f"{row['model']}|{spec.table}|{seed}"
                     charts["pr_curves"][chart_key] = chart["pr_curve"]
                     charts["confusion_matrices"][chart_key] = chart["confusion_matrix"]
                     charts["reliability_plots"][chart_key] = chart["reliability_plot"]
                     charts["latency"][chart_key] = chart["latency"]
                     charts["vram"][chart_key] = chart["vram"]
-                    if model_index == 0 and seed_index == 0:
+                    if spec_index == 0 and seed_index == 0:
                         for epoch in range(1, EPOCHS_TOTAL + 1):
                             publish("running", STAGE_TRAIN,
-                                    current_model=model.model_id,
-                                    adaptation=model.adaptation, table=model.table,
+                                    current_model=spec.backbone.model_id,
+                                    adaptation=spec.adaptation, table=spec.table,
                                     current_seed=seed, current_epoch=epoch,
                                     seeds_completed=seed_index,
-                                    checkpoint=digest(f"ckpt|{model.model_id}|{seed}"))
-                    if model_index == 0:  # one atomic rewrite per completed seed
+                                    checkpoint=digest(f"ckpt|{spec.backbone.model_id}|{seed}"))
+                    if spec_index == 0:  # one atomic rewrite per completed seed
                         publish("running", STAGE_TRAIN,
-                                current_model=model.model_id,
-                                adaptation=model.adaptation, table=model.table,
+                                current_model=spec.backbone.model_id,
+                                adaptation=spec.adaptation, table=spec.table,
                                 current_seed=seed, current_epoch=EPOCHS_TOTAL,
                                 seeds_completed=seed_index + 1,
-                                checkpoint=digest(f"ckpt|{model.model_id}|{seed}"))
-        publish("running", STAGE_EVALUATE, current_model=SECONDARY_MODELS[0].model_id,
-                adaptation=SECONDARY_MODELS[0].adaptation, table=SECONDARY_MODELS[0].table,
+                                checkpoint=digest(f"ckpt|{spec.backbone.model_id}|{seed}"))
+        publish("running", STAGE_EVALUATE, current_model=secondary[0].backbone.model_id,
+                adaptation=secondary[0].adaptation, table=secondary[0].table,
                 current_seed=SEEDS[-1], current_epoch=EPOCHS_TOTAL,
                 seeds_completed=len(SEEDS))
 
         baseline_ap = {
             row["seed"]: row["metrics"]["AP"]
-            for row in rows if row["table"] == "primary" and row["model"] == "resnet18"
+            for row in rows
+            if row["table"] == "primary" and row["model"] == BASELINE_MODEL_ID
         }
         for row in rows:
             row["metrics"]["AP_delta_vs_baseline"] = round(
                 row["metrics"]["AP"] - baseline_ap[row["seed"]], 6)
 
-        last_model = SECONDARY_MODELS[-1]
-        last_checkpoint = digest(f"ckpt|{last_model.model_id}|{SEEDS[-1]}")
+        last_model = secondary[-1]
+        last_checkpoint = digest(f"ckpt|{last_model.backbone.model_id}|{SEEDS[-1]}")
         partial_metrics = {"AP": rows[-1]["metrics"]["AP"],
                    "ROC_AUC": rows[-1]["metrics"]["ROC_AUC"],
                    "threshold": rows[-1]["metrics"]["threshold"]}
-        publish("running", STAGE_LATENCY, current_model=last_model.model_id,
+        publish("running", STAGE_LATENCY, current_model=last_model.backbone.model_id,
                 adaptation=last_model.adaptation, table=last_model.table,
                 current_seed=SEEDS[-1], current_epoch=EPOCHS_TOTAL,
                 seeds_completed=len(SEEDS), current_metrics=partial_metrics,
@@ -568,11 +712,24 @@ def run(args, command, commit) -> int:
             "metric_columns": list(METRIC_COLUMNS),
             "harness_commit": commit,
             "command": command,
+            "execution_mode": execution_mode,
+            "checkpoint_hash_source": CHECKPOINT_HASH_SOURCE,
+            "backends": backend_availability(versions),
+            "labels": feed_meta["labels"],
+            "label_source": feed_meta["label_source"],
+            "dataset_root": feed_meta["dataset_root"],
+            "shortlist": [backbone.model_id for backbone in shortlist],
+            "head_policy": {
+                "type": "linear",
+                "default_layers": DEFAULT_HEAD_LAYERS,
+                "tuned_layers": TUNED_HEAD_LAYERS,
+            },
+            "feature_cache": cache.as_dict(),
             "rows": rows,
             **charts,
         }
         atomic_write_json(results_path, results)
-        publish("complete", STAGE_LATENCY, current_model=last_model.model_id,
+        publish("complete", STAGE_LATENCY, current_model=last_model.backbone.model_id,
                 adaptation=last_model.adaptation, table=last_model.table,
                 current_seed=SEEDS[-1], current_epoch=EPOCHS_TOTAL,
                 seeds_completed=len(SEEDS), current_metrics=results["rows"][-1]["metrics"],
@@ -583,9 +740,9 @@ def run(args, command, commit) -> int:
         return 2
 
     if args.dry_run:
-        print("[dry-run] deterministic stub model; no GPU, no network, no remote writes")
+        print("[dry-run] deterministic stub scoring over the registry; no GPU, no network, no remote writes")
     else:
-        print("note: ticket #13 runs the deterministic stub only; no GPU launch")
+        print("note: ticket #14 keeps the deterministic stub; no GPU launch")
     print(f"wrote {results_path}")
     print(f"wrote {progress_path}")
     return 0
@@ -598,6 +755,14 @@ def main(argv=None) -> int:
                         help="directory holding the pinned split and negative artifacts")
     parser.add_argument("--out-dir", required=True, type=Path,
                         help="local reports root; results land in <out-dir>/<class>/")
+    parser.add_argument("--dataset-root", type=Path, default=DEFAULT_DATASET_ROOT,
+                        help="parent of the class folders; label names are read from it")
+    parser.add_argument("--shortlist", type=Path, default=None,
+                        help="JSON object with a 'models' list for the tuned table")
+    parser.add_argument("--backend", choices=BACKENDS, default="stub",
+                        help="registry addressability only in this ticket; stub by default")
+    parser.add_argument("--checkpoint-root", type=Path, default=None,
+                        help="local weights root required by the gated real backend")
     parser.add_argument("--dry-run", action="store_true",
                         help="local artifacts only; no GPU, network or remote writes")
     args = parser.parse_args(argv)
