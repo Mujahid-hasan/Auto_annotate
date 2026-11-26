@@ -24,8 +24,14 @@
   }
 
   function render(c, events) {
-    if (!c) { document.getElementById("results-panel").innerHTML =
-      '<p class="muted">classifier backend unavailable</p>'; return; }
+    // Deviation from the plan: /api/classifier returns a truthy payload with
+    // status "unavailable" and empty tables; guard on that as well so honest
+    // placeholder text is shown instead of a contradictory baseline legend.
+    if (!c || c.status === "unavailable") {
+      document.getElementById("results-panel").innerHTML =
+        `<p class="muted">${esc((c && c.message) || "classifier backend unavailable")}</p>`;
+      return;
+    }
     const primary = c.primary || [];
     const secondary = c.secondary || [];
     const inflight = c.in_flight || [];
