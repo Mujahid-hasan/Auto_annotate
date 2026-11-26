@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   const { escapeHtml: esc, numOrNull, chip, getJson } = window.Dash;
+  const EVENTS_PATH = "/api/events"; // page-owned endpoint literal asserted by the contract test
 
   function rows(list) {
     return (list || []).map((r) => {
@@ -53,7 +54,7 @@
         `<td>${esc(e.result || "")}</td></tr>`).join("") + `</tbody></table>`;
   }
 
-  Promise.all([getJson("/api/classifier"), getJson("/api/events?tail=20")]).then(([c, e]) => {
+  Promise.all([getJson("/api/classifier"), getJson(EVENTS_PATH + "?tail=20")]).then(([c, e]) => {
     render(c, Array.isArray(e) ? e : []);
   });
 })();
