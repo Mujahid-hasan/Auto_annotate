@@ -399,3 +399,126 @@ def test_non_dict_progress_json_fails_closed(tmp_path):
         assert progress["label"] == PROGRESS_LABEL
         assert progress["source_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
 
+
+# --- Spec 4.6 chart payloads -------------------------------------------------
+
+CHART_FIELDS = ("pr_curves", "confusion_matrices", "latency", "vram")
+CHART_KEY = "resnet18|primary|1"
+
+
+def _chart_results():
+    """Synthetic results.json carrying all four spec 4.6 chart fields."""
+    return {
+        "class": "excavator", "status": "complete",
+        "generated_at": "2026-11-25T00:00:00+00:00",
+        "rows": [
+            {"model": "resnet18", "table": "primary", "seed": 1,
+             "in_flight": False, "metrics": {"AP": 0.7}, "provenance": {}},
+        ],
+        "baseline": {"model": "resnet18"},
+        "pr_curves": {
+            CHART_KEY: {"points": [
+                {"recall": 0.0, "precision": 1.0},
+                {"recall": 0.5, "precision": 0.8},
+                {"recall": 1.0, "precision": 0.4},
+            ]},
+        },
+        "confusion_matrices": {
+            CHART_KEY: {
+                "pooled": {"TP": 12, "FP": 3, "FN": 4, "TN": 30},
+                "per_site": {
+                    "site-a": {"TP": 7, "FP": 1, "FN": 2, "TN": 10},
+                    "site-b": {"tp": 5, "fp": 2, "fn": 2, "tn": 20},
+                },
+            },
+        },
+        "latency": {CHART_KEY: {"p50": 11.5, "p90": 18.0, "p99": 23.25}},
+        "vram": {CHART_KEY: {"alloc": 1520, "reserved": 2048}},
+    }
+
+
+def test_chart_fields_flow_into_payload_keyed_by_model_table_seed(tmp_path):
+    payload = classifier_payload(_write(tmp_path, _chart_results()))
+    for field in CHART_FIELDS:
+        assert isinstance(payload[field], list)
+        assert [entry["key"] for entry in payload[field]] == [CHART_KEY]
+    assert payload["pr_curves"][0]["payload"]["points"] == [
+        {"recall": 0.0, "precision": 1.0},
+        {"recall": 0.5, "precision": 0.8},
+        {"recall": 1.0, "precision": 0.4},
+    ]
+    confusion = payload["confusion_matrices"][0]["payload"]
+    assert confusion["pooled"] == {"TP": 12, "FP": 3, "FN": 4, "TN": 30}
+    assert confusion["per_site"]["site-a"] == {"TP": 7, "FP": 1, "FN": 2, "TN": 10}
+    # Lowercase aliases survive verbatim; aliasing is the view layer's job.
+    assert confusion["per_site"]["site-b"] == {"tp": 5, "fp": 2, "fn": 2, "tn": 20}
+    assert payload["latency"][0]["payload"] == {"p50": 11.5, "p90": 18.0, "p99": 23.25}
+    assert payload["vram"][0]["payload"] == {"alloc": 1520, "reserved": 2048}
+
+
+def test_chart_fields_accept_list_shaped_rows(tmp_path):
+    data = _chart_results()
+    data["pr_curves"] = [
+        {"model": "resnet18", "table": "primary", "seed": 1,
+         "points": [[0.0, 1.0], [0.5, 0.8]]},
+        {"model": "resnet50", "table": "primary", "seed": 2,
+         "points": [[0.0, 0.9]]},
+    ]
+    data["latency"] = [
+        {"model": "resnet18", "table": "primary", "seed": 1,
+         "p50": 11.5, "p90": 18.0, "p99": 23.25},
+    ]
+    payload = classifier_payload(_write(tmp_path, data))
+    assert [entry["key"] for entry in payload["pr_curves"]] == [
+        "resnet18|primary|1", "resnet50|primary|2"]
+    assert payload["pr_curves"][0]["payload"]["points"] == [[0.0, 1.0], [0.5, 0.8]]
+    assert payload["pr_curves"][1]["payload"]["points"] == [[0.0, 0.9]]
+    assert [entry["key"] for entry in payload["latency"]] == [CHART_KEY]
+    assert payload["latency"][0]["payload"]["p99"] == 23.25
+
+
+def test_empty_chart_fixtures_normalise_to_empty_lists(tmp_path):
+    data = _chart_results()
+    for field in CHART_FIELDS:
+        data[field] = {}
+    payload = classifier_payload(_write(tmp_path, data))
+    assert all(payload[field] == [] for field in CHART_FIELDS)
+
+
+def test_malformed_chart_rows_are_not_materialised(tmp_path):
+    data = _chart_results()
+    data["pr_curves"] = [
+        42, None, {"model": "resnet18"},
+        {"model": "resnet18", "table": "primary", "seed": 1,
+         "points": "not-a-list"},
+    ]
+    payload = classifier_payload(_write(tmp_path, data))
+    assert len(payload["pr_curves"]) == 1
+    assert payload["pr_curves"][0]["key"] == CHART_KEY
+    assert payload["pr_curves"][0]["payload"]["points"] == "not-a-list"
+
+
+def test_chart_payloads_never_carry_progress_or_forbidden_metric(tmp_path):
+    data = _chart_results()
+    data["pr_curves"][CHART_KEY]["AP_delta_vs_ResNet50"] = 0.05
+    root = _write(tmp_path, data)
+    _write_progress(root, {
+        "status": "running",
+        "current_metrics": {"AP": 0.999, "AP_delta_vs_ResNet50": 0.999},
+        "pr_curves": {"progress-only|primary|9": {"points": [[0, 1]]}},
+        "latency": {"progress-only|primary|9": {"p50": 999}},
+    })
+    payload = classifier_payload(root)
+    assert "AP_delta_vs_ResNet50" not in json.dumps(payload)
+    # Progress keeps its own values under "progress" (labelled in-flight);
+    # what must never happen is those values leaking into the scored charts.
+    chart_blob = json.dumps({field: payload[field] for field in CHART_FIELDS})
+    assert "progress-only" not in chart_blob
+    assert "999" not in chart_blob
+    assert all(entry["key"] == CHART_KEY
+               for field in CHART_FIELDS for entry in payload[field])
+    # Chart normalisation leaves the scored rows and in-flight split untouched.
+    assert len(payload["scored"]) == 1
+    assert payload["in_flight"] == []
+    assert payload["scored"][0]["metrics"]["AP"] == 0.7
+

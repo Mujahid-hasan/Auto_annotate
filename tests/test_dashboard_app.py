@@ -373,3 +373,40 @@ def test_gpu_owner_guard_scans_every_class_not_only_the_first(monkeypatch, tmp_p
     assert p.status_code == 409, p.text
     assert "classifier run in progress" in p.json()["detail"]
 
+
+def test_classifier_endpoint_exposes_spec_4_6_chart_fields():
+    data = client.get("/api/classifier").json()
+    for field in ("pr_curves", "confusion_matrices", "latency", "vram"):
+        assert field in data
+        assert isinstance(data[field], list)
+
+
+def test_classifier_endpoint_serves_real_chart_payloads(monkeypatch, tmp_path):
+    key = "resnet18|primary|1"
+    payload = {
+        "class": "excavator", "status": "complete",
+        "rows": [{"model": "resnet18", "table": "primary", "seed": 1,
+                  "in_flight": False, "metrics": {"AP": 0.7},
+                  "provenance": {}}],
+        "baseline": {"model": "resnet18"},
+        "pr_curves": {key: {"points": [[0.0, 1.0], [1.0, 0.4]]}},
+        "confusion_matrices": {key: {"pooled": {"TP": 1, "FP": 0, "FN": 0, "TN": 2},
+                                     "per_site": {"site-a": {"TP": 1, "FP": 0,
+                                                              "FN": 0, "TN": 2}}}},
+        "latency": {key: {"p50": 10.0, "p90": 12.0, "p99": 15.0}},
+        "vram": {key: {"alloc": 1000, "reserved": 1500}},
+    }
+    root = tmp_path / "results"
+    path = root / "excavator" / "results.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    # real_load_results is captured at module scope, before the autouse
+    # hermetic fixture shadows the module attribute (observation #84).
+    adapter_result = real_load_results(root)
+    monkeypatch.setattr(classifier, "load_results", lambda *a, **k: adapter_result)
+
+    data = client.get("/api/classifier").json()
+    for field in ("pr_curves", "confusion_matrices", "latency", "vram"):
+        assert [entry["key"] for entry in data[field]] == [key]
+    assert data["confusion_matrices"][0]["payload"]["per_site"]["site-a"]["TP"] == 1
+

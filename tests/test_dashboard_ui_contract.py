@@ -68,3 +68,21 @@ def test_phase2_renderers_and_labels():
     assert "aria-valuetext" in js
     # Dead helper removed.
     assert "const fmt" not in js
+
+
+def test_spec_4_6_classifier_chart_sections():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    for title in ("PR CURVES", "CONFUSION MATRICES", "LATENCY",
+                  "PEAK VRAM — ALLOC vs RESERVED"):
+        assert title in js
+    for label in ("per-site", "peak vs reserved", "ms", "MiB", "pooled",
+                  "precision", "recall", "TP", "FP", "FN", "TN",
+                  "allocator footprint", "fit criterion",
+                  "p50", "p90", "p99", "no chart data recorded"):
+        assert label in js
+    assert "AP_delta_vs_ResNet50" not in js
+
+
+def test_baseline_row_is_pinned_first_in_both_tables():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'label === "current baseline"' in js

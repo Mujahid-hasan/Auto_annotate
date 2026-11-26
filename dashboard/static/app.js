@@ -303,6 +303,155 @@ function renderControl(c) {
   }));
 }
 
+function noChartData() {
+  return `<p class="muted">no chart data recorded</p>`;
+}
+
+function chartEntries(entries) {
+  // The adapter normalises to [{key, payload}]; anything else fails closed.
+  return Array.isArray(entries) ? entries : [];
+}
+
+function chartValue(obj, names) {
+  if (!obj || typeof obj !== "object") return null;
+  for (const name of names) {
+    const value = obj[name];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function chartCounts(obj) {
+  if (!obj || typeof obj !== "object") return null;
+  const counts = {
+    TP: chartValue(obj, ["TP", "tp"]), FP: chartValue(obj, ["FP", "fp"]),
+    FN: chartValue(obj, ["FN", "fn"]), TN: chartValue(obj, ["TN", "tn"]),
+  };
+  return Object.values(counts).every((v) => v != null) ? counts : null;
+}
+
+function specTiles(tiles) {
+  return tiles.length ? `<div class="spec-tiles">${tiles.join("")}</div>` : noChartData();
+}
+
+function barRow(label, value, width, unit, cssClass) {
+  return `<div class="bar-row"><span class="muted">${escapeHtml(label)}</span>` +
+    `<div class="bar-track-sm"><div class="bar-fill-sm ${escapeHtml(cssClass)}" ` +
+    `style="width:${escapeHtml(width.toFixed(1))}%"></div></div>` +
+    `<span class="bar-value">${escapeHtml(value.toFixed(2))} ${escapeHtml(unit)}</span></div>`;
+}
+
+function prCurveSection(entries) {
+  const tiles = [];
+  for (const entry of chartEntries(entries)) {
+    if (!entry || typeof entry !== "object") continue;
+    const payload = entry.payload;
+    const raw = (payload && Array.isArray(payload.points)) ? payload.points : [];
+    const pts = raw.map((p) => Array.isArray(p)
+      ? {recall: p[0], precision: p[1]}
+      : {recall: p && p.recall, precision: p && p.precision})
+      .filter((p) => typeof p.recall === "number" && Number.isFinite(p.recall)
+                && typeof p.precision === "number" && Number.isFinite(p.precision));
+    if (!pts.length) continue;
+    const px = (v) => (Math.max(0, Math.min(200, v * 200))).toFixed(1);
+    const py = (v) => (Math.max(0, Math.min(60, 60 - v * 60))).toFixed(1);
+    const points = pts.map((p) => `${px(p.recall)},${py(p.precision)}`).join(" ");
+    tiles.push(`<div class="spec-tile"><h5>${escapeHtml(entry.key)}</h5>` +
+      `<svg viewBox="0 0 200 60" role="img" ` +
+      `aria-label="${escapeHtml("PR curve " + entry.key)}">` +
+      `<line class="chart-grid" x1="0" y1="0" x2="200" y2="0"></line>` +
+      `<line class="chart-grid" x1="0" y1="30" x2="200" y2="30"></line>` +
+      `<line class="chart-grid" x1="0" y1="60" x2="200" y2="60"></line>` +
+      `<text class="chart-axis" x="2" y="6">precision 1.0</text>` +
+      `<text class="chart-axis" x="2" y="36">0.5</text>` +
+      `<text class="chart-axis" x="2" y="58">0.0</text>` +
+      `<polyline class="chart-line" points="${escapeHtml(points)}"></polyline></svg>` +
+      `<p class="muted">recall 0 → 1 · precision ↑ · ${escapeHtml(pts.length)} points</p></div>`);
+  }
+  return specTiles(tiles);
+}
+
+function confusionGrid(counts, label) {
+  if (!counts) return "";
+  const cell = (name, meaning) =>
+    `<div class="cm-cell"><b>${escapeHtml(counts[name])}</b>` +
+    `<span>${escapeHtml(name)} — ${escapeHtml(meaning)}</span></div>`;
+  return `<div class="spec-tile"><h5>${escapeHtml(label)}</h5>` +
+    `<div class="cm-grid">` +
+    cell("TP", "true positive") + cell("FP", "false positive") +
+    cell("FN", "false negative") + cell("TN", "true negative") +
+    `</div></div>`;
+}
+
+function confusionSection(entries) {
+  const tiles = [];
+  for (const entry of chartEntries(entries)) {
+    if (!entry || typeof entry !== "object") continue;
+    const payload = entry.payload;
+    const pooled = confusionGrid(chartCounts(payload && payload.pooled),
+      `${entry.key} · pooled`);
+    if (pooled) tiles.push(pooled);
+    const perSite = payload && payload.per_site;
+    if (perSite && !Array.isArray(perSite) && typeof perSite === "object") {
+      for (const [site, counts] of Object.entries(perSite)) {
+        const grid = confusionGrid(chartCounts(counts),
+          `${entry.key} · per-site · ${site}`);
+        if (grid) tiles.push(grid);
+      }
+    } else if (Array.isArray(perSite)) {
+      for (const row of perSite) {
+        if (!row || typeof row !== "object") continue;
+        const site = row.site == null ? "site ?" : row.site;
+        const grid = confusionGrid(chartCounts(row),
+          `${entry.key} · per-site · ${site}`);
+        if (grid) tiles.push(grid);
+      }
+    }
+  }
+  return specTiles(tiles);
+}
+
+function latencySection(entries) {
+  const tiles = [];
+  for (const entry of chartEntries(entries)) {
+    if (!entry || typeof entry !== "object") continue;
+    const payload = entry.payload;
+    const p50 = chartValue(payload, ["p50", "p50_ms", "latency_p50_ms"]);
+    const p90 = chartValue(payload, ["p90", "p90_ms", "latency_p90_ms"]);
+    const p99 = chartValue(payload, ["p99", "p99_ms", "latency_p99_ms"]);
+    if ([p50, p90, p99].some((v) => v == null)) continue;
+    const scale = Math.max(p50, p90, p99) || 1;
+    tiles.push(`<div class="spec-tile"><h5>${escapeHtml(entry.key)}</h5>` +
+      `<div class="bar-grid">` +
+      barRow("p50", p50, p50 / scale * 100, "ms", "") +
+      barRow("p90", p90, p90 / scale * 100, "ms", "") +
+      barRow("p99", p99, p99 / scale * 100, "ms", "") +
+      `</div></div>`);
+  }
+  return specTiles(tiles);
+}
+
+function vramSection(entries) {
+  const tiles = [];
+  for (const entry of chartEntries(entries)) {
+    if (!entry || typeof entry !== "object") continue;
+    const payload = entry.payload;
+    const alloc = chartValue(payload,
+      ["alloc", "peak_alloc_MiB", "peak_VRAM_alloc_MiB", "alloc_MiB"]);
+    const reserved = chartValue(payload,
+      ["reserved", "peak_reserved_MiB", "peak_VRAM_reserved_MiB", "reserved_MiB"]);
+    if (alloc == null || reserved == null) continue;
+    const scale = Math.max(alloc, reserved) || 1;
+    tiles.push(`<div class="spec-tile"><h5>${escapeHtml(entry.key)}</h5>` +
+      `<div class="bar-grid">` +
+      barRow("alloc", alloc, alloc / scale * 100, "MiB", "alloc") +
+      barRow("reserved", reserved, reserved / scale * 100, "MiB", "reserved") +
+      `</div><p class="muted">peak vs reserved from the same run · ` +
+      `reserved is allocator footprint, not the fit criterion.</p></div>`);
+  }
+  return specTiles(tiles);
+}
+
 function renderClassifier(c) {
   const el = document.getElementById("classifier");
   // A.2 supplies these labels; keep the fail-closed literals for a partial payload.
@@ -350,15 +499,22 @@ function renderClassifier(c) {
       return `<tr><td>${escapeHtml(name)}</td><td>${grouped}</td>` +
         `<td>${escapeHtml((m.values || []).join(", "))}</td></tr>`;
     }).join("") + `</table>`).join("");
-  const table = (title, rows, agg) => `<h4>${title}</h4>` + (rows.length
-    ? `<table><tr><th>model</th><th>label</th><th>seed</th><th>AP_delta_vs_baseline</th>` +
-      `<th>AP estimator: ${escapeHtml(c.ap_estimator)}</th><th>provenance</th></tr>` +
-      rows.map((r) => `<tr><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.label)}</td>` +
-        `<td>${escapeHtml(r.seed)}</td>` +
-        `<td>${escapeHtml((r.metrics || {}).AP_delta_vs_baseline)}</td>` +
-        `<td>${escapeHtml((r.metrics || {}).AP_PR_AUC)}</td><td>${prov(r)}</td></tr>`).join("") +
-      `</table>` + fullMetrics(agg)
-    : `<p class="muted">No scored rows</p>`);
+  // The baseline row is pinned first in BOTH scored tables; the sort is stable
+  // and never touches the adapter's arrays or the separate in-flight rows.
+  const pinBaseline = (rows) => [...rows].sort((a, b) =>
+    (b.label === "current baseline" ? 1 : 0) - (a.label === "current baseline" ? 1 : 0));
+  const table = (title, rows, agg) => {
+    const ordered = pinBaseline(rows || []);
+    return `<h4>${title}</h4>` + (ordered.length
+      ? `<table><tr><th>model</th><th>label</th><th>seed</th><th>AP_delta_vs_baseline</th>` +
+        `<th>AP estimator: ${escapeHtml(c.ap_estimator)}</th><th>provenance</th></tr>` +
+        ordered.map((r) => `<tr><td>${escapeHtml(r.model)}</td><td>${escapeHtml(r.label)}</td>` +
+          `<td>${escapeHtml(r.seed)}</td>` +
+          `<td>${escapeHtml((r.metrics || {}).AP_delta_vs_baseline)}</td>` +
+          `<td>${escapeHtml((r.metrics || {}).AP_PR_AUC)}</td><td>${prov(r)}</td></tr>`).join("") +
+        `</table>` + fullMetrics(agg)
+      : `<p class="muted">No scored rows</p>`);
+  };
   el.innerHTML = badge + `<p class="muted">${escapeHtml(c.message)} · ` +
     `split ${escapeHtml(c.split_id)} · ${escapeHtml(wording)}. ` +
     `ECE is diagnostic, not a ranking criterion. F1 ignores true negatives. ` +
@@ -367,6 +523,10 @@ function renderClassifier(c) {
     progressPanel +
     table("PRIMARY — frozen production recipe", c.primary || [], c.primary_aggregate || []) +
     table("SECONDARY — labelled ablations", c.secondary || [], c.secondary_aggregate || []) +
+    `<h4>PR CURVES</h4>` + prCurveSection(c.pr_curves) +
+    `<h4>CONFUSION MATRICES</h4>` + confusionSection(c.confusion_matrices) +
+    `<h4>LATENCY</h4>` + latencySection(c.latency) +
+    `<h4>PEAK VRAM — ALLOC vs RESERVED</h4>` + vramSection(c.vram) +
     `<h4>In flight - not yet scored</h4>` +
     `<table>${(c.in_flight || []).map((r) => `<tr><td>${escapeHtml(r.model)}</td>` +
       `<td>in flight - not yet scored</td><td>${prov(r)}</td></tr>`).join("")}</table>` +

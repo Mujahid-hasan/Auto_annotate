@@ -203,6 +203,50 @@ def chart_key(row):
     return f"{row.get('model', '?')}|{row.get('table', '?')}|{row.get('seed', '?')}"
 
 
+CHART_FIELDS = ("pr_curves", "confusion_matrices", "latency", "vram")
+
+
+def _strip_forbidden_chart_metrics(value):
+    """Copy chart payloads, dropping forbidden metric names at any depth.
+
+    Never mutates the parsed results file; the only values removed are the
+    superseded research-doc metrics that must not reach the UI at all.
+    """
+    if isinstance(value, dict):
+        return {key: _strip_forbidden_chart_metrics(item)
+                for key, item in value.items() if key not in FORBIDDEN_METRICS}
+    if isinstance(value, list):
+        return [_strip_forbidden_chart_metrics(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_strip_forbidden_chart_metrics(item) for item in value)
+    return value
+
+
+def normalise_chart_data(data):
+    """Return ``[{"key": chart_key, "payload": ...}]`` from results.json data.
+
+    Accepts either a dict keyed by ``model|table|seed`` or a list of row dicts
+    carrying model/table/seed. Payloads pass through verbatim (except forbidden
+    metrics); malformed entries are dropped. Nothing is read from progress.json
+    and scored rows are never edited or borrowed from.
+    """
+    if isinstance(data, dict):
+        pairs = [(key, value) for key, value in data.items()
+                 if isinstance(key, str) and key]
+    elif isinstance(data, list):
+        pairs = []
+        for row in data:
+            if not isinstance(row, dict):
+                continue
+            if any(row.get(part) in (None, "") for part in ("model", "table", "seed")):
+                continue
+            pairs.append((chart_key(row), row))
+    else:
+        return []
+    return [{"key": key, "payload": _strip_forbidden_chart_metrics(payload)}
+            for key, payload in pairs]
+
+
 def aggregate_seeds(rows, baseline_model="resnet18"):
     """Mean +/- std per numeric metric; thresholds, seeds and split ids are value lists only.
 
@@ -254,6 +298,7 @@ def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
         "n_seeds": 3, "wording": "for this grouped split",
         "progress": progress, "progress_label": PROGRESS_LABEL,
         "source_path": None, "source_sha256": None,
+        **{field: [] for field in CHART_FIELDS},
     }
     if result is None:
         return empty
@@ -283,4 +328,7 @@ def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
         "metric_columns": DISPLAY_METRICS,
         "source_path": result.get("source_path"),
         "source_sha256": result.get("source_sha256"),
+        # Chart data comes from results.json only; progress.json values and
+        # scored rows are never pulled into these fields.
+        **{field: normalise_chart_data(result.get(field)) for field in CHART_FIELDS},
     }
