@@ -10,6 +10,7 @@
   panel.innerHTML = '<div id="kpi-host" class="kpi-band"></div>' +
     '<div id="pulse-host" class="pulse-band"></div>' +
     '<div id="details-host"></div>';
+  document.getElementById("details-host").innerHTML = detailsTable(); // static table: render once, not on every SSE tick
 
   function kpi(label, value, live) {
     return `<div class="kpi${live ? " is-live" : ""}">` +
@@ -65,7 +66,6 @@
       `unmeasured values render null (status: not_measured)</p></div>` +
       `<div id="sparkline-host" class="pending"></div>`;
     document.getElementById("sparkline-host").innerHTML = sparkline(samples);
-    document.getElementById("details-host").innerHTML = detailsTable();
   }
 
   // /api/progress has no history array; sample tokens_per_s from the one SSE
