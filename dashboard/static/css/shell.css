@@ -114,3 +114,16 @@ tr[data-baseline="true"] td:first-child { border-left: 4px solid var(--violet); 
     padding: 14px 0; }
   .detail-table, .results { overflow-x: auto; display: block; }
 }
+
+/* Analysis page tiles/grid/bars — ported from the retired styles.css using Editorial Grid tokens. */
+.spec-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:7px; }
+.spec-tile { background:var(--surface); border:1px solid var(--edge); padding:6px; min-width:0; }
+.spec-tile h5 { margin:0 0 4px; font:600 11px var(--font-display); color:var(--dim); overflow-wrap:anywhere; }
+.spec-tile svg { height:80px; }
+.cm-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.cm-cell { background:var(--raised); border:1px solid var(--edge); padding:4px 6px; min-width:0; }
+.cm-cell b { display:block; font:600 14px var(--font-data); font-variant-numeric:tabular-nums; }
+.cm-cell span { display:block; color:var(--dim); font-size:11px; overflow-wrap:anywhere; }
+.bar-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center; min-width:0; }
+.bar-row .bar-value { font:600 11px var(--font-data); font-variant-numeric:tabular-nums;
+  white-space:nowrap; color:var(--text); }

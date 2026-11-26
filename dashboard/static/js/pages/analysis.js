@@ -17,8 +17,10 @@
   function prSection(entries) {
     const tiles = [];
     for (const entry of Array.isArray(entries) ? entries : []) {
+      // Deviation from the plan: guard malformed payloads so one bad chart field
+      // cannot blank the whole analysis panel (the backend passes shapes through).
       const points = (entry && entry.payload && entry.payload.points) || [];
-      if (!points.length) continue;
+      if (!Array.isArray(points) || !points.length) continue;
       const pts = points.map((p) => {
         const r = Array.isArray(p) ? p[0] : p.recall;
         const q = Array.isArray(p) ? p[1] : p.precision;
@@ -86,7 +88,7 @@
         ["p99", "p99_ms", "latency_p99_ms"],
       ], "ms", "p50 p90 p99") +
       bars("PEAK VRAM — ALLOC vs RESERVED", c && c.vram, [
-        ["alloc", "peak_alloc_MiB", "peak_VRAM_alloc_MiB", "alloc_MiB"],
+        ["alloc", "peak_allocated_MiB", "peak_alloc_MiB", "peak_VRAM_alloc_MiB", "alloc_MiB"],
         ["reserved", "peak_reserved_MiB", "peak_VRAM_reserved_MiB", "reserved_MiB"],
       ], "MiB", "allocator footprint, not the fit criterion") +
       `<p class="muted">fit criterion and pooled/per-site counts come from the results file; ` +
