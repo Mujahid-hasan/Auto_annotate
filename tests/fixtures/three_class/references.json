@@ -1,0 +1,21 @@
+{
+  "mixer": {
+    "shared_a.jpg": [
+      {"box_xyxy": [0, 0, 100, 100], "status": "good", "drawn": true}
+    ],
+    "absent_a.jpg": [
+      {"box_xyxy": [50, 50, 150, 150], "status": "bad", "drawn": true}
+    ]
+  },
+  "telehandler": {
+    "shared_a.jpg": [
+      {"box_xyxy": [200, 200, 300, 300], "status": "good", "drawn": true},
+      {"box_xyxy": [200, 200, 300, 300], "status": "unjudged", "drawn": false}
+    ]
+  },
+  "person": {
+    "person_a.jpg": [
+      {"box_xyxy": [0, 0, 100, 100], "status": "good", "drawn": true}
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{"image": "shared_a.jpg", "box": [0, 0, 100, 100], "verdict": true}
+{"image": "shared_a.jpg", "box": [200, 200, 300, 300], "verdict": true}
+{"image": "shared_a.jpg", "box": [400, 400, 500, 500], "verdict": true}
+{"image": "absent_a.jpg", "box": [10, 10, 110, 110], "verdict": true}
+{"image": "person_a.jpg", "box": [0, 0, 100, 100], "verdict": true}
+{"image": "person_a.jpg", "box": [600, 600, 700, 700], "verdict": true}

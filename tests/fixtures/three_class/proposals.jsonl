@@ -1,0 +1,3 @@
+{"image": "shared_a.jpg", "all": [{"box": [0, 0, 100, 100], "label": "mixer"}, {"box": [200, 200, 300, 300], "label": "telehandler"}, {"box": [400, 400, 500, 500], "label": "person"}]}
+{"image": "absent_a.jpg", "all": [{"box": [10, 10, 110, 110], "label": "mixer"}]}
+{"image": "person_a.jpg", "all": [{"box": [0, 0, 100, 100], "label": "person"}, {"box": [600, 600, 700, 700], "label": "mixer"}]}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "selection": {},
+  "label_states": {
+    "present": "at least one good box for this class on this frame",
+    "verified absent": "human-drawn bad box, no good box, no unjudged box",
+    "unannotated": "no human evidence; model boxes are unscoreable drawn counts"
+  },
+  "shared_frames": [
+    "shared_a.jpg",
+    "absent_a.jpg"
+  ],
+  "person_frames": [
+    "person_a.jpg"
+  ],
+  "frames": [
+    {
+      "image": "shared_a.jpg",
+      "sets": ["shared"],
+      "states": {"mixer": "present", "telehandler": "present", "person": "unannotated"}
+    },
+    {
+      "image": "absent_a.jpg",
+      "sets": ["shared"],
+      "states": {"mixer": "verified absent", "telehandler": "unannotated", "person": "unannotated"}
+    },
+    {
+      "image": "person_a.jpg",
+      "sets": ["person"],
+      "states": {"mixer": "unannotated", "telehandler": "unannotated", "person": "present"}
+    }
+  ],
+  "counts": {}
+}
