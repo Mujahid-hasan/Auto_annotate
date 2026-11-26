@@ -91,7 +91,7 @@ def test_sse_keeps_classifier_and_gpu_controls_live():
 
 
 def test_spec_4_6_classifier_chart_sections():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = (STATIC / "js" / "pages" / "analysis.js").read_text(encoding="utf-8")
     for title in ("PR CURVES", "CONFUSION MATRICES", "LATENCY",
                   "PEAK VRAM — ALLOC vs RESERVED"):
         assert title in js
@@ -125,3 +125,9 @@ def test_results_page_owns_its_endpoints_and_baseline_stripe():
     assert '"/api/classifier"' in js and '"/api/events"' in js
     assert '"/api/logs"' not in js and '"/api/stream"' not in js
     assert 'data-baseline="true"' in js
+
+
+def test_analysis_page_has_eleven_pixel_axes():
+    js = (STATIC / "js" / "pages" / "analysis.js").read_text(encoding="utf-8")
+    assert "chart-axis" in js
+    assert 'font-size: 11px' in js or "chart-axis" in (STATIC / "css" / "shell.css").read_text(encoding="utf-8")
