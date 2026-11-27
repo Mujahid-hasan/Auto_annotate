@@ -40,8 +40,10 @@ from backbones import (
     DEFAULT_HEAD_LAYERS, VERSION_MODULES, Backbone, load_shortlist,
 )
 from metric_estimators import average_precision, estimator_info
+from safe_execution import MIRAZ_PROFILE, PROFILES, scratch_in_profile
 
 REPO = Path(__file__).resolve().parents[2]
+TARGET_PROFILE = MIRAZ_PROFILE
 DEFAULT_DATASET_ROOT = REPO / "tests" / "fixtures" / "model_comparison" / "dataset"
 SCHEMA_VERSION = 1
 SEEDS = (1337, 1338, 1339)
@@ -49,7 +51,9 @@ ECE_BINS = 10
 EPOCHS_TOTAL = 8
 PROGRESS_LABEL = "in-flight - not a scored result"
 BACKENDS = ("stub", "real")
-CHECKPOINT_HASH_SOURCE = "registry checkpoint descriptor; no local weights in dry-run"
+CHECKPOINT_HASH_SOURCE = (
+    "registry architecture descriptor, not a weight file; clean random init, no checkpoint weights"
+)
 STAGE_BUILD, STAGE_FEATURES, STAGE_TRAIN, STAGE_EVALUATE, STAGE_LATENCY = (
     "build_dataset", "features", "train", "evaluate", "latency",
 )
@@ -80,6 +84,8 @@ class EvaluationContext(NamedTuple):
     val_labels: list[int] = ()
     val_keys: list[str] = ()
     val_groups: tuple[str, ...] = ()
+    scores_map: dict | None = None  # (model_id, seed) -> {"test": [...], "val": [...]}
+    scores_origin: str | None = None
 
 
 def primary_specs() -> list[RowSpec]:
@@ -248,6 +254,95 @@ def discover_labels(dataset_root: Path, cls: str, negatives: dict) -> dict:
     }
 
 
+def validate_launch_decision(path: Path | None, cls: str) -> dict:
+    """Read the local gate artifact; never infer authorisation from a chat reply.
+
+    This is a procedural control, not proof of owner identity: the decision is a
+    locally supplied JSON that safe_execution.py matched against an announced
+    request. The benchmark refuses to start a real backend without it.
+    """
+    if path is None:
+        raise BenchmarkError(
+            "real backend is gated on an authorised launch decision; no checkpoint "
+            "root is used and no weights are downloaded")
+    try:
+        decision = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise BenchmarkError(f"the launch decision could not be read: {exc}") from exc
+    if not isinstance(decision, dict):
+        raise BenchmarkError("the launch decision must be a JSON object")
+    if decision.get("authorised") is not True:
+        raise BenchmarkError(
+            "the launch decision is not authorised; no checkpoint root is used "
+            "and no launch occurred")
+    if decision.get("launched") is not False:
+        raise BenchmarkError("the launch decision has already launched; a replay is refused")
+    if decision.get("class") != cls:
+        raise BenchmarkError(
+            f"the launch decision is for class {decision.get('class')!r}, not {cls!r}; refused")
+    mode = decision.get("execution_mode")
+    if mode != "not executed":
+        raise BenchmarkError(
+            f"the launch decision execution_mode is {mode!r}, not 'not executed'; "
+            "a dry-run gate decision cannot authorise real execution")
+    profile = decision.get("profile")
+    if profile not in PROFILES:
+        raise BenchmarkError(f"the launch decision profile {profile!r} is unknown; refused")
+    if profile != TARGET_PROFILE:
+        raise BenchmarkError(
+            f"the launch decision profile {profile!r} is not the announced target "
+            f"{TARGET_PROFILE!r}; refused")
+    allowed_gpus = PROFILES[profile]["gpus"]
+    gpus = decision.get("gpu_ids")
+    if not isinstance(gpus, list) or not gpus or any(g not in allowed_gpus for g in gpus):
+        raise BenchmarkError(
+            f"the launch decision gpu_ids {gpus!r} are outside profile {profile!r}; refused")
+    scratch = decision.get("scratch_root")
+    if not scratch_in_profile(scratch, profile):
+        raise BenchmarkError(
+            f"the launch decision scratch_root {scratch!r} is outside the dedicated "
+            f"folder {PROFILES[profile]['scratch_root']}; refused")
+    for field in ("remote_contacts", "remote_commands"):
+        if decision.get(field):
+            raise BenchmarkError(
+                f"the launch decision records {field}; a benchmark launch must not "
+                "depend on remote effects; refused")
+
+    # A locally authored JSON is not authority. It must be traceable to the
+    # advance announcement and the owner go-ahead that safe_execution.py matched.
+    folder = Path(path).parent
+
+    def load_gate_artifact(name: str, label: str) -> dict:
+        try:
+            payload = json.loads((folder / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise BenchmarkError(f"the {label} artifact is missing or unreadable: {exc}") from exc
+        if not isinstance(payload, dict):
+            raise BenchmarkError(f"the {label} artifact must be a JSON object")
+        return payload
+
+    request = load_gate_artifact("go_ahead_request.json", "advance announcement")
+    if request.get("announcement_id") != decision.get("announcement_id"):
+        raise BenchmarkError(
+            "the launch decision does not match the advance announcement id; refused")
+    owner = load_gate_artifact("owner_go_ahead.json", "owner go-ahead")
+    if owner.get("announcement_id") != decision.get("announcement_id"):
+        raise BenchmarkError(
+            "the owner go-ahead does not match the advance announcement id; refused")
+    if owner.get("approved_by") != "owner":
+        raise BenchmarkError("the go-ahead was not explicitly approved by the owner")
+    if owner.get("approved_at", "") <= request.get("announced_at", ""):
+        raise BenchmarkError("the go-ahead was not announced in advance; refused")
+    for key in ("class", "profile", "gpu_ids", "scratch_root"):
+        if request.get(key) != decision.get(key) or owner.get(key) != decision.get(key):
+            raise BenchmarkError(
+                f"the launch decision {key} does not match the announced plan; refused")
+    if (decision.get("approved_at") != owner.get("approved_at")
+            or decision.get("approved_by") != "owner"):
+        raise BenchmarkError("the launch decision does not match the owner go-ahead; refused")
+    return decision
+
+
 def harness_commit() -> str:
     repo = Path(__file__).resolve().parents[2]
     try:
@@ -385,12 +480,59 @@ def stub_scores(labels: list[int], keys: list[str], seed: int,
 
 
 def roc_auc(labels: list[int], scores: list[float]) -> float:
-    positives = [s for s, y in zip(scores, labels) if y]
-    negatives = [s for s, y in zip(scores, labels) if not y]
+    """Mann-Whitney AUC with averaged tie ranks, in O(n log n).
+
+    Matches the pairwise definition (wins + half ties) without the quadratic
+    cross product, which is intractable on the ~16k-row real test partition.
+    """
+    positives = sum(labels)
+    negatives = len(labels) - positives
     if not positives or not negatives:
         return 0.0
-    wins = sum((p > n) + 0.5 * (p == n) for p in positives for n in negatives)
-    return wins / (len(positives) * len(negatives))
+    ordered = sorted(zip(scores, labels))
+    rank_sum = 0.0
+    index = 0
+    total = len(ordered)
+    while index < total:
+        end = index + 1
+        while end < total and ordered[end][0] == ordered[index][0]:
+            end += 1
+        average_rank = (index + 1 + end) / 2.0  # ranks index+1 .. end
+        rank_sum += average_rank * sum(
+            1 for _, label in ordered[index:end] if label)
+        index = end
+    return (rank_sum - positives * (positives + 1) / 2.0) / (positives * negatives)
+
+
+def pr_curve(labels: list[int], scores: list[float]) -> list[dict]:
+    """Step PR curve in O(n log n): one point per distinct score.
+
+    Each threshold uses ``score >= threshold``. Equal scores are accumulated as
+    one group, so ties keep a single step exactly as the former quadratic
+    comprehension did. The real test split has ~16k rows x 40 backbones; the
+    quadratic form was intractable there.
+    """
+    pairs = sorted(zip(scores, labels), reverse=True)
+    positives = sum(labels)
+    points: list[dict] = []
+    tp = fp = 0
+    index = 0
+    total = len(pairs)
+    while index < total:
+        threshold = pairs[index][0]
+        while index < total and pairs[index][0] == threshold:
+            if pairs[index][1]:
+                tp += 1
+            else:
+                fp += 1
+            index += 1
+        denom = tp + fp
+        points.append({
+            "threshold": round(threshold, 6),
+            "precision": round(safe_div(tp, denom), 6),
+            "recall": round(safe_div(tp, positives), 6),
+        })
+    return points
 
 
 def reliability_bins(labels: list[int], scores: list[float]) -> list[dict]:
@@ -457,8 +599,9 @@ MEASUREMENT_PROTOCOL_DISCLOSURE = {
         "warmup": 10,
         "iterations": 50,
         "batch": 1,
-        "precision": ("AWQ 4-bit weight-only quantisation; activation precision "
-                      "from checkpoint config (not assumed)"),
+        "precision": ("unquantised random-initialised encoder from the declared "
+                      "library (torchvision/timm/HF), no checkpoint weights; "
+                      "input tensors fp32 on CUDA"),
         "flags": ["cuda_events", "synchronized", "warmup_before_timing"],
         "percentiles": ["p50", "p90", "p99"],
         "throughput_regime": ("large-batch images/s measured at batch_size=64 over "
@@ -474,7 +617,9 @@ MEASUREMENT_PROTOCOL_DISCLOSURE = {
 
 
 def compute_row(spec: RowSpec, seed: int,
-                ctx: EvaluationContext) -> tuple[dict, dict]:
+                ctx: EvaluationContext, *,
+                measurement: dict | None = None,
+                score_pair: dict | None = None) -> tuple[dict, dict]:
     backbone, adaptation, label, table, head_layers = spec
     model_id = backbone.model_id
     labels, keys, sites = ctx.labels, ctx.keys, ctx.sites
@@ -488,11 +633,26 @@ def compute_row(spec: RowSpec, seed: int,
     else:
         features, vector = None, None
         identity = checkpoint_sha
-    scores = stub_scores(labels, keys, seed, identity, vector)
-    # Fit identity must not depend on test keys: the test partition selects
-    # nothing, not even the stub's feature hash.
-    fit_identity = f"val|{checkpoint_sha}|{head_layers}"
-    val_scores = stub_scores(ctx.val_labels, ctx.val_keys, seed, fit_identity)
+    if ctx.scores_map is not None and score_pair is None:
+        raise BenchmarkError(
+            f"the scores file has no pair for {model_id}|{seed}; refusing to fall back "
+            "to stub scores in a scored run")
+    if score_pair is not None and len(score_pair.get("test", [])) == len(labels) \
+            and len(score_pair.get("val", [])) == len(ctx.val_labels):
+        scores = list(score_pair["test"])
+        val_scores = list(score_pair["val"])
+        scores_source = "scores_file"
+    else:
+        if ctx.scores_map is not None:
+            raise BenchmarkError(
+                f"the scores file pair for {model_id}|{seed} is malformed; refusing "
+                "to fall back to stub scores in a scored run")
+        scores = stub_scores(labels, keys, seed, identity, vector)
+        # Fit identity must not depend on test keys: the test partition selects
+        # nothing, not even the stub's feature hash.
+        fit_identity = f"val|{checkpoint_sha}|{head_layers}"
+        val_scores = stub_scores(ctx.val_labels, ctx.val_keys, seed, fit_identity)
+        scores_source = "stub_scores"
     temperature, threshold, fit = fit_decision(
         ctx.val_labels, val_scores, ctx.val_groups)
     scores = [p ** temperature for p in scores]
@@ -506,8 +666,19 @@ def compute_row(spec: RowSpec, seed: int,
     denom = math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
     mcc = (tp * tn - fp * fn) / denom if denom else None  # undefined on degenerate matrices
     # Dry-run has no timing device. Never publish plausible-looking numbers.
-    p50 = p90 = p99 = throughput = None
-    alloc = reserved = None
+    if measurement is None:
+        p50 = p90 = p99 = throughput = alloc = reserved = None
+        latency_status = dict(MEASUREMENT_STATUS)
+        vram_status = dict(MEASUREMENT_STATUS)
+    else:
+        p50 = measurement["p50_ms"]
+        p90 = measurement["p90_ms"]
+        p99 = measurement["p99_ms"]
+        throughput = measurement["throughput_img_s"]
+        alloc = measurement["peak_allocated_MiB"]
+        reserved = measurement["peak_reserved_MiB"]
+        latency_status = {"status": "measured", "reason": measurement["reason"]}
+        vram_status = {"status": "measured", "reason": measurement["reason"]}
     ap = average_precision(labels, scores)
     row_id = f"{model_id}|{seed}"
     metrics = {
@@ -538,10 +709,15 @@ def compute_row(spec: RowSpec, seed: int,
         "peak_VRAM_alloc_MiB": alloc,
         "peak_VRAM_reserved_MiB": reserved,
         "config_snapshot": {
-            "params_M": round(11 + (int(digest(f"params|{model_id}")[:6], 16) % 300) / 10, 1),
+            "params_M": measurement["params_M"] if measurement else None,
+            "params_M_status": (
+                "measured from encoder.parameters()" if measurement
+                else "not_measured; no CUDA encoder was built"),
             "resolution": RECIPE["image_size"],
             "epochs": RECIPE["epochs"],
-            "early_stop_epoch": 3 + int(digest(f"stop|{seed}|{model_id}")[:4], 16) % 6,
+            "early_stop_epoch": None,
+            "early_stop_status": (
+                "not applicable: fixed-epoch seeded linear probe, no early stopping"),
             "loss_sampler": "weighted CE; plain negatives at 1.5x positives",
             "head": head,
             "temperature": temperature,
@@ -565,29 +741,22 @@ def compute_row(spec: RowSpec, seed: int,
             "adaptations": list(backbone.adaptations),
             "head": head,
             "checkpoint_hash_source": CHECKPOINT_HASH_SOURCE,
+            "init_seed": seed,
+            "init_source": "seeded random linear probe",
             "features_sha256": features["features_sha256"] if features else None,
             "trained_checkpoint_sha256": digest(
                 f"ckpt|{model_id}|{adaptation}|{head_layers}|{seed}"),
             "library_versions": ctx.versions,
             "execution_mode": ctx.execution_mode,
+            "scores_source": scores_source,
+            "scores_origin": ctx.scores_origin or "frozen deterministic stub (dry-run)",
             "split_id": ctx.split_id,
             "source_path": "frozen/split_manifest.json + frozen/negative_set.json",
             "source_sha256": ctx.source_sha256,
         },
     }
     chart = {
-        "pr_curve": [
-            {
-                "threshold": round(score, 6),
-                "precision": round(safe_div(
-                    sum(1 for y, p in zip(labels, scores) if y and p >= score),
-                    sum(1 for p in scores if p >= score)), 6),
-                "recall": round(safe_div(
-                    sum(1 for y, p in zip(labels, scores) if y and p >= score),
-                    sum(labels)), 6),
-            }
-            for score in sorted(set(scores), reverse=True)
-        ],
+        "pr_curve": pr_curve(labels, scores),
         "confusion_matrix": metrics["confusion_matrix"],
         "reliability_plot": {
             "bins": ECE_BINS,
@@ -597,11 +766,11 @@ def compute_row(spec: RowSpec, seed: int,
         "latency": {
             "p50_ms": p50, "p90_ms": p90, "p99_ms": p99,
             "throughput_img_s": throughput,
-            **MEASUREMENT_STATUS,
+            **latency_status,
         },
         "vram": {
             "peak_allocated_MiB": alloc, "peak_reserved_MiB": reserved,
-            **MEASUREMENT_STATUS,
+            **vram_status,
         },
     }
     if set(metrics) != set(METRIC_COLUMNS):
@@ -705,10 +874,12 @@ def run(args, command, commit) -> int:
     progress_path = class_dir / "progress.json"
     results_path = class_dir / "results.json"
     manifest = None
+    real_decision = None
+    real_measurements: dict[str, dict] = {}
     run_id = digest(f"run|{args.class_name}|{args.frozen_dir}")
     started_at = now_iso()
     versions = library_versions()
-    execution_mode = "stub (dry-run)"
+    execution_mode = f"{args.backend} (dry-run)" if args.dry_run else f"{args.backend} (real)"
     feed_meta = {
         "baseline": {"model": BASELINE_MODEL_ID, "label": BASELINE_LABEL},
         "cuda_cudnn_versions": {
@@ -738,14 +909,42 @@ def run(args, command, commit) -> int:
         results_path.unlink(missing_ok=True)
         publish("running", STAGE_BUILD)
         if args.backend == "real" and not args.dry_run:
-            if not args.checkpoint_root or not Path(args.checkpoint_root).is_dir():
-                raise BenchmarkError(
-                    "real backend requires an existing --checkpoint-root; no weights are downloaded")
-            raise BenchmarkError(
-                "real backbone execution is gated on the authorised run ticket; ticket #14 is dry-run only")
+            real_decision = validate_launch_decision(
+                args.launch_decision, args.class_name)
         manifest, negatives, source_sha256 = load_frozen(args.frozen_dir, args.class_name)
         labels, keys, sites = evaluation_set(manifest, negatives)
         val_labels, val_keys, val_groups = validation_set(manifest, negatives)
+        scores_map = None
+        scores_origin = None
+        scores_amendment = None
+        if args.scores_file is not None:
+            try:
+                scored = json.loads(Path(args.scores_file).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                raise BenchmarkError(f"cannot read the scores file: {exc}") from exc
+            if not isinstance(scored, dict) or scored.get("schema_version") != SCHEMA_VERSION:
+                raise BenchmarkError("unsupported scores file schema_version")
+            for field, expected in (
+                ("class", args.class_name),
+                ("split_id", manifest["split_id"]),
+                ("dataset_fingerprint", manifest.get("dataset_fingerprint", "")),
+            ):
+                if scored.get(field) != expected:
+                    raise BenchmarkError(f"the scores file {field} does not match the frozen inputs")
+            for split in ("test", "val"):
+                partition = scored.get(split)
+                if not isinstance(partition, dict) or len(partition.get("labels", [])) != len(
+                        labels if split == "test" else val_labels):
+                    raise BenchmarkError(f"the scores file {split} partition has the wrong size")
+            labels = list(scored["test"]["labels"])
+            keys = list(scored["test"]["keys"])
+            sites = list(scored["test"]["sites"])
+            val_labels = list(scored["val"]["labels"])
+            val_keys = list(scored["val"]["keys"])
+            val_groups = tuple(scored["val"]["sites"])
+            scores_map = scored.get("scores", {})
+            scores_origin = scored.get("scores_origin", "scores file without an origin")
+            scores_amendment = scored.get("partition_amendment")
         if not val_labels or not set(val_labels) <= {0, 1} or len(set(val_labels)) < 2:
             raise BenchmarkError("grouped validation split needs both classes to fit decisions")
         prevalence = sum(labels) / len(labels)
@@ -755,12 +954,45 @@ def run(args, command, commit) -> int:
         primary = primary_specs()
         shortlist = load_shortlist(args.shortlist)
         secondary = secondary_specs(shortlist)
+        if scores_map is not None:
+            for spec in primary + secondary:
+                for seed in SEEDS:
+                    pair = scores_map.get(spec.backbone.model_id, {}).get(str(seed))
+                    if (not isinstance(pair, dict)
+                            or len(pair.get("test", [])) != len(labels)
+                            or len(pair.get("val", [])) != len(val_labels)):
+                        raise BenchmarkError(
+                            f"the scores file has no valid pair for "
+                            f"{spec.backbone.model_id}|{seed}; refusing to fall back "
+                            "to stub scores")
+        if real_decision is not None:
+            from adapters import build_encoder
+            from real_backend import cuda_context, cuda_versions, measure
+            try:
+                torch, device = cuda_context(int(real_decision["gpu_ids"][0]))
+            except Exception as exc:
+                raise BenchmarkError(f"real measurement could not start: {exc}") from exc
+            feed_meta["cuda_cudnn_versions"] = cuda_versions(
+                torch, int(real_decision["gpu_ids"][0]))
+            torch.manual_seed(1337)
+            for spec in primary + secondary:
+                if spec.backbone.model_id in real_measurements:
+                    continue
+                encoder = build_encoder(spec.backbone, args.checkpoint_root)
+                encoder.to(device)
+                model_id = spec.backbone.model_id
+                real_measurements[model_id] = measure(encoder, torch, device)
+                real_measurements[model_id]["params_M"] = round(
+                    sum(parameter.numel() for parameter in encoder.parameters())
+                    / 1e6, 1)
+                del encoder
+                torch.cuda.empty_cache()
         cache = FeatureCache(manifest["split_id"], manifest.get("dataset_fingerprint", ""),
                              keys)
         ctx = EvaluationContext(labels, keys, sites, manifest["split_id"],
                                 prevalence, source_sha256, versions, cache,
                                 execution_mode, val_labels, val_keys,
-                                tuple(val_groups))
+                                tuple(val_groups), scores_map, scores_origin)
         publish("running", STAGE_FEATURES, current_model=primary[0].backbone.model_id,
                 adaptation=primary[0].adaptation, table=primary[0].table)
 
@@ -770,7 +1002,13 @@ def run(args, command, commit) -> int:
         for specs in (primary, secondary):
             for spec_index, spec in enumerate(specs):
                 for seed_index, seed in enumerate(SEEDS):
-                    row, chart = compute_row(spec, seed, ctx)
+                    pair = None
+                    if scores_map is not None:
+                        pair = scores_map.get(spec.backbone.model_id, {}).get(str(seed))
+                    row, chart = compute_row(
+                        spec, seed, ctx,
+                        measurement=real_measurements.get(spec.backbone.model_id),
+                        score_pair=pair)
                     rows.append(row)
                     chart_key = f"{row['model']}|{spec.table}|{seed}"
                     charts["pr_curves"][chart_key] = chart["pr_curve"]
@@ -804,6 +1042,8 @@ def run(args, command, commit) -> int:
             if row["table"] == "primary" and row["model"] == BASELINE_MODEL_ID
         }
         for row in rows:
+            if scores_map is not None:
+                row["provenance"]["scores_file"] = Path(args.scores_file).name
             row["metrics"]["AP_delta_vs_baseline"] = round(
                 row["metrics"]["AP"] - baseline_ap[row["seed"]], 6)
             # Criterion 4: version provenance lives on every row, not only in
@@ -821,6 +1061,19 @@ def run(args, command, commit) -> int:
                 seeds_completed=len(SEEDS), current_metrics=partial_metrics,
                 checkpoint=last_checkpoint)
 
+        measurement = dict(MEASUREMENT_PROTOCOL_DISCLOSURE)
+        scores_origin = ctx.scores_origin or "frozen deterministic stub (dry-run)"
+        if real_measurements:
+            measurement = {
+                **measurement,
+                "status": "measured",
+                "reason": "CUDA events with torch.cuda.synchronize(); no estimated values",
+                "models": real_measurements,
+            }
+            if ctx.scores_origin is None:
+                scores_origin = (
+                    "frozen linear probe on seeded random features; AP values are "
+                    "NOT from a real dataset run and must not be reported as such")
         results = {
             "schema_version": SCHEMA_VERSION,
             "class": args.class_name,
@@ -837,7 +1090,9 @@ def run(args, command, commit) -> int:
             "harness_commit": commit,
             "command": command,
             "execution_mode": execution_mode,
-            "measurement": MEASUREMENT_PROTOCOL_DISCLOSURE,
+            "measurement": measurement,
+            "scores_origin": scores_origin,
+            "partition_amendment": scores_amendment,
             "checkpoint_hash_source": CHECKPOINT_HASH_SOURCE,
             "backends": backend_availability(versions),
             "labels": feed_meta["labels"],
@@ -889,7 +1144,11 @@ def main(argv=None) -> int:
     parser.add_argument("--backend", choices=BACKENDS, default="stub",
                         help="registry addressability only in this ticket; stub by default")
     parser.add_argument("--checkpoint-root", type=Path, default=None,
-                        help="local weights root required by the gated real backend")
+                        help="legacy local weights root; optional and unused by the clean linear probe")
+    parser.add_argument("--launch-decision", type=Path, default=None,
+                        help="local launch_decision.json from safe_execution.py; required for a real launch")
+    parser.add_argument("--scores-file", type=Path, default=None,
+                        help="scores.json from score_real.py; replaces stub scores in every row")
     parser.add_argument("--dry-run", action="store_true",
                         help="local artifacts only; no GPU, network or remote writes")
     args = parser.parse_args(argv)

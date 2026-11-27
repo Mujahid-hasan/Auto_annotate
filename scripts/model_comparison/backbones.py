@@ -104,7 +104,12 @@ BACKBONES = (
     _timm("repvit_m1", "repvit_m1_0", "timm IN-1k"),
     _timm("mobilevitv2_100", "mobilevitv2_100", "timm IN-1k"),
     _timm("caformer_s18", "caformer_s18", "timm IN-1k"),
-    _timm("nextr_t", "nextr_t_224", "timm IN-1k"),
+    # `nextr_t_224` is not registered in the pinned timm 1.0.31 (no nextr
+    # model exists in that release), so it cannot be built without weights.
+    # Excluded explicitly. `regnety_004` is substituted to keep the registry
+    # at 40 addressable rows; it was pre-flighted at 224 on the pinned timm.
+    # Both facts are disclosed in the decision report.
+    _timm("regnety_004", "regnety_004", "timm IN-1k"),
 
     _hf("dinov2_vits14", "facebook/dinov2-small", "HF LVD-1689M"),
     _hf("dinov2_vitb", "facebook/dinov2-base", "HF LVD-1689M"),
@@ -121,6 +126,20 @@ if len(BY_ID) != len(BACKBONES):
     raise ValueError("duplicate backbone id in registry")
 if BASELINE_MODEL_ID not in BY_ID:
     raise ValueError("baseline backbone is not in the registry")
+
+# A Hugging Face registry row is an architecture address, not a weight
+# address. The clean-init run builds each one from its model-type config so no
+# local checkpoint or download is required. An unsupported type fails closed.
+HF_MODEL_TYPES = {
+    "dinov2_vits14": "dinov2",
+    "dinov2_vitb": "dinov2",
+    "dinov3_vitb": "dinov3",
+    "siglip2_b16": "siglip2",
+    "siglip_base": "siglip",
+    "clip_vit_b32": "clip",
+    "vit_in21k": "vit",
+    "beit_in22k": "beit",
+}
 
 DEFAULT_SHORTLIST = (
     BASELINE_MODEL_ID, "resnet50", "convnextv2_tiny", "efficientnetv2_s",

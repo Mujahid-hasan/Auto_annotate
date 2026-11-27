@@ -53,6 +53,7 @@ def owner_go_ahead(tmp_path, **overrides):
         "class": request["class"],
         "gpu_ids": request["gpu_ids"],
         "scratch_root": request["scratch_root"],
+        "profile": request["profile"],
     }
     payload.update(overrides)
     path = tmp_path / "owner_go_ahead.json"
@@ -307,6 +308,12 @@ def test_decision_discloses_owner_identity_is_not_verified(tmp_path):
 def test_dry_run_against_committed_synthetic_fixture_makes_no_remote_contact(tmp_path):
     for name in ("go_ahead_request.json", "owner_go_ahead.json"):
         shutil.copy2(FIXTURES / name, tmp_path / name)
+        # The committed synthetic fixture predates the explicit-profile rule.
+        # Add profile to the *working copies* only so the fixture files stay
+        # untouched while this test remains a dry-run / no-remote-contact test.
+        payload = read_json(tmp_path / name)
+        payload["profile"] = "muja-gpus1-4"
+        (tmp_path / name).write_text(json.dumps(payload) + "\n", encoding="utf-8")
     env, marker = probe_env(tmp_path)
     proc = run_gate(tmp_path, "check", "--class", "excavator", "--gpu", "2",
                     "--owner-go-ahead", str(tmp_path / "owner_go_ahead.json"),
@@ -318,3 +325,77 @@ def test_dry_run_against_committed_synthetic_fixture_makes_no_remote_contact(tmp
     assert decision["announcement_id"] == read_json(
         tmp_path / "go_ahead_request.json")["announcement_id"]
     assert decision["remote_contacts"] == [] and decision["launched"] is False
+
+
+def test_check_refused_when_announcement_omits_profile(tmp_path):
+    assert announce(tmp_path).returncode == 0
+    go_ahead = owner_go_ahead(tmp_path)  # carries an explicit, matching profile
+    request_path = tmp_path / "go_ahead_request.json"
+    request = read_json(request_path)
+    del request["profile"]
+    request_path.write_text(json.dumps(request) + "\n", encoding="utf-8")
+    decision_path = tmp_path / "launch_decision.json"
+    decision_path.write_text("SENTINEL", encoding="utf-8")
+
+    proc = run_gate(tmp_path, "check", "--class", "excavator", "--gpu", "2",
+                    "--owner-go-ahead", str(go_ahead), "--dry-run")
+
+    assert proc.returncode != 0
+    assert "profile" in (proc.stdout + proc.stderr).lower()
+    assert decision_path.read_text(encoding="utf-8") == "SENTINEL"
+
+
+def test_check_refused_when_owner_go_ahead_omits_profile(tmp_path):
+    assert announce(tmp_path).returncode == 0
+    go_ahead = owner_go_ahead(tmp_path)
+    payload = read_json(go_ahead)
+    del payload["profile"]
+    go_ahead.write_text(json.dumps(payload) + "\n", encoding="utf-8")
+
+    proc = run_gate(tmp_path, "check", "--class", "excavator", "--gpu", "2",
+                    "--owner-go-ahead", str(go_ahead), "--dry-run")
+
+    assert proc.returncode != 0
+    assert "profile" in (proc.stdout + proc.stderr).lower()
+    assert not (tmp_path / "launch_decision.json").exists()
+
+
+def test_check_refused_when_profile_mismatches(tmp_path):
+    assert run_gate(tmp_path, "announce", "--class", "excavator", "--gpu", "0",
+                    "--scratch-root", "/home/miraz/muja/comparison",
+                    "--profile", "miraz-gpu0").returncode == 0
+    # Announced profile is miraz-gpu0; the go-ahead claims a different one.
+    go_ahead = owner_go_ahead(tmp_path, profile="muja-gpus1-4")
+
+    proc = run_gate(tmp_path, "check", "--class", "excavator", "--gpu", "0",
+                    "--scratch-root", "/home/miraz/muja/comparison",
+                    "--profile", "miraz-gpu0", "--owner-go-ahead", str(go_ahead),
+                    "--dry-run")
+
+    assert proc.returncode != 0
+    assert "profile" in (proc.stdout + proc.stderr).lower()
+    assert not (tmp_path / "launch_decision.json").exists()
+
+
+def test_explicit_matching_profile_succeeds_without_dry_run(tmp_path):
+    announced = run_gate(tmp_path, "announce", "--class", "excavator", "--gpu", "0",
+                         "--scratch-root", "/home/miraz/muja/comparison",
+                         "--profile", "miraz-gpu0")
+    assert announced.returncode == 0, announced.stdout + announced.stderr
+    request = read_json(tmp_path / "go_ahead_request.json")
+    assert request["profile"] == "miraz-gpu0"
+    go_ahead = owner_go_ahead(tmp_path)
+    assert read_json(go_ahead)["profile"] == "miraz-gpu0"
+
+    # No --dry-run: the gate must still only record "not executed".
+    proc = run_gate(tmp_path, "check", "--class", "excavator", "--gpu", "0",
+                    "--scratch-root", "/home/miraz/muja/comparison",
+                    "--profile", "miraz-gpu0", "--owner-go-ahead", str(go_ahead))
+
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    decision = read_json(tmp_path / "launch_decision.json")
+    assert decision["profile"] == "miraz-gpu0"
+    assert decision["execution_mode"] == "not executed"
+    assert decision["authorised"] is True
+    assert decision["launched"] is False
+    assert decision["remote_contacts"] == [] and decision["remote_commands"] == []

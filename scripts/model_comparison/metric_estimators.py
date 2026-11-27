@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Ticket #15: pinned metric estimators with honest dependency disclosure.
 
-AP is the step estimator computed by ``sum(precision@k * delta recall@k)``,
-pinned as v1 and equivalent to scikit-learn's ``average_precision_score``.
-scikit-learn is not installed on this host and no dependency change is
-authorised in this ticket, so the pinned equivalent is always active and the
-disclosure is published beside every result. Trapezoidal AUPRC is a different
-estimator and is never mixed into the AP ranking column.
+AP is the step estimator computed by ``sum(precision@t * delta recall@t)``,
+pinned as v1 and equivalent to scikit-learn's ``average_precision_score`` when
+equal scores are grouped into one threshold. scikit-learn is not installed on
+this host and no dependency change is authorised in this ticket, so the pinned
+equivalent is always active and the disclosure is published beside every
+result. Trapezoidal AUPRC is a different estimator and is never mixed into the
+AP ranking column.
 """
 
 from __future__ import annotations
@@ -15,20 +16,27 @@ STEP_AP_VERSION = "v1"
 
 
 def average_precision(labels: list[int], scores: list[float]) -> float:
-    """Pinned step AP: sum of precision at each positive times its recall step."""
+    """Pinned step AP: one threshold per distinct score, ties grouped."""
     positives = sum(labels)
     if not positives:
         return 0.0
-    order = sorted(range(len(labels)), key=lambda i: (-scores[i], i))
+    ordered = sorted(zip(scores, labels), reverse=True)
     tp = fp = 0
     total = 0.0
-    for index in order:
-        if labels[index]:
-            tp += 1
-            total += tp / (tp + fp)
-        else:
-            fp += 1
-    return total / positives
+    previous_recall = 0.0
+    index = 0
+    while index < len(ordered):
+        threshold = ordered[index][0]
+        while index < len(ordered) and ordered[index][0] == threshold:
+            if ordered[index][1]:
+                tp += 1
+            else:
+                fp += 1
+            index += 1
+        recall = tp / positives
+        total += (tp / (tp + fp)) * (recall - previous_recall)
+        previous_recall = recall
+    return total
 
 
 def ap_info(sklearn_version: str) -> dict:
@@ -38,12 +46,12 @@ def ap_info(sklearn_version: str) -> dict:
         "sklearn_equivalent": "average_precision_score",
         "sklearn_version": sklearn_version,
         "active": True,
-        "algorithm": "sum over thresholds of precision(at k) * delta recall(at k)",
+        "algorithm": "sum over distinct-score thresholds of precision * delta recall; exact ties grouped",
         "disclosure": (
             "pinned step-AP is active: scikit-learn is not installed here and no "
-            "dependency change is authorised in this ticket. The pinned estimator "
-            "is the same step AP as sklearn average_precision_score; trapezoidal "
-            "AUPRC is never mixed into this column."
+            "dependency change is authorised in this ticket. Exact score ties are "
+            "grouped, matching sklearn average_precision_score; trapezoidal AUPRC "
+            "is never mixed into this column."
         ),
     }
 

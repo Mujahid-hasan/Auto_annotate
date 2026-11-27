@@ -1,0 +1,155 @@
+[
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g1_good_0.jpg|1,2,3,4#0",
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g1_good_1.jpg|1,2,3,4#1",
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g1_bad_0.jpg|1,2,3,4#0",
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g1_unjudged_0.jpg|1,2,3,4#0",
+        "status": "unjudged"
+      }
+    ],
+    "group": "g1",
+    "image": "fixture_exc_g1.jpg",
+    "source": "dump|fixture"
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g2_good_0.jpg|1,2,3,4#0",
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g2_good_1.jpg|1,2,3,4#1",
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g2_bad_0.jpg|1,2,3,4#0",
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g2_unjudged_0.jpg|1,2,3,4#0",
+        "status": "unjudged"
+      }
+    ],
+    "group": "g2",
+    "image": "fixture_exc_g2.jpg",
+    "source": "dump|fixture"
+  },
+  {
+    "boxes": [
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g3_good_0.jpg|1,2,3,4#0",
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g3_good_1.jpg|1,2,3,4#1",
+        "status": "good"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g3_bad_0.jpg|1,2,3,4#0",
+        "status": "bad"
+      },
+      {
+        "box_xyxy": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "class": "excavator",
+        "key": "dump|fixture|excavator|fixture_exc_g3_unjudged_0.jpg|1,2,3,4#0",
+        "status": "unjudged"
+      }
+    ],
+    "group": "g3",
+    "image": "fixture_exc_g3.jpg",
+    "source": "dump|fixture"
+  }
+]

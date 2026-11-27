@@ -37,7 +37,18 @@ GO_AHEAD_PROVENANCE = (
     "control outside this tool, not proof of identity"
 )
 
-ANNOUNCEMENT_FIELDS = ("announcement_id", "class", "gpu_ids", "scratch_root")
+ANNOUNCEMENT_FIELDS = ("announcement_id", "class", "gpu_ids", "scratch_root", "profile")
+
+# The default profile preserves ticket #17 exactly. The miraz profile is the
+# owner's explicit 2026-11-26 scope change for this experiment only: GPU 0 on
+# miraz@192.168.55.22 and ONE dedicated subfolder of its muja working folder.
+PROFILES = {
+    "muja-gpus1-4": {"gpus": (1, 2, 3, 4), "scratch_root": SCRATCH_ROOT},
+    "miraz-gpu0": {"gpus": (0,), "scratch_root": "/home/miraz/muja/comparison"},
+}
+DEFAULT_PROFILE = "muja-gpus1-4"
+MIRAZ_PROFILE = "miraz-gpu0"
+MIRAZ_READ_ONLY = READ_ONLY_TARGETS + ("/home/miraz/muja",)
 
 
 def now_iso() -> str:
@@ -57,35 +68,53 @@ def parse_gpus(value: str) -> list[int]:
     return [int(part) for part in value.split(",") if part.strip()]
 
 
-def validate_gpus(value: str) -> list[int]:
-    """Only GPUs 1-4 are ours; 0 and 5 belong to another operator."""
+def profile_scratch(profile: str) -> str:
+    return PROFILES[profile]["scratch_root"]
+
+
+def profile_read_only(profile: str) -> list[str]:
+    return list(MIRAZ_READ_ONLY if profile == MIRAZ_PROFILE else READ_ONLY_TARGETS)
+
+
+def scratch_in_profile(value: object, profile: str = DEFAULT_PROFILE) -> bool:
+    """One containment predicate, shared by the gate and the benchmark launcher."""
+    root = profile_scratch(profile)
+    normalized = posixpath.normpath(value) if isinstance(value, str) else ""
+    return normalized == root or normalized.startswith(root + "/")
+
+
+def validate_gpus(value: str, profile: str = DEFAULT_PROFILE) -> list[int]:
+    """Per profile: GPUs 1-4 by default, or only GPU 0 under the miraz profile."""
+    allowed = PROFILES[profile]["gpus"]
+    readable = ",".join(map(str, allowed))
     try:
         gpus = parse_gpus(value)
     except ValueError:
-        sys.exit("FATAL: GPU ids must be integers; only GPUs 1-4 are selectable")
+        sys.exit(f"FATAL: GPU ids must be integers; this profile allows {readable}")
     if not gpus:
-        sys.exit("FATAL: no GPU selected; only GPUs 1-4 are selectable")
-    invalid = [gpu for gpu in gpus if gpu not in (1, 2, 3, 4)]
+        sys.exit(f"FATAL: no GPU selected; this profile allows {readable}")
+    invalid = [gpu for gpu in gpus if gpu not in allowed]
     if invalid:
         sys.exit(f"FATAL: GPU {','.join(map(str, invalid))} is not selectable and is "
-                 "refused: only GPUs 1-4 are ours (0 and 5 belong to another operator)")
+                 f"refused by profile {profile!r}; allowed: {readable}")
     return gpus
 
 
-def validate_scratch(value: str) -> str:
-    """Every remote write must live under muja's dedicated scratch directory."""
-    normalized = posixpath.normpath(value)
-    if normalized != SCRATCH_ROOT and not normalized.startswith(SCRATCH_ROOT + "/"):
-        sys.exit(f"FATAL: remote writes are refused outside the dedicated muja scratch "
-                 f"{SCRATCH_ROOT}; got {value!r}. miraz, port 8090 and the production "
-                 "repositories are strictly read-only")
-    return normalized
+def validate_scratch(value: str, profile: str = DEFAULT_PROFILE) -> str:
+    """Writes stay inside the profile's ONE dedicated scratch subfolder."""
+    if not scratch_in_profile(value, profile):
+        sys.exit(f"FATAL: remote writes are refused outside the dedicated scratch "
+                 f"{profile_scratch(profile)} for profile {profile!r}; got {value!r}. "
+                 "The parent folder, port 8090 and the production repositories "
+                 "are read-only")
+    return posixpath.normpath(value)
 
 
 def announcement_text(request: dict) -> str:
     return (
         "OWNER GO-AHEAD REQUIRED before any model-comparison GPU launch. "
         f"Announced in advance at {request['announced_at']}: class={request['class']} "
+        f"profile={request['profile']} "
         f"GPUs={request['gpu_ids']} scratch={request['scratch_root']} "
         "read-only=" + ",".join(request["read_only"]) + ". "
         "No launch is authorised until the owner supplies a matching go-ahead."
@@ -93,15 +122,16 @@ def announcement_text(request: dict) -> str:
 
 
 def cmd_announce(args) -> int:
-    gpus = validate_gpus(args.gpu)
-    scratch = validate_scratch(args.scratch_root)
+    gpus = validate_gpus(args.gpu, args.profile)
+    scratch = validate_scratch(args.scratch_root or profile_scratch(args.profile), args.profile)
     request = {
         "schema_version": SCHEMA_VERSION,
         "class": args.class_name,
         "gpu_ids": gpus,
         "scratch_root": scratch,
+        "profile": args.profile,
         "announced_at": now_iso(),
-        "read_only": list(READ_ONLY_TARGETS),
+        "read_only": profile_read_only(args.profile),
     }
     canonical = json.dumps(request, sort_keys=True, separators=(",", ":"))
     request["announcement_id"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -112,8 +142,8 @@ def cmd_announce(args) -> int:
 
 
 def cmd_check(args) -> int:
-    gpus = validate_gpus(args.gpu)
-    scratch = validate_scratch(args.scratch_root)
+    gpus = validate_gpus(args.gpu, args.profile)
+    scratch = validate_scratch(args.scratch_root or profile_scratch(args.profile), args.profile)
     if not args.owner_go_ahead:
         sys.exit("FATAL: a run cannot launch without an explicit owner go-ahead; "
                  "use 'announce' first and supply --owner-go-ahead")
@@ -129,9 +159,23 @@ def cmd_check(args) -> int:
     except (OSError, ValueError):
         sys.exit("FATAL: no announced go-ahead request was found; a launch must be "
                  "announced in advance with the 'announce' command")
+    # Profile must be stated explicitly on both sides and match --profile exactly.
+    # There is no silent default/fallback here: a missing or mismatched profile
+    # is a procedural failure and must be refused.
+    if "profile" not in request:
+        sys.exit("FATAL: the advance announcement must explicitly carry 'profile'; refused")
+    if request["profile"] != args.profile:
+        sys.exit(f"FATAL: the announced profile {request['profile']!r} does not match "
+                 f"--profile {args.profile!r}; refused")
+    if "profile" not in go_ahead:
+        sys.exit("FATAL: the owner go-ahead must explicitly carry 'profile'; refused")
+    if go_ahead["profile"] != args.profile:
+        sys.exit(f"FATAL: the go-ahead profile {go_ahead['profile']!r} does not match "
+                 f"--profile {args.profile!r}; refused")
     announced = {key: request.get(key) for key in ANNOUNCEMENT_FIELDS}
     approved = {key: go_ahead.get(key) for key in announced}
-    selected = {"class": args.class_name, "gpu_ids": gpus, "scratch_root": scratch}
+    selected = {"class": args.class_name, "gpu_ids": gpus,
+                "scratch_root": scratch, "profile": args.profile}
     if (approved != announced
             or any(approved[key] != value for key, value in selected.items())):
         sys.exit("FATAL: the owner go-ahead does not match the announced plan "
@@ -142,6 +186,7 @@ def cmd_check(args) -> int:
     decision = {
         "schema_version": SCHEMA_VERSION,
         "class": args.class_name,
+        "profile": args.profile,
         "gpu_ids": gpus,
         "scratch_root": scratch,
         "writes": [scratch],
@@ -155,13 +200,13 @@ def cmd_check(args) -> int:
         "execution_mode": "dry-run" if args.dry_run else "not executed",
         "remote_contacts": [],
         "remote_commands": [],
-        "read_only": list(READ_ONLY_TARGETS),
+        "read_only": profile_read_only(args.profile),
     }
     write_json(Path(args.out_dir) / "launch_decision.json", decision)
     print(announcement_text({"class": args.class_name, "gpu_ids": gpus,
-                             "scratch_root": scratch,
+                             "scratch_root": scratch, "profile": args.profile,
                              "announced_at": request["announced_at"],
-                             "read_only": READ_ONLY_TARGETS}))
+                             "read_only": decision["read_only"]}))
     print(f"Note: {GO_AHEAD_PROVENANCE}")
     print("owner go-ahead accepted; this gate never launches: no GPU, no network, "
           "no remote writes")
@@ -178,13 +223,18 @@ def build_parser() -> argparse.ArgumentParser:
     announce = sub.add_parser("announce", help="announce an owner go-ahead request in advance")
     announce.add_argument("--class", dest="class_name", required=True)
     announce.add_argument("--gpu", required=True, help="comma-separated GPU ids")
-    announce.add_argument("--scratch-root", default=SCRATCH_ROOT)
+    announce.add_argument("--scratch-root", default=None,
+                          help="defaults to the profile's dedicated scratch subfolder")
+    announce.add_argument("--profile", choices=sorted(PROFILES), default=DEFAULT_PROFILE,
+                          help="execution profile; miraz-gpu0 is the owner-authorised scope change")
     announce.set_defaults(handler=cmd_announce)
 
     check = sub.add_parser("check", help="authorise a launch or fail closed")
     check.add_argument("--class", dest="class_name", required=True)
     check.add_argument("--gpu", required=True, help="comma-separated GPU ids")
-    check.add_argument("--scratch-root", default=SCRATCH_ROOT)
+    check.add_argument("--scratch-root", default=None,
+                       help="defaults to the profile's dedicated scratch subfolder")
+    check.add_argument("--profile", choices=sorted(PROFILES), default=DEFAULT_PROFILE)
     check.add_argument("--owner-go-ahead", type=Path, default=None,
                        help="owner-supplied JSON matching the announced request")
     check.add_argument("--dry-run", action="store_true",

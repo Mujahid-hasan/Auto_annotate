@@ -63,8 +63,8 @@ def test_protocol_declares_cuda_timing_and_separate_vram_estimators(tmp_path):
     assert latency.get("precision")
     assert latency.get("flags")
     precision = latency.get("precision", "")
-    assert "AWQ" in precision and "4-bit" in precision
-    assert "fp16" not in precision  # AWQ is 4-bit weight-only; fp16 is wrong
+    assert "unquantised" in precision and "no checkpoint weights" in precision
+    assert "AWQ" not in precision and "4-bit" not in precision
     assert latency.get("percentiles") == ["p50", "p90", "p99"]
     assert latency.get("throughput_regime")
 
