@@ -81,8 +81,14 @@ FIELDS = {
         "baseline_label": Field("choice", BASELINE_LABELS[0], BASELINE_LABELS),
     },
     "inference": {
-        "image": Field("text", ""),
+        "image": Field("path", ""),
+        "vllm_url": Field("choice", VLLM_URLS[0], VLLM_URLS),
         "model": Field("choice", MODELS[0], MODELS),
+        "classes": Field("list", list(config.CLASSES), config.CLASSES),
+        "prompt_mode": Field("choice", "strict", PROMPT_MODES),
+        "score": Field("float", None, minimum=0.0, maximum=1.0, nullable=True),
+        "box_rule": Field("choice", "whole", BOX_RULES),
+        "discriminators": Field("choice", "sharpened", DISCRIMINATORS),
         "max_tokens": Field("int", 512, minimum=1, maximum=100000),
     },
 }
