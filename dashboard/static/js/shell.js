@@ -5,7 +5,7 @@
   const PAGES = [
     { n: "01", label: "Overview", href: "/", holds: "pulse, KPIs, destination table", state: "READY" },
     { n: "02", label: "Progress", href: "/progress", holds: "live frames, latency, dial curve", state: "READY" },
-    { n: "03", label: "Crop Verification", href: "/crop-verification", holds: "settings, runs, verdicts", state: "PLANNED" },
+    { n: "03", label: "Crop Verification", href: "/crop-verification", holds: "settings, runs, verdicts", state: "READY" },
     { n: "04", label: "Full-image Annotation", href: "/annotation", holds: "tiling settings, boxes", state: "PLANNED" },
     { n: "05", label: "Single-image Inference", href: "/inference", holds: "crop and full-image probes", state: "PLANNED" },
     { n: "06", label: "Classifier Results", href: "/classifier/results", holds: "score tables, baseline", state: "READY" },

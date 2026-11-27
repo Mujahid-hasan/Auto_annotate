@@ -23,7 +23,7 @@ BASE = "http://127.0.0.1:8123"
 ROUTES = [
     ("/", "overview-panel", "NO"),
     ("/progress", "progress-panel", "latency p50"),
-    ("/crop-verification", "future-panel", "planned for a later"),
+    ("/crop-verification", "crop-verification-panel", "agreement rate"),
     ("/annotation", "future-panel", "planned for a later"),
     ("/inference", "future-panel", "planned for a later"),
     ("/classifier/results", "results-panel", "PRIMARY"),
