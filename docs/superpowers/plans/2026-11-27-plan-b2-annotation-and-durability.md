@@ -12,7 +12,10 @@
 
 ## Read before starting — prerequisites and hard constraints
 
-- **B1 must be complete and committed first.** This plan consumes, but does not create or modify, `GET /api/settings/annotation`, `POST /api/workflows/annotation/preview` and `POST /api/workflows/annotation/execute` from the B1 plan. Its settings response is `{ "workflow": "annotation", "settings": { <allowlisted key>: <value> } }`; the Run tab sends option keys `dataset`, `frames`, `images`, `workers`, `size`, `overlap`, `upscale`, `resample`, `max_tokens`, `discriminators`, `box_rule`, `expand`, `target`, `config`, `answer_key` (B1 maps these to the real `--flag` names). Preview returns `{ "argv": [...], "checks": [...], "sha256": "..." }`; execute accepts `{ "preview": <preview record>, "confirm": true }`.
+- **B1 must be complete and committed first.** This plan consumes, but does not create or modify, `GET /api/settings/annotation`, `POST /api/workflows/annotation/preview` and `POST /api/workflows/annotation/execute` from the B1 plan. The exact B1 contract is binding here:
+  - `GET /api/settings/annotation` returns a **flat** allowlisted object with keys `dataset`, `frames`, `images`, `workers`, `size`, `overlap`, `upscale`, `resample`, `max_tokens`, `discriminators`, `box_rule`, `expand`, `out` — there is no `settings` wrapper and no `target` / `config` / `answer_key` field.
+  - `POST /api/workflows/annotation/preview` requires `{ "action": "propose", "options": { ...flat keys... } }` and returns `{ "action", "workflow", "ts", "argv", "options", "checks", "answer_file", "preview_sha256" }`, where `checks` is a **dict**, not a list.
+  - `POST /api/workflows/annotation/execute` accepts `{ "preview": <that record>, "confirm": true }` and returns `{ "action", "target", "preview_sha256", "result", "returncode", "argv", "stdout", "stderr" }`. It does **not** return parsed proposal rows.
 - `dashboard/app.py` has **uncommitted owner additions**: `GOLD_SET_DIR`, the `/gold` static mount, and the `/Datasets` mount (lines 20–26). Task 2 inserts new routes *after* `classifier_settings()`; it never edits, moves or removes those lines. Do not stage those pre-existing changes as part of a commit's intent; the endpoint commit adds only the import and the two handlers.
 - `dashboard/static/annotation.html` has uncommitted owner copy (the "How this fits into the experiment" card and the `/gold` links). Task 4 **preserves that copy and those links** inside the Gold tab.
 - **Never** touch the static server on `127.0.0.1:8766`, any file under `reports/annotation/gold_set/`, or the owner's browser `localStorage`. Do not stop, restart or rewrite that server; do not perform any automatic cross-origin read. The dashboard on `127.0.0.1:8123` is reloaded by the owner between tasks as needed. Migration is strictly opt-in: the owner exports from the standalone tool and clicks **Import progress** in the dashboard tab.
@@ -271,7 +274,7 @@ Expected: `11 passed`.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add dashboard/annotation_progress.py tests/test_dashboard_annotation_progress.py
+git add -- dashboard/annotation_progress.py tests/test_dashboard_annotation_progress.py
 git commit -m "feat(annotation): add durable gold-set progress store"
 ```
 
@@ -429,12 +432,12 @@ def api_gold_progress_post(payload: Any):
 - [ ] **Step 4: Run the tests to verify they pass**
 
 Run: `python -m pytest tests/test_dashboard_annotation_endpoints.py tests/test_dashboard_shell_contract.py -q`
-Expected: `41 passed` (7 new endpoint tests plus the 34 unchanged shell-contract test cases).
+Expected: `40 passed` (7 new endpoint tests plus the 33 unchanged shell-contract test cases).
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add dashboard/app.py tests/test_dashboard_annotation_endpoints.py
+git add -- dashboard/app.py tests/test_dashboard_annotation_endpoints.py
 git commit -m "feat(annotation): add gold progress read/write endpoints"
 ```
 
@@ -483,7 +486,7 @@ Expected: `12 passed`.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add .gitignore tests/test_dashboard_annotation_progress.py
+git add -- .gitignore tests/test_dashboard_annotation_progress.py
 git commit -m "chore(annotation): ignore runtime gold progress files"
 ```
 
@@ -560,7 +563,7 @@ The owner's explanatory copy and `/gold` links are retained in the Gold tab; the
     <div id="gold-panel" class="annot-panel" role="tabpanel" aria-labelledby="tab-gold" hidden>
       <div class="gold-head">
         <span class="chip" id="gold-progress" data-state="locked"><span class="shape" aria-hidden="true">□</span> 0 / 30 done</span>
-        <span class="chip" id="gold-save-state" data-state="locked"><span class="shape" aria-hidden="true">□</span> not saved yet</span>
+        <span class="chip" id="gold-save-state" data-state="flight"><span class="shape" aria-hidden="true">▲</span> not saved yet</span>
         <span class="chip" id="gold-save-warning" data-state="down" role="status" hidden><span class="shape" aria-hidden="true">⊘</span> SAVE FAILED — browser copy only</span>
         <span class="gold-spacer"></span>
         <button id="gold-import" type="button">Import progress</button>
@@ -792,7 +795,7 @@ Expected: `4 passed`.
 - [ ] **Step 7: Commit**
 
 ```bash
-git add dashboard/static/annotation.html dashboard/static/js/pages/annotation_frames.js dashboard/static/css/annotation.css tests/test_dashboard_contrast.py
+git add -- dashboard/static/annotation.html dashboard/static/js/pages/annotation_frames.js dashboard/static/css/annotation.css tests/test_dashboard_contrast.py
 git commit -m "feat(annotation): build two-tab annotation page shell and frame index"
 ```
 
@@ -1264,7 +1267,7 @@ Expected: no output, exit code 0.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add dashboard/static/js/pages/annotation_gold.js
+git add -- dashboard/static/js/pages/annotation_gold.js
 git commit -m "feat(annotation): port gold-set tool with dual-write autosave"
 ```
 
@@ -1284,7 +1287,7 @@ Expected: FAIL — `Could not open file ... annotation.js`.
 
 - [ ] **Step 2: Create the page coordinator**
 
-Unmeasured fields render `null`; the results table never invents rows. Preview → hash match → explicit `confirm: true` execute is delegated to B1, which enforces it server-side.
+Unmeasured fields render `null`; the results table never invents rows. Preview → hash match → explicit `confirm: true` execute is delegated to B1, which enforces it server-side. **Reported deviation:** B1's `propose` execute record carries `stdout`/`argv` but no parsed box rows; the Run tab therefore shows the real `prompt_sha256` / `discriminators_sha256` parsed from stdout and an explicit "no rows returned" placeholder. Surfacing parsed rows would need a new read endpoint and is deferred, not fabricated.
 
 ```js
 // dashboard/static/js/pages/annotation.js — tab switching and the propose.py Run tab.
@@ -1309,9 +1312,7 @@ Unmeasured fields render `null`; the results table never invents rows. Preview �
     { key: "discriminators", label: "discriminator wording", kind: "text" },
     { key: "box_rule", label: "box rule", kind: "select", choices: ["none", "whole"] },
     { key: "expand", label: "box expand fraction", kind: "number" },
-    { key: "target", label: "target class", kind: "text" },
-    { key: "config", label: "discriminator config (optional)", kind: "text" },
-    { key: "answer_key", label: "answer key (optional)", kind: "text" },
+    { key: "out", label: "output JSONL (allowlisted path)", kind: "text" },
   ];
   let previewRecord = null;
   let progress = null;
@@ -1339,7 +1340,8 @@ Unmeasured fields render `null`; the results table never invents rows. Preview �
     return "<label>" + esc(f.label) + control + "</label>";
   }
   function renderSettings(data) {
-    const settings = (data && data.settings) || {};
+    // B1 returns a flat allowlisted settings object, not a {settings:...} wrapper.
+    const settings = (data && typeof data === "object" && !Array.isArray(data)) ? data : {};
     const shown = FIELDS.filter((f) => Object.prototype.hasOwnProperty.call(settings, f.key));
     if (!shown.length) {
       $("run-settings").innerHTML = '<p class="muted">annotation settings unavailable — preview disabled.</p>';
@@ -1361,24 +1363,31 @@ Unmeasured fields render `null`; the results table never invents rows. Preview �
     return out;
   }
   function renderPreview(record) {
-    const checks = Array.isArray(record.checks) ? record.checks : [];
+    const checks = (record.checks && typeof record.checks === "object") ? record.checks : {};
+    const entries = Object.keys(checks);
     $("run-preview").innerHTML =
       "<h3>PREVIEW — exact argv</h3><pre>" + esc((record.argv || []).join(" ")) + "</pre>" +
-      "<p>sha256 " + esc(record.sha256 || "null") + "</p>" +
-      "<table class='data'><thead><tr><th>check</th></tr></thead><tbody>" +
-      (checks.length ? checks.map((c) => "<tr><td>" + esc(c) + "</td></tr>").join("")
-        : "<tr><td>null</td></tr>") + "</tbody></table>";
+      "<p>preview sha256 " + esc(record.preview_sha256 || "null") + "</p>" +
+      "<table class='data'><thead><tr><th>check</th><th>allowlisted value</th></tr></thead><tbody>" +
+      (entries.length ? entries.map((k) => "<tr><td>" + esc(k) + "</td><td>" +
+        esc(JSON.stringify(checks[k])) + "</td></tr>").join("")
+        : "<tr><td>null</td><td>null</td></tr>") + "</tbody></table>";
   }
   function renderRows(record) {
-    const rows = Array.isArray(record.rows) ? record.rows : [];
-    $("run-rows").innerHTML = "<h3>PROPOSAL ROWS</h3>" +
-      (rows.length ? "<table class='data'><thead><tr><th>coordinates</th><th>label</th>" +
-        "<th>prompt sha256</th><th>discriminators sha256</th></tr></thead><tbody>" +
-        rows.map((r) => "<tr><td>" + esc((r.bbox_2d || r.box_xyxy || []).join(", ")) +
-          "</td><td>" + esc(numOrNull(r.label)) + "</td><td>" +
-          esc(r.prompt_sha256 || "null") + "</td><td>" +
-          esc(r.discriminators_sha256 || "null") + "</td></tr>").join("") +
-        "</tbody></table>" : '<p class="muted">no proposal rows recorded yet</p>');
+    // B1's execute record carries stdout/argv, not parsed box rows. Show the real
+    // provenance hashes from stdout and an explicit placeholder; never invent rows.
+    const out = String(record.stdout || "");
+    const pick = (name) => {
+      const m = out.match(new RegExp(name + "=([0-9a-fA-F]{64})"));
+      return m ? m[1] : "null";
+    };
+    $("run-rows").innerHTML = "<h3>PROPOSAL PROVENANCE</h3>" +
+      "<table class='data'><tbody>" +
+      "<tr><td>prompt sha256</td><td>" + esc(pick("prompt_sha256")) + "</td></tr>" +
+      "<tr><td>discriminators sha256</td><td>" + esc(pick("discriminators_sha256")) + "</td></tr>" +
+      "<tr><td>result</td><td>" + esc(record.result || "null") + "</td></tr>" +
+      "</tbody></table>" +
+      '<p class="muted">no proposal rows returned by the run endpoint — none are invented.</p>';
   }
   function paintProgress() {
     const p = progress;
@@ -1392,7 +1401,7 @@ Unmeasured fields render `null`; the results table never invents rows. Preview �
   function doPreview() {
     fetch(PREVIEW, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ options: optionsFromForm() }),
+      body: JSON.stringify({ action: "propose", options: optionsFromForm() }),
     }).then((r) => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
@@ -1405,7 +1414,7 @@ Unmeasured fields render `null`; the results table never invents rows. Preview �
     });
   }
   function doExecute() {
-    if (!previewRecord || !previewRecord.sha256) {
+    if (!previewRecord || !previewRecord.preview_sha256) {
       $("run-rows").innerHTML = '<p class="muted">preview required before run — no run was sent.</p>';
       return;
     }
@@ -1418,8 +1427,7 @@ Unmeasured fields render `null`; the results table never invents rows. Preview �
     }).then((record) => {
       renderRows(record);
       $("run-preview").innerHTML += "<p>execution " + esc(record.result || "null") +
-        " · preview sha256 " + esc(record.preview && record.preview.sha256 || previewRecord.sha256) +
-        "</p>";
+        " · preview sha256 " + esc(previewRecord.preview_sha256) + "</p>";
     }).catch((err) => {
       $("run-rows").innerHTML = "<p class='muted'>run refused: " + esc(err.message) + "</p>";
     });
@@ -1451,7 +1459,7 @@ Expected: no output, exit code 0.
 - [ ] **Step 4: Commit**
 
 ```bash
-git add dashboard/static/js/pages/annotation.js
+git add -- dashboard/static/js/pages/annotation.js
 git commit -m "feat(annotation): wire propose.py run tab and tab switching"
 ```
 
@@ -1494,14 +1502,14 @@ BASE = "http://127.0.0.1:8123"
 ROUTES = [
     ("/", "overview-panel", "NO"),
     ("/progress", "progress-panel", "latency p50"),
-    ("/crop-verification", "future-panel", "planned for a later"),
+    ("/crop-verification", "crop-verification-panel", "agreement rate"),
     ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
     ("/inference", "future-panel", "planned for a later"),
     ("/classifier/results", "results-panel", "PRIMARY"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
     ("/export", "future-panel", "planned for a later"),
     ("/logs", "logs-panel", "RUN HISTORY"),
-    ("/controls", "future-panel", "planned for a later"),
+    ("/controls", "controls-panel", "audit trail"),
 ]
 
 
@@ -1535,7 +1543,12 @@ def check_annotation_tabs(page):
     shapes = page.eval_on_selector_all(
         "#gold-progress .shape, #gold-save-state .shape, #gold-save-warning .shape",
         "els => els.map(el => el.textContent.trim())")
-    assert len(shapes) == 3 and len(set(shapes)) == 3, shapes
+    # The save-state glyph legitimately changes with the async GET result, so
+    # assert its allowed vocabulary rather than requiring three distinct glyphs.
+    # The full state-shape contract is checked by tests/test_dashboard_contrast.py.
+    assert len(shapes) == 3, shapes
+    assert shapes[0] == "□" and shapes[2] == "⊘", shapes
+    assert shapes[1] in ("□", "▲", "●"), shapes
     assert not page.locator("#gold-save-warning").is_visible()
 
 
@@ -1653,7 +1666,7 @@ Expected: `browser check OK: 10 routes x 2 themes`.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add dashboard/static/js/shell.js tests/dashboard_browser_check.py
+git add -- dashboard/static/js/shell.js tests/dashboard_browser_check.py
 git commit -m "test(annotation): mark nav ready and assert rendered tabs"
 ```
 
