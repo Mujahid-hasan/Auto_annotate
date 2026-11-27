@@ -9,7 +9,7 @@ from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import (charts, classifier, config, logs, metrics,
-                       settings as settings_mod, state)
+                       settings as settings_mod, state, workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -229,5 +229,37 @@ def _execute(payload):
 def api_execute(payload: dict):
     try:
         return _execute(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/workflows/{name}/preview")
+def api_workflow_preview(name: str, payload: dict):
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="payload must be a dict")
+    action = payload.get("action")
+    options = payload.get("options") or {}
+    if not isinstance(options, dict):
+        raise HTTPException(status_code=400, detail="options must be a dict")
+    try:
+        return workflows_mod.preview(name, action, options=options,
+                                     events_path=config.EVENTS_PATH)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/workflows/{name}/execute")
+async def api_workflow_execute(name: str, payload: dict):
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="payload must be a dict")
+    preview = payload.get("preview")
+    action = preview.get("action") if isinstance(preview, dict) else None
+    guard = _gpu_owner_guard(action)
+    if guard:
+        raise HTTPException(status_code=409, detail=guard)
+    try:
+        return await asyncio.to_thread(
+            workflows_mod.execute, name, preview,
+            payload.get("confirm") is True, config.EVENTS_PATH)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
