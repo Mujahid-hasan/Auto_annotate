@@ -8,7 +8,8 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import charts, classifier, config, logs, metrics, state
+from dashboard import (charts, classifier, config, logs, metrics,
+                       settings as settings_mod, state)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -16,6 +17,14 @@ from dashboard.events import append_event, read_events
 
 app = FastAPI(title="Auto-Annotate Control Panel")
 app.mount("/static", StaticFiles(directory=config.DASHBOARD_DIR / "static"), name="static")
+
+# The gold-set annotation tool is standalone; the Annotation dashboard page
+# only links to it. Serve its files and the source images so the link works on
+# whatever host/port the dashboard is running on.
+GOLD_SET_DIR = config.REPORTS / "annotation" / "gold_set"
+if GOLD_SET_DIR.is_dir():
+    app.mount("/gold", StaticFiles(directory=GOLD_SET_DIR), name="gold")
+app.mount("/Datasets", StaticFiles(directory=config.REPO / "Datasets"), name="datasets")
 
 
 def snapshot():
@@ -34,19 +43,22 @@ def status():
     return {"ok": True}
 
 
-@app.get("/api/settings/classifier")
-def classifier_settings():
-    """Allowlisted, read-only options for the Classifier Results comparison drawer.
+@app.get("/api/settings/{workflow}")
+def api_settings_get(workflow: str):
+    try:
+        return settings_mod.get_settings(workflow)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
-    Selections are chosen from these real config keys; no scores are computed here.
-    Writing a selection is the settings endpoint in the later plans.
-    """
-    return {
-        "score_files": sorted(config.SCORES_FILES),
-        "curve_files": sorted(config.CURVE_FILES),
-        "metric_columns": ["AP_PR_AUC", "AP_delta_vs_baseline"],
-        "baseline_label": "current baseline",
-    }
+
+@app.post("/api/settings/{workflow}")
+def api_settings_post(workflow: str, payload: dict):
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="payload must be a dict")
+    try:
+        return settings_mod.save_settings(workflow, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.get("/")
