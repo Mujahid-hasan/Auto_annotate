@@ -57,3 +57,7 @@ docs/presentations/*
 dashboard/settings.json
 dashboard/settings.json.tmp
 
+# ---- dashboard gold-set progress: runtime data, never commit ----
+dashboard/annotation_gold.json
+dashboard/annotation_gold.json.tmp
+dashboard/annotation_gold.backups/

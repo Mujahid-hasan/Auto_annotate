@@ -87,3 +87,11 @@ def test_failed_replace_keeps_last_good_file(tmp_path, monkeypatch):
                 backup_dir=backups, now="2026-11-27T10:01:00Z")
     assert path.read_bytes() == before
     assert sorted(p.name for p in backups.glob("annotation_gold.*.json"))
+
+
+def test_runtime_gold_store_is_ignored():
+    text = (config.REPO / ".gitignore").read_text(encoding="utf-8")
+    for entry in ("dashboard/annotation_gold.json",
+                  "dashboard/annotation_gold.json.tmp",
+                  "dashboard/annotation_gold.backups/"):
+        assert entry in text, entry
