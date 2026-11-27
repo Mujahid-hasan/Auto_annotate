@@ -2,13 +2,14 @@
 
 import asyncio
 from collections.abc import AsyncIterable
+from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import (charts, classifier, config, logs, metrics,
+from dashboard import (annotation_progress, charts, classifier, config, logs, metrics,
                        settings as settings_mod, state, workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
@@ -59,6 +60,29 @@ def api_settings_post(workflow: str, payload: dict):
         return settings_mod.save_settings(workflow, payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/annotation/gold/progress")
+def api_gold_progress_get():
+    """Read the durable gold-set copy, or an honest not_found."""
+    return annotation_progress.load()
+
+
+@app.post("/api/annotation/gold/progress")
+def api_gold_progress_post(payload: Any = Body(...)):
+    """Schema-validate then atomically persist gold-set progress."""
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="progress must be an object")
+    try:
+        document = annotation_progress.save(payload, now=payload.get("saved_at"))
+    except ValueError as exc:
+        append_event(config.EVENTS_PATH, {"action": "gold_progress_refused",
+                                          "result": "refused", "reason": str(exc)})
+        raise HTTPException(status_code=400, detail=str(exc))
+    append_event(config.EVENTS_PATH, {"action": "gold_progress_save",
+                                      "result": "ok", "saved_at": document["saved_at"],
+                                      "frames": len(document["frames"])})
+    return document
 
 
 @app.get("/")
