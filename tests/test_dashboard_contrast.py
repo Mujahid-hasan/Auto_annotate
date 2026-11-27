@@ -56,8 +56,12 @@ def test_text_and_dim_stay_legible():
 def test_annotation_css_uses_only_tokens_and_distinct_class_markers():
     text = (config.DASHBOARD_DIR / "static" / "css" / "annotation.css").read_text(encoding="utf-8")
     assert re.search(r"#[0-9a-fA-F]{3,8}\b", text) is None
-    for token in ("--page", "--surface", "--raised", "--edge", "--text", "--dim",
-                  "--accent", "--amber", "--rose"):
+    for token in ("--page", "--surface", "--raised", "--edge", "--text", "--dim", "--accent"):
         assert "var(" + token + ")" in text, token
+    assert "var(--amber)" not in text
+    assert "var(--rose)" not in text
     for cls in ("telehandler", "mixer", "person"):
-        assert '.box[data-c="' + cls + '"]' in text
+        selector = '.box[data-c="' + cls + '"]'
+        assert selector in text
+        assert "--c: var(--edge)" in _block(text, selector)
+    assert "var(--accent)" in _block(text, ".box.sel")

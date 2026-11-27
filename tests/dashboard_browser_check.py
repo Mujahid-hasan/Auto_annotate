@@ -94,7 +94,7 @@ def check_failed_gold_save(browser):
     page.route("**/api/annotation/gold/progress", gold_progress_route)
     try:
         page.goto(BASE + "/annotation", wait_until="domcontentloaded")
-        page.wait_for_selector("#gold-panel")
+        page.wait_for_selector("#gold-panel", state="attached")
         page.get_by_role("tab", name="Gold set").click()
         page.wait_for_selector("#gold-frame-list .frame")
         assert page.locator("#gold-save-warning").is_hidden()

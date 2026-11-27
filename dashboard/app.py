@@ -72,16 +72,28 @@ def api_gold_progress_get():
 def api_gold_progress_post(payload: Any = Body(...)):
     """Schema-validate then atomically persist gold-set progress."""
     if not isinstance(payload, dict):
+        try:
+            append_event(config.EVENTS_PATH, {"action": "gold_progress_refused",
+                                              "result": "refused",
+                                              "reason": "progress must be an object"})
+        except OSError:
+            pass
         raise HTTPException(status_code=400, detail="progress must be an object")
     try:
         document = annotation_progress.save(payload, now=payload.get("saved_at"))
     except ValueError as exc:
-        append_event(config.EVENTS_PATH, {"action": "gold_progress_refused",
-                                          "result": "refused", "reason": str(exc)})
+        try:
+            append_event(config.EVENTS_PATH, {"action": "gold_progress_refused",
+                                              "result": "refused", "reason": str(exc)})
+        except OSError:
+            pass
         raise HTTPException(status_code=400, detail=str(exc))
-    append_event(config.EVENTS_PATH, {"action": "gold_progress_save",
-                                      "result": "ok", "saved_at": document["saved_at"],
-                                      "frames": len(document["frames"])})
+    try:
+        append_event(config.EVENTS_PATH, {"action": "gold_progress_save",
+                                          "result": "ok", "saved_at": document["saved_at"],
+                                          "frames": len(document["frames"])})
+    except OSError:
+        pass
     return document
 
 

@@ -44,6 +44,9 @@ def test_save_round_trip(tmp_path):
     {"schema": 1, "saved_at": "2026-11-27T10:00:00Z", "frames": {},
      "destination": "/tmp/elsewhere.json"},
     {"schema": 1, "saved_at": "not-a-time", "frames": {}},
+    {"schema": 1, "saved_at": "TZ", "frames": {}},
+    {"schema": 1, "saved_at": "T/evilZ", "frames": {}},
+    {"schema": 1, "saved_at": "2026-13-01T00:00:00Z", "frames": {}},
     {"schema": 1, "saved_at": "2026-11-27T10:00:00Z",
      "frames": {"../app.py": {"boxes": [], "none": {}, "done": False}}},
     {"schema": 1, "saved_at": "2026-11-27T10:00:00Z",
@@ -91,7 +94,9 @@ def test_failed_replace_keeps_last_good_file(tmp_path, monkeypatch):
 
 def test_runtime_gold_store_is_ignored():
     text = (config.REPO / ".gitignore").read_text(encoding="utf-8")
+    lines = text.splitlines()
     for entry in ("dashboard/annotation_gold.json",
                   "dashboard/annotation_gold.json.tmp",
+                  "dashboard/annotation_gold.json.*.tmp",
                   "dashboard/annotation_gold.backups/"):
-        assert entry in text, entry
+        assert entry in lines, entry

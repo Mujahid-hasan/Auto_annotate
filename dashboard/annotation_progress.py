@@ -2,7 +2,9 @@
 
 import json
 import os
+import re
 import shutil
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,6 +14,7 @@ STORE_PATH = config.DASHBOARD_DIR / "annotation_gold.json"
 BACKUP_DIR = config.DASHBOARD_DIR / "annotation_gold.backups"
 MAX_BACKUPS = 5
 CLASSES = ("telehandler", "mixer", "person")
+_SAVED_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
 
 
 def utc_now():
@@ -27,8 +30,12 @@ def validate(payload):
     if payload["schema"] != 1:
         raise ValueError("schema must be 1")
     saved_at = payload["saved_at"]
-    if not isinstance(saved_at, str) or "T" not in saved_at or not saved_at.endswith("Z"):
+    if not isinstance(saved_at, str) or not _SAVED_AT_RE.match(saved_at):
         raise ValueError("saved_at must be an ISO-8601 UTC timestamp ending in Z")
+    try:
+        datetime.strptime(saved_at[:19], "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        raise ValueError("saved_at must be a real calendar date and time")
     frames = payload["frames"]
     if not isinstance(frames, dict):
         raise ValueError("frames must be an object")
@@ -89,7 +96,7 @@ def save(payload, *, path=None, backup_dir=None, now=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.is_file():
         _rotate(path, backup_dir, stamp)
-    tmp = path.with_name(path.name + ".tmp")
+    tmp = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
     with tmp.open("w", encoding="utf-8", newline="\n") as handle:
         json.dump(document, handle, sort_keys=True, indent=2, ensure_ascii=False)
         handle.write("\n")
@@ -104,5 +111,5 @@ def load(*, path=None):
         return {"status": "not_found"}
     try:
         return validate(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {"status": "not_found"}

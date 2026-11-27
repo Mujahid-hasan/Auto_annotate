@@ -87,7 +87,7 @@
   }
   function setSavedChip(stamp) {
     const s = String(stamp || "");
-    setSaveChip(s ? "SAVED " + s : "SAVED", "live", "●");
+    setSaveChip(s ? "SAVED " + s : "SAVED", "up", "●");
   }
   function warn(on) {
     const el = $("gold-save-warning");
@@ -148,7 +148,7 @@
         const stamp = String(doc.saved_at || "");
         state = { schema: 1, saved_at: stamp, frames: normalise(doc.frames) };
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
-        setSavedChip(stamp);
+        setSavedChip(doc.saved_at);
         warn(false);
       } else {
         if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
@@ -166,8 +166,8 @@
 
   function paintShellChip() {
     const done = FRAMES.filter((f) => rec(f).done).length;
-    const st = done === FRAMES.length ? "live" : "locked";
-    const glyph = done === FRAMES.length ? "◎" : "□";
+    const st = done === FRAMES.length ? "up" : "locked";
+    const glyph = done === FRAMES.length ? "●" : "□";
     const el = $("gold-progress");
     el.setAttribute("data-state", st);
     el.innerHTML = '<span class="shape" aria-hidden="true">' + glyph + "</span> " +
