@@ -11,6 +11,7 @@
     prompt_mode: "prompt mode", prompt_file: "prompt file (used only in file mode)",
     manifest: "manifest", limit: "limit", output: "output (allowlisted path)"
   };
+  const NULLABLE_PATHS = ["prompt_file", "manifest"];
   const el = document.getElementById("crop-verification-panel");
 
   function cell(value) { return value == null ? "null" : esc(value); }
@@ -44,6 +45,14 @@
 
   let preview = null;
   let settings = {};
+
+  function invalidatePreview() {
+    preview = null;
+    document.getElementById("cv-confirm").disabled = true;
+  }
+  // The confirmed hash covers the exact options, so any edit invalidates it.
+  document.getElementById("cv-fields").addEventListener("input", invalidatePreview);
+  document.getElementById("cv-fields").addEventListener("change", invalidatePreview);
 
   function renderFields(data) {
     settings = data || {};
@@ -80,6 +89,9 @@
         values[key] = Array.from(node.selectedOptions).map((option) => option.value);
       } else if (key === "limit") {
         values[key] = Number(node.value || 0);
+      } else if (NULLABLE_PATHS.includes(key) && !node.value) {
+        // settings.effective() rejects "" for nullable paths; null clears them.
+        values[key] = null;
       } else {
         values[key] = node.value;
       }
@@ -99,6 +111,8 @@
       }
       preview = result.body;
       out.innerHTML = '<pre>' + esc(JSON.stringify(preview.argv, null, 2)) + '</pre>' +
+        '<p>Allowlist checks:</p>' +
+        '<pre>' + esc(JSON.stringify(preview.checks || {}, null, 2)) + '</pre>' +
         '<p>SHA-256: <code>' + esc(preview.preview_sha256) + '</code></p>';
       document.getElementById("cv-confirm").disabled = false;
       renderState("PREVIEW READY", "flight", "▲");
@@ -111,12 +125,14 @@
     postJson(EXECUTE_PATH, { preview: preview, confirm: true }).then((result) => {
       if (!result.ok || !result.body) {
         renderState("RUN FAILED", "down", "⊘");
+        document.getElementById("cv-preview-out").innerHTML =
+          chip("RUN FAILED", "down", "⊘") + " " +
+          esc((result.body && result.body.detail) || "run failed");
         return;
       }
       const record = result.body;
-      renderState(String(record.result).toUpperCase(),
-                  record.result === "ok" ? "up" : "down",
-                  record.result === "ok" ? "●" : "⊘");
+      const word = record.result == null ? "UNKNOWN" : String(record.result).toUpperCase();
+      renderState(word, word === "OK" ? "up" : "down", word === "OK" ? "●" : "⊘");
       const summary = record.summary || {};
       const measured = summary.status === "measured";
       document.getElementById("cv-agreement").textContent =
