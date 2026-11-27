@@ -125,6 +125,18 @@ def test_shell_css_has_structural_rules():
         assert selector in CSS
 
 
+def test_mount_applies_shell_class_to_the_grid_root():
+    # shell.css activates its two-column grid only on `.shell`. mount() must add
+    # that class to #shell before filling it, or the sticky .rail overlays the
+    # .canvas and intercepts real pointer events (e.g. Playwright tab clicks).
+    mount_js = JS.split("function mount()", 1)[1].split("function renderStatus", 1)[0]
+    root = 'document.getElementById("shell")'
+    assert root in mount_js
+    assert 'classList.add("shell")' in mount_js
+    # the class goes on #shell itself, before its innerHTML is replaced
+    assert mount_js.index(root) < mount_js.index('classList.add("shell")') < mount_js.index("innerHTML")
+
+
 def test_only_the_shell_owns_main_page_and_panels_are_relocated_into_canvas():
     assert JS.count('<main id="page">') == 1
     assert 'getElementById("page-panels")' in JS

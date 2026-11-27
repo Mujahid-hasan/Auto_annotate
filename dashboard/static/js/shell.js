@@ -114,7 +114,9 @@
     const page = document.body.dataset.page || "overview";
     const current = PAGES.find((p) => p.href === location.pathname);
     const title = current ? current.label : page;
-    document.getElementById("shell").innerHTML =
+    const root = document.getElementById("shell");
+    root.classList.add("shell");
+    root.innerHTML =
       `<aside class="rail">${railHtml(location.pathname)}</aside>` +
       `<div class="canvas"><header><div class="eyebrow">OPERATOR CONSOLE / 01–10</div>` +
       `<h1>${escapeHtml(title)}</h1>` +
