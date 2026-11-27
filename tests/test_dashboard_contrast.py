@@ -51,3 +51,13 @@ def test_text_and_dim_stay_legible():
         tokens = _tokens(text, selector)
         assert _ratio(tokens["--text"], tokens["--surface"]) >= 4.5
         assert _ratio(tokens["--dim"], tokens["--surface"]) >= 4.5
+
+
+def test_annotation_css_uses_only_tokens_and_distinct_class_markers():
+    text = (config.DASHBOARD_DIR / "static" / "css" / "annotation.css").read_text(encoding="utf-8")
+    assert re.search(r"#[0-9a-fA-F]{3,8}\b", text) is None
+    for token in ("--page", "--surface", "--raised", "--edge", "--text", "--dim",
+                  "--accent", "--amber", "--rose"):
+        assert "var(" + token + ")" in text, token
+    for cls in ("telehandler", "mixer", "person"):
+        assert '.box[data-c="' + cls + '"]' in text

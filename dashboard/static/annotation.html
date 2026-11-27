@@ -10,11 +10,109 @@
   } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
 <link rel="stylesheet" href="/static/css/tokens.css">
-<link rel="stylesheet" href="/static/css/shell.css"></head>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/annotation.css"></head>
 <body data-page="annotation">
 <div id="shell"></div>
-<div id="page-panels"><section id="future-panel" class="empty-state">
-  This page is planned for a later implementation plan. It will hold the settings,
-  results and audit trail for this workflow. No controls are rendered yet.
-</section></div>
-<script src="/static/js/shell.js"></script></body></html>
+<div id="page-panels">
+  <section id="annotation-panel" class="annotation-app">
+    <div class="annot-tabs" role="tablist" aria-label="Annotation sections">
+      <button id="tab-run" class="annot-tab" type="button" role="tab" aria-selected="true" aria-controls="run-panel">Run propose.py</button>
+      <button id="tab-gold" class="annot-tab" type="button" role="tab" aria-selected="false" aria-controls="gold-panel">Gold set</button>
+    </div>
+
+    <div id="run-panel" class="annot-panel" role="tabpanel" aria-labelledby="tab-run">
+      <div class="settings-results">
+        <div id="run-settings" class="settings"><p class="muted">Loading annotation settings…</p></div>
+        <div id="run-results" class="results">
+          <div id="run-preview"></div>
+          <div id="run-rows"></div>
+          <div id="run-progress"></div>
+          <div id="run-audit"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gold-panel" class="annot-panel" role="tabpanel" aria-labelledby="tab-gold" hidden>
+      <div class="gold-head">
+        <span class="chip" id="gold-progress" data-state="locked"><span class="shape" aria-hidden="true">□</span> 0 / 30 done</span>
+        <span class="chip" id="gold-save-state" data-state="flight"><span class="shape" aria-hidden="true">▲</span> not saved yet</span>
+        <span class="chip" id="gold-save-warning" data-state="down" role="status" hidden><span class="shape" aria-hidden="true">⊘</span> SAVE FAILED — browser copy only</span>
+        <span class="gold-spacer"></span>
+        <button id="gold-import" type="button">Import progress</button>
+        <input type="file" id="gold-import-file" accept="application/json" hidden>
+        <button id="gold-export" type="button">Export</button>
+      </div>
+      <details class="gold-about">
+        <summary>How this fits into the experiment</summary>
+        <p>The existing labels were made by grading boxes that were already there — nobody scanned
+           a whole frame for objects that were never boxed. This pass draws every instance of each
+           class on 30 selected frames (15 shared + 15 person, 3 classes), giving the experiment a
+           reference set it can actually be measured against. Use <b>None</b> when a class is
+           genuinely absent — that is <em>verified absent</em>, not a missing label.</p>
+        <p>That is why 47/47 and 34/39 cannot yet be read as recall. Annotate all three classes on
+           each frame. Use the <b>None</b> buttons when a class is genuinely absent — that is recorded
+           as <em>verified absent</em>, not a missing label. Progress auto-saves in the browser. Export
+           <code>gold_annotation.json</code> when done. Run
+           <code>python scripts/annotation/split_gold_export.py</code> to build the manifest and
+           reference set, then score the VLM, detector-only and hybrid paths on these same frames.</p>
+        <p>Owner links (read-only): <a href="/gold/annotate.html" target="_blank" rel="noopener">Open annotation tool ↗</a>
+           · <a href="/gold/README.md" target="_blank" rel="noopener">Instructions</a>.
+           Run <code>python scripts/annotation/split_gold_export.py</code> after exporting
+           <code>gold_annotation.json</code>.</p>
+      </details>
+      <div class="gold-app">
+        <aside class="gold-queue">
+          <div class="side-title">FRAME QUEUE</div>
+          <div class="legend">
+            <span style="--c:var(--amber)">TH</span><span style="--c:var(--accent)">MIX</span><span style="--c:var(--rose)">PE</span>
+          </div>
+          <div id="gold-frame-list"></div>
+        </aside>
+        <div class="gold-stage">
+          <div class="gold-toolbar">
+            <div class="group"><span class="glabel">CLASS</span>
+              <button class="classbtn on" type="button" data-c="telehandler">1 · Telehandler</button>
+              <button class="classbtn" type="button" data-c="mixer">2 · Mixer</button>
+              <button class="classbtn" type="button" data-c="person">3 · Person</button>
+            </div>
+            <div class="group"><span class="glabel">ABSENT</span>
+              <button class="nonebtn" type="button" data-c="telehandler">None TH</button>
+              <button class="nonebtn" type="button" data-c="mixer">None MX</button>
+              <button class="nonebtn" type="button" data-c="person">None PE</button>
+            </div>
+            <div class="group"><span class="glabel">VIEW</span>
+              <label class="glabel">Zoom<input type="range" id="gold-zoom" min="10" max="2000" step="5" value="100"></label>
+              <button class="ghost" id="gold-fit" type="button">Fit</button>
+              <button class="ghost" id="gold-native" type="button">1× native</button>
+            </div>
+            <div class="group"><span class="glabel">EDIT</span>
+              <button class="ghost" id="gold-undo" type="button" disabled>Undo Z</button>
+              <button class="ghost" id="gold-delete" type="button">Delete</button>
+            </div>
+          </div>
+          <div class="gold-viewport" id="gold-viewport">
+            <div class="gold-wrapper" id="gold-wrapper">
+              <img id="gold-image" alt="frame" draggable="false">
+              <div class="gold-overlay" id="gold-overlay"></div>
+              <div class="gold-preview" id="gold-preview"></div>
+            </div>
+          </div>
+          <div class="gold-footer">
+            <button class="ghost" id="gold-prev" type="button">← Prev</button>
+            <button class="ghost" id="gold-next" type="button">Next →</button>
+            <button id="gold-done" type="button">Mark done &amp; next</button>
+            <span class="gold-spacer"></span>
+            <span id="gold-info">—</span>
+            <span class="pill" id="gold-counts">TH 0 · MX 0 · PE 0</span>
+            <span class="muted">Wheel = zoom · middle-drag / Space-drag = pan · drag empty = new box · drag box = move · corners = resize</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/pages/annotation_frames.js"></script>
+<script src="/static/js/pages/annotation_gold.js"></script>
+<script src="/static/js/pages/annotation.js"></script></body></html>
