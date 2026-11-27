@@ -15,6 +15,7 @@
   let state = loadLocal();
   let current = 0, activeClass = "telehandler", zoom = 1, fitZoom = 1;
   let selected = -1, mode = null, spaceDown = false, saveTimer = null;
+  let revision = 0, postChain = Promise.resolve();
   const history = {};
 
   function nowIso() { return new Date().toISOString(); }
@@ -76,7 +77,17 @@
   function setSaveChip(word, st, shape) {
     const el = $("gold-save-state");
     el.setAttribute("data-state", st);
-    el.innerHTML = '<span class="shape" aria-hidden="true">' + shape + "</span> " + word;
+    el.textContent = "";
+    const s = document.createElement("span");
+    s.className = "shape";
+    s.setAttribute("aria-hidden", "true");
+    s.textContent = shape;
+    el.appendChild(s);
+    el.appendChild(document.createTextNode(" " + word));
+  }
+  function setSavedChip(stamp) {
+    const s = String(stamp || "");
+    setSaveChip(s ? "SAVED " + s : "SAVED", "live", "●");
   }
   function warn(on) {
     const el = $("gold-save-warning");
@@ -85,51 +96,71 @@
   function localSave() {
     state.saved_at = nowIso();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
+    revision++;
+    const rev = revision;
     setSaveChip("BROWSER COPY ONLY", "flight", "▲");
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(postNow, 500);
+    saveTimer = setTimeout(() => { saveTimer = null; queuePost(rev); }, 500);
   }
-  function postNow() {
-    saveTimer = null;
-    const body = { schema: 1, saved_at: state.saved_at || nowIso(), frames: state.frames };
-    fetch(PROGRESS_PATH, {
+  function queuePost(rev) {
+    if (rev !== revision) return Promise.resolve();
+    const body = {
+      schema: 1,
+      saved_at: state.saved_at || nowIso(),
+      frames: JSON.parse(JSON.stringify(state.frames)),
+    };
+    postChain = postChain.then(() => sendPost(rev, body));
+    return postChain;
+  }
+  function sendPost(rev, body) {
+    if (rev !== revision) return Promise.resolve();
+    return Promise.resolve().then(() => fetch(PROGRESS_PATH, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }).then((r) => {
+    })).then((r) => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then((doc) => {
-      state.saved_at = doc.saved_at || body.saved_at;
+      if (rev !== revision) return;
+      state.saved_at = (doc && doc.saved_at) || body.saved_at || nowIso();
       try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
-      setSaveChip("SAVED " + doc.saved_at, "live", "●");
+      setSavedChip(state.saved_at);
       warn(false);
     }).catch(() => {
+      if (rev !== revision) return;
       setSaveChip("BROWSER COPY ONLY", "flight", "▲");
       warn(true);
     });
   }
   function loadServer() {
+    const loadRev = revision;
     setSaveChip("LOADING SERVER COPY", "flight", "▲");
-    return fetch(PROGRESS_PATH).then((r) => {
-      if (!r.ok) return { status: "not_found" };
+    return Promise.resolve().then(() => fetch(PROGRESS_PATH)).then((r) => {
+      if (r.status === 404) return { status: "not_found" };
+      if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then((doc) => {
+      if (loadRev !== revision) return;
       if (!doc || doc.status === "not_found") {
         setSaveChip("LOCAL COPY ONLY", "locked", "□");
       } else if (String(doc.saved_at || "") >= String(state.saved_at || "")) {
-        state = { schema: 1, saved_at: doc.saved_at, frames: normalise(doc.frames) };
+        const stamp = String(doc.saved_at || "");
+        state = { schema: 1, saved_at: stamp, frames: normalise(doc.frames) };
         try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
-        setSaveChip("SAVED " + doc.saved_at, "live", "●");
+        setSavedChip(stamp);
         warn(false);
       } else {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
         setSaveChip("LOCAL COPY IS NEWER — POSTING", "flight", "▲");
-        postNow();
+        queuePost(revision);
       }
       renderList();
       if (img && img.naturalWidth) { renderBoxes(); updateInfo(); }
     }).catch(() => {
-      setSaveChip("LOCAL COPY ONLY", "locked", "□");
+      if (loadRev !== revision) return;
+      setSaveChip("BROWSER COPY ONLY", "flight", "▲");
+      warn(true);
     });
   }
 
@@ -338,26 +369,31 @@
         renderBoxes(); return;
       }
     });
-    wrapper.addEventListener("pointerup", () => {
+    function endPointer(commit) {
       if (!mode) return;
-      if (mode.type === "draw") {
-        const x1 = Math.min(mode.x0, mode.x1), y1 = Math.min(mode.y0, mode.y1);
-        const x2 = Math.max(mode.x0, mode.x1), y2 = Math.max(mode.y0, mode.y1);
-        if (x2 - x1 > 3 && y2 - y1 > 3) {
-          const r = rec(FRAMES[current]);
-          pushHistory(FRAMES[current]);
-          r.boxes.push({ class: activeClass,
-                         box_xyxy: [+x1.toFixed(1), +y1.toFixed(1), +x2.toFixed(1), +y2.toFixed(1)] });
-          r.none[activeClass] = false; selected = r.boxes.length - 1; localSave();
+      if (commit) {
+        if (mode.type === "draw") {
+          const x1 = Math.min(mode.x0, mode.x1), y1 = Math.min(mode.y0, mode.y1);
+          const x2 = Math.max(mode.x0, mode.x1), y2 = Math.max(mode.y0, mode.y1);
+          if (x2 - x1 > 3 && y2 - y1 > 3) {
+            const r = rec(FRAMES[current]);
+            pushHistory(FRAMES[current]);
+            r.boxes.push({ class: activeClass,
+                           box_xyxy: [+x1.toFixed(1), +y1.toFixed(1), +x2.toFixed(1), +y2.toFixed(1)] });
+            r.none[activeClass] = false; selected = r.boxes.length - 1; localSave();
+          }
+        } else if (mode.type === "move" || mode.type === "resize") {
+          if (JSON.stringify(rec(FRAMES[current]).boxes) !== JSON.stringify(mode.before.boxes))
+            pushHistory(FRAMES[current]);
+          localSave();
         }
-      } else if (mode.type === "move" || mode.type === "resize") {
-        if (JSON.stringify(rec(FRAMES[current]).boxes) !== JSON.stringify(mode.before.boxes))
-          pushHistory(FRAMES[current]);
-        localSave();
       }
       mode = null; viewport.classList.remove("panning");
       renderPreview(); renderBoxes(); updateInfo(); renderList();
-    });
+    }
+    wrapper.addEventListener("pointerup", () => endPointer(true));
+    wrapper.addEventListener("pointercancel", () => endPointer(false));
+    wrapper.addEventListener("lostpointercapture", () => endPointer(false));
     viewport.addEventListener("wheel", (e) => {
       if (!img.naturalWidth) return;
       e.preventDefault();
@@ -371,7 +407,9 @@
     }, { passive: false });
     document.addEventListener("keydown", (e) => {
       if (!$("gold-panel") || $("gold-panel").hasAttribute("hidden")) return;
-      if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const ae = document.activeElement;
+      if (ae && (/^(INPUT|TEXTAREA|BUTTON|SELECT|A)$/.test(ae.tagName) || ae.isContentEditable)) return;
       if (e.code === "Space") { e.preventDefault(); spaceDown = true; return; }
       if (e.key === "1") { activeClass = "telehandler"; updateInfo(); }
       if (e.key === "2") { activeClass = "mixer"; updateInfo(); }
