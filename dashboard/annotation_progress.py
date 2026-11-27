@@ -30,7 +30,7 @@ def validate(payload):
     if payload["schema"] != 1:
         raise ValueError("schema must be 1")
     saved_at = payload["saved_at"]
-    if not isinstance(saved_at, str) or not _SAVED_AT_RE.match(saved_at):
+    if not isinstance(saved_at, str) or not _SAVED_AT_RE.fullmatch(saved_at):
         raise ValueError("saved_at must be an ISO-8601 UTC timestamp ending in Z")
     try:
         datetime.strptime(saved_at[:19], "%Y-%m-%dT%H:%M:%S")

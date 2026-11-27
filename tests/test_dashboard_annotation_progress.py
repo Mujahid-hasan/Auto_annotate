@@ -47,6 +47,7 @@ def test_save_round_trip(tmp_path):
     {"schema": 1, "saved_at": "TZ", "frames": {}},
     {"schema": 1, "saved_at": "T/evilZ", "frames": {}},
     {"schema": 1, "saved_at": "2026-13-01T00:00:00Z", "frames": {}},
+    {"schema": 1, "saved_at": "2026-11-27T10:00:00Z\n", "frames": {}},
     {"schema": 1, "saved_at": "2026-11-27T10:00:00Z",
      "frames": {"../app.py": {"boxes": [], "none": {}, "done": False}}},
     {"schema": 1, "saved_at": "2026-11-27T10:00:00Z",
