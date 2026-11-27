@@ -80,13 +80,24 @@ def check_failed_gold_save(browser):
     context.add_init_script("localStorage.setItem('ls-theme', 'light');")
     page = context.new_page()
     page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
-    page.route("**/api/annotation/gold/progress",
-               lambda route: route.fulfill(status=500, body='{"detail":"forced"}'))
+    def gold_progress_route(route):
+        # The GET is loadServer()'s baseline: answer with a genuine 404 so the
+        # warning starts hidden. Only the debounced POST from the None click is
+        # forced to fail, so the assertions below exercise sendPost's catch path.
+        if route.request.method == "GET":
+            route.fulfill(status=404, body='{"status":"not_found"}',
+                          content_type="application/json")
+        else:
+            route.fulfill(status=500, body='{"detail":"forced"}',
+                          content_type="application/json")
+
+    page.route("**/api/annotation/gold/progress", gold_progress_route)
     try:
         page.goto(BASE + "/annotation", wait_until="domcontentloaded")
         page.wait_for_selector("#gold-panel")
         page.get_by_role("tab", name="Gold set").click()
         page.wait_for_selector("#gold-frame-list .frame")
+        assert page.locator("#gold-save-warning").is_hidden()
         page.locator('.nonebtn[data-c="telehandler"]').click()
         page.wait_for_function("""() => {
             const w = document.getElementById('gold-save-warning');
