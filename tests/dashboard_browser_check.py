@@ -30,7 +30,7 @@ ROUTES = [
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
     ("/export", "future-panel", "planned for a later"),
     ("/logs", "logs-panel", "RUN HISTORY"),
-    ("/controls", "future-panel", "planned for a later"),
+    ("/controls", "controls-panel", "audit trail"),
 ]
 
 

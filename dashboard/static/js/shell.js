@@ -12,7 +12,7 @@
     { n: "07", label: "Classifier Analysis", href: "/classifier/analysis", holds: "PR, confusion, latency, VRAM", state: "READY" },
     { n: "08", label: "Export", href: "/export", holds: "JSON/CSV/Markdown results", state: "PLANNED" },
     { n: "09", label: "Logs", href: "/logs", holds: "tailed logs, run history", state: "READY" },
-    { n: "10", label: "Controls", href: "/controls", holds: "allowlisted actions, audit", state: "PLANNED" },
+    { n: "10", label: "Controls", href: "/controls", holds: "allowlisted actions, audit", state: "READY" },
   ];
   const GROUPS = [
     ["Monitor", "01", "02"], ["Workflows", "03", "05"],
