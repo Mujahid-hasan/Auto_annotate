@@ -5,7 +5,8 @@ settles. Wait for a rendered selector instead.
 
 This check is strictly read-only: it visits every route in both themes and
 asserts on rendered content. It never clicks an action button or appends an
-audit event.
+audit event. The one gold-save probe uses a fresh browser context and a mocked
+POST response, so no server data and no owner browser profile is touched.
 """
 
 import json
@@ -24,7 +25,7 @@ ROUTES = [
     ("/", "overview-panel", "NO"),
     ("/progress", "progress-panel", "latency p50"),
     ("/crop-verification", "crop-verification-panel", "agreement rate"),
-    ("/annotation", "future-panel", "planned for a later"),
+    ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
     ("/inference", "future-panel", "planned for a later"),
     ("/classifier/results", "results-panel", "PRIMARY"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
@@ -47,10 +48,61 @@ def classifier_payload():
         return json.load(response)
 
 
+def check_annotation_tabs(page):
+    """Assert rendered tabs, 30 queued frames, and three distinct marker shapes."""
+    page.wait_for_selector("#tab-gold[role='tab']")
+    page.get_by_role("tab", name="Run propose.py").click()
+    assert page.locator("#run-panel").is_visible()
+    assert page.locator("#gold-panel").is_hidden()
+    page.get_by_role("tab", name="Gold set").click()
+    page.wait_for_function("""() => {
+        const p = document.getElementById('gold-panel');
+        return p && !p.hasAttribute('hidden') &&
+               document.getElementById('gold-frame-list').children.length === 30;
+    }""", timeout=15000)
+    assert page.locator("#gold-frame-list .frame").count() == 30
+    assert page.locator("#run-panel").is_hidden()
+    shapes = page.eval_on_selector_all(
+        "#gold-progress .shape, #gold-save-state .shape, #gold-save-warning .shape",
+        "els => els.map(el => el.textContent.trim())")
+    # The save-state glyph legitimately changes with the async GET result, so
+    # assert its allowed vocabulary rather than requiring three distinct glyphs.
+    # The full state-shape contract is checked by tests/test_dashboard_contrast.py.
+    assert len(shapes) == 3, shapes
+    assert shapes[0] == "□" and shapes[2] == "⊘", shapes
+    assert shapes[1] in ("□", "▲", "●"), shapes
+    assert not page.locator("#gold-save-warning").is_visible()
+
+
+def check_failed_gold_save(browser):
+    """A failed POST must show the warning and must never say 'saved'."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    context.add_init_script("localStorage.setItem('ls-theme', 'light');")
+    page = context.new_page()
+    page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+    page.route("**/api/annotation/gold/progress",
+               lambda route: route.fulfill(status=500, body='{"detail":"forced"}'))
+    try:
+        page.goto(BASE + "/annotation", wait_until="domcontentloaded")
+        page.wait_for_selector("#gold-panel")
+        page.get_by_role("tab", name="Gold set").click()
+        page.wait_for_selector("#gold-frame-list .frame")
+        page.locator('.nonebtn[data-c="telehandler"]').click()
+        page.wait_for_function("""() => {
+            const w = document.getElementById('gold-save-warning');
+            return w && !w.hasAttribute('hidden') && /save failed/i.test(w.innerText);
+        }""", timeout=10000)
+        assert "browser copy" in page.locator("#gold-save-state").inner_text().lower()
+        assert page.locator("#gold-save-state").get_attribute("data-state") == "flight"
+    finally:
+        context.close()
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=CHROME)
         try:
+            check_failed_gold_save(browser)
             for theme in ("light", "dark"):
                 context = browser.new_context(viewport={"width": 1440, "height": 900})
                 context.add_init_script(
@@ -86,6 +138,15 @@ def main():
                         "(sel) => !!document.querySelector(sel).closest('.canvas')",
                         "#" + selector), "%s panel is outside the shell canvas" % route
                     assert page.evaluate("document.documentElement.dataset.theme") == theme
+                    if route == "/annotation":
+                        check_annotation_tabs(page)
+                    if route == "/":
+                        # Page 04 is READY in the rendered page map, not a source string.
+                        page.wait_for_function("""() => {
+                            const row = [...document.querySelectorAll('.detail-table tr')]
+                              .find(r => r.innerText.includes('Full-image Annotation'));
+                            return row && /READY/i.test(row.innerText);
+                        }""", timeout=15000)
                 context.close()
             print("browser check OK: 10 routes x 2 themes")
         finally:

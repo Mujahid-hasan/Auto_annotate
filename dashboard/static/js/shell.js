@@ -6,7 +6,7 @@
     { n: "01", label: "Overview", href: "/", holds: "pulse, KPIs, destination table", state: "READY" },
     { n: "02", label: "Progress", href: "/progress", holds: "live frames, latency, dial curve", state: "READY" },
     { n: "03", label: "Crop Verification", href: "/crop-verification", holds: "settings, runs, verdicts", state: "READY" },
-    { n: "04", label: "Full-image Annotation", href: "/annotation", holds: "tiling settings, boxes", state: "PLANNED" },
+    { n: "04", label: "Full-image Annotation", href: "/annotation", holds: "tiling settings, boxes", state: "READY" },
     { n: "05", label: "Single-image Inference", href: "/inference", holds: "crop and full-image probes", state: "PLANNED" },
     { n: "06", label: "Classifier Results", href: "/classifier/results", holds: "score tables, baseline", state: "READY" },
     { n: "07", label: "Classifier Analysis", href: "/classifier/analysis", holds: "PR, confusion, latency, VRAM", state: "READY" },
@@ -120,6 +120,7 @@
       `<h1>${escapeHtml(title)}</h1>` +
       `<p class="lede">${escapeHtml(current ? current.holds : "local instrument ledger")}</p>` +
       `<div class="status-strip" id="status-strip"></div>` +
+      `<div id="page-chips"></div>` +
       `<div id="gpu-snapshot"></div></header>` +
       `<main id="page"></main>` +
       `<footer class="legend">${LEGEND.map(([w, st, sh]) => chip(w, st, sh)).join("")}</footer>` +
