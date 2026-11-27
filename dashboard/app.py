@@ -9,8 +9,9 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import (annotation_progress, charts, classifier, config, logs, metrics,
-                       settings as settings_mod, state, workflows as workflows_mod)
+from dashboard import (annotation_progress, charts, classifier, config, inference,
+                       logs, metrics, settings as settings_mod, state,
+                       workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -177,6 +178,32 @@ def api_charts():
 @app.get("/api/classifier")
 def api_classifier():
     return classifier.classifier_payload()
+
+
+@app.post("/api/infer/crop")
+async def api_infer_crop(payload: Any = Body(...)):
+    options, prompt, digest, image_path = inference.prepare(payload, inference.CROP_FIELDS, "crop")
+    try:
+        raw = await asyncio.to_thread(inference.call, options, prompt, image_path)
+    except Exception as exc:
+        return inference.failure("crop", options, digest, str(exc))
+    result_rows = inference.rows("crop", raw, inference.provenance(options, digest))
+    inference.record("crop", options, digest, "ok", len(result_rows))
+    return {"status": "ok", "rows": result_rows, "warning": None}
+
+
+@app.post("/api/infer/full")
+async def api_infer_full(payload: Any = Body(...)):
+    options, prompt, digest, image_path = inference.prepare(payload, inference.FULL_FIELDS, "full")
+    try:
+        raw = await asyncio.to_thread(inference.call, options, prompt, image_path)
+    except Exception as exc:
+        return inference.failure("full", options, digest, str(exc))
+    result_rows = inference.rows("full", raw, inference.provenance(options, digest))
+    if options["save_crops"]:
+        await asyncio.to_thread(inference.save_crops, result_rows, image_path, digest)
+    inference.record("full", options, digest, "ok", len(result_rows))
+    return {"status": "ok", "rows": result_rows, "warning": None}
 
 
 @app.get("/api/events")
