@@ -53,3 +53,7 @@ docs/presentations/*
 !docs/presentations/2026-11-12-vlm-verification-brief.md
 !docs/presentations/2026-11-16-vlm-verification-brief-v2.html
 
+# ---- dashboard-local runtime settings (Plan B1) ----
+dashboard/settings.json
+dashboard/settings.json.tmp
+
