@@ -26,7 +26,7 @@ ROUTES = [
     ("/progress", "progress-panel", "latency p50"),
     ("/crop-verification", "crop-verification-panel", "agreement rate"),
     ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
-    ("/inference", "future-panel", "planned for a later"),
+    ("/inference", "inference-panel", "crop"),
     ("/classifier/results", "results-panel", "PRIMARY"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
     ("/export", "future-panel", "planned for a later"),
