@@ -29,7 +29,7 @@ ROUTES = [
     ("/inference", "inference-panel", "crop"),
     ("/classifier/results", "results-panel", "PRIMARY"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
-    ("/export", "future-panel", "planned for a later"),
+    ("/export", "export-panel", "source"),
     ("/logs", "logs-panel", "RUN HISTORY"),
     ("/controls", "controls-panel", "audit trail"),
 ]
