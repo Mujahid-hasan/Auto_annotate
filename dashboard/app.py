@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import (annotation_progress, charts, classifier, config, inference,
+from dashboard import (annotation_progress, charts, classifier, config, exporters, inference,
                        logs, metrics, settings as settings_mod, state,
                        workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
@@ -204,6 +204,16 @@ async def api_infer_full(payload: Any = Body(...)):
         await asyncio.to_thread(inference.save_crops, result_rows, image_path, digest)
     inference.record("full", options, digest, "ok", len(result_rows))
     return {"status": "ok", "rows": result_rows, "warning": None}
+
+
+@app.post("/api/export/preview")
+async def api_export_preview(payload: Any = Body(...)):
+    return await asyncio.to_thread(exporters.preview, payload)
+
+
+@app.post("/api/export")
+async def api_export(payload: Any = Body(...)):
+    return await asyncio.to_thread(exporters.write, payload)
 
 
 @app.get("/api/events")
