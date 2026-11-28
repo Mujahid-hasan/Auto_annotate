@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -247,6 +248,48 @@ def normalise_chart_data(data):
             for key, payload in pairs]
 
 
+PR_CURVE_POINT_CAP = 200
+
+
+def _compact_curve_payload(payload):
+    """Bound pr_curves points without changing already-canonical payloads.
+
+    Real results.json files carry a bare list of {precision, recall} points;
+    the dashboard view expects {"points": [[precision, recall], ...]}. Small
+    fixture-shaped dicts are preserved verbatim. Oversized point lists are
+    sampled deterministically, always keeping the first and last point.
+    """
+    if isinstance(payload, dict):
+        points = payload.get("points")
+        if not isinstance(points, list):
+            return payload
+        if len(points) <= PR_CURVE_POINT_CAP:
+            return payload
+        n = len(points)
+        indices = [round(i * (n - 1) / (PR_CURVE_POINT_CAP - 1))
+                   for i in range(PR_CURVE_POINT_CAP)]
+        return dict(payload, points=[points[i] for i in indices])
+    if not isinstance(payload, list):
+        return payload
+    points = []
+    for item in payload:
+        if isinstance(item, dict):
+            pair = (item.get("precision"), item.get("recall"))
+        elif isinstance(item, (list, tuple)) and len(item) >= 2:
+            pair = (item[0], item[1])
+        else:
+            continue
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                   and math.isfinite(v) for v in pair):
+            continue
+        points.append([pair[0], pair[1]])
+    if len(points) > PR_CURVE_POINT_CAP:
+        n = len(points)
+        points = [points[round(i * (n - 1) / (PR_CURVE_POINT_CAP - 1))]
+                  for i in range(PR_CURVE_POINT_CAP)]
+    return {"points": points}
+
+
 def aggregate_seeds(rows, baseline_model="resnet18"):
     """Mean +/- std per numeric metric; thresholds, seeds and split ids are value lists only.
 
@@ -313,6 +356,11 @@ def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
         row["metrics"] = metrics
     baseline_model = (result.get("baseline") or {}).get("model", "resnet18")
     estimators = result.get("metric_estimators") or {}
+    charts = {field: normalise_chart_data(result.get(field)) for field in CHART_FIELDS}
+    charts["pr_curves"] = [
+        dict(entry, payload=_compact_curve_payload(entry.get("payload")))
+        for entry in charts["pr_curves"]
+    ]
     return {
         "status": result["status"], "message": availability_message(result),
         "wording": "for this grouped split",
@@ -330,5 +378,5 @@ def classifier_payload(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
         "source_sha256": result.get("source_sha256"),
         # Chart data comes from results.json only; progress.json values and
         # scored rows are never pulled into these fields.
-        **{field: normalise_chart_data(result.get(field)) for field in CHART_FIELDS},
+        **charts,
     }

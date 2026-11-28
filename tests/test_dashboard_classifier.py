@@ -522,3 +522,63 @@ def test_chart_payloads_never_carry_progress_or_forbidden_metric(tmp_path):
     assert payload["in_flight"] == []
     assert payload["scored"][0]["metrics"]["AP"] == 0.7
 
+
+def test_compact_curve_payload_normalises_real_list_shape():
+    payload = [
+        {"precision": 0.0, "recall": 0.0, "threshold": 0.9},
+        {"precision": 0.8, "recall": 0.5, "threshold": 0.4},
+    ]
+    assert classifier._compact_curve_payload(payload) == {
+        "points": [[0.0, 0.0], [0.8, 0.5]]
+    }
+
+
+def test_compact_curve_payload_preserves_canonical_dict_shape():
+    payload = {"points": [[0.0, 1.0], [0.5, 0.8]], "note": "keep"}
+    assert classifier._compact_curve_payload(payload) == payload
+    assert classifier._compact_curve_payload(payload) is payload
+
+
+def test_compact_curve_payload_caps_at_200_and_keeps_endpoints():
+    points = [[i / 999, 1 - i / 999] for i in range(1000)]
+    result = classifier._compact_curve_payload(points)["points"]
+    assert len(result) == 200
+    assert result[0] == [0.0, 1.0]
+    assert result[-1] == [1.0, 0.0]
+    assert result == [points[round(i * 999 / 199)] for i in range(200)]
+
+
+def test_compact_curve_payload_skips_malformed_points():
+    payload = [
+        {"precision": 0.2, "recall": 0.3},
+        {"precision": "bad", "recall": 0.1},
+        None,
+        [0.6],
+        [0.7, 0.8],
+    ]
+    assert classifier._compact_curve_payload(payload) == {
+        "points": [[0.2, 0.3], [0.7, 0.8]]
+    }
+
+
+def test_compact_curve_payload_preserves_unusable_payloads():
+    assert classifier._compact_curve_payload("not-a-list") == "not-a-list"
+
+
+def test_classifier_payload_compacts_real_pr_curve_shape_only(tmp_path):
+    data = _chart_results()
+    data["pr_curves"] = {
+        CHART_KEY: [
+            {"precision": 0.0, "recall": 0.0},
+            {"precision": 0.5, "recall": 0.6},
+        ],
+    }
+    payload = classifier_payload(_write(tmp_path, data))
+    curve = payload["pr_curves"][0]
+    assert curve["key"] == CHART_KEY
+    assert curve["payload"] == {"points": [[0.0, 0.0], [0.5, 0.6]]}
+    assert payload["confusion_matrices"][0]["payload"]["pooled"] == {
+        "TP": 12, "FP": 3, "FN": 4, "TN": 30,
+    }
+    assert payload["scored"][0]["model"] == "resnet18"
+
