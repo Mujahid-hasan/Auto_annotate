@@ -111,7 +111,7 @@ def _options(payload, write=False):
         allowed.update(("sha256", "confirm"))
     extra = set(payload) - allowed
     if extra:
-        _refuse("option not allowlisted: " + sorted(extra)[0])
+        _refuse("option not allowlisted: " + str(sorted(extra, key=str)[0]))
     source = payload.get("source")
     if source not in SOURCES:
         _refuse("source is not allowlisted")
@@ -125,7 +125,7 @@ def _options(payload, write=False):
             _refuse("filter field and value must both be set or both be null")
         field, value = None, None
     else:
-        allowed_values = FILTERS[source].get(field)
+        allowed_values = FILTERS[source].get(field) if isinstance(field, str) else None
         if allowed_values is None or value not in allowed_values:
             _refuse("filter field/value is not allowlisted")
     return {"source": source, "filter_field": field, "filter_value": value, "format": fmt}

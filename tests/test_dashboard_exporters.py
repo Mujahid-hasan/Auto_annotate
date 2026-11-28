@@ -135,3 +135,20 @@ def test_infer_adapter_normalises_refusal_status_and_ignores_other_actions(herme
     rows, _ = exporters._infer()
     assert len(rows) == 2
     assert rows[1]["status"] == "refused"
+
+
+def test_unhashable_filter_field_is_refused_and_audited(hermetic):
+    for field in (["target"], {"target": 1}):
+        with pytest.raises(HTTPException) as exc:
+            exporters.preview(_options(field=field, value="crop"))
+        assert exc.value.status_code == 400
+    with pytest.raises(HTTPException) as exc:
+        exporters.preview({1: "x"})
+    assert exc.value.status_code == 400
+    rows = read_events(config.EVENTS_PATH)
+    assert len(rows) == 3 and all(r["result"] == "refused" for r in rows)
+
+
+def test_containment_guard_rejects_escaping_destination(hermetic):
+    with pytest.raises(ValueError):
+        exporters._destination({"source": "../evil", "format": "json"}, "0" * 64)
