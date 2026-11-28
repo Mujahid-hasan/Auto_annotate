@@ -582,3 +582,11 @@ def test_classifier_payload_compacts_real_pr_curve_shape_only(tmp_path):
     }
     assert payload["scored"][0]["model"] == "resnet18"
 
+
+def test_compact_curve_payload_skips_oversized_integer_points():
+    payload = [{"precision": 10 ** 1000, "recall": 0.5},
+               {"precision": 0.2, "recall": 0.3}]
+    assert classifier._compact_curve_payload(payload) == {
+        "points": [[0.2, 0.3]]
+    }
+

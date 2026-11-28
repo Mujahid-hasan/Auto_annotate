@@ -279,8 +279,13 @@ def _compact_curve_payload(payload):
             pair = (item[0], item[1])
         else:
             continue
-        if not all(isinstance(v, (int, float)) and not isinstance(v, bool)
-                   and math.isfinite(v) for v in pair):
+        try:
+            finite = all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                         and math.isfinite(v) for v in pair)
+        except (TypeError, OverflowError):
+            # math.isfinite converts ints to float; json can parse huge ints.
+            finite = False
+        if not finite:
             continue
         points.append([pair[0], pair[1]])
     if len(points) > PR_CURVE_POINT_CAP:
