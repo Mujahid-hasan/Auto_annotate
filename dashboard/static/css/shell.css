@@ -86,6 +86,12 @@ h1 { font-size: 36px; line-height: 1.05; letter-spacing: -.03em; margin: 4px 0 6
 .run-list li { border-bottom: 1px solid var(--edge); padding: 6px 0; }
 .run-list a { color: var(--text); text-decoration: none; }
 .run-list a:hover { background: var(--raised); }
+.view-select { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.view-select label { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.view-select select { display: block; margin-top: 4px; background: var(--raised);
+  color: var(--text); border: 1px solid var(--edge); padding: 5px 6px; font: inherit; }
+.decision-extra { margin-top: 14px; border-top: 1px solid var(--edge); padding-top: 8px; }
+.decision-extra > summary { cursor: pointer; color: var(--dim); }
 .lede { max-width: 62ch; color: var(--dim); margin: 0 0 16px; }
 .status-strip { display: flex; flex-wrap: wrap; gap: 8px; border-top: 2px solid var(--text);
   border-bottom: 1px solid var(--edge); padding: 8px 0; margin-bottom: 18px; }

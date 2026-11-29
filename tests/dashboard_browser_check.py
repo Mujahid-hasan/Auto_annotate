@@ -159,6 +159,19 @@ def main():
                     assert page.evaluate("document.documentElement.dataset.theme") == theme
                     if route == "/annotation":
                         check_annotation_tabs(page)
+                    if route == "/classifier/results":
+                        assert page.locator(".decision-extra summary").count() == 1
+                        assert page.locator("#settings-drawer").count() == 1
+                        if "results not yet available" not in shown:
+                            page.wait_for_selector("#model-select")
+                            assert page.locator('tr[data-baseline="true"]').count() >= 1
+                        assert page.get_by_text("Open graph views", exact=False).count() >= 1
+                    if route == "/classifier/analysis":
+                        page.wait_for_selector("#analysis-view")
+                        assert page.locator("#analysis-view option").count() == 3
+                        assert page.locator("#analysis-model").count() == 1
+                        page.select_option("#analysis-view", "all")
+                        assert page.input_value("#analysis-view") == "all"
                     if route == "/":
                         assert page.locator("#job-host .empty-state").inner_text() == \
                             "Idle — no job running"
