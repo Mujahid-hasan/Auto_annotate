@@ -28,6 +28,31 @@
     document.getElementById("cv-state").innerHTML = chip(word, state, shape);
   }
 
+  // Optional dataset tool: counts are derived only from rows the run actually
+  // returned. Nothing is guessed and nothing appears unless opened.
+  function renderDatasetDetail(summary) {
+    const rows = Array.isArray(summary && summary.rows) ? summary.rows : [];
+    const count = (field) => {
+      const out = {};
+      rows.forEach((r) => {
+        const key = r && r[field] != null ? String(r[field]) : "null";
+        out[key] = (out[key] || 0) + 1;
+      });
+      return out;
+    };
+    const list = (counts) => Object.keys(counts).sort().map((key) =>
+      esc(key) + ": " + counts[key]).join(" · ") || "none recorded";
+    document.getElementById("cv-dataset-detail").innerHTML =
+      `<p>Verdicts: ${list(count("verdict"))}</p>` +
+      `<p>Reference / baseline: ${list(count("baseline_status"))}</p>` +
+      `<p>Predicted class: ${list(count("predicted_class"))}</p>` +
+      `<p>Rows measured: ${rows.length}</p>`;
+    const measured = summary && summary.status === "measured";
+    document.getElementById("cv-last-decision").textContent = measured
+      ? `Last decision: agreement rate ${summary.agreement_rate} over ${rows.length} crops`
+      : "Last decision: not measured";
+  }
+
   el.innerHTML =
     '<div class="settings-results">' +
     '<div class="settings"><h2>Settings</h2><div id="cv-fields"></div>' +
@@ -39,6 +64,9 @@
     '<span id="cv-agreement-status">status: not_measured</span></p>' +
     '<p>Prompt SHA-256: <code id="cv-prompt-hash">null</code></p>' +
     '<p>Provenance: <code id="cv-source">not_measured</code></p>' +
+    '<p id="cv-last-decision" class="muted">Last decision: no measured run yet</p>' +
+    '<details class="decision-extra"><summary>Dataset detail</summary>' +
+    '<div id="cv-dataset-detail"><p class="muted">no measured run yet</p></div></details>' +
     '<table class="data"><thead><tr><th>crop</th><th>verdict</th><th>predicted</th>' +
     '<th>confidence</th><th>baseline</th></tr></thead><tbody id="cv-rows"></tbody></table>' +
     '</div></div>';
@@ -148,6 +176,7 @@
         '<tr><td>' + cell(row.crop_key) + '</td><td>' + cell(row.verdict) +
         '</td><td>' + cell(row.predicted_class) + '</td><td>' + cell(row.confidence) +
         '</td><td>' + cell(row.baseline_status) + '</td></tr>').join("");
+      renderDatasetDetail(summary);
     });
   });
 

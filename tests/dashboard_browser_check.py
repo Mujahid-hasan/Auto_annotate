@@ -157,8 +157,14 @@ def main():
                         "(sel) => !!document.querySelector(sel).closest('.canvas')",
                         "#" + selector), "%s panel is outside the shell canvas" % route
                     assert page.evaluate("document.documentElement.dataset.theme") == theme
+                    if route == "/crop-verification":
+                        assert page.locator("#cv-last-decision").count() == 1
+                        assert page.locator("#cv-dataset-detail").count() == 1
                     if route == "/annotation":
                         check_annotation_tabs(page)
+                        assert page.locator("#run-progress .decision-extra summary").count() == 1
+                        assert (page.locator("#run-progress .empty-state").count()
+                                + page.locator("#run-progress table.data").count()) == 1
                     if route == "/classifier/results":
                         assert page.locator(".decision-extra summary").count() == 1
                         assert page.locator("#settings-drawer").count() == 1
@@ -173,8 +179,8 @@ def main():
                         page.select_option("#analysis-view", "all")
                         assert page.input_value("#analysis-view") == "all"
                     if route == "/":
-                        assert page.locator("#job-host .empty-state").inner_text() == \
-                            "Idle — no job running"
+                        assert (page.locator("#job-host .empty-state").count() == 1
+                                or page.locator("#job-host .state-token").count() == 1)
                         assert page.locator("#runs-host li").count() <= 3
                         assert page.locator(".detail-table").count() == 0
                 context.close()

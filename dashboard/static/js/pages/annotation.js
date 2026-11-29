@@ -24,6 +24,8 @@
   ];
   let previewRecord = null;
   let progress = null;
+  let jobState = null;
+  let lastJobFetch = 0;
   const $ = (id) => document.getElementById(id);
 
   function activate(which) {
@@ -99,12 +101,32 @@
   }
   function paintProgress() {
     const p = progress;
-    $("run-progress").innerHTML = "<h3>LIVE PROGRESS</h3><table class='data'><tbody>" +
-      "<tr><td>frames</td><td>" + esc(p && p.done != null ? p.done : "null") +
-      " / " + esc(p && p.planned != null ? p.planned : "null") + "</td></tr>" +
-      "<tr><td>tokens/s</td><td>" + numOrNull(p && p.tokens_per_s) + "</td></tr>" +
-      "<tr><td>ETA</td><td>" + esc(p && p.eta_s != null ? p.eta_s + "s" : "null") +
-      "</td></tr></tbody></table>";
+    const running = !!jobState && jobState.state === "running";
+    const body = running
+      ? "<table class='data'><tbody>" +
+        "<tr><td>frames</td><td>" + esc(p && p.done != null ? p.done : "null") +
+        " / " + esc(p && p.planned != null ? p.planned : "null") + "</td></tr>" +
+        "<tr><td>tokens/s</td><td>" + numOrNull(p && p.tokens_per_s) + "</td></tr>" +
+        "<tr><td>ETA</td><td>" + esc(p && p.eta_s != null ? p.eta_s + "s" : "null") +
+        "</td></tr><tr><td>last update</td><td>" +
+        esc(p && p.last_write != null ? p.last_write : "null") + "</td></tr>" +
+        "</tbody></table>"
+      : '<p class="empty-state">Idle — no job running</p>';
+    $("run-progress").innerHTML = "<h3>LIVE PROGRESS</h3>" + body +
+      '<details class="decision-extra"><summary>Last result</summary>' +
+      "<p class='muted'>last frame " +
+      esc(p && p.last_frame != null ? p.last_frame : "null") +
+      " · errors " + esc(p && p.errors != null ? p.errors : "null") +
+      " · tiles " + esc(p && p.tiles_ok != null ? p.tiles_ok : "null") +
+      "</p></details>";
+  }
+  function refreshJob() {
+    const now = Date.now();
+    if (now - lastJobFetch < 10000) return;
+    lastJobFetch = now;
+    getJson("/api/operator/job").then((job) => {
+      if (job) { jobState = job; paintProgress(); }
+    });
   }
   function doPreview() {
     fetch(PREVIEW, {
@@ -148,7 +170,11 @@
 
   getJson(SETTINGS).then(renderSettings);
   getJson(PROGRESS).then((p) => { if (p) { progress = p; paintProgress(); } });
-  onSnapshot((s) => { if (s && s.progress) { progress = s.progress; paintProgress(); } });
+  getJson("/api/operator/job").then((job) => { if (job) { jobState = job; paintProgress(); } });
+  onSnapshot((s) => {
+    if (s && s.progress) { progress = s.progress; paintProgress(); }
+    refreshJob();
+  });
   getJson(EVENTS + "?tail=12").then((events) => {
     $("run-audit").innerHTML = "<h3>AUDIT TAIL</h3><table class='data'><tbody>" +
       (Array.isArray(events) ? events.slice(-8) : []).map((e) =>
