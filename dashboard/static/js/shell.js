@@ -1,27 +1,26 @@
 // dashboard/static/js/shell.js — the only SSE owner and the shared UI shell.
+// The shell is navigation plus a top collapse/theme control. Host/GPU state
+// lives in operator.js and is mounted top-right by mount().
 (function () {
   "use strict";
 
   const PAGES = [
-    { n: "01", label: "Overview", href: "/", holds: "pulse, KPIs, destination table", state: "READY" },
-    { n: "02", label: "Progress", href: "/progress", holds: "live frames, latency, dial curve", state: "READY" },
-    { n: "03", label: "Crop Verification", href: "/crop-verification", holds: "settings, runs, verdicts", state: "READY" },
-    { n: "04", label: "Full-image Annotation", href: "/annotation", holds: "tiling settings, boxes", state: "READY" },
-    { n: "05", label: "Single-image Inference", href: "/inference", holds: "crop and full-image probes", state: "PLANNED" },
-    { n: "06", label: "Classifier Results", href: "/classifier/results", holds: "score tables, baseline", state: "READY" },
-    { n: "07", label: "Classifier Analysis", href: "/classifier/analysis", holds: "PR, confusion, latency, VRAM", state: "READY" },
-    { n: "08", label: "Export", href: "/export", holds: "JSON/CSV/Markdown results", state: "PLANNED" },
-    { n: "09", label: "Logs", href: "/logs", holds: "tailed logs, run history", state: "READY" },
-    { n: "10", label: "Controls", href: "/controls", holds: "allowlisted actions, audit", state: "READY" },
+    { n: "01", label: "Overview", href: "/" },
+    { n: "02", label: "Progress", href: "/progress" },
+    { n: "03", label: "Crop Verification", href: "/crop-verification" },
+    { n: "04", label: "Full-image Annotation", href: "/annotation" },
+    { n: "05", label: "Single-image Inference", href: "/inference" },
+    { n: "06", label: "Classifier Results", href: "/classifier/results" },
+    { n: "07", label: "Classifier Analysis", href: "/classifier/analysis" },
+    { n: "08", label: "Export", href: "/export" },
+    { n: "09", label: "Logs", href: "/logs" },
+    { n: "10", label: "Controls", href: "/controls" },
   ];
   const GROUPS = [
-    ["Monitor", "01", "02"], ["Workflows", "03", "05"],
-    ["Results", "06", "08"], ["System", "09", "10"],
-  ];
-  const LEGEND = [
-    ["UP", "up", "●"], ["IN-FLIGHT", "flight", "▲"], ["DOWN", "down", "⊘"],
-    ["LIVE", "live", "◎"], ["LOCKED", "locked", "□"],
-    ["BASELINE", "baseline", "▮"], ["GOOD / BAD", "verdict", "✓ / ✕"],
+    ["Workflows", "03", "05"],
+    ["Results", "06", "08"],
+    ["Monitor", "01", "02"],
+    ["System", "09", "10"],
   ];
 
   function escapeHtml(v) {
@@ -31,6 +30,8 @@
   function numOrNull(v) {
     return (v == null || !Number.isFinite(Number(v))) ? "null" : String(v);
   }
+  // Retained for page modules (controls.js, results.js). The shell itself no
+  // longer renders decorative status chips or a legend strip.
   function chip(word, state, shape) {
     const glyph = shape == null ? "" : shape;
     return `<span class="chip" data-state="${escapeHtml(state)}">` +
@@ -40,14 +41,25 @@
   function getJson(path) {
     return fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   }
+  function readStorage(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function writeStorage(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+  }
 
   function initTheme() {
-    let saved = null;
-    try { saved = localStorage.getItem("ls-theme"); } catch (e) { saved = null; }
+    const saved = readStorage("ls-theme");
     const dark = saved === "dark" ||
       (saved !== "light" && window.matchMedia &&
        window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }
+
+  let collapsed = false;
+  function initCollapse() { collapsed = readStorage("ls-collapsed") === "1"; }
+  function themeGlyph() {
+    return document.documentElement.dataset.theme === "dark" ? "☀" : "☾";
   }
 
   let last = null;
@@ -67,47 +79,10 @@
         const active = page.href === current ? ' aria-current="page"' : "";
         html += `<a class="nav-row" href="${escapeHtml(page.href)}"${active}>` +
           `<span class="n">${escapeHtml(page.n)}</span>` +
-          `<span>${escapeHtml(page.label)}</span>` +
-          `<span class="state">${active ? "LIVE" : "—"}</span></a>`;
+          `<span>${escapeHtml(page.label)}</span></a>`;
       }
     }
-    html += '<div class="session-meta"><span class="muted">local operator · single session</span>' +
-      '<button id="theme-toggle" class="theme-toggle" type="button">Toggle light / dark</button></div>';
     return html;
-  }
-
-  function statusHtml(s, connection) {
-    if (!s) return chip("SSE CONNECTING", "flight", "▲");
-    const server = s.server || {};
-    const lock = s.lock || {};
-    const rows = [chip(server.healthy ? "UP" : "DOWN",
-                       server.healthy ? "up" : "down", server.healthy ? "●" : "⊘")];
-    rows.push(chip(`LOCK ${lock.state || "unknown"}`, "locked", "□"));
-    if (lock.state === "held") rows.push(chip("IN-FLIGHT", "flight", "▲"));
-    for (const [name, task] of Object.entries(s.tasks || {})) {
-      const word = String(task && task.state || "unknown").toUpperCase();
-      rows.push(chip(`${name}: ${word}`, "locked", "□"));
-    }
-    const live = connection === "LIVE";
-    const offline = connection === "OFFLINE";
-    rows.push(chip(live ? "SSE LIVE" : (offline ? "SSE OFFLINE" : "SSE CONNECTING"),
-                   live ? "live" : (offline ? "down" : "flight"), live ? "◎" : "◆"));
-    return rows.join("");
-  }
-
-  function gpuHtml(g) {
-    if (!g) return '<p class="muted">GPU snapshot pending…</p>';
-    const rows = (g.gpus || []).map((card) => {
-      const ours = !!card.ours;
-      const forbidden = !!card.forbidden;
-      const state = "locked"; // tenancy is a neutral fact, never an UP/DOWN health hue
-      const word = forbidden ? "RESTRICTED" : (ours ? "OURS" : "NOT OURS");
-      return chip(`GPU ${escapeHtml(card.index)} · ${word} · ${numOrNull(card.mib)} MiB`,
-                  state, "□");
-    }).join(" ");
-    const age = g.age_s == null ? "age unknown" : `${escapeHtml(g.age_s)}s old`;
-    return `<div>${rows || '<span class="muted">no GPU rows</span>'}</div>` +
-      `<p class="muted">GPU snapshot ${escapeHtml(age)} — refresh is one-shot, never polled.</p>`;
   }
 
   function mount() {
@@ -116,34 +91,48 @@
     const title = current ? current.label : page;
     const root = document.getElementById("shell");
     root.classList.add("shell");
+    if (collapsed) root.classList.add("is-collapsed");
     root.innerHTML =
+      `<div class="shell-top">` +
+      `<button id="collapse-top" class="collapse-top" type="button" ` +
+      `aria-expanded="${collapsed ? "false" : "true"}" aria-label="Collapse or expand navigation">` +
+      `${collapsed ? "»" : "«"}</button>` +
+      `<span class="shell-top-label">OPERATOR CONSOLE</span>` +
+      `<button id="theme-toggle" class="theme-icon" type="button" ` +
+      `aria-label="Toggle light or dark theme">${themeGlyph()}</button></div>` +
       `<aside class="rail">${railHtml(location.pathname)}</aside>` +
-      `<div class="canvas"><header><div class="eyebrow">OPERATOR CONSOLE / 01–10</div>` +
-      `<h1>${escapeHtml(title)}</h1>` +
-      `<p class="lede">${escapeHtml(current ? current.holds : "local instrument ledger")}</p>` +
-      `<div class="status-strip" id="status-strip"></div>` +
-      `<div id="page-chips"></div>` +
-      `<div id="gpu-snapshot"></div></header>` +
-      `<main id="page"></main>` +
-      `<footer class="legend">${LEGEND.map(([w, st, sh]) => chip(w, st, sh)).join("")}</footer>` +
-      `</div>`;
+      `<div class="canvas"><header class="page-head"><div class="head-title">` +
+      `<div class="eyebrow">FOUR WORKFLOWS · ONE DECISION</div>` +
+      `<h1>${escapeHtml(title)}</h1></div>` +
+      `<div id="compute-host"></div></header>` +
+      `<main id="page"></main></div>`;
     const panels = document.getElementById("page-panels");
     if (panels) document.getElementById("page").appendChild(panels);
-    document.getElementById("theme-toggle").addEventListener("click", () => {
+
+    document.getElementById("collapse-top").addEventListener("click", (event) => {
+      const next = !root.classList.contains("is-collapsed");
+      root.classList.toggle("is-collapsed", next);
+      event.currentTarget.setAttribute("aria-expanded", next ? "false" : "true");
+      event.currentTarget.textContent = next ? "»" : "«";
+      writeStorage("ls-collapsed", next ? "1" : "0");
+    });
+    document.getElementById("theme-toggle").addEventListener("click", (event) => {
       const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("ls-theme", next); } catch (e) { /* private mode */ }
+      event.currentTarget.textContent = next === "dark" ? "☀" : "☾";
+      writeStorage("ls-theme", next);
     });
   }
 
   function renderStatus(s) {
-    document.getElementById("status-strip").innerHTML = statusHtml(s, sseState);
-    document.getElementById("gpu-snapshot").innerHTML = gpuHtml(s && s.gpu);
+    if (window.Operator) window.Operator.onUpdate(s, sseState);
   }
 
   function boot() {
     initTheme();
+    initCollapse();
     mount();
+    if (window.Operator) window.Operator.mount(document.getElementById("compute-host"));
     getJson("/api/state").then((s) => { if (s) publish(s); });
     const es = new EventSource("/api/stream");
     es.onopen = () => { sseState = "LIVE"; renderStatus(last); };
@@ -154,8 +143,8 @@
     onSnapshot(renderStatus);
   }
 
-  window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot, PAGES, LEGEND };
-  window.Dash.onSnapshot = onSnapshot; // explicit exposure: shell contract asserts the literal Dash.onSnapshot
+  window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot, PAGES };
+  window.Dash.onSnapshot = onSnapshot; // contract asserts the literal Dash.onSnapshot
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
   } else {

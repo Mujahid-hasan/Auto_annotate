@@ -108,12 +108,13 @@ def test_baseline_row_is_pinned_first_in_both_tables():
     assert 'label === "current baseline"' in js
 
 
-def test_overview_is_one_pulse_not_an_inventory():
+def test_overview_is_decision_first_not_an_inventory():
+    # Realigned to the owner-approved 2026-11-29 design: the page is an arrival
+    # order (attention, one job block, three runs), not a KPI inventory.
     js = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    for marker in ("kpi-band", "pulse-band", "detail-table", "NO", "DESTINATION",
-                   "WHAT IT HOLDS", "STATE", "sparkline", "frame progress",
-                   "tok/s", "ETA", "not_measured"):
+    for marker in ("attention-host", "job-host", "runs-host",
+                   "Idle — no job running", "tok/s", "ETA", "last update"):
         assert marker in js
     assert 'id="overview-panel"' in html
     assert "js/pages/overview.js" in html

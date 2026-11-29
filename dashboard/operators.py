@@ -1,0 +1,311 @@
+"""Operator console host registry, local connection state and GPU sample history.
+
+Design rule: the browser never touches SSH or a foreign origin. Host connection is
+local intent; GPU telemetry arrives only through the server-side allowlist in
+``dashboard.actions``. Every stored sample carries its own UTC timestamp.
+"""
+
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from dashboard import config
+from dashboard.events import append_event
+
+# Measured inventory. Ownership (miraz vs muja) is informational only: any GPU
+# may be selected when free. GPU 0 and GPU 5 are NOT forbidden.
+HOSTS = {
+    "megabeast": {
+        "name": "megabeast",
+        "address": "192.168.55.23",
+        "user": "muja",
+        "gpu_indices": (0, 1, 2, 3, 4, 5),
+        "inventory_source": (
+            "measured nvidia-smi CSV rows via gpu_status; see HANDOFF-ANNOTATION.md. "
+            "Ownership is informational; availability decides."
+        ),
+        "status_action": "gpu_status_megabeast",
+    },
+    "bigbeast": {
+        "name": "bigbeast",
+        "address": "192.168.55.22",
+        "user": "miraz",
+        "gpu_indices": (0, 1),
+        "inventory_source": (
+            "read-only nvidia-smi 2026-11-27T00:27:16Z: 2x RTX A5000 24564 MiB, "
+            "GPU 0 idle 1 MiB / 0%, GPU 1 vLLM 22446 MiB / 100% "
+            "(ticket-18 plan 8.0). Owner names this host bigbeast."
+        ),
+        "status_action": "gpu_status_bigbeast",
+    },
+}
+
+
+class OccupiedGpuError(ValueError):
+    """Selecting an occupied GPU needs an explicit operator confirm."""
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _parse_ts(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def age_s(ts, now_ts=None):
+    """Honest sample age in seconds, or None when the timestamp is unusable."""
+    parsed = _parse_ts(ts)
+    reference = _parse_ts(now_ts or now())
+    if not parsed or not reference:
+        return None
+    return round((reference - parsed).total_seconds(), 1)
+
+
+def _path(value, default):
+    """Resolve injected paths at call time so tests can redirect all state."""
+    return Path(value or default)
+
+
+def _events(value=None):
+    return _path(value, config.EVENTS_PATH)
+
+
+def _load_state(path=None):
+    try:
+        data = json.loads(_path(path, config.OPERATOR_STATE_PATH).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        data = None
+    state = {"connected": None, "selected": None}
+    if not isinstance(data, dict):
+        return state
+    connected = data.get("connected")
+    if connected in HOSTS:
+        state["connected"] = connected
+    selected = data.get("selected")
+    if isinstance(selected, dict) and selected.get("host") in HOSTS:
+        try:
+            index = int(selected.get("index"))
+        except (TypeError, ValueError):
+            index = None
+        if index in HOSTS[selected["host"]]["gpu_indices"]:
+            state["selected"] = {"host": selected["host"], "index": index}
+    return state
+
+
+def _write_state(state, path=None):
+    path = _path(path, config.OPERATOR_STATE_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text(json.dumps(state, sort_keys=True, ensure_ascii=False) + "\n",
+                   encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    return state
+
+
+def read_samples(path=None):
+    path = _path(path, config.GPU_HISTORY_PATH)
+    if not path.exists():
+        return []
+    rows = []
+    for line in path.read_bytes().decode("utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict) and value.get("host") in HOSTS and value.get("ts"):
+            rows.append(value)
+    return rows
+
+
+def append_sample(sample, path=None, limit=None):
+    """Append one timestamped sample and prune. Never called from the browser."""
+    path = _path(path, config.GPU_HISTORY_PATH)
+    limit = config.GPU_SAMPLE_LIMIT if limit is None else limit
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = read_samples(path)
+    rows.append(sample)
+    rows = rows[-max(1, int(limit)):]
+    tmp = Path(str(path) + ".tmp")
+    tmp.write_text("".join(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n"
+                           for row in rows), encoding="utf-8", newline="\n")
+    os.replace(tmp, path)
+    return sample
+
+
+def parse_gpu_sample(stdout, host, now_ts=None, path=None, limit=None):
+    """Parse nvidia-smi CSV (2 or 3 columns) into a timestamped sample.
+
+    ``util_pct`` stays null when nvidia-smi did not supply utilisation. No value
+    is invented, and rows outside the host's measured inventory are ignored.
+    """
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    gpus = []
+    for line in (stdout or "").splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) < 2 or not parts[0].isdigit():
+            continue
+        index = int(parts[0])
+        if index not in HOSTS[host]["gpu_indices"]:
+            continue
+        mib_digits = "".join(c for c in parts[1] if c.isdigit())
+        mib = int(mib_digits) if mib_digits else None
+        util = None
+        if len(parts) >= 3:
+            util_digits = "".join(c for c in parts[2] if c.isdigit())
+            util = int(util_digits) if util_digits else None
+        gpus.append({"index": index, "mib": mib, "util_pct": util})
+    if not gpus:
+        raise ValueError("no nvidia-smi rows found in gpu_status stdout")
+    return append_sample({"ts": now_ts or now(), "host": host, "gpus": gpus},
+                         path=path, limit=limit)
+
+
+def record_failure(host, reason, path=None):
+    """A failed probe is recorded honestly: timestamped, zero rows, with error."""
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    return append_sample({"ts": now(), "host": host, "gpus": [],
+                          "error": str(reason)[:500]}, path=path)
+
+
+def history(host=None, limit=60, path=None):
+    limit = max(1, min(int(limit), config.GPU_SAMPLE_LIMIT))
+    rows = read_samples(path)
+    if host is not None:
+        if host not in HOSTS:
+            raise ValueError(f"unknown host {host!r}")
+        rows = [row for row in rows if row.get("host") == host]
+    return rows[-limit:]
+
+
+def latest_sample(host, path=None):
+    rows = history(host, 1, path)
+    return rows[0] if rows else None
+
+
+def is_occupied(card):
+    if not card:
+        return False
+    mib = card.get("mib") or 0
+    util = card.get("util_pct") or 0
+    return mib > config.GPU_OCCUPIED_MIB or util >= 5
+
+
+def hosts_snapshot(state_path=None, history_path=None, now_ts=None):
+    current = _load_state(state_path)
+    out = []
+    for host_id, meta in HOSTS.items():
+        sample = latest_sample(host_id, history_path)
+        age = age_s(sample["ts"], now_ts) if sample else None
+        selected = current["selected"]
+        out.append({
+            "id": host_id,
+            **{k: v for k, v in meta.items()},
+            "connected": current["connected"] == host_id,
+            "selected": (dict(selected) if selected and selected["host"] == host_id
+                         else None),
+            "latest": sample,
+            "sample_age_s": age,
+            "stale": age is None or age > config.STALL_SECONDS,
+        })
+    return out
+
+
+def connect(host, state_path=None, history_path=None, events_path=None):
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    state = _load_state(state_path)
+    state["connected"] = host
+    _write_state(state, state_path)
+    append_event(_events(events_path), {"action": "host_connect", "target": host,
+                                        "result": "ok"})
+    return hosts_snapshot(state_path, history_path)
+
+
+def disconnect(state_path=None, history_path=None, events_path=None):
+    state = _load_state(state_path)
+    previous = state["connected"]
+    state["connected"] = None
+    _write_state(state, state_path)
+    append_event(_events(events_path), {"action": "host_disconnect", "target": previous,
+                                        "result": "ok"})
+    return hosts_snapshot(state_path, history_path)
+
+
+def select_gpu(host, index, confirm=False, state_path=None,
+               history_path=None, events_path=None):
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    try:
+        index = int(index)
+    except (TypeError, ValueError):
+        raise ValueError("GPU index must be an integer")
+    if index not in HOSTS[host]["gpu_indices"]:
+        raise ValueError(f"GPU {index} is not in {host}'s measured inventory")
+    sample = latest_sample(host, history_path)
+    card = next((g for g in ((sample or {}).get("gpus") or [])
+                 if g.get("index") == index), None)
+    occupied = is_occupied(card)
+    if occupied and confirm is not True:
+        raise OccupiedGpuError(
+            f"GPU {index} on {host} is occupied "
+            f"({card.get('mib')} MiB, {card.get('util_pct')}% util). "
+            "Confirm required before selection.")
+    state = _load_state(state_path)
+    state["selected"] = {"host": host, "index": index}
+    _write_state(state, state_path)
+    append_event(_events(events_path), {"action": "gpu_select",
+                                        "target": f"{host}:{index}",
+                                        "result": "ok", "occupied": occupied})
+    return {"host": host, "index": index, "occupied": occupied}
+
+
+RUN_ACTIONS = ("start_annotate", "stop_annotate", "launch_gpu", "release_gpu",
+               "resume_last_frame", "cancel")
+
+
+def recent_runs(events_path=None, limit=3):
+    """At most three timestamped run links for the Overview arrival order."""
+    from dashboard.events import read_events
+
+    rows = [e for e in read_events(_events(events_path), 100)
+            if e.get("action") in RUN_ACTIONS]
+    return [{"ts": e.get("ts"), "action": e.get("action"),
+             "result": e.get("result"), "href": "/controls"} for e in rows[-limit:]]
+
+
+def attention_line(job, hosts, now_ts=None):
+    """One sentence + one action, only when something actually needs attention."""
+    if job and job.get("state") == "running" and job.get("stalled"):
+        return {"text": "Job is stalled — the progress file has not advanced.",
+                "label": "Inspect progress", "action": "/progress"}
+    connected = next((h for h in hosts if h.get("connected")), None)
+    if not connected:
+        return {"text": "No host connected — connect one to see live GPUs.",
+                "label": "Connect a host", "action": "#compute-widget"}
+    if connected.get("stale"):
+        return {"text": f"{connected['name']} GPU telemetry is stale — refresh it.",
+                "label": "Refresh telemetry", "action": "/controls"}
+    selected = connected.get("selected")
+    if selected:
+        sample = connected.get("latest") or {}
+        card = next((g for g in (sample.get("gpus") or [])
+                     if g.get("index") == selected["index"]), None)
+        if is_occupied(card):
+            return {"text": f"Selected GPU {selected['index']} on "
+                            f"{connected['name']} is occupied.",
+                    "label": "Review selection", "action": "#compute-widget"}
+    return None

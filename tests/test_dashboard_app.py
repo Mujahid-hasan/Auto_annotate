@@ -7,7 +7,7 @@ import pytest
 from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 
-from dashboard import actions, classifier, config, state
+from dashboard import actions, classifier, config, operators, state
 from dashboard.app import app
 from dashboard.classifier import any_progress_running as real_any_progress_running
 from dashboard.classifier import load_results as real_load_results
@@ -62,6 +62,8 @@ def hermetic_dashboard(monkeypatch, tmp_path):
     monkeypatch.setattr(classifier, "any_progress_running", lambda *a, **k: False, raising=True)
 
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
+    monkeypatch.setattr(config, "GPU_HISTORY_PATH", tmp_path / "gpu_history.jsonl")
+    monkeypatch.setattr(config, "OPERATOR_STATE_PATH", tmp_path / "operator_state.json")
 
 
 def test_health_and_static():
@@ -409,4 +411,82 @@ def test_classifier_endpoint_serves_real_chart_payloads(monkeypatch, tmp_path):
     for field in ("pr_curves", "confusion_matrices", "latency", "vram"):
         assert [entry["key"] for entry in data[field]] == [key]
     assert data["confusion_matrices"][0]["payload"]["per_site"]["site-a"]["TP"] == 1
+
+
+# --- Operator-console endpoints (hermetic: no SSH, no network) ----------------
+
+def test_operator_hosts_registry_and_connect_disconnect():
+    hosts = client.get("/api/operator/hosts").json()
+    assert [h["name"] for h in hosts] == ["megabeast", "bigbeast"]
+    assert hosts[0]["gpu_indices"] == [0, 1, 2, 3, 4, 5]
+    assert hosts[1]["gpu_indices"] == [0, 1]
+    assert all(not h["connected"] for h in hosts)
+    connected = client.post("/api/operator/hosts/bigbeast/connect").json()
+    assert connected[1]["connected"] is True
+    assert client.post("/api/operator/hosts/disconnect").json()[1]["connected"] is False
+    assert client.post("/api/operator/hosts/not-a-host/connect").status_code == 400
+
+
+def test_operator_sample_uses_only_allowlisted_probe(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    seen = []
+
+    def fake_preview(action, **kwargs):
+        seen.append(("preview", action))
+        return {"action": action, "preview_sha256": "0" * 64}
+
+    def fake_execute(preview, confirm, events_path=None, **kwargs):
+        seen.append(("execute", preview["action"], confirm))
+        return {"result": "ok", "stdout": "0, 4 MiB, 0 %\n1, 4 MiB, 0 %\n",
+                "stderr": ""}
+
+    monkeypatch.setattr(actions, "preview", fake_preview)
+    monkeypatch.setattr(actions, "execute", fake_execute)
+    # app.py imported the functions directly, so patch those names too.
+    monkeypatch.setattr("dashboard.app.do_preview", fake_preview)
+    monkeypatch.setattr("dashboard.app.do_execute", fake_execute)
+    sample = client.post("/api/operator/gpu/sample").json()
+    assert sample["host"] == "megabeast" and sample["ts"]
+    assert seen[0] == ("preview", "gpu_status_megabeast")
+    assert seen[1][:2] == ("execute", "gpu_status_megabeast")
+    assert actions.COMMANDS["gpu_status_megabeast"][-4:] == [
+        "-SshHost", "192.168.55.23", "-SshUser", "muja"]
+
+
+def test_operator_sample_requires_connection():
+    assert client.post("/api/operator/gpu/sample").status_code == 409
+
+
+def test_operator_history_is_bounded_and_host_filtered():
+    operators.parse_gpu_sample("0, 4 MiB\n1, 4 MiB\n", "bigbeast")
+    operators.parse_gpu_sample("0, 4 MiB\n", "megabeast")
+    assert len(client.get("/api/operator/gpu/history").json()) == 2
+    assert len(client.get("/api/operator/gpu/history",
+                          params={"host": "bigbeast"}).json()) == 1
+    assert client.get("/api/operator/gpu/history",
+                      params={"host": "evil"}).status_code == 400
+    assert client.get("/api/operator/gpu/history",
+                      params={"limit": 0}).status_code == 422
+
+
+def test_operator_gpu_select_confirm_flow():
+    operators.parse_gpu_sample("0, 22446 MiB, 100 %\n1, 4 MiB, 0 %\n", "bigbeast")
+    refused = client.post("/api/operator/gpu/select",
+                          json={"host": "bigbeast", "index": 0})
+    assert refused.status_code == 409 and "Confirm required" in refused.json()["detail"]
+    accepted = client.post("/api/operator/gpu/select",
+                           json={"host": "bigbeast", "index": 0, "confirm": True})
+    assert accepted.status_code == 200 and accepted.json()["occupied"] is True
+    assert client.post("/api/operator/gpu/select",
+                       json={"host": "bigbeast", "index": 5}).status_code == 400
+
+
+def test_operator_job_and_summary_wording():
+    job = client.get("/api/operator/job").json()
+    assert job["text"] == "Idle — no job running" and job["stats"] is None
+    summary = client.get("/api/operator/summary").json()
+    assert summary["job"] == job
+    assert summary["attention"]["text"].startswith("No host")
+    assert len(summary["recent_runs"]) <= 3
+
 

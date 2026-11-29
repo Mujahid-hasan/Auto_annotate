@@ -1,4 +1,4 @@
-# tests/test_dashboard_shell_contract.py
+# tests/test_dashboard_shell_contract.py — approved decision-first shell contract.
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,6 +8,8 @@ from dashboard.app import PAGE_FILES, app
 STATIC = config.DASHBOARD_DIR / "static"
 JS = (STATIC / "js" / "shell.js").read_text(encoding="utf-8")
 CSS = (STATIC / "css" / "shell.css").read_text(encoding="utf-8")
+OPERATOR_JS = (STATIC / "js" / "operator.js").read_text(encoding="utf-8")
+OVERVIEW_JS = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
 
 
 def test_one_owned_stream_and_snapshot_pubsub():
@@ -16,54 +18,75 @@ def test_one_owned_stream_and_snapshot_pubsub():
     assert "Dash.onSnapshot" in JS
 
 
-def test_sse_health_chip_tracks_the_stream_connection():
-    # The status chip must reflect the SSE connection, not the arrival of any snapshot.
+def test_sse_health_tracks_the_stream_connection_without_status_chips():
     assert "let sseState" in JS
     assert "es.onopen" in JS and "es.onerror" in JS
-    assert "statusHtml(s, sseState)" in JS
-    assert 'chip("SSE LIVE"' not in JS  # no unconditional live chip
+    assert "Operator.onUpdate(s, sseState)" in JS
+    assert "statusHtml" not in JS
+    assert "status-strip" not in JS
 
 
-def test_down_and_gpu_chips_carry_distinct_shape_cues():
-    assert '"DOWN", "down", "⊘"' in JS
-    gpu_js = JS.split("function gpuHtml", 1)[1].split("function renderStatus", 1)[0]
-    assert "chip(`GPU" in gpu_js  # GPU chips go through the shape-aware chip builder
+def test_shell_has_no_decorative_chips_or_legend():
+    for marker in ("LEGEND", "gpuHtml", "page-chips", "footer", "READY",
+                   "PLANNED", "IN-FLIGHT", "BASELINE"):
+        assert marker not in JS
+    assert 'class="legend"' not in JS
 
 
-def test_gpu_tenancy_uses_the_neutral_locked_marker():
-    gpu_js = JS.split("function gpuHtml", 1)[1].split("function renderStatus", 1)[0]
-    assert 'ours ? "up"' not in gpu_js
-    assert 'const state = "locked"' in gpu_js
-
-
-def test_status_strip_does_not_invent_gpu_topology():
-    # GPU tenancy chips come from the real /api/state gpu payload via gpuHtml.
-    assert "GPU 0,5" not in JS
-    assert "card.index" in JS
-
-
-def test_in_flight_comes_from_the_runner_lock_not_a_task_state():
-    # Backend task states are Ready/Absent/Unknown; "running" can never occur.
-    assert 'task.state === "running"' not in JS
-    assert 'lock.state === "held"' in JS
-    assert "String(task && task.state" in JS  # render the backend's real word
-    assert 'chip("IN-FLIGHT"' in JS  # driven by the lock, not fabricated per task
-
-
-def test_nav_has_ten_grouped_rows_and_legend_states():
+def test_nav_has_ten_rows_in_four_workflow_groups():
     for n in ("01", "02", "03", "04", "05", "06", "07", "08", "09", "10"):
         assert f'n: "{n}"' in JS
-    for group in ("Monitor", "Workflows", "Results", "System"):
+    for group in ("Workflows", "Results", "Monitor", "System"):
         assert f'["{group}"' in JS
-    for word in ("UP", "IN-FLIGHT", "DOWN", "LIVE", "LOCKED", "BASELINE",
-                 "GOOD / BAD"):
-        assert f'"{word}"' in JS
+    assert 'holds:' not in JS and 'state: "READY"' not in JS
 
 
-def test_theme_toggle_writes_only_data_theme_and_localstorage():
-    assert "dataset.theme" in JS
-    assert "localStorage.setItem" in JS
+def test_collapse_is_at_the_top_and_persisted():
+    assert 'id="collapse-top"' in JS
+    assert "ls-collapsed" in JS
+    assert JS.index("shell-top") < JS.index('<aside class="rail">')
+
+
+def test_theme_is_an_icon_and_writes_only_two_storage_keys():
+    assert "theme-icon" in JS
+    assert "☀" in JS and "☾" in JS
+    assert "dataset.theme" in JS and "localStorage.setItem" in JS
     assert "fetch(" not in JS.split("function initTheme", 1)[1].split("function mount", 1)[0]
+    for key in ("ls-theme", "ls-collapsed"):
+        assert f'"{key}"' in JS
+
+
+def test_widget_is_mounted_top_right_and_never_in_the_sidebar():
+    assert 'id="compute-host"' in JS
+    assert JS.index("compute-host") > JS.index('<aside class="rail">')
+    assert "Operator.mount" in JS
+    assert 'id="compute-widget"' in OPERATOR_JS
+    assert ".rail" not in OPERATOR_JS
+    assert ".page-head" in CSS and "justify-content: space-between" in CSS
+
+
+def test_widget_uses_only_same_origin_endpoints_and_no_browser_ssh():
+    for path in ("/api/operator/hosts", "/api/operator/gpu/sample",
+                 "/api/operator/gpu/history", "/api/operator/gpu/select"):
+        assert f'"{path}"' in OPERATOR_JS
+    assert "ssh" not in OPERATOR_JS.lower()
+    assert "localStorage" not in OPERATOR_JS
+    assert "http://" not in OPERATOR_JS and "https://" not in OPERATOR_JS
+    assert "60000" in OPERATOR_JS  # 60s background sampling while connected
+    assert "setInterval" in OPERATOR_JS and "clearInterval" in OPERATOR_JS
+
+
+def test_widget_charts_use_timestamped_samples_only():
+    assert "sample" in OPERATOR_JS and "s.ts" in OPERATOR_JS
+    assert "no timestamped samples yet" in OPERATOR_JS
+    assert "util_pct == null ? \"null\"" in OPERATOR_JS
+    assert "mib == null" in OPERATOR_JS
+
+
+def test_gpu_zero_and_five_have_no_client_side_block():
+    assert "forbidden" not in OPERATOR_JS.lower()
+    assert "GPU 0" in OPERATOR_JS and "GPU 5" in OPERATOR_JS
+    assert "Confirm occupied GPU" in OPERATOR_JS
 
 
 def test_vram_alloc_and_reserved_have_lengths_and_a_hatched_reference():
@@ -71,7 +94,7 @@ def test_vram_alloc_and_reserved_have_lengths_and_a_hatched_reference():
     assert "vram-track" in analysis_js and "vram-alloc" in analysis_js
     assert "vram-reserved" in analysis_js
     assert "peak_allocated_MiB" in analysis_js
-    assert "repeating-linear-gradient" in CSS  # hatched reserved reference
+    assert "repeating-linear-gradient" in CSS
 
 
 def test_classifier_settings_endpoint_is_allowlisted_and_read_only():
@@ -98,46 +121,46 @@ def test_analysis_pr_chart_viewbox_tracks_its_container():
     assert 'addEventListener("resize"' in analysis_js
 
 
-def test_overview_names_the_violet_baseline_and_points_to_results():
-    overview_js = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
-    assert "violet" in overview_js.lower()
-    assert "/classifier/results" in overview_js
-    assert "pinned baseline" in overview_js
+def test_overview_is_an_arrival_order_not_an_inventory():
+    assert "attention-host" in OVERVIEW_JS and "job-host" in OVERVIEW_JS
+    assert "runs-host" in OVERVIEW_JS
+    assert "Idle — no job running" in OVERVIEW_JS
+    assert "slice(0, 3)" in OVERVIEW_JS
+    assert "/api/operator/summary" in OVERVIEW_JS
+    for marker in ("kpi-band", "pulse-band", "detail-table", "sparkline",
+                   "not_measured", "source-path"):
+        assert marker not in OVERVIEW_JS
 
 
-def test_overview_state_comes_from_the_page_map_not_the_page_number():
-    overview_js = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
-    assert 'p.n <= "05"' not in overview_js
-    assert "p.state" in overview_js
-    assert 'state: "READY"' in JS and 'state: "PLANNED"' in JS
+def test_overview_does_not_derive_running_from_task_existence():
+    assert "Ready" not in OVERVIEW_JS
+    assert 'job.state !== "running"' in OVERVIEW_JS
+    assert "data-danger" in OVERVIEW_JS  # stop control lives on the running job
 
 
 def test_hover_changes_surface_neutrally_not_with_the_accent_hue():
     hover = CSS.split(".detail-table a:hover", 1)[1].split("\n", 1)[0]
     assert "var(--accent)" not in hover
-    assert "var(--raised)" in hover  # neutral surface change
+    assert "var(--raised)" in hover
 
 
 def test_shell_css_has_structural_rules():
-    for selector in (".shell", ".rail", ".kpi-band", ".pulse-band",
-                     ".detail-table", ".legend", ".settings-results",
-                     "prefers-reduced-motion", "max-width: 900px"):
+    for selector in (".shell", ".rail", ".shell-top", ".compute-widget",
+                     ".state-token", ".job-stats", ".run-list",
+                     ".settings-results", "prefers-reduced-motion",
+                     "max-width: 900px"):
         assert selector in CSS
 
 
 def test_mount_applies_shell_class_to_the_grid_root():
-    # shell.css activates its two-column grid only on `.shell`. mount() must add
-    # that class to #shell before filling it, or the sticky .rail overlays the
-    # .canvas and intercepts real pointer events (e.g. Playwright tab clicks).
     mount_js = JS.split("function mount()", 1)[1].split("function renderStatus", 1)[0]
     root = 'document.getElementById("shell")'
     assert root in mount_js
     assert 'classList.add("shell")' in mount_js
-    # the class goes on #shell itself, before its innerHTML is replaced
     assert mount_js.index(root) < mount_js.index('classList.add("shell")') < mount_js.index("innerHTML")
 
 
-def test_only_the_shell_owns_main_page_and_panels_are_relocated_into_canvas():
+def test_only_the_shell_owns_main_page_and_panels_are_relocated():
     assert JS.count('<main id="page">') == 1
     assert 'getElementById("page-panels")' in JS
     for name in ("index.html", "progress.html", "crop-verification.html",
@@ -146,6 +169,7 @@ def test_only_the_shell_owns_main_page_and_panels_are_relocated_into_canvas():
         text = (STATIC / name).read_text(encoding="utf-8")
         assert 'id="page-panels"' in text
         assert '<main id="page">' not in text
+        assert "js/shell.js" in text and "js/operator.js" in text
 
 
 def test_all_ten_page_files_exist_and_are_html():
@@ -161,13 +185,14 @@ def test_all_ten_page_files_exist_and_are_html():
             assert 'data-page="' in text
 
 
-def test_each_page_loads_shell_then_its_own_module():
+def test_each_page_loads_shell_then_operator_then_its_own_module():
     for name, module in (("progress.html", "progress.js"),
                          ("logs.html", "logs.js"),
                          ("classifier/results.html", "results.js"),
                          ("classifier/analysis.html", "analysis.js")):
         text = (STATIC / name).read_text(encoding="utf-8")
         assert "js/shell.js" in text and module in text
+        assert text.index("js/shell.js") < text.index("js/operator.js") < text.index(module)
 
 
 @pytest.mark.parametrize("route, filename", sorted(PAGE_FILES.items()))

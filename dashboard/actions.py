@@ -11,6 +11,14 @@ COMMANDS = {
     "launch_gpu": ["powershell", "-NoProfile", "-File", "scripts/launch_gpu.ps1"],
     "release_gpu": ["powershell", "-NoProfile", "-File", "scripts/release_gpu.ps1", "-StopTasks"],
     "gpu_status": ["powershell", "-NoProfile", "-File", "scripts/gpu_status.ps1"],
+    # Read-only telemetry commands for the two named hosts. Host and user are
+    # baked server-side; no client value can reach ssh.
+    "gpu_status_megabeast": ["powershell", "-NoProfile", "-File",
+                             "scripts/gpu_status.ps1", "-SshHost", "192.168.55.23",
+                             "-SshUser", "muja"],
+    "gpu_status_bigbeast": ["powershell", "-NoProfile", "-File",
+                            "scripts/gpu_status.ps1", "-SshHost", "192.168.55.22",
+                            "-SshUser", "miraz"],
     "start_annotate": ["powershell", "-NoProfile", "-Command",
                        "Start-ScheduledTask -TaskName annotate_full"],
     "stop_annotate": ["powershell", "-NoProfile", "-Command",

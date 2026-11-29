@@ -265,6 +265,43 @@ def progress_snapshot(rows, planned, now_ts=None,
     }
 
 
+def active_job(lock=None, tasks=None, progress=None, now_ts=None,
+               stall_seconds=config.STALL_SECONDS):
+    """Derive the answer to 'is a job running?' from lock + progress freshness.
+
+    Scheduled-task existence (Ready/Absent) only says a task is registered; it is
+    never proof that a job is running. A held runner lock or a recent, unstalled
+    progress write is. All progress fields stay null when unmeasured.
+    """
+    lock = lock if lock is not None else lock_snapshot()
+    progress = progress if progress is not None else progress_from_file()
+    now_ts = now_ts or now()
+    held = str((lock or {}).get("state")) == "held"
+    last = (progress or {}).get("last_write")
+    parsed_last = _parse_ts(last)
+    parsed_now = _parse_ts(now_ts)
+    age = None
+    if parsed_last and parsed_now:
+        age = round((parsed_now - parsed_last).total_seconds(), 1)
+    fresh = bool(last and not (progress or {}).get("stalled")
+                 and age is not None and age <= stall_seconds)
+    if not (held or fresh):
+        return {"state": "idle", "text": "Idle — no job running", "stats": None,
+                "source": "runner lock + progress freshness"}
+    p = progress or {}
+    return {
+        "state": "running", "text": "RUNNING", "stalled": bool(p.get("stalled")),
+        "stats": {
+            "frames_done": p.get("done"), "frames_planned": p.get("planned"),
+            "tokens_per_s": p.get("tokens_per_s"), "eta_s": p.get("eta_s"),
+            "latency_p50": p.get("latency_p50"), "latency_p95": p.get("latency_p95"),
+            "tiles_ok": p.get("tiles_ok"), "tiles_expected": p.get("tiles_expected"),
+            "errors": p.get("errors"), "last_update": last,
+        },
+        "source": "runner lock + progress freshness",
+    }
+
+
 def progress_from_file(path=config.LIVE_PROGRESS_PATH, planned=config.PLANNED_FRAMES,
                        now_ts=None, stall_seconds=config.STALL_SECONDS):
     """Normalise the configured live JSONL; never recompute a scored metric."""

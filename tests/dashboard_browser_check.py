@@ -22,7 +22,7 @@ CHROME = (_env_chrome if _env_chrome and Path(_env_chrome).is_file()
 BASE = "http://127.0.0.1:8123"
 
 ROUTES = [
-    ("/", "overview-panel", "NO"),
+    ("/", "overview-panel", "Idle — no job running"),
     ("/progress", "progress-panel", "latency p50"),
     ("/crop-verification", "crop-verification-panel", "agreement rate"),
     ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
@@ -144,7 +144,15 @@ def main():
                     shown = page.inner_text("#" + selector).lower()
                     assert any(word.lower() in shown for word in expected)
                     assert page.locator(".rail .nav-row").count() == 10
-                    assert page.locator(".legend .chip").count() == 7
+                    # Decision-first shell: no decorative status strip or legend,
+                    # and the compute widget is top-right inside the canvas.
+                    assert page.locator(".status-strip").count() == 0
+                    assert page.locator("footer.legend").count() == 0
+                    assert page.locator(".rail #compute-widget").count() == 0
+                    assert page.locator(".canvas #compute-widget").count() == 1
+                    assert page.locator("#compute-widget .widget-host").count() == 2
+                    assert page.locator("#collapse-top").count() == 1
+                    assert page.locator("#theme-toggle .theme-icon, button.theme-icon").count() == 1
                     assert page.evaluate(
                         "(sel) => !!document.querySelector(sel).closest('.canvas')",
                         "#" + selector), "%s panel is outside the shell canvas" % route
@@ -152,12 +160,10 @@ def main():
                     if route == "/annotation":
                         check_annotation_tabs(page)
                     if route == "/":
-                        # Page 04 is READY in the rendered page map, not a source string.
-                        page.wait_for_function("""() => {
-                            const row = [...document.querySelectorAll('.detail-table tr')]
-                              .find(r => r.innerText.includes('Full-image Annotation'));
-                            return row && /READY/i.test(row.innerText);
-                        }""", timeout=15000)
+                        assert page.locator("#job-host .empty-state").inner_text() == \
+                            "Idle — no job running"
+                        assert page.locator("#runs-host li").count() <= 3
+                        assert page.locator(".detail-table").count() == 0
                 context.close()
             print("browser check OK: 10 routes x 2 themes")
         finally:

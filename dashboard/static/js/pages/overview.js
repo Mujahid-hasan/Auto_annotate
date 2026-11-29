@@ -1,89 +1,99 @@
-// dashboard/static/js/pages/overview.js — four KPIs, one pulse band, one details table.
+// dashboard/static/js/pages/overview.js — attention line, one job block, three runs.
+// Nothing else: the page answers "is a job running, where, on which GPU, last result?"
 (function () {
   "use strict";
-  const { escapeHtml: esc, numOrNull, chip, getJson, onSnapshot, PAGES } = window.Dash;
-
-  // Deviation from the plan: the contract test requires the kpi-band/pulse-band
-  // markers, and paint() targets kpi-host/pulse-host/details-host, which the
-  // Task 3 skeleton does not provide. Create them once inside the panel.
+  const { escapeHtml: esc, getJson, onSnapshot } = window.Dash;
   const panel = document.getElementById("overview-panel");
-  panel.innerHTML = '<div id="kpi-host" class="kpi-band"></div>' +
-    '<div id="pulse-host" class="pulse-band"></div>' +
-    '<div id="details-host"></div>';
-  document.getElementById("details-host").innerHTML = detailsTable(); // static table: render once, not on every SSE tick
+  panel.innerHTML = '<div id="attention-host"></div>' +
+    '<div id="job-host"></div><div id="runs-host"></div>';
 
-  function kpi(label, value, live) {
-    return `<div class="kpi${live ? " is-live" : ""}">` +
-      `<div class="k">${esc(label)}</div><div class="val num">${esc(value)}</div></div>`;
+  let pendingStop = null;
+  let lastJobFetch = 0;
+
+  function attentionHtml(a) {
+    if (!a) return "";
+    return `<p class="attention-line" data-tone="warning">${esc(a.text)} ` +
+      `<a href="${esc(a.action)}">${esc(a.label)}</a></p>`;
   }
 
-  function sparkline(points) {
-    if (!points || !points.length) return '<p class="muted">no throughput samples yet</p>';
-    const values = points.slice(-60);
-    const max = Math.max.apply(null, values);
-    const min = Math.min.apply(null, values);
-    const span = (max - min) || 1;
-    const coords = values.map((v, i) =>
-      `${(i / Math.max(1, values.length - 1) * 300).toFixed(1)},` +
-      `${(58 - ((v - min) / span) * 50).toFixed(1)}`).join(" ");
-    const host = document.getElementById("sparkline-host");
-    const w = Math.max(300, Math.round(host.clientWidth || 300));
-    return `<svg class="spark" viewBox="0 0 ${w} 60" role="img" ` +
-      `aria-label="throughput sparkline, last ${values.length} samples">` +
-      `<polyline points="${esc(coords)}"></polyline></svg>`;
+  function field(label, value) {
+    return `<div class="job-stat"><span class="k">${esc(label)}</span>` +
+      `<span class="v num">${esc(value == null ? "null" : value)}</span></div>`;
   }
 
-  function detailsTable() {
-    const rows = PAGES.slice(1).map((p) => {
-      const state = chip(p.state, "locked", "□"); // real page-map state, not a page-number guess
-      return `<tr><td class="num">${esc(p.n)}</td>` +
-        `<td><a href="${esc(p.href)}">${esc(p.label)}</a></td>` +
-        `<td>${esc(p.holds)}</td><td>${state}</td></tr>`;
-    }).join("");
-    return `<table class="detail-table"><thead><tr><th>NO</th><th>DESTINATION</th>` +
-      `<th>WHAT IT HOLDS</th><th>STATE</th></tr></thead><tbody>${rows}</tbody></table>` +
-      `<p class="muted">Violet stripe marks the pinned baseline; see ` +
-      `<a href="/classifier/results">Classifier Results</a>.</p>`;
+  function jobHtml(job) {
+    if (!job || job.state !== "running") {
+      return '<h2>Current job</h2>' +
+        '<p class="empty-state">Idle — no job running</p>' +
+        '<p><a href="/controls">Open Controls to start a job</a></p>';
+    }
+    const s = job.stats || {};
+    return '<h2>Current job</h2>' +
+      '<span class="state-token" data-state="running"><span class="shape" ' +
+      'aria-hidden="true">▲</span>RUNNING</span>' +
+      '<div class="job-stats">' +
+      field("frames", `${s.frames_done == null ? "null" : s.frames_done}/${s.frames_planned == null ? "null" : s.frames_planned}`) +
+      field("tok/s", s.tokens_per_s) +
+      field("ETA", s.eta_s == null ? null : `${s.eta_s}s`) +
+      field("latency p50", s.latency_p50) +
+      field("latency p95", s.latency_p95) +
+      field("tiles", `${s.tiles_ok == null ? "null" : s.tiles_ok}/${s.tiles_expected == null ? "null" : s.tiles_expected}`) +
+      field("errors", s.errors) +
+      field("last update", s.last_update) +
+      '</div>' +
+      '<button id="job-stop" type="button" data-danger="true">Stop job</button>' +
+      '<div id="job-confirm"></div>';
   }
 
-  function paint(p, s, samples) {
-    const stage = (s && s.tasks && s.tasks.annotate_full)
-      ? s.tasks.annotate_full.state : "unknown";
-    const done = p ? numOrNull(p.done) : "null";
-    const planned = p ? numOrNull(p.planned) : "null";
-    const tps = p && p.tokens_per_s != null ? numOrNull(p.tokens_per_s) : "null";
-    const eta = p && p.eta_s != null ? `${esc(p.eta_s)}s` : "null";
-    const pct = p && p.planned ? Math.min(100, (p.done / p.planned) * 100) : 0;
-    document.getElementById("kpi-host").innerHTML =
-      kpi("stage", stage, true) + kpi("frames", `${done}/${planned}`, false) +
-      kpi("tok/s", tps, false) + kpi("ETA", eta, false);
-    document.getElementById("pulse-host").innerHTML =
-      `<div><div class="muted">frame progress · ${esc(pct.toFixed(1))}%</div>` +
-      `<div class="bar-track" role="progressbar" aria-label="frame progress" ` +
-      `aria-valuenow="${esc(done)}" aria-valuemin="0" aria-valuemax="${esc(planned)}" ` +
-      `aria-valuetext="${esc(done)} of ${esc(planned)} frames">` +
-      `<div class="bar-fill" style="width:${esc(pct.toFixed(1))}%"></div></div>` +
-      `<p class="muted">source: ${esc(p ? p.source : "pending")} · ` +
-      `unmeasured values render null (status: not_measured)</p></div>` +
-      `<div id="sparkline-host" class="pending"></div>`;
-    document.getElementById("sparkline-host").innerHTML = sparkline(samples);
+  function runsHtml(runs) {
+    const rows = (runs || []).slice(0, 3).map((r) =>
+      `<li><a href="${esc(r.href)}?ts=${encodeURIComponent(r.ts || "")}">` +
+      `${esc(r.ts)} · ${esc(r.action)}</a> ` +
+      `<span class="muted">${esc(r.result || "")}</span></li>`).join("");
+    return '<h2>Recent runs</h2>' + (rows
+      ? `<ul class="run-list">${rows}</ul>`
+      : '<p class="muted">No runs recorded.</p>');
   }
 
-  // /api/progress has no history array; sample tokens_per_s from the one SSE
-  // stream so the sparkline is real live data, not an invented series.
-  let latestProgress = null;
-  const samples = [];
-  function record(progress) {
-    if (!progress || progress.tokens_per_s == null) return;
-    samples.push(progress.tokens_per_s);
-    if (samples.length > 60) samples.shift();
+  function paint(summary) {
+    document.getElementById("attention-host").innerHTML = attentionHtml(summary.attention);
+    document.getElementById("job-host").innerHTML = jobHtml(summary.job);
+    document.getElementById("runs-host").innerHTML = runsHtml(summary.recent_runs);
   }
-  function render() { paint(latestProgress, window.Dash._last || null, samples); }
-  onSnapshot((s) => {
-    window.Dash._last = s;
-    if (s && s.progress) { latestProgress = s.progress; record(s.progress); }
-    render();
+
+  function stopJob() {
+    const host = document.getElementById("job-confirm");
+    window.Operator.postJson("/api/actions/preview", { action: "stop_annotate" })
+      .then((result) => {
+        if (!result.ok || !result.body || !result.body.preview_sha256) {
+          host.innerHTML = '<p class="attention-line">Stop preview refused: ' +
+            esc((result.body && result.body.detail) || "preview failed") + '</p>';
+          return;
+        }
+        pendingStop = result.body;
+        host.innerHTML = '<button id="job-stop-confirm" type="button" data-danger="true">' +
+          'Confirm stop</button>';
+      });
+  }
+
+  panel.addEventListener("click", (event) => {
+    if (event.target.id === "job-stop") stopJob();
+    if (event.target.id === "job-stop-confirm" && pendingStop) {
+      window.Operator.postJson("/api/actions/execute",
+        { preview: pendingStop, confirm: true }).then((result) => {
+        pendingStop = null;
+        getJson("/api/operator/summary").then((s) => { if (s) paint(s); });
+      });
+    }
   });
-  getJson("/api/progress").then((p) => { latestProgress = p; record(p); render(); });
-  render();
+
+  getJson("/api/operator/summary").then((s) => { if (s) paint(s); });
+  onSnapshot(() => {
+    const now = Date.now();
+    if (now - lastJobFetch < 10000) return;
+    lastJobFetch = now;
+    getJson("/api/operator/job").then((job) => {
+      if (job) document.getElementById("job-host").innerHTML = jobHtml(job);
+    });
+  });
 })();

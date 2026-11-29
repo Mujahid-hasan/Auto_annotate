@@ -10,7 +10,7 @@ from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import (annotation_progress, charts, classifier, config, exporters, inference,
-                       logs, metrics, settings as settings_mod, state,
+                       logs, metrics, operators, settings as settings_mod, state,
                        workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
@@ -148,6 +148,93 @@ for _route, _filename in PAGE_FILES.items():
 @app.get("/api/state")
 def api_state():
     return snapshot()
+
+
+# --- Operator console: narrow, same-origin host/GPU endpoints -----------------
+# Every remote contact goes through the allowlist in dashboard.actions. The
+# browser can never choose an SSH target or read a foreign origin.
+
+@app.get("/api/operator/hosts")
+def api_operator_hosts():
+    return operators.hosts_snapshot()
+
+
+@app.post("/api/operator/hosts/{host}/connect")
+def api_operator_connect(host: str):
+    try:
+        return operators.connect(host)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/operator/hosts/disconnect")
+def api_operator_disconnect():
+    return operators.disconnect()
+
+
+@app.post("/api/operator/gpu/sample")
+async def api_operator_gpu_sample():
+    connected = next((h for h in operators.hosts_snapshot() if h.get("connected")), None)
+    if not connected:
+        raise HTTPException(status_code=409, detail="no host connected")
+    action = connected["status_action"]
+    if action not in COMMANDS:
+        raise HTTPException(status_code=400, detail="host probe is not allowlisted")
+    try:
+        preview = await asyncio.to_thread(
+            do_preview, action, events_path=config.EVENTS_PATH)
+        record = await asyncio.to_thread(
+            do_execute, preview, True, config.EVENTS_PATH)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    stdout = (record.get("stdout") or "") if isinstance(record, dict) else ""
+    if record.get("result") != "ok" or not stdout.strip():
+        reason = (record.get("stderr") or "gpu_status probe failed")
+        operators.record_failure(connected["id"], reason)
+        return {"ts": operators.now(), "host": connected["id"], "gpus": [],
+                "error": str(reason)[:500]}
+    try:
+        return operators.parse_gpu_sample(stdout, connected["id"])
+    except ValueError as exc:
+        operators.record_failure(connected["id"], str(exc))
+        return {"ts": operators.now(), "host": connected["id"], "gpus": [],
+                "error": str(exc)}
+
+
+@app.get("/api/operator/gpu/history")
+def api_operator_gpu_history(
+        host: str | None = None,
+        limit: int = Query(60, ge=1, le=config.GPU_SAMPLE_LIMIT)):
+    if host is not None and host not in operators.HOSTS:
+        raise HTTPException(status_code=400, detail=f"unknown host {host!r}")
+    return operators.history(host, limit)
+
+
+@app.post("/api/operator/gpu/select")
+def api_operator_gpu_select(payload: dict):
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="payload must be a dict")
+    try:
+        return operators.select_gpu(payload.get("host"), payload.get("index"),
+                                    payload.get("confirm") is True)
+    except operators.OccupiedGpuError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/operator/job")
+def api_operator_job():
+    return state.active_job()
+
+
+@app.get("/api/operator/summary")
+def api_operator_summary():
+    job = state.active_job()
+    hosts = operators.hosts_snapshot()
+    return {"job": job, "hosts": hosts,
+            "attention": operators.attention_line(job, hosts),
+            "recent_runs": operators.recent_runs()}
 
 
 @app.get("/api/progress")

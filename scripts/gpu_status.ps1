@@ -7,7 +7,7 @@ param(
 # ONE read-only connection. No pkill, no tmux, no scheduled tasks, no writes on the GPU box.
 $ErrorActionPreference = 'Stop'
 $payload = @'
-nvidia-smi --query-gpu=index,memory.used --format=csv,noheader
+nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader
 '@
 $payload = ($payload -replace "`r", '')
 

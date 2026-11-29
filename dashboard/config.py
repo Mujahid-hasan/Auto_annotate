@@ -6,6 +6,10 @@ SCRIPTS = REPO / "scripts"
 DASHBOARD_DIR = REPO / "dashboard"
 STATE_PATH = DASHBOARD_DIR / "state.json"
 EVENTS_PATH = DASHBOARD_DIR / "events.jsonl"
+GPU_HISTORY_PATH = DASHBOARD_DIR / "gpu_history.jsonl"
+OPERATOR_STATE_PATH = DASHBOARD_DIR / "operator_state.json"
+GPU_SAMPLE_LIMIT = 720  # 12h at one sample/minute
+GPU_OCCUPIED_MIB = 256  # above idle driver allocation => occupied
 RUNNER_LOCK = REPO / ".runner.lock"
 RUNNER_LOCK_OWNER = REPO / ".runner.lock.owner.json"
 

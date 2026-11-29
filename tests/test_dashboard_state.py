@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import pytest
 
 from dashboard import config
-from dashboard.state import (lock_snapshot, parse_gpu_csv, server_snapshot,
+from dashboard.state import (active_job, lock_snapshot, parse_gpu_csv, server_snapshot,
                              task_snapshot, progress_snapshot, progress_from_file,
                              read_jsonl)
 
@@ -238,3 +238,44 @@ def test_write_gpu_snapshot_refuses_empty_stdout(tmp_path):
         assert "nvidia-smi" in str(exc)
     else:
         raise AssertionError("empty nvidia-smi stdout must be refused")
+
+
+def test_active_job_idle_despite_scheduled_task_ready():
+    # 'Ready' only means the Windows task exists; a free lock + stale progress
+    # must still render idle, never a fake running state.
+    job = active_job(lock={"state": "free"},
+                     tasks={"annotate_full": {"state": "Ready"}},
+                     progress={"done": 307, "planned": 680, "stalled": True,
+                               "last_write": "2026-11-29T00:00:00+00:00"},
+                     now_ts="2026-11-29T01:00:00+00:00")
+    assert job["state"] == "idle"
+    assert job["text"] == "Idle — no job running"
+    assert job["stats"] is None
+
+
+def test_active_job_running_from_lock_with_real_stats():
+    job = active_job(lock={"state": "held", "owner": {"pid": 7}},
+                     progress={"done": 12, "planned": 680, "stalled": False,
+                               "tokens_per_s": 5.5, "eta_s": 60.0,
+                               "latency_p50": 2.0, "latency_p95": 2.9,
+                               "tiles_ok": 480, "tiles_expected": 480,
+                               "errors": 1,
+                               "last_write": "2026-11-29T00:01:00+00:00"},
+                     now_ts="2026-11-29T00:01:10+00:00")
+    assert job["state"] == "running"
+    assert job["stats"]["frames_done"] == 12
+    assert job["stats"]["frames_planned"] == 680
+    assert job["stats"]["tokens_per_s"] == 5.5
+    assert job["stats"]["latency_p95"] == 2.9
+    assert job["stats"]["errors"] == 1
+    assert job["stats"]["last_update"] == "2026-11-29T00:01:00+00:00"
+
+
+def test_active_job_running_from_fresh_progress_without_lock():
+    job = active_job(lock={"state": "free"},
+                     progress={"done": 3, "planned": 10, "stalled": False,
+                               "last_write": "2026-11-29T00:01:00+00:00"},
+                     now_ts="2026-11-29T00:01:05+00:00")
+    assert job["state"] == "running"
+    assert job["stats"]["tokens_per_s"] is None  # unmeasured stays null
+
