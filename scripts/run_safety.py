@@ -68,7 +68,7 @@ LAUNCH_BIGBEAST_SINGLE = (
     "cd /home/miraz && "
     "CUDA13=/home/miraz/vllm-env/lib/python3.12/site-packages/nvidia/cu13 && "
     "export PATH=$CUDA13/bin:$PATH CUDA_HOME=$CUDA13 "
-    "VLLM_USE_FLASHINFER_SAMPLER=0 && "
+    "CUDA_VISIBLE_DEVICES={gpus} VLLM_USE_FLASHINFER_SAMPLER=0 && "
     "mkdir -p /home/miraz/muja/logs && "
     "nohup ./vllm-env/bin/vllm serve "
     "/home/miraz/muja/models/qwen3vl-awq "
@@ -87,6 +87,10 @@ PROFILES = {
     "bigbeast-single": Profile(
         name="bigbeast-single", host="192.168.55.22", user="miraz",
         url="http://192.168.55.22:9013", gpu_ids=(0,), gpus_env="0", port=9013,
+        auth="password", stop_mode="port", launch=LAUNCH_BIGBEAST_SINGLE),
+    "bigbeast-single-gpu1": Profile(
+        name="bigbeast-single-gpu1", host="192.168.55.22", user="miraz",
+        url="http://192.168.55.22:9013", gpu_ids=(1,), gpus_env="1", port=9013,
         auth="password", stop_mode="port", launch=LAUNCH_BIGBEAST_SINGLE),
 }
 
@@ -400,7 +404,14 @@ def remote_stop_command(session="auto-annotate", window="verification",
     """
     ids = " ".join(str(g) for g in gpu_ids)
     if stop_mode == "port":
-        stop = f'fuser -k {port}/tcp 2>/dev/null; sleep 8; '
+        # Killing the port owner (the API server) orphans its EngineCore child,
+        # which keeps the GPU allocated. Reap that exact PID by process name;
+        # no pattern kill (a `pkill -f 'vllm serve'` would match the SSH wrapper).
+        stop = (
+            f'fuser -k {port}/tcp 2>/dev/null; '
+            'for p in $(pgrep -u "$(id -u)" -f "^VLLM::EngineCore$" 2>/dev/null); '
+            'do kill -TERM "$p" 2>/dev/null; done; sleep 8; '
+        )
     elif stop_mode == "tmux":
         stop = (f'tmux send-keys -t {session}:{window} C-c 2>/dev/null; '
                 'sleep 8; '
@@ -544,7 +555,8 @@ def wait_inner(proc):
 
 
 def run_wrapped(cmd, out_dir, manage_server=False, server=None, startup_timeout=600,
-                lock_path=DEFAULT_LOCK, profile="megabeast", ssh_helper=None):
+                lock_path=DEFAULT_LOCK, profile="megabeast", ssh_helper=None,
+                maxlen=8192):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     lock = RunLock(lock_path)
@@ -554,7 +566,8 @@ def run_wrapped(cmd, out_dir, manage_server=False, server=None, startup_timeout=
     reason = "failure"
     try:
         if manage_server:
-            server = server or ServerControl(profile=profile, ssh_helper=ssh_helper)
+            server = server or ServerControl(profile=profile, ssh_helper=ssh_helper,
+                                             maxlen=maxlen)
             server.start(startup_timeout)
         try:
             proc = subprocess.Popen(cmd)
@@ -612,6 +625,8 @@ def main(argv=None):
     p_run.add_argument("--manage-server", action="store_true",
                        help="start the vLLM server before, stop + verify release after")
     p_run.add_argument("--startup-timeout", type=int, default=600)
+    p_run.add_argument("--maxlen", type=int, default=8192,
+                       help="server max model context length (default 8192)")
     p_run.add_argument("--lock-path", type=Path, default=DEFAULT_LOCK)
     p_run.add_argument("--profile", default="megabeast",
                        help="GPU host profile (megabeast default, bigbeast-single)")
@@ -637,7 +652,8 @@ def main(argv=None):
         return run_wrapped(cmd, args.out_dir, args.manage_server,
                            startup_timeout=args.startup_timeout,
                            lock_path=args.lock_path,
-                           profile=args.profile, ssh_helper=args.ssh_helper)
+                           profile=args.profile, ssh_helper=args.ssh_helper,
+                           maxlen=args.maxlen)
     if args.cmd == "dedupe":
         kept, quarantined = dedupe_log(args.log, args.lock_path)
         print(f"kept={kept} quarantined={quarantined} (earliest reply per pair wins)")

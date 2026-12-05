@@ -1,0 +1,57 @@
+# Model-facing discriminators and verification question for the mixer class.
+#
+# Source of truth: configs/classes.yaml -> classes.concrete_mixer_truck (the
+# owner's definition, approved 2026-11-08). Used by the 66+66 three-class
+# whole-frame experiment, hash-locked like every other config in this folder.
+
+meta:
+  class: concrete_mixer_truck
+  source: configs/classes.yaml -> classes.concrete_mixer_truck
+  note: verification config for the 66+66 three-class experiment
+
+labels:
+  - concrete_mixer_truck
+  - telehandler
+  - person
+  - other
+
+current: |
+  concrete_mixer_truck = a large rotating mixing drum mounted on a truck
+  chassis, usually behind the cab, carried at an angle and often with a ladder,
+  chute or visible rear opening. A concrete pump truck has a boom and pipeline,
+  no rotating drum; a dump truck has an open body that tilts.
+
+sharpened: |
+  Decide what the machine is by answering these questions IN ORDER. Stop at the
+  first question you can answer "yes".
+
+  1. IS THERE A TRUCK CHASSIS WITH A ROTATING DRUM ON IT?
+     YES -> concrete_mixer_truck. The drum may be seen from the front, side or
+     rear, partly occluded, small or slightly blurry; a rear view showing only
+     the drum opening, chute or discharge funnel is the strongest single cue.
+     NO -> go to question 2.
+  2. IS THERE A PUMP BOOM AND PIPELINE, OR AN OPEN TIPPING BODY, INSTEAD OF A
+     ROTATING DRUM?
+     YES -> other. A concrete pump truck and a dump/tipper truck are NOT mixers.
+  3. IS IT A FLATBED, TANKER, BOX VAN, TRAILER, CRANE, EXCAVATOR, LOADER,
+     ROLLER OR FORKLIFT, OR NO VEHICLE AT ALL?
+     YES -> other. A drum covered by a tarp counts only if its shape and mount
+     are still visible.
+
+feature_question: |
+  Look at the machine in this crop. Answer what you can SEE. Do not guess the
+  name of the machine and do not skip a question.
+
+  1. chassis_visible: can you see a truck chassis - a cab, wheels, or a body?
+  2. drum_visible: is there a large rotating mixing drum mounted on that chassis?
+  3. pump_boom_visible: is there a pump boom or a pipeline with no rotating drum?
+  4. tipping_body_visible: is there an open tipping / dump body instead of a drum?
+
+  Reply with JSON only, all four keys:
+  {"chassis_visible": true|false, "drum_visible": true|false,
+   "pump_boom_visible": true|false, "tipping_body_visible": true|false}
+
+# The verdict is computed in the pipeline from these answers.
+feature_rule:
+  require_all: [chassis_visible, drum_visible]
+  veto_flags: [pump_boom_visible, tipping_body_visible]

@@ -1,0 +1,51 @@
+# Model-facing discriminators and verification question for the person class.
+#
+# Source of truth: configs/person-crop-definition.md (APPROVED by the owner
+# 2026-11-25) and CONTEXT.md -> Person (class). Used by the 66+66 three-class
+# whole-frame experiment, hash-locked like every other config in this folder.
+
+meta:
+  class: person
+  source: configs/person-crop-definition.md + CONTEXT.md -> Person (class)
+  note: verification config for the 66+66 three-class experiment
+
+labels:
+  - person
+  - telehandler
+  - concrete_mixer_truck
+  - other
+
+current: |
+  A person is a human being visible in the crop and clearly identifiable as
+  human. Head and shoulders, around half the body, a squatting or crouching
+  posture, or a mostly hidden worker with a good portion visible all count.
+  A high-vis vest alone, a sign, a shadow, a printed/photographed person or a
+  tiny fragment does not.
+
+sharpened: |
+  Decide whether a person is visible by answering these questions IN ORDER.
+
+  1. IS AN IDENTIFIABLE HUMAN FEATURE VISIBLE - a head and shoulders, a helmet
+     on a visible head, a hand, a leg, or around half a body (even if partly
+     occluded)? Squatting and crouching postures count. YES -> person.
+  2. IS IT ONLY A HIGH-VIS VEST, A SIGN, A SHADOW, A PRINTED PERSON OR A TINY
+     FRAGMENT WITH NO DISTINCT HUMAN FEATURE? YES -> other. A high-vis vest
+     alone is never enough.
+
+feature_question: |
+  Look at this crop. Answer what you can SEE. Do not guess a name and do not
+  skip a question.
+
+  1. human_feature_visible: can you see an identifiable human feature - head
+     and shoulders, a helmet on a visible head, a hand, a leg, or around half
+     a body even if partly occluded?
+  2. vest_only: is the crop only a high-vis vest, a sign, a shadow, a printed
+     person or a tiny fragment, with no distinct human feature?
+
+  Reply with JSON only, both keys:
+  {"human_feature_visible": true|false, "vest_only": true|false}
+
+# The verdict is computed in the pipeline from these answers.
+feature_rule:
+  require_all: [human_feature_visible]
+  veto_flags: [vest_only]

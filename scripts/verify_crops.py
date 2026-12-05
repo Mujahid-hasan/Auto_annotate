@@ -13,6 +13,7 @@ box in that image's `boxes` array in annotations.json.
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 from io import BytesIO
@@ -105,13 +106,14 @@ def crop_path(crops_dir, crop):
 
 
 def load_crop_image(path):
-    """Load, downscale and base64-encode a crop. Returns None if missing."""
+    """Base64-encode a crop. Original bytes are sent when no resize is needed."""
     if not path.exists():
         return None
     with Image.open(path) as img:
+        if max(img.size) <= MAX_SIDE:
+            return base64.b64encode(path.read_bytes()).decode("utf-8")
         img = img.convert("RGB")
-        if max(img.size) > MAX_SIDE:
-            img.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+        img.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
         buf = BytesIO()
         img.save(buf, format="JPEG", quality=92)
         return base64.b64encode(buf.getvalue()).decode("utf-8")
@@ -217,14 +219,31 @@ def main():
                         default=["concrete_mixer_truck"], help="Vehicle classes")
     parser.add_argument("--lenient", action="store_true",
                         help="Use the old prompt that treats wrong-class vehicles as good")
+    parser.add_argument("--prompt-file", type=Path, default=None,
+                        help="Class-specific prompt template (overrides --lenient)")
+    parser.add_argument("--manifest", type=Path, default=None,
+                        help="JSONL of frozen crop_key values to send, one per line")
     args = parser.parse_args()
 
     client = OpenAI(base_url=args.vllm_url, api_key="not-needed", timeout=180)
-    prompt_template = LENIENT_PROMPT if args.lenient else VERIFICATION_PROMPT
+    if args.prompt_file:
+        prompt_template = args.prompt_file.read_text(encoding="utf-8")
+    else:
+        prompt_template = LENIENT_PROMPT if args.lenient else VERIFICATION_PROMPT
+    prompt_hash = hashlib.sha256(prompt_template.encode("utf-8")).hexdigest()
+    print(f"prompt_sha256: {prompt_hash}")
 
     print(f"Loading annotations from {args.annotations}...")
     crops = load_annotations(args.annotations)
-    if args.limit:
+    if args.manifest:
+        wanted = [json.loads(line)["crop_key"] for line in
+                  args.manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
+        by_key = {c["key"]: c for c in crops}
+        missing = [k for k in wanted if k not in by_key]
+        if missing:
+            raise SystemExit(f"FATAL: {len(missing)} manifest keys not found in annotations")
+        crops = [by_key[k] for k in wanted]
+    elif args.limit:
         crops = crops[:args.limit]
     print(f"Loaded {len(crops)} crops")
 

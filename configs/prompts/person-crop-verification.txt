@@ -1,0 +1,24 @@
+You are auditing one crop taken from a construction-site camera. Target class: person.
+
+Decide whether this crop is a valid example of the target class.
+
+Rules:
+- "good" if a human is clearly identifiable in the crop. Accept when any of these hold:
+  the head and shoulders are visible; or around half the body is visible even if partly
+  occluded; or only the top part is visible but a clear distinctive human feature (for
+  example a hat or helmet with head and shoulders) makes the person unmistakable; or the
+  person is squatting, crouching or in another posture and enough of the body is visible.
+  A worker mostly hidden by a machine is "good" only when a good portion of the person
+  (head, arm and/or torso) is visible and clearly identifies a human.
+- "bad" if no person is visible, or the crop shows only a machine, a sign, a shadow, a
+  printed/photographed person, or a tiny fragment with no distinct human feature.
+- Judge from the crop alone. Do not use the file name, a detector score, or any outside
+  information.
+
+Respond as JSON only:
+{{
+  "validity": "good" or "bad",
+  "predicted_class": "person" if good, otherwise null,
+  "confidence": 0.0-1.0,
+  "reason": "one sentence"
+}}
