@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Narrow 2 — Ledger</title>
+<style>
+:root{--page:#f3f5f7;--surface:#fff;--raised:#e9edf1;--high:#dde3e9;--edge:#5b6775;--text:#0f172a;--dim:#475569;--accent:#0e7490;--emerald:#047857;--amber:#b45309;--rose:#b91c1c;--violet:#6d28d9;--ui:'Segoe UI',system-ui,sans-serif;--mono:Consolas,'Lucida Console',monospace;--base:14px}
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:var(--page);color:var(--text);font:var(--base)/1.6 var(--ui)}
+.mast{display:flex;align-items:center;gap:26px;padding:18px 34px;border-bottom:2px solid var(--text);background:var(--surface)}
+.brand{font:700 14px var(--ui);letter-spacing:.14em;white-space:nowrap}.brand span{display:block;font:10px var(--mono);color:var(--dim);letter-spacing:.1em;margin-top:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:16px}.tabs a{font:11px var(--mono);color:var(--dim);text-decoration:none;border-bottom:2px solid transparent;padding-bottom:3px}.tabs a.on{color:var(--accent);border-bottom-color:var(--accent)}
+.session{margin-left:auto;font:10px var(--mono);color:var(--emerald);white-space:nowrap}
+.strip{display:flex;flex-wrap:wrap;gap:8px 22px;padding:9px 34px;border-bottom:1px solid var(--edge);font:10px var(--mono);color:var(--dim)}.strip b{color:var(--text);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);padding:0 34px;background:var(--surface);border-bottom:1px solid var(--edge)}
+.kpi{padding:13px 18px;border-right:1px solid var(--edge)}.kpi:last-child{border-right:0}.kpi .k{font:10px var(--mono);color:var(--dim);letter-spacing:.14em;text-transform:uppercase}.kpi .v{font:600 30px/1.1 var(--ui);letter-spacing:-.04em;margin-top:6px;font-variant-numeric:tabular-nums}.kpi:first-child .v{color:var(--accent)}
+main{display:grid;grid-template-columns:1.7fr 1fr;gap:0;padding:26px 34px 34px}
+.left{padding-right:28px}
+h1{font:600 34px/1.1 var(--ui);letter-spacing:-.04em;margin:0 0 4px}.lede{font-size:12px;color:var(--dim);margin-bottom:20px}
+.tt{font:10px var(--mono);letter-spacing:.18em;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font:12px var(--ui)}
+th{text-align:left;font:9px var(--mono);letter-spacing:.14em;font-weight:500;color:var(--dim);padding:8px 8px;border-bottom:2px solid var(--text)}
+td{padding:10px 8px;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}td.n{font:10px var(--mono);color:var(--dim)}td.s{font:10px var(--mono);white-space:nowrap}
+.right{border-left:1px solid var(--edge);padding-left:26px}
+.box{border:1px solid var(--edge);background:var(--surface);padding:14px 16px;margin-bottom:16px}
+.box .t{font:10px var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
+.track{height:9px;background:var(--raised);border:1px solid var(--edge);position:relative}.track div{height:100%;width:78%;background:var(--accent)}.track small{position:absolute;right:0;top:-16px;font:10px var(--mono);color:var(--dim)}
+svg.spark{display:block;width:100%;height:52px}
+.measure{font:10px var(--mono);color:var(--dim);padding:10px 0;border-bottom:1px solid var(--edge)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;border-top:2px solid var(--text);padding:14px 34px;font:10px var(--mono);color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.m{display:inline-block;width:9px;height:9px;flex:none;position:relative}.m.up{border-radius:50%;background:var(--emerald)}.m.down{background:var(--rose);transform:rotate(45deg)}.m.flight{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--amber)}.m.live{border-radius:50%;border:2px solid var(--accent)}.m.locked{border:1.5px solid var(--edge)}
+.sw{display:inline-block;width:9px;height:9px;background:var(--violet)}
+@media(max-width:900px){.mast{flex-wrap:wrap}.session{margin-left:0}main{grid-template-columns:1fr}.right{border-left:0;border-top:1px solid var(--edge);padding:20px 0 0}}
+</style></head><body>
+<header class="mast"><div class="brand">AUTO-ANNOTATE<span>OPERATOR · LOCAL</span></div>
+<nav class="tabs"><a class="on">OVERVIEW</a><a>PROGRESS</a><a>RESULTS</a><a>ANALYSIS</a><a>LOGS</a><a>CONTROLS</a></nav>
+<div class="session"><i class="m up"></i> SSE SYNCED</div></header>
+<div class="strip"><span>NODE<b>LOCAL-01</b></span><span>GPU<b>1 / 1 READY</b></span><span>FRAMES<b>4,892</b></span><span>POLL<b>2s</b></span></div>
+<div class="kpis"><div class="kpi"><div class="k">Stage</div><div class="v">annotate</div></div><div class="kpi"><div class="k">Frames %</div><div class="v">78.4%</div></div><div class="kpi"><div class="k">Tok / s</div><div class="v">4,892</div></div><div class="kpi"><div class="k">ETA</div><div class="v">00:42</div></div></div>
+<main>
+<section class="left"><h1>Overview</h1><p class="lede">The details ledger is the primary surface; the live pulse sits alongside it.</p>
+<div class="tt">Details · live views</div>
+<table><thead><tr><th>NO</th><th>DESTINATION</th><th>WHAT IT HOLDS</th><th>STATE</th></tr></thead><tbody>
+<tr><td class="n">01</td><td>Overview</td><td>This pulse</td><td class="s"><i class="m live"></i>LIVE</td></tr>
+<tr><td class="n">02</td><td>Progress</td><td>Frames, tokens, latency, errors</td><td class="s"><i class="m up"></i>READY</td></tr>
+<tr><td class="n">03</td><td>Classifier Results</td><td>Scores, pinned baseline, provenance</td><td class="s"><i class="sw"></i>2 RUNS</td></tr>
+<tr><td class="n">04</td><td>Classifier Analysis</td><td>PR curves, confusion, latency, VRAM</td><td class="s"><i class="m up"></i>READY</td></tr>
+<tr><td class="n">05</td><td>Logs</td><td>Filtered tail, run history</td><td class="s"><i class="m flight"></i>TAIL</td></tr>
+<tr><td class="n">06</td><td>Controls</td><td>Stages, allowlist, gates, audit</td><td class="s"><i class="m locked"></i>GATED</td></tr>
+</tbody></table></section>
+<aside class="right"><div class="box"><div class="t">Live progress</div><div class="track"><div></div><small>4,892 / 6,240</small></div></div>
+<div class="box"><div class="t">Throughput · 60s</div><svg class="spark" viewBox="0 0 240 52" preserveAspectRatio="none" aria-label="Throughput sparkline"><polyline points="0,44 20,39 40,41 60,30 80,34 100,22 120,25 140,15 160,18 180,8 200,12 240,3" fill="none" stroke="var(--accent)" stroke-width="1.8"/></svg></div>
+<div class="measure">ONE STREAM · PAGE-SCOPED FETCHES<br>FAIL-CLOSED ACTIONS</div></aside>
+</main>
+<div class="legend"><span><i class="m live"></i>LIVE / SELECTED</span><span><i class="m up"></i>UP</span><span><i class="m flight"></i>IN-FLIGHT</span><span><i class="m down"></i>DOWN</span><span><i class="sw"></i>BASELINE</span></div>
+</body></html>

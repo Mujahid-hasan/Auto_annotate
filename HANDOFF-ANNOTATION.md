@@ -493,9 +493,9 @@ box rule), then the same verification stage (`feat_pad150[tip]`, +3% box expansi
 |---|---|
 | run | `scripts/annotation/propose.py --frames 0 --discriminators sharpened --box-rule whole --workers 12 --out reports/annotation/telehandler/raw_propose_full.jsonl` |
 | launched | 2026-11-15, detached via the Task Scheduler (`annotate_full`) so it survives an agent restart |
-| **state** | **RUNNING 2026-11-16 22:32 local under the scheduled task `annotate_full`**, 31 / 680 rows on disk at 22:44 (≈4 min/frame), each row written only after its tile accounting matched. See the incident below before trusting any earlier `DONE`. |
+| **state** | **RUNNING 2026-11-17 18:04 local under the scheduled task `annotate_full`**, 132 / 680 rows on disk at 18:08. Stopped 2026-11-16/17 when the server died at 13:02 (`URLError 10061`); resumed after `scripts/launch_gpu.ps1` (GPUs 1,2, MAXLEN=65536). See the incident below before trusting any earlier `DONE`. |
 | resume | the run is resumable by frame — start the GPU (`scripts/launch_gpu.ps1`), then `Start-ScheduledTask -TaskName annotate_full` (or re-run the command in the table above); it continues where it stopped. The task owns the process, so an agent or shell restart does not kill it. |
-| cost | ~158M prompt tokens (115 api frames × 133 tiles + 565 cv2 frames × 40 tiles), at the measured 3,200–3,700 tokens/s ≈ **12–14 hours** |
+| cost | **~172M prompt tokens measured** (115 api frames × 670,447 + 565 cv2 frames × 167,212) at the measured 3,200–3,700 tokens/s ≈ **13–17 hours** |
 | progress | `raw_propose_full.jsonl` — one row per frame |
 
 **INCIDENT 2026-11-16 — the first class-scale run reported DONE with 652 of 680 frames

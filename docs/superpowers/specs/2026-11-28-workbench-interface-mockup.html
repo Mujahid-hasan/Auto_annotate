@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbench interface — design mockup</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page:#0a0c10; --surface:#12151a; --raised:#1b2027; --high:#262d36;
+    --edge:#7a8797; --text:#f0f3f7; --dim:#a3afbe;
+    --accent:#2dd4bf; --amber:#fbbf24; --rose:#fb7185; --emerald:#34d399;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+    --sans:"Space Grotesk","Segoe UI","Trebuchet MS",sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); color:var(--text); }
+  .wb { background:var(--page); border:1px solid var(--edge); min-height:640px; }
+
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:14px 18px 12px; border-bottom:1px solid var(--edge); }
+  .brand { font-weight:700; letter-spacing:.18em; font-size:13px; }
+  .brand b { color:var(--accent); }
+  .eyebrow { font:10px var(--mono); letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
+  .top .spacer { flex:1; }
+  .chip { display:inline-flex; align-items:center; gap:6px; font:11px var(--mono); padding:3px 8px; border:1px solid var(--edge); color:var(--dim); white-space:nowrap; }
+  .chip b { color:var(--text); font-weight:500; }
+  .chip.ok b { color:var(--emerald); }
+  .chip.lock b { color:var(--accent); }
+  .dot { width:6px; height:6px; border:1px solid currentColor; display:inline-block; }
+
+  .tabs { display:flex; overflow-x:auto; border-bottom:1px solid var(--edge); background:var(--surface); scrollbar-width:thin; }
+  .tab { appearance:none; border:0; border-right:1px solid var(--edge); background:transparent; color:var(--dim);
+         font:11px var(--mono); letter-spacing:.04em; padding:11px 13px; cursor:pointer; white-space:nowrap; }
+  .tab:hover { background:var(--raised); color:var(--text); }
+  .tab[aria-selected="true"] { background:var(--high); color:var(--text); box-shadow:inset 0 -2px var(--accent); }
+  .tab i { font-style:normal; color:var(--accent); margin-right:6px; }
+
+  .body { min-height:470px; max-height:520px; overflow:auto; padding:16px 18px 22px; }
+  .panel[hidden] { display:none; }
+  .lede { font-size:12px; color:var(--dim); margin:0 0 14px; line-height:1.5; }
+  h3 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; margin:18px 0 8px; color:var(--text); }
+  h3:first-child { margin-top:0; }
+  p { font-size:12px; line-height:1.55; margin:6px 0; color:var(--dim); }
+  .note { font:11px var(--mono); color:var(--amber); }
+
+  table { width:100%; border-collapse:collapse; font:11px var(--mono); }
+  th { text-align:left; text-transform:uppercase; letter-spacing:.1em; font-size:10px; color:var(--dim); font-weight:500; padding:6px 8px; border-bottom:1px solid var(--edge); }
+  td { padding:7px 8px; border-bottom:1px solid var(--high); vertical-align:top; color:var(--text); }
+  td.muted { color:var(--dim); }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+
+  .btn { appearance:none; border:1px solid var(--edge); background:var(--raised); color:var(--text);
+         font:11px var(--mono); padding:7px 11px; cursor:pointer; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.primary { border-color:var(--accent); color:var(--accent); }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .box { border:1px solid var(--edge); background:var(--surface); padding:12px; }
+  .grid2 { display:grid; grid-template-columns:minmax(220px,1fr) minmax(220px,1.2fr); gap:14px; }
+  @media (max-width:620px){ .grid2{grid-template-columns:1fr;} }
+
+  .frame { position:relative; width:100%; max-height:190px; overflow:hidden; border:1px solid var(--edge); background:#000; }
+  .frame img { display:block; width:100%; height:190px; object-fit:cover; opacity:.78; }
+  .tiles { position:absolute; inset:0; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,1fr); }
+  .tile { border:1px solid rgba(45,212,191,.55); font:10px var(--mono); color:var(--accent); padding:2px 4px; background:rgba(10,12,16,.12); }
+  .tile.hot { background:rgba(251,191,36,.16); border-color:var(--amber); color:var(--amber); }
+  .bbox { position:absolute; left:54%; top:38%; width:24%; height:30%; border:1px solid var(--accent); }
+  .bbox span { position:absolute; top:-16px; left:0; font:10px var(--mono); color:var(--accent); background:var(--page); padding:1px 3px; }
+
+  .choice { display:flex; align-items:center; gap:7px; font:11px var(--mono); padding:4px 0; }
+  .choice input { accent-color:var(--accent); }
+  .count { margin-left:auto; color:var(--dim); }
+  .drop { border:1px dashed var(--edge); padding:14px; color:var(--dim); font:11px var(--mono); text-align:center; }
+
+  .slice { display:flex; gap:10px; align-items:baseline; padding:7px 0; border-bottom:1px solid var(--high); font:11px var(--mono); }
+  .slice .id { color:var(--accent); width:34px; }
+  .slice .st { width:70px; color:var(--dim); }
+  .slice .st.done { color:var(--emerald); }
+  .slice .st.run { color:var(--amber); }
+  .slice .txt { color:var(--dim); }
+  pre { font:11px/1.5 var(--mono); white-space:pre-wrap; word-break:break-word; color:var(--dim); margin:6px 0; }
+  .reason { border-left:2px solid var(--accent); padding-left:10px; margin:8px 0; color:var(--text); font:11px/1.5 var(--mono); }
+
+  .diff { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--edge); font:11px var(--mono); }
+  @media (max-width:620px){ .diff{grid-template-columns:1fr;} }
+  .diff > div { padding:10px; }
+  .diff .old { border-right:1px solid var(--edge); color:var(--dim); }
+  .diff .new { color:var(--text); }
+  .cut { background:rgba(251,113,133,.16); text-decoration:line-through; }
+  .add { background:rgba(45,212,191,.14); }
+  .pill { font:10px var(--mono); border:1px solid var(--edge); padding:2px 6px; color:var(--dim); }
+  .pill.chg { border-color:var(--amber); color:var(--amber); }
+  .verdict { font:11px var(--mono); }
+  .verdict.good::before { content:"✓ "; color:var(--emerald); }
+  .verdict.bad::before { content:"✕ "; color:var(--rose); }
+  .verdict.unknown::before { content:"? "; color:var(--dim); }
+  footer { border-top:1px solid var(--edge); padding:9px 18px; font:10px var(--mono); color:var(--dim); background:var(--surface); }
+</style>
+</head>
+<body>
+<div class="wb">
+  <div class="top">
+    <div class="brand">AUTO<b>·</b>ANNOTATE <span style="color:var(--dim);font-weight:400">/ WORKBENCH</span></div>
+    <span class="chip">ILLUSTRATIVE MOCKUP — SAMPLE DATA</span>
+    <div class="spacer"></div>
+    <span class="chip lock"><i class="dot"></i> HOST <b>192.168.55.22:9013</b></span>
+    <span class="chip ok"><i class="dot"></i> GPU RELEASE <b>TRUE</b></span>
+    <span class="chip">RUN <b>SLICE 03 / 08</b></span>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="rules" aria-selected="true"><i>01</i>Definition &amp; rules</button>
+    <button class="tab" role="tab" data-tab="images" aria-selected="false"><i>02</i>Images</button>
+    <button class="tab" role="tab" data-tab="slicing" aria-selected="false"><i>03</i>Slicing</button>
+    <button class="tab" role="tab" data-tab="run" aria-selected="false"><i>04</i>Run</button>
+    <button class="tab" role="tab" data-tab="proposed" aria-selected="false"><i>05</i>Proposed boxes</button>
+    <button class="tab" role="tab" data-tab="final" aria-selected="false"><i>06</i>Final boxes</button>
+    <button class="tab" role="tab" data-tab="compare" aria-selected="false"><i>07</i>Comparison</button>
+    <button class="tab" role="tab" data-tab="outputs" aria-selected="false"><i>08</i>Outputs</button>
+    <button class="tab" role="tab" data-tab="gpu" aria-selected="false"><i>09</i>GPU release</button>
+  </nav>
+
+  <div class="body">
+
+    <!-- 01 -->
+    <section class="panel" data-panel="rules">
+      <p class="lede">Every class rule is visible here. Editing saves to a <b>new config</b> only; the approved control file is read-only. Colour words are blocked.</p>
+      <table>
+        <thead><tr><th>Class</th><th>Current rule (short)</th><th>Source</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Telehandler</td><td class="muted">Chassis + overall stance required; boom and steps confirming only</td><td class="muted">approved control</td><td><button class="btn">Edit</button></td></tr>
+          <tr><td>Concrete mixer truck</td><td class="muted">Drum + truck body required</td><td class="muted">approved control</td><td><button class="btn">Edit</button></td></tr>
+          <tr><td>Person</td><td class="muted">Head + torso visible</td><td class="muted">approved control</td><td><button class="btn">Edit</button></td></tr>
+        </tbody>
+      </table>
+      <h3>Proposed change — difference before saving</h3>
+      <div class="diff">
+        <div class="old"><span class="pill">CURRENT</span><p>require_all: chassis, arm attached, telescopic steps, low rear pivot</p><p><span class="cut">"green machine" cue</span></p></div>
+        <div class="new"><span class="pill">PROPOSED</span><p><span class="add">Required: vehicle body + overall lifting-machine stance</span></p><p><span class="add">Confirming only: boom, steps, rear pivot, fork tip</span></p><p class="note">Colour word blocked — not a class cue.</p></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary">Approve new config</button><button class="btn">Discard</button>
+        <span class="note">Gate 1 still open: owner must state the telehandler description in their own words.</span>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="panel" data-panel="images" hidden>
+      <p class="lede">Pick classes, then randomise through the filtered pool. <b>Next</b> adds the current image to the run.</p>
+      <div class="grid2">
+        <div class="box">
+          <h3>Class filter</h3>
+          <label class="choice"><input type="checkbox" checked> Telehandler <span class="count">680 labelled images</span></label>
+          <label class="choice"><input type="checkbox" checked> Concrete mixer truck <span class="count">218</span></label>
+          <label class="choice"><input type="checkbox" checked> Person <span class="count">1,000</span></label>
+          <p style="margin-top:10px">Selection mode: <b>any of these</b> (default) · all of these <span class="note">— all of these = 0</span></p>
+          <h3>Chosen for run <span class="pill">3</span></h3>
+          <p class="muted">20260203_005201__2069919.jpg · 20260906_211302__3389122.jpg · 20260907_015342__3392320.jpg</p>
+          <div class="drop" style="margin-top:12px">Drop a full image here → capability probe<br><span class="note">no reference available · outputs only, no score</span></div>
+        </div>
+        <div class="box">
+          <h3>Current image</h3>
+          <div class="frame"><img src="G:/Project/Insite/Auto_annotate/Datasets/telehandler_all_all_20261107_122637/images/inf/cv2/20260203_005201__2069919.jpg" alt="sample full image"></div>
+          <div class="row" style="margin-top:12px"><button class="btn">Randomise</button><button class="btn primary">Next → add to run</button></div>
+          <p class="muted" style="margin-top:8px">Source: telehandler / images / inf / cv2 · label file present (reference available)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section class="panel" data-panel="slicing" hidden>
+      <p class="lede">The tile plan for the current image. Each setting is changeable; changes go to a new run config.</p>
+      <div class="grid2">
+        <div class="box">
+          <h3>Tile settings</h3>
+          <table><tbody>
+            <tr><td>Tile size</td><td class="num">1024 px</td></tr>
+            <tr><td>Overlap</td><td class="num">0.20</td></tr>
+            <tr><td>Upscale</td><td class="num">2× <span class="pill chg">CHANGED</span></td></tr>
+            <tr><td>Resample</td><td class="num">NEAREST</td></tr>
+          </tbody></table>
+          <div class="row" style="margin-top:12px"><button class="btn">Edit settings</button><button class="btn">Reset</button></div>
+          <p class="muted">8 tiles from this image. Keeping 2× NEAREST: measured 80.9% recall vs 55.3% native.</p>
+        </div>
+        <div class="box">
+          <h3>Tile map</h3>
+          <div class="frame"><img src="G:/Project/Insite/Auto_annotate/Datasets/telehandler_all_all_20261107_122637/images/inf/cv2/20260203_005201__2069919.jpg" alt="tile map">
+            <div class="tiles"><div class="tile">01</div><div class="tile">02</div><div class="tile">03</div><div class="tile">04</div><div class="tile hot">05 ← current</div><div class="tile">06</div><div class="tile">07</div><div class="tile">08</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="panel" data-panel="run" hidden>
+      <p class="lede">Checkpoint per slice — the full output lands when that slice finishes. No token-by-token stream.</p>
+      <div class="box">
+        <div class="slice"><span class="id">01</span><span class="st done">DONE</span><span class="txt">1.6 s · 1 box proposed</span></div>
+        <div class="slice"><span class="id">02</span><span class="st done">DONE</span><span class="txt">1.9 s · 0 boxes</span></div>
+        <div class="slice"><span class="id">03</span><span class="st run">RUNNING</span><span class="txt">2.1 s so far</span></div>
+        <div class="slice"><span class="id">04–08</span><span class="st">WAITING</span><span class="txt">—</span></div>
+      </div>
+      <h3>Slice 02 — prompt, reasoning, raw output</h3>
+      <p class="muted">Prompt: "Report each construction vehicle as {bbox_2d, label}. Classes: telehandler, concrete_mixer_truck, person."</p>
+      <div class="reason">VLM reasoning: "No sign of a telehandler in this tile. Two trees and part of a fence occupy the upper half; the lower half is open ground. No lifting-machine stance is visible."</div>
+      <pre>raw output → {"boxes": [], "status": "measured"}</pre>
+      <p class="note">A finished slice with no boxes is a measured result. A failed slice would be shown as FAILED, never as "no objects".</p>
+    </section>
+
+    <!-- 05 -->
+    <section class="panel" data-panel="proposed" hidden>
+      <p class="lede">What the VLM put forward, before any checking. Nothing here is accepted.</p>
+      <table>
+        <thead><tr><th>Box</th><th>Slice</th><th>Label</th><th class="num">Score</th><th>State</th></tr></thead>
+        <tbody>
+          <tr><td>TM-01</td><td>01</td><td>telehandler</td><td class="num">0.82</td><td><span class="pill">proposed</span></td></tr>
+          <tr><td>TM-02</td><td>01</td><td>telehandler</td><td class="num">0.61</td><td><span class="pill">proposed</span></td></tr>
+          <tr><td>MX-01</td><td>04</td><td>concrete_mixer_truck</td><td class="num">0.74</td><td><span class="pill">proposed</span></td></tr>
+          <tr><td>PE-01</td><td>05</td><td>person</td><td class="num">0.55</td><td><span class="pill">proposed</span></td></tr>
+        </tbody>
+      </table>
+      <div class="frame" style="margin-top:12px;max-height:150px"><img src="G:/Project/Insite/Auto_annotate/Datasets/telehandler_all_all_20261107_122637/images/inf/cv2/20260203_005201__2069919.jpg" alt="proposed box preview" style="height:150px"><div class="bbox"><span>TM-01</span></div></div>
+    </section>
+
+    <!-- 06 -->
+    <section class="panel" data-panel="final" hidden>
+      <p class="lede">Outcome of checking: proposed → approved → final. Accept/reject itself is done on the annotation page; this tab only reports it.</p>
+      <table>
+        <thead><tr><th>Box</th><th>Proposed</th><th>Approved</th><th>Final</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td>TM-01</td><td>telehandler</td><td>yes</td><td><span class="verdict good">ACCEPTED</span></td><td class="muted">Body + stance clearly visible</td></tr>
+          <tr><td>TM-02</td><td>telehandler</td><td>no</td><td><span class="verdict bad">REJECTED</span></td><td class="muted">Boom detail unresolved on small tile</td></tr>
+          <tr><td>MX-01</td><td>mixer</td><td>yes</td><td><span class="verdict good">ACCEPTED</span></td><td class="muted">Drum + truck body present</td></tr>
+          <tr><td>PE-01</td><td>person</td><td>no</td><td><span class="verdict bad">REJECTED</span></td><td class="muted">Only partial figure at tile edge</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 07 -->
+    <section class="panel" data-panel="compare" hidden>
+      <p class="lede">Result beside the dataset's own label files. Detection, naming and final acceptance stay in separate columns. Source folder is shown.</p>
+      <table>
+        <thead><tr><th>Image</th><th>Class</th><th>Detection</th><th>Naming</th><th>Final acceptance</th><th>Label source</th></tr></thead>
+        <tbody>
+          <tr><td class="muted">…2069919.jpg</td><td>telehandler</td><td><span class="verdict good">FOUND</span></td><td><span class="verdict good">telehandler</span></td><td><span class="verdict good">ACCEPTED</span></td><td class="muted">images/inf/cv2 ↔ labels/inf/cv2</td></tr>
+          <tr><td class="muted">…3389122.jpg</td><td>telehandler</td><td><span class="verdict bad">MISSED</span></td><td><span class="verdict unknown">—</span></td><td><span class="verdict unknown">—</span></td><td class="muted">labels/dump/api</td></tr>
+          <tr><td class="muted">dropped.jpg</td><td class="muted">probe</td><td colspan="3" class="muted">no reference available — outputs only, not scored</td><td class="muted">none</td></tr>
+        </tbody>
+      </table>
+      <h3>Numbers on images with a reference only</h3>
+      <table><tbody>
+        <tr><td>Detection (recall)</td><td class="num">26 / 80</td></tr>
+        <tr><td>Naming</td><td class="num">26 / 80</td></tr>
+        <tr><td>Accepted claims</td><td class="num">135</td></tr>
+        <tr><td>Wrong accepts</td><td class="num">109 — unmatched, not proven false</td></tr>
+      </tbody></table>
+      <p class="note">Baseline figures shown as sample data only. No verified-absent frames, so no false-accept rate.</p>
+    </section>
+
+    <!-- 08 -->
+    <section class="panel" data-panel="outputs" hidden>
+      <p class="lede">Exact prompts and full raw replies, saved to disk so a reload loses nothing.</p>
+      <p>Run folder: <b>reports/annotation/workbench/run_20261128_01/</b></p>
+      <table>
+        <thead><tr><th>Slice</th><th>Prompt</th><th>Raw reply</th><th>Model / endpoint</th></tr></thead>
+        <tbody>
+          <tr><td>01</td><td class="muted">slices/01/prompt.txt</td><td class="muted">slices/01/reply.json</td><td class="muted">Qwen3-VL-30B · 192.168.55.22:9013</td></tr>
+          <tr><td>02</td><td class="muted">slices/02/prompt.txt</td><td class="muted">slices/02/reply.json</td><td class="muted">prompt_sha256: 7f3a…c19d</td></tr>
+        </tbody>
+      </table>
+      <pre>run.json → {"images":["…2069919.jpg","…3389122.jpg"],"slice_plan":8,"host":"192.168.55.22:9013"}</pre>
+    </section>
+
+    <!-- 09 -->
+    <section class="panel" data-panel="gpu" hidden>
+      <p class="lede">Read after every run. A run is not called successful unless this says released=true.</p>
+      <div class="box">
+        <h3>gpu_release.json — run_20261128_01</h3>
+        <pre>{
+  "released": true,
+  "detail": "GPU 1 idle (1 MiB); port 9013 closed",
+  "host": "192.168.55.22"
+}</pre>
+      </div>
+      <p class="note">If released=false or the file is missing, the status line turns to a failure state and the run is not reported as successful.</p>
+    </section>
+
+  </div>
+  <footer>VIEWS ARE TABS IN ONE PAGE · EACH TAB HAS A LINKABLE ADDRESS · VIEW REBUILDS FROM SAVED RUN FILES AFTER RELOAD</footer>
+</div>
+
+<script>
+  const tabs = [...document.querySelectorAll('.tab')];
+  const panels = [...document.querySelectorAll('.panel')];
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', String(x === t)));
+    panels.forEach(p => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+  }));
+</script>
+</body>
+</html>

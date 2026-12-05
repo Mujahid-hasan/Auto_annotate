@@ -1,0 +1,215 @@
+{
+  "mixer": {
+    "20260210_022550__2100672.jpg": [
+      {
+        "key": "inf|concrete_mixer_truck|cv2|raw_images__20260210_022550__2100672.jpg.json|3946.65,1683.81,5087.47,2293.25#0",
+        "class": "concrete_mixer_truck",
+        "label": "concrete_mixer_truck",
+        "status": "bad",
+        "drawn": false,
+        "box_xyxy": [
+          3946.646728515625,
+          1683.8077392578125,
+          5087.4716796875,
+          2293.246337890625
+        ],
+        "box_yolo": [
+          0.596626,
+          0.75927,
+          0.150684,
+          0.232699
+        ],
+        "score": 0.993561863899231
+      }
+    ]
+  },
+  "telehandler": {
+    "20260207_023019__2087758.jpg": [
+      {
+        "key": "dump|grounded/clustered-data|telehandler|20260207_023019__2087758.jpg|5243.80,653.71,5435.41,777.69#0",
+        "class": "telehandler",
+        "label": "Telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          5243.8,
+          653.71,
+          5435.41,
+          777.69
+        ],
+        "box_yolo": [
+          0.705271,
+          0.273272,
+          0.025308,
+          0.047339
+        ],
+        "score": null
+      },
+      {
+        "key": "dump|grounded/clustered-data|telehandler|20260207_023019__2087758.jpg|4583.51,556.97,4731.92,674.38#0",
+        "class": "telehandler",
+        "label": "Telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          4583.51,
+          556.97,
+          4731.92,
+          674.38
+        ],
+        "box_yolo": [
+          0.615205,
+          0.23508,
+          0.019602,
+          0.04483
+        ],
+        "score": null
+      },
+      {
+        "key": "dump|grounded/clustered-data|telehandler|20260207_023019__2087758.jpg|5628.01,880.55,5834.51,1024.36#0",
+        "class": "telehandler",
+        "label": "Telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          5628.01,
+          880.55,
+          5834.51,
+          1024.36
+        ],
+        "box_yolo": [
+          0.757002,
+          0.363671,
+          0.027275,
+          0.05491
+        ],
+        "score": null
+      }
+    ],
+    "20260210_022550__2100672.jpg": [
+      {
+        "key": "inf|telehandler|cv2|raw_images__20260210_022550__2100672.jpg.json|5243.39,630.89,5428.24,753.80#0",
+        "class": "telehandler",
+        "label": "telehandler",
+        "status": "good",
+        "drawn": false,
+        "box_xyxy": [
+          5243.38916015625,
+          630.8869018554688,
+          5428.23876953125,
+          753.80322265625
+        ],
+        "box_yolo": [
+          0.70477,
+          0.264355,
+          0.024415,
+          0.046933
+        ],
+        "score": 0.9889278411865234
+      },
+      {
+        "key": "inf|telehandler|cv2|raw_images__20260210_022550__2100672.jpg.json|5398.00,619.00,5575.00,745.00#0",
+        "class": "telehandler",
+        "label": "telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          5398.0,
+          619.0,
+          5575.0,
+          745.0
+        ],
+        "box_yolo": [
+          0.724673,
+          0.260405,
+          0.023379,
+          0.04811
+        ],
+        "score": 1.0
+      },
+      {
+        "key": "inf|telehandler|cv2|raw_images__20260210_022550__2100672.jpg.json|3418.00,1704.00,4113.00,2138.00#0",
+        "class": "telehandler",
+        "label": "telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          3418.0,
+          1704.0,
+          4113.0,
+          2138.0
+        ],
+        "box_yolo": [
+          0.497358,
+          0.733486,
+          0.091798,
+          0.165712
+        ],
+        "score": 1.0
+      }
+    ],
+    "20260213_033030__2114007.jpg": [
+      {
+        "key": "dump|grounded/clustered-data|telehandler|20260213_033030__2114007.jpg|1544.90,1806.45,2165.64,2538.79#0",
+        "class": "telehandler",
+        "label": "Telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          1544.9,
+          1806.45,
+          2165.64,
+          2538.79
+        ],
+        "box_yolo": [
+          0.24505,
+          0.829561,
+          0.081989,
+          0.279626
+        ],
+        "score": null
+      },
+      {
+        "key": "dump|grounded/clustered-data|telehandler|20260213_033030__2114007.jpg|5072.11,594.64,5280.90,728.95#0",
+        "class": "telehandler",
+        "label": "Telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          5072.11,
+          594.64,
+          5280.9,
+          728.95
+        ],
+        "box_yolo": [
+          0.683728,
+          0.25269,
+          0.027578,
+          0.051283
+        ],
+        "score": null
+      },
+      {
+        "key": "dump|grounded/clustered-data|telehandler|20260213_033030__2114007.jpg|5376.14,603.18,5493.36,739.94#0",
+        "class": "telehandler",
+        "label": "Telehandler",
+        "status": "good",
+        "drawn": true,
+        "box_xyxy": [
+          5376.14,
+          603.18,
+          5493.36,
+          739.94
+        ],
+        "box_yolo": [
+          0.717838,
+          0.256418,
+          0.015483,
+          0.052218
+        ],
+        "score": null
+      }
+    ]
+  },
+  "person": {}
+}

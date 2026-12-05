@@ -155,6 +155,57 @@ def test_rejected_proposal_on_unannotated_frame_is_still_a_drawn_count(tmp_path)
     assert results["classes"]["mixer"]["b2"]["false_accepts"] == 1
 
 
+def test_full_image_paths_in_raw_rows_match_manifest_basenames(tmp_path):
+    """Raw proposal/verify rows carry full paths; the manifest keys by basename.
+
+    Both sides must resolve to the same frame or every real run would score as
+    if nothing had been proposed.
+    """
+    root = tmp_path / "fixtures"
+    shutil.copytree(FIX, root)
+    for name in ("proposals.jsonl", "verifications.jsonl"):
+        path = root / name
+        rows = [json.loads(line) for line in
+                path.read_text(encoding="utf-8").splitlines()]
+        for row in rows:
+            row["image"] = "some/dataset/subdir/" + row["image"]
+        path.write_text("\n".join(json.dumps(r) for r in rows) + "\n",
+                        encoding="utf-8")
+
+    _, results = score_fixture(tmp_path, root=root)
+    # Same numbers as the fixture baseline when keys are basenames.
+    assert results["classes"]["telehandler"]["detection"] == {
+        "matched": 1, "total": 1}
+    assert results["classes"]["mixer"]["false_accepts"] == 1
+    assert results["classes"]["person"]["false_accepts"] == 0
+
+
+def test_concrete_mixer_truck_label_aliases_to_mixer(tmp_path):
+    """The proposal prompt says `concrete_mixer_truck`; the manifest says `mixer`.
+
+    Without the alias every mixer proposal falls into the drawn-count table and
+    the class scores as if nothing had been proposed.
+    """
+    root = tmp_path / "fixtures"
+    shutil.copytree(FIX, root)
+    path = root / "proposals.jsonl"
+    rows = [json.loads(line) for line in
+            path.read_text(encoding="utf-8").splitlines()]
+    for row in rows:
+        for proposal in row["all"]:
+            if proposal["label"] == "mixer":
+                proposal["label"] = "concrete_mixer_truck"
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n",
+                    encoding="utf-8")
+
+    _, results = score_fixture(tmp_path, root=root)
+    assert results["classes"]["mixer"]["detection"] == {
+        "matched": 1, "total": 1}
+    assert results["classes"]["mixer"]["naming"] == {
+        "matched": 1, "total": 1}
+    assert results["classes"]["mixer"]["false_accepts"] == 1
+
+
 def test_iou_distribution_is_valid_json_without_a_named_match(tmp_path):
     """An empty distribution is null, never NaN (which is not valid JSON)."""
     root = tmp_path / "fixtures"

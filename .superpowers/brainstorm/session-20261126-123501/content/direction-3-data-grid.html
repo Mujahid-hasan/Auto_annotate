@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direction 3 — Data Grid</title>
+<style>
+:root{--page:#0a0c10;--surf:#11151c;--row:#171d26;--hi:#202936;--edge:#6b7d91;--text:#e2e8f0;--dim:#94a3b8;--cyan:#22d3ee;--emerald:#34d399;--amber:#fbbf24;--rose:#fb7185;--violet:#a78bfa;--mono:Consolas,'Lucida Console',monospace;--ui:'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);font:12px/1.45 var(--mono)}
+.topbar{height:4px;background:var(--row)}.topbar div{height:100%;width:78%;background:var(--cyan)}
+.shell{display:flex;min-height:calc(100vh - 4px)}
+.rail{width:132px;flex:none;background:var(--surf);border-right:1px solid var(--edge);padding:14px 10px}
+.rail .b{font:700 11px var(--ui);letter-spacing:.08em;padding:0 6px 12px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+.rail a{display:block;padding:7px 6px;margin-bottom:2px;color:var(--dim);text-decoration:none;font-size:10px;letter-spacing:.06em;border-left:2px solid transparent}
+.rail a.on{background:var(--hi);border-left-color:var(--cyan);color:var(--cyan)}
+.rail a span{float:right;font-size:9px}
+.rail .meta{border-top:1px solid var(--edge);margin-top:14px;padding-top:10px;font-size:9px;color:var(--dim);line-height:1.9}
+.main{flex:1;min-width:0}
+.kpis{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--edge);background:var(--surf)}
+.kpi{flex:1 1 130px;padding:11px 14px;border-right:1px solid var(--edge)}.kpi:last-child{border-right:0}
+.kpi .k{font-size:9px;letter-spacing:.12em;color:var(--dim)}.kpi .v{font:600 22px/1.2 var(--mono);margin-top:4px;font-variant-numeric:tabular-nums}.kpi:first-child .v{color:var(--cyan)}
+.strip{display:flex;flex-wrap:wrap;gap:16px;padding:8px 14px;border-bottom:1px solid var(--edge);font-size:10px;color:var(--dim)}
+.strip b{color:var(--text);font-weight:500}
+.pulse{display:flex;align-items:stretch;border-bottom:1px solid var(--edge)}
+.pulse .box{padding:10px 14px;border-right:1px solid var(--edge)}.pulse .box:last-child{border-right:0}
+.pulse .t{font-size:9px;letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+svg.spark{display:block;width:260px;height:34px}
+.wrap{padding:14px}
+.tt{font-size:10px;letter-spacing:.14em;color:var(--dim);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{text-align:left;font-weight:500;font-size:9px;letter-spacing:.12em;color:var(--dim);padding:7px 9px;border-bottom:1px solid var(--edge)}
+td{padding:8px 9px;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}
+tbody tr:nth-child(even){background:var(--row)}
+td.num{text-align:right}td.bar{width:130px}
+.mini{height:6px;background:var(--surf);border:1px solid var(--edge)}.mini i{display:block;height:100%;background:var(--cyan)}
+tr.baseline td{box-shadow:inset 3px 0 var(--violet);background:rgba(167,139,250,.08)}
+tr.baseline .name{color:var(--violet)}
+.m{display:inline-block;width:9px;height:9px;flex:none;position:relative;vertical-align:-1px;margin-right:5px}.m.up{border-radius:50%;background:var(--emerald)}.m.down{background:var(--rose);transform:rotate(45deg)}.m.flight{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--amber)}.m.live{border-radius:50%;border:2px solid var(--cyan)}.m.locked{border:1.5px solid var(--edge)}
+.sw{display:inline-block;width:9px;height:9px;background:var(--violet);vertical-align:-1px;margin-right:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 14px;border-top:1px solid var(--edge);font-size:9px;color:var(--dim)}
+.legend span{display:inline-flex;align-items:center}
+@media(max-width:850px){.rail{width:100%;border-right:0;border-bottom:1px solid var(--edge)}.shell{display:block}.pulse{display:block}.pulse .box{border-bottom:1px solid var(--edge)}}
+</style></head><body>
+<div class="topbar"><div></div></div>
+<div class="shell">
+<aside class="rail"><div class="b">AUTO-ANNOTATE</div>
+<a class="on" href="#">OVERVIEW <span>●</span></a><a href="#">PROGRESS <span>LIVE</span></a><a href="#">RESULTS <span>2</span></a><a href="#">ANALYSIS</a><a href="#">LOGS <span>TAIL</span></a><a href="#">CONTROLS <span>GATE</span></a>
+<div class="meta">NODE LOCAL-01<br>SSE SYNCED<br>GPU 1 / 1</div></aside>
+<main class="main">
+<div class="kpis"><div class="kpi"><div class="k">STAGE</div><div class="v">annotate</div></div><div class="kpi"><div class="k">FRAMES %</div><div class="v">78.4%</div></div><div class="kpi"><div class="k">TOK / S</div><div class="v">4,892</div></div><div class="kpi"><div class="k">ETA</div><div class="v">00:42:18</div></div></div>
+<div class="strip"><span><i class="m up"></i>SSE SYNCED</span><span>GPU 1 / 1 READY</span><span>LAST WRITE 2s AGO</span><span>QUEUE 3</span></div>
+<div class="pulse"><div class="box"><div class="t">LIVE PROGRESS · 4,892 / 6,240</div><div class="mini"><i style="width:78%"></i></div></div><div class="box"><div class="t">THROUGHPUT · 60s</div><svg class="spark" viewBox="0 0 260 34" preserveAspectRatio="none" aria-label="Throughput sparkline"><polyline points="0,28 22,25 44,27 66,19 88,22 110,14 132,17 154,9 176,12 198,5 220,8 260,2" fill="none" stroke="var(--cyan)" stroke-width="1.6"/></svg></div></div>
+<div class="wrap"><div class="tt">JUMP TO</div>
+<table><thead><tr><th>DESTINATION</th><th>PURPOSE</th><th>STATE</th></tr></thead><tbody>
+<tr class="baseline"><td class="name">Progress</td><td>frames, tokens, latency, errors</td><td><i class="m live"></i>LIVE</td></tr>
+<tr><td>Classifier Results</td><td>scores, baseline, provenance</td><td><i class="m up"></i>2 RUNS</td></tr>
+<tr><td>Classifier Analysis</td><td>PR curves, confusion, VRAM</td><td><i class="m up"></i>READY</td></tr>
+<tr><td>Logs</td><td>filtered tail, run history</td><td><i class="m flight"></i>TAIL</td></tr>
+<tr><td>Controls</td><td>stages, allowlist, audit</td><td><i class="m locked"></i>GATED</td></tr>
+</tbody></table></div>
+<div class="legend"><span><i class="m live"></i>LIVE / SELECTED</span><span><i class="m up"></i>UP</span><span><i class="m flight"></i>IN-FLIGHT</span><span><i class="m down"></i>DOWN</span><span><i class="sw"></i>BASELINE</span></div>
+</main></div></body></html>

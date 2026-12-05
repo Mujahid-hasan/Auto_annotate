@@ -1,0 +1,130 @@
+{
+  "iou_threshold": 0.5,
+  "classes": {
+    "mixer": {
+      "scored_frames": 66,
+      "accepted_on_scored_frames": 153,
+      "false_accepts": 0,
+      "detection": {
+        "matched": 85,
+        "total": 92
+      },
+      "naming": {
+        "matched": 85,
+        "total": 92
+      },
+      "precision": {
+        "correct": 88,
+        "accepted": 153
+      },
+      "iou": {
+        "p10": 0.554651256741562,
+        "p50": 0.8458104321437397,
+        "p90": 0.9240799345551242
+      },
+      "b1": {
+        "missed": 58,
+        "recovered": 54
+      },
+      "b2": {
+        "false_accepts": 0,
+        "accepted_on_scored_frames": 153,
+        "rate": 0.0
+      },
+      "confusion": {
+        "correct": 88,
+        "misnamed": {},
+        "false_accept": 0
+      }
+    },
+    "person": {
+      "scored_frames": 66,
+      "accepted_on_scored_frames": 2176,
+      "false_accepts": 0,
+      "detection": {
+        "matched": 1666,
+        "total": 2209
+      },
+      "naming": {
+        "matched": 1666,
+        "total": 2209
+      },
+      "precision": {
+        "correct": 1666,
+        "accepted": 2176
+      },
+      "iou": {
+        "p10": 0.598920940137863,
+        "p50": 0.7966184594960576,
+        "p90": 0.9014883169536546
+      },
+      "b1": {
+        "missed": 1574,
+        "recovered": 1114
+      },
+      "b2": {
+        "false_accepts": 0,
+        "accepted_on_scored_frames": 2176,
+        "rate": 0.0
+      },
+      "confusion": {
+        "correct": 1666,
+        "misnamed": {},
+        "false_accept": 0
+      }
+    },
+    "telehandler": {
+      "scored_frames": 66,
+      "accepted_on_scored_frames": 135,
+      "false_accepts": 0,
+      "detection": {
+        "matched": 26,
+        "total": 80
+      },
+      "naming": {
+        "matched": 26,
+        "total": 80
+      },
+      "precision": {
+        "correct": 26,
+        "accepted": 135
+      },
+      "iou": {
+        "p10": 0.5771869261229211,
+        "p50": 0.8484062568847772,
+        "p90": 0.9239806132754854
+      },
+      "b1": {
+        "missed": 43,
+        "recovered": 15
+      },
+      "b2": {
+        "false_accepts": 0,
+        "accepted_on_scored_frames": 135,
+        "rate": 0.0
+      },
+      "confusion": {
+        "correct": 26,
+        "misnamed": {},
+        "false_accept": 0
+      }
+    }
+  },
+  "unscoreable_drawn_counts": [
+    {
+      "class": "mixer",
+      "frame_set": "person",
+      "count": 86
+    },
+    {
+      "class": "person",
+      "frame_set": "shared",
+      "count": 1506
+    },
+    {
+      "class": "telehandler",
+      "frame_set": "person",
+      "count": 862
+    }
+  ]
+}

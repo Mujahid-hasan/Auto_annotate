@@ -1,0 +1,59 @@
+<h2>What should the home page show?</h2>
+<p class="subtitle">Current page stacks 8 sections, including 6 classifier charts and 2 dense tables. Click the home-page direction you prefer.</p>
+
+<div class="mockup">
+  <div class="mockup-header">CURRENT — everything on one page (the congestion)</div>
+  <div class="mockup-body" style="display:flex;flex-wrap:wrap;gap:5px;font-size:11px">
+    <span style="padding:5px 8px;background:#eef">status</span>
+    <span style="padding:5px 8px;background:#eef">GPU tiles</span>
+    <span style="padding:5px 8px;background:#eef">KPIs</span>
+    <span style="padding:5px 8px;background:#eef">progress</span>
+    <span style="padding:5px 8px;background:#fdd">dial chart</span>
+    <span style="padding:5px 8px;background:#eef">logs</span>
+    <span style="padding:5px 8px;background:#eef">controls</span>
+    <span style="padding:5px 8px;background:#fdd">model comparison: 2 tables + PR curves + confusion + latency + VRAM</span>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card" data-choice="launchpad" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mock-nav" style="font-size:11px">Overview · Progress · Classifier · Logs · Controls</div>
+      <div style="border:1px solid #ccc;padding:8px;margin-top:6px;font-size:11px">
+        <div style="background:#eef;padding:5px;margin-bottom:4px">health + GPU strip</div>
+        <div style="display:flex;gap:4px;margin-bottom:4px"><span style="flex:1;background:#eef;padding:8px;text-align:center">task</span><span style="flex:1;background:#eef;padding:8px;text-align:center">frames %</span><span style="flex:1;background:#eef;padding:8px;text-align:center">tok/s</span><span style="flex:1;background:#eef;padding:8px;text-align:center">ETA</span></div>
+        <div style="padding:6px;background:#f7f7f7;margin-bottom:4px">Live progress bar — no chart</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap"><span style="background:#eef;padding:12px 8px">Progress →</span><span style="background:#eef;padding:12px 8px">Classifier →</span><span style="background:#eef;padding:12px 8px">Logs →</span><span style="background:#eef;padding:12px 8px">Controls →</span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>A · Launchpad</h3><p>Zero charts. Health, GPU, four KPIs, a slim progress bar, then navigation cards. Fastest to scan.</p></div>
+  </div>
+
+  <div class="card" data-choice="pulse" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mock-nav" style="font-size:11px">Overview · Progress · Classifier · Logs · Controls</div>
+      <div style="border:1px solid #ccc;padding:8px;margin-top:6px;font-size:11px">
+        <div style="background:#eef;padding:5px;margin-bottom:4px">health + GPU strip</div>
+        <div style="display:flex;gap:4px;margin-bottom:4px"><span style="flex:1;background:#eef;padding:8px;text-align:center">task</span><span style="flex:1;background:#eef;padding:8px;text-align:center">frames %</span><span style="flex:1;background:#eef;padding:8px;text-align:center">tok/s</span><span style="flex:1;background:#eef;padding:8px;text-align:center">ETA</span></div>
+        <div style="display:flex;gap:5px;margin-bottom:4px"><div style="flex:2;background:#f7f7f7;padding:6px">progress bar</div><div style="flex:1;border:1px dashed #999;padding:6px">ONE sparkline: throughput</div></div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap"><span style="background:#eef;padding:10px 8px">Progress →</span><span style="background:#eef;padding:10px 8px">Classifier →</span><span style="background:#eef;padding:10px 8px">Logs →</span><span style="background:#eef;padding:10px 8px">Controls →</span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>B · One pulse chart</h3><p>Launchpad plus a single small throughput sparkline. Gives a live signal without chart clutter.</p></div>
+  </div>
+
+  <div class="card" data-choice="progress" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mock-nav" style="font-size:11px">Overview · Progress · Classifier · Logs · Controls</div>
+      <div style="border:1px solid #ccc;padding:8px;margin-top:6px;font-size:11px">
+        <div style="background:#eef;padding:5px;margin-bottom:4px">health + GPU strip</div>
+        <div style="display:flex;gap:4px;margin-bottom:4px"><span style="flex:1;background:#eef;padding:8px;text-align:center">task</span><span style="flex:1;background:#eef;padding:8px;text-align:center">frames %</span><span style="flex:1;background:#eef;padding:8px;text-align:center">tok/s</span><span style="flex:1;background:#eef;padding:8px;text-align:center">ETA</span></div>
+        <div style="display:flex;gap:5px;margin-bottom:4px"><div style="flex:2;border:1px dashed #999;padding:10px">dial curve + Wilson band</div><div style="flex:1;background:#f7f7f7;padding:10px">progress + tile counts</div></div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap"><span style="background:#eef;padding:10px 8px">Progress →</span><span style="background:#eef;padding:10px 8px">Classifier →</span><span style="background:#eef;padding:10px 8px">Logs →</span><span style="background:#eef;padding:10px 8px">Controls →</span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C · Progress-centric</h3><p>Keeps the dial curve and live progress on home; classifier and logs get their own pages.</p></div>
+  </div>
+</div>
+
+<p class="subtitle">All three options move classifier tables/charts, logs and controls off the home page. The difference is only how much live data stays on home.</p>

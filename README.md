@@ -19,7 +19,7 @@ that experiment: class definitions, prompts, run records and scoring, for `teleh
 
 | thread | handoff | state |
 |---|---|---|
-| whole-frame annotation (telehandler) | `HANDOFF-ANNOTATION.md` | 680-frame scale run **paused at 25/680**, GPU released |
+| whole-frame annotation (telehandler) | `HANDOFF-ANNOTATION.md` | 680-frame scale run **resumed 2026-11-17, 132/680 rows, GPU up** |
 | mixer confirmation (ticket 15) | `HANDOFF.md` | separate, still open |
 
 `STATUS.md`, `FINAL_STATUS.md`, `SESSION_LOG.md` and `EXPERIMENT.md` are historical; the

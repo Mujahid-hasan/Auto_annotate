@@ -1,0 +1,4 @@
+{"type":"owner-pid-invalid","pid":1,"reason":"dead at startup"}
+{"type":"server-started","port":51635,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:51635","screen_dir":"G:\\Project\\Insite\\Auto_annotate\\.superpowers\\brainstorm\\959-1795858076\\content","state_dir":"G:\\Project\\Insite\\Auto_annotate\\.superpowers\\brainstorm\\959-1795858076\\state"}
+{"type":"screen-added","file":"G:\\Project\\Insite\\Auto_annotate\\.superpowers\\brainstorm\\959-1795858076\\content\\whole-dashboard-v1.html"}
+{"type":"server-stopped","reason":"idle timeout"}

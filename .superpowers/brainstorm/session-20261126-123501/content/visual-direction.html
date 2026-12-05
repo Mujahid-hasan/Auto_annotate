@@ -1,0 +1,94 @@
+<h2>Design section 2 — visual direction</h2>
+<p class="subtitle">Section 1 (six-page map) is approved. This is the mockup-derived world, applied to the real product. Values in the mockup below are illustrative — every live number comes from <code>/api/stream</code> and the page's own endpoints.</p>
+
+<div class="mockup">
+  <div class="mockup-header">OVERVIEW — the committed world (Obsidian Telemetry)</div>
+  <div class="mockup-body" style="background:#090d12;color:#dbe3f1;padding:0;font:11px/1.45 'JetBrains Mono',Consolas,monospace">
+    <div style="display:flex;flex-wrap:wrap">
+      <aside style="width:168px;flex:none;background:#0e1620;border-right:1px solid #1f3044;padding:9px 8px;color:#dbe3f1">
+        <div style="font-weight:700;letter-spacing:.08em;color:#00d2ff;border-bottom:1px solid #1f3044;padding-bottom:8px;margin-bottom:8px">AUTO-ANNOTATE <span style="color:#7f929f;font-weight:400">// OPS</span><br><span style="font-size:9px;color:#7f929f;letter-spacing:.12em">LOCAL · PIPELINE ONLINE</span></div>
+        <div style="font-size:9px;color:#7f929f;letter-spacing:.1em;margin-bottom:5px">CONTROL PLANE</div>
+        <div style="background:#152232;border-left:2px solid #00d2ff;padding:5px 6px;margin-bottom:3px">Overview <span style="float:right;color:#10b981">●</span></div>
+        <div style="padding:5px 6px;margin-bottom:3px">Progress <span style="float:right;color:#00d2ff">LIVE</span></div>
+        <div style="padding:5px 6px;margin-bottom:3px">Classifier Results <span style="float:right;color:#7f929f">2</span></div>
+        <div style="padding:5px 6px;margin-bottom:3px">Classifier Analysis</div>
+        <div style="padding:5px 6px;margin-bottom:3px">Logs <span style="float:right;color:#f59e0b">TAIL</span></div>
+        <div style="padding:5px 6px">Controls <span style="float:right;color:#f59e0b">GATE</span></div>
+        <div style="border-top:1px solid #1f3044;margin-top:10px;padding-top:7px;font-size:9px;color:#7f929f">SSE STREAM <span style="color:#10b981">SYNCED</span><br>GPU <span style="color:#00d2ff">1 / 1</span> · POLLED 2s</div>
+      </aside>
+      <main style="flex:1;min-width:280px;padding:9px;color:#dbe3f1">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #1f3044;padding-bottom:8px;margin-bottom:8px">
+          <span style="border:1px solid #2a4360;padding:2px 6px">NODE: LOCAL-01</span>
+          <span style="border:1px solid #2a4360;padding:2px 6px;color:#10b981">SSE: SYNCED</span>
+          <span style="border:1px solid #2a4360;padding:2px 6px">GPU: 1/1 READY</span>
+          <span style="border:1px solid #2a4360;padding:2px 6px;color:#00d2ff">FRAMES: 4,892</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+          <div style="flex:1;min-width:96px;background:#0e1620;border:1px solid #1f3044;border-top:2px solid #00d2ff;padding:6px 7px"><div style="font-size:9px;color:#7f929f;letter-spacing:.08em">STAGE</div><div style="font-size:17px;font-weight:600;color:#00d2ff">annotate</div></div>
+          <div style="flex:1;min-width:96px;background:#0e1620;border:1px solid #1f3044;border-top:2px solid #00d2ff;padding:6px 7px"><div style="font-size:9px;color:#7f929f;letter-spacing:.08em">FRAMES %</div><div style="font-size:17px;font-weight:600">78.4%</div></div>
+          <div style="flex:1;min-width:96px;background:#0e1620;border:1px solid #1f3044;border-top:2px solid #00d2ff;padding:6px 7px"><div style="font-size:9px;color:#7f929f;letter-spacing:.08em">TOK / S</div><div style="font-size:17px;font-weight:600">4,892</div></div>
+          <div style="flex:1;min-width:96px;background:#0e1620;border:1px solid #1f3044;border-top:2px solid #00d2ff;padding:6px 7px"><div style="font-size:9px;color:#7f929f;letter-spacing:.08em">ETA</div><div style="font-size:17px;font-weight:600">00:42:18</div></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+          <div style="flex:2;min-width:180px;background:#0e1620;border:1px solid #1f3044;padding:7px">
+            <div style="font-size:9px;color:#7f929f;letter-spacing:.08em;margin-bottom:5px">LIVE PROGRESS</div>
+            <div style="height:6px;background:#152232;border:1px solid #2a4360"><div style="width:78%;height:100%;background:#00d2ff"></div></div>
+          </div>
+          <div style="flex:1;min-width:160px;background:#0e1620;border:1px solid #1f3044;padding:7px">
+            <div style="font-size:9px;color:#7f929f;letter-spacing:.08em;margin-bottom:3px">THROUGHPUT · 1 PULSE</div>
+            <svg viewBox="0 0 160 30" preserveAspectRatio="none" style="height:30px;width:100%;display:block"><polyline points="0,24 14,22 28,25 42,18 56,20 70,14 84,16 98,10 112,12 126,7 140,9 160,5" fill="none" stroke="#00d2ff" stroke-width="1.5"/></svg>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          <div style="flex:1;min-width:104px;background:#152232;border:1px solid #2a4360;padding:7px;color:#00d2ff">Progress →</div>
+          <div style="flex:1;min-width:104px;background:#152232;border:1px solid #2a4360;padding:7px">Classifier Results →</div>
+          <div style="flex:1;min-width:104px;background:#152232;border:1px solid #2a4360;padding:7px">Classifier Analysis →</div>
+          <div style="flex:1;min-width:104px;background:#152232;border:1px solid #2a4360;padding:7px">Logs →</div>
+          <div style="flex:1;min-width:104px;background:#152232;border:1px solid #2a4360;padding:7px;color:#f59e0b">Controls →</div>
+        </div>
+        <div style="border-top:1px solid #1f3044;margin-top:8px;padding-top:6px;font-size:9px;color:#7f929f">ONE STREAM · PAGE-SCOPED FETCHES · FAIL-CLOSED ACTIONS</div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Why this world</h3>
+  <p class="subtitle">The owner pinned the mockups, so the world is decided — I did not run the concept dice. We carry the <em>grammar</em>, not the fiction: the mockups show an 8-GPU cluster and invented benchmarks; this product has its own GPU count and real classifier output. No NEXUS branding, no fabricated Wilson values, no borrowed run IDs.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;font-size:12px">
+    <div style="border:1px solid #ccc;padding:8px"><strong>Surfaces &amp; depth</strong><br>#090d12 stage → #0e1620 panels → #152232 raised rows. 1px #1f3044 perimeter, zero drop shadow; cyan aura reserved for live state.</div>
+    <div style="border:1px solid #ccc;padding:8px"><strong>Colour</strong><br>#00d2ff only for active/selected/live; green ready, amber in-flight, red fault — always paired with text or a shape marker, never colour alone.</div>
+    <div style="border:1px solid #ccc;padding:8px"><strong>Type</strong><br>Space Grotesk for headings and nav; JetBrains Mono for every number, hash, latency and CI. Fixed rem scale, tabular numerals, no fluid heading clamp.</div>
+    <div style="border:1px solid #ccc;padding:8px"><strong>Geometry</strong><br>4px corners, 2px micro-badges, compact table rows, 4/6px spacing units. The incumbent's 99px pills and 6px radii are replaced, not softened.</div>
+    <div style="border:1px solid #ccc;padding:8px"><strong>Motion &amp; states</strong><br>150–250ms state transitions only; no orchestrated load sequence; reduced-motion honored. Every control has default/hover/focus/active/disabled/loading/error.</div>
+    <div style="border:1px solid #ccc;padding:8px"><strong>Responsive</strong><br>Structural collapse, not fluid type: sidebar becomes a top rail under ~1100px; tables stack their own way under ~640px.</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Cross-surface reach &amp; signature interaction</h3>
+  <p class="subtitle">The same shell and token set on all six pages; only the centre canvas changes.</p>
+  <ul>
+    <li><strong>Progress</strong> — full bars, tile accounting, last frame/write, dial curve + Wilson band.</li>
+    <li><strong>Classifier Results</strong> — primary/secondary score matrix, pinned baseline, in-flight rows, provenance and caveats.</li>
+    <li><strong>Classifier Analysis</strong> — PR curves, pooled/per-site confusion, latency, peak vs reserved VRAM; each chart earns its own tile.</li>
+    <li><strong>Logs</strong> — terminal pane with level chips, filter input, pause/resume, clear buffer.</li>
+    <li><strong>Controls</strong> — stage selection, allowlisted actions, preview → confirm modal that echoes the exact action, gate paths, audit trail.</li>
+  </ul>
+  <p class="subtitle">Signature interaction: select a chart tile or KPI to open its detail in place; the SSE badge is the only pulsing element. <strong>Honest risk:</strong> the mockups' density is built for 1920px+; at 1280px the sidebar collapses and secondary panels move below the fold rather than shrinking type.</p>
+</div>
+
+<h3>Approve this direction?</h3>
+<p class="subtitle">Click one option, then tell me in the terminal why — especially if you pick a variant.</p>
+<div class="cards">
+  <div class="card" data-choice="obsidian" onclick="toggleSelect(this)">
+    <div class="card-body"><h3>A · Obsidian Telemetry, literal</h3><p>The committed direction above: exact mockup grammar, full token replacement across all six pages, no softened density. Recommended.</p></div>
+  </div>
+  <div class="card" data-choice="calm" onclick="toggleSelect(this)">
+    <div class="card-body"><h3>B · Same world, calmer density</h3><p>Keep palette, type and nav; relax spacing ~1.5× and show fewer simultaneous panels. Trades some instrument feel for breathing room.</p></div>
+  </div>
+  <div class="card" data-choice="canon" onclick="toggleSelect(this)">
+    <div class="card-body"><h3>C · Conventional dark dashboard</h3><p>The category standard, played straight. Standing exit only — not a recommendation.</p></div>
+  </div>
+</div>
+<p class="subtitle">Want a different reading of the pinned world? Tell me the single quality to change and I'll re-roll within it. After two re-rolls I'll ask what's missing.</p>

@@ -1,0 +1,31 @@
+THREE-CLASS SCORER - manifest iou>=0.50
+SCORED METRICS (reference set exists)
+  mixer        frames=66 accepted=153 false_accepts=0
+    DETECTION  boxed (any label) iou>=0.50  85/92
+    NAMING     called 'mixer'        iou>=0.50  85/92
+    PRECISION  accepted 88/153
+    IoU        p10=0.55 p50=0.85 p90=0.92 (matched boxes)
+    B1         missed 58 recovered 54
+    B2         false_accepts 0/153 = 0.0%
+    CONFUSION  correct=88 misnamed={} false_accept=0
+  person       frames=66 accepted=2176 false_accepts=0
+    DETECTION  boxed (any label) iou>=0.50  1666/2209
+    NAMING     called 'person'        iou>=0.50  1666/2209
+    PRECISION  accepted 1666/2176
+    IoU        p10=0.60 p50=0.80 p90=0.90 (matched boxes)
+    B1         missed 1574 recovered 1114
+    B2         false_accepts 0/2176 = 0.0%
+    CONFUSION  correct=1666 misnamed={} false_accept=0
+  telehandler  frames=66 accepted=135 false_accepts=0
+    DETECTION  boxed (any label) iou>=0.50  26/80
+    NAMING     called 'telehandler'        iou>=0.50  26/80
+    PRECISION  accepted 26/135
+    IoU        p10=0.58 p50=0.85 p90=0.92 (matched boxes)
+    B1         missed 43 recovered 15
+    B2         false_accepts 0/135 = 0.0%
+    CONFUSION  correct=26 misnamed={} false_accept=0
+
+UNSCOREABLE DRAWN COUNTS (no reference set - not accuracy)
+  mixer        person   86
+  person       shared   1506
+  telehandler  person   862

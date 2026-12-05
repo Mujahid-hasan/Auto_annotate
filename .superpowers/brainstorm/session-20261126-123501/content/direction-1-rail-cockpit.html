@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direction 1 — Rail Cockpit</title>
+<style>
+:root{--page:#070b11;--surface:#0d1420;--raised:#151f2d;--high:#1d2939;--edge:#6b7d91;--text:#e2e8f0;--dim:#94a3b8;--cyan:#22d3ee;--emerald:#34d399;--amber:#fbbf24;--rose:#fb7185;--violet:#a78bfa;--ui:'Segoe UI',system-ui,sans-serif;--mono:Consolas,'Lucida Console',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);font:13px/1.5 var(--ui)}
+.shell{display:flex;min-height:100vh}
+.rail{width:214px;flex:none;background:var(--surface);border-right:1px solid var(--edge);padding:18px 14px;display:flex;flex-direction:column}
+.mark{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--edge);padding-bottom:14px;margin-bottom:16px}
+.ret{width:18px;height:18px;border:1px solid var(--edge);position:relative;flex:none}.ret:before{content:'';position:absolute;left:-1px;top:-1px;width:6px;height:6px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.mark b{font:700 13px var(--ui);letter-spacing:.1em}.mark span{display:block;font:9px var(--mono);color:var(--dim);letter-spacing:.12em}
+.cap{font:9px var(--mono);letter-spacing:.16em;color:var(--dim);margin:0 0 7px}
+.station{border:1px solid var(--edge);background:var(--raised);padding:10px;margin-bottom:18px;font:10px var(--mono)}
+.station .top{display:flex;align-items:center;gap:7px}.station .chip{margin-left:auto;color:var(--emerald);border:1px solid var(--edge);padding:1px 5px}
+.station .row{display:flex;justify-content:space-between;color:var(--dim);margin-top:8px}.station .row b{color:var(--text);font-weight:500}
+.nav button{display:flex;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;color:var(--text);font:11px var(--mono);padding:8px;margin-bottom:3px;cursor:pointer}
+.nav button:hover{background:var(--raised)}.nav button.on{background:var(--high);border-left-color:var(--cyan);color:var(--cyan)}
+.nav button span{margin-left:auto;display:flex;align-items:center;gap:5px}
+.foot{margin-top:auto;border-top:1px solid var(--edge);padding-top:10px;font:10px/1.9 var(--mono);color:var(--dim)}
+.m{display:inline-block;width:9px;height:9px;flex:none;position:relative}.m.up{border-radius:50%;background:var(--emerald)}.m.down{background:var(--rose);transform:rotate(45deg)}.m.down:after{content:'';position:absolute;left:1px;top:4px;width:5px;height:1px;background:var(--page)}.m.flight{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--amber)}.m.live{border-radius:50%;border:2px solid var(--cyan)}.m.locked{border:1.5px solid var(--edge)}
+.sw{display:inline-block;width:9px;height:9px;flex:none;background:var(--violet)}
+.canvas{flex:1;min-width:0;padding:20px 24px}
+.tele{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--edge);padding-bottom:14px;margin-bottom:18px}
+.tele span{font:10px var(--mono);border:1px solid var(--edge);background:var(--surface);padding:5px 9px}.tele i{font-style:normal;color:var(--dim);margin-right:7px}
+.hd{display:flex;align-items:center;gap:9px;margin-bottom:14px}.hd .ret{width:10px;height:10px}.hd h1{font:600 11px var(--mono);letter-spacing:.18em;margin:0}.hd em{margin-left:auto;font:normal 10px var(--mono);color:var(--dim)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.kpi{border:1px solid var(--edge);background:var(--surface);padding:13px 14px;position:relative}.kpi .l{font:9px var(--mono);letter-spacing:.14em;color:var(--dim)}.kpi .v{font:600 30px/1.15 var(--mono);letter-spacing:-.03em;margin-top:7px;font-variant-numeric:tabular-nums}.kpi.live .v{color:var(--cyan)}.kpi.live:before{content:'';position:absolute;left:-1px;top:-1px;width:3px;height:18px;background:var(--cyan)}
+.panes{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:18px}
+.pane{border:1px solid var(--edge);background:var(--surface);padding:13px 15px}.pane .cap{margin-bottom:10px}
+.track{height:10px;background:var(--raised);border:1px solid var(--edge);position:relative}.track div{height:100%;width:78%;background:var(--cyan)}.track small{position:absolute;right:0;top:-15px;font:10px var(--mono);color:var(--dim)}
+svg.spark{display:block;width:100%;height:54px}
+.jumps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.jump{border:1px solid var(--edge);background:var(--raised);padding:12px;font:11px var(--mono);cursor:pointer}.jump small{display:block;color:var(--dim);font-size:9px;margin-top:5px}.jump.gate small{color:var(--amber)}
+.legend{border-top:1px solid var(--edge);margin-top:20px;padding-top:12px;display:flex;flex-wrap:wrap;gap:8px 18px;font:9px var(--mono);color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:900px){.rail{width:100%;border-right:0;border-bottom:1px solid var(--edge)}.shell{display:block}.kpis{grid-template-columns:repeat(2,1fr)}.panes,.jumps{grid-template-columns:1fr}}
+</style></head><body>
+<div class="shell">
+<aside class="rail">
+ <div class="mark"><span class="ret"></span><div><b>AUTO-ANNOTATE</b><span>OPERATOR CONSOLE</span></div></div>
+ <div class="station"><div class="top"><i class="m live"></i>SESSION<span class="chip">ONLINE</span></div><div class="row"><span>PIPELINE</span><b>ANNOTATE</b></div><div class="row"><span>GPU</span><b>1 OF 1 · READY</b></div></div>
+ <div class="cap">CONTROL PLANE</div>
+ <nav class="nav"><button class="on">Overview <span><i class="m up"></i></span></button><button>Progress <span>LIVE</span></button><button>Classifier Results <span>2</span></button><button>Classifier Analysis</button><button>Logs <span>TAIL</span></button><button>Controls <span>GATE</span></button></nav>
+ <div class="foot"><div><i class="m live"></i> SSE SYNCED</div><div>GPU POLL 2s</div></div>
+</aside>
+<main class="canvas">
+ <div class="tele"><span><i>NODE</i>LOCAL-01</span><span><i>SSE</i><i class="m up"></i> SYNCED</span><span><i>GPU</i>1 / 1 READY</span><span><i>FRAMES</i>4,892</span><span><i>STAGE</i>ANNOTATE</span></div>
+ <div class="hd"><span class="ret"></span><h1>OVERVIEW</h1><em>ONE PULSE · NO CHART CLUTTER</em></div>
+ <div class="kpis"><div class="kpi live"><div class="l">STAGE</div><div class="v">annotate</div></div><div class="kpi"><div class="l">FRAMES %</div><div class="v">78.4%</div></div><div class="kpi"><div class="l">TOK / S</div><div class="v">4,892</div></div><div class="kpi"><div class="l">ETA</div><div class="v">00:42:18</div></div></div>
+ <div class="panes"><div class="pane"><div class="cap">LIVE PROGRESS</div><div class="track"><div></div><small>4,892 / 6,240</small></div></div><div class="pane"><div class="cap">THROUGHPUT · 60s</div><svg class="spark" viewBox="0 0 200 54" preserveAspectRatio="none" aria-label="Throughput sparkline"><polyline points="0,44 17,40 34,42 51,31 68,35 85,24 102,27 119,16 136,19 153,9 170,12 200,4" fill="none" stroke="var(--cyan)" stroke-width="1.7"/></svg></div></div>
+ <div class="cap">JUMP TO</div><div class="jumps"><div class="jump">Progress <small>frames, latency</small></div><div class="jump">Classifier Results <small>baseline</small></div><div class="jump">Classifier Analysis <small>PR, VRAM</small></div><div class="jump">Logs <small>tail</small></div><div class="jump gate">Controls <small>gated</small></div></div>
+ <div class="legend"><span><i class="m live"></i>LIVE / SELECTED</span><span><i class="m up"></i>UP</span><span><i class="m flight"></i>IN-FLIGHT</span><span><i class="m down"></i>DOWN</span><span><i class="sw"></i>BASELINE</span></div>
+</main></div></body></html>

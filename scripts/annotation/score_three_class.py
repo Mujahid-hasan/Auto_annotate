@@ -31,6 +31,9 @@ STATE_PRESENT = "present"
 STATE_VERIFIED_ABSENT = "verified absent"
 STATE_UNANNOTATED = "unannotated"
 SCORED_STATES = (STATE_PRESENT, STATE_VERIFIED_ABSENT)
+# The three-class proposal prompt names the mixer `concrete_mixer_truck`; the
+# frame-set manifest names the class `mixer`. Same class, two agreed spellings.
+LABEL_ALIASES = {"concrete_mixer_truck": "mixer"}
 
 
 def percentile(values, p):
@@ -52,6 +55,11 @@ def matches(box, goods, threshold):
 def read_jsonl(path: str | Path) -> list[dict]:
     text = Path(path).read_text(encoding="utf-8")
     return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def frame_id(image: str) -> str:
+    """Raw proposal/verify rows carry full dataset paths; frames key by basename."""
+    return image.rsplit("/", 1)[-1]
 
 
 def load_json(path: str | Path):
@@ -85,13 +93,15 @@ def main(argv: list[str] | None = None) -> int:
 
     verified = {}
     for row in read_jsonl(args.verify):
-        verified[(row["image"], tuple(row["box"]))] = row.get("verdict") is True
+        verified[(frame_id(row["image"]), tuple(row["box"]))] = (
+            row.get("verdict") is True)
 
     # Every drawn model box, and the subset the verification accepted.
     proposals = []
     for row in read_jsonl(args.propose):
         for proposal in row.get("all", []):
-            label, image, box = proposal["label"], row["image"], proposal["box"]
+            label = LABEL_ALIASES.get(proposal["label"], proposal["label"])
+            image, box = frame_id(row["image"]), proposal["box"]
             ok = verified.get((image, tuple(box)), False)
             proposals.append((label, image, box, ok))
 

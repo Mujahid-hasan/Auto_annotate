@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direction 5 — Editorial Monitor</title>
+<style>
+:root{--page:#f3f5f7;--surface:#ffffff;--raised:#e9edf1;--high:#dde3e9;--edge:#5b6775;--text:#0f172a;--dim:#475569;--cyan:#0369a1;--emerald:#047857;--amber:#b45309;--rose:#b91c1c;--violet:#6d28d9;--ui:'Segoe UI',system-ui,sans-serif;--mono:Consolas,'Lucida Console',monospace}
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:var(--page);color:var(--text);font:14px/1.6 var(--ui)}
+.shell{display:flex;min-height:100vh}
+.side{width:224px;flex:none;background:var(--surface);border-right:1px solid var(--edge);padding:26px 20px}
+.brand{font:700 13px var(--ui);letter-spacing:.12em;padding-bottom:18px;border-bottom:2px solid var(--text)}
+.brand span{display:block;font:10px var(--mono);letter-spacing:.12em;color:var(--dim);margin-top:4px}
+.nav{margin-top:24px}.nav a{display:flex;align-items:baseline;gap:10px;padding:9px 0;color:var(--text);text-decoration:none;border-bottom:1px solid var(--edge);font:12px var(--ui)}
+.nav a i{font:normal 10px var(--mono);color:var(--dim)}.nav a.on{font-weight:600;color:var(--cyan)}.nav a span{margin-left:auto;font:10px var(--mono);color:var(--dim)}
+.meta{margin-top:28px;padding-top:14px;border-top:1px solid var(--edge);font:10px/1.9 var(--mono);color:var(--dim)}
+.main{flex:1;min-width:0;padding:34px 44px}
+.eyebrow{font:10px var(--mono);letter-spacing:.22em;color:var(--cyan);text-transform:uppercase}
+h1{font:600 46px/1.05 var(--ui);letter-spacing:-.045em;margin:10px 0 8px}
+.lede{font-size:13px;color:var(--dim);max-width:60ch;margin-bottom:30px}
+.strip{display:flex;flex-wrap:wrap;gap:8px 22px;padding:10px 0;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);font:10px var(--mono);color:var(--dim);margin-bottom:26px}
+.strip b{color:var(--text);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--text);border-bottom:1px solid var(--edge);margin-bottom:28px}
+.kpi{padding:16px 18px;border-right:1px solid var(--edge)}.kpi:last-child{border-right:0}
+.kpi .k{font:10px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.kpi .v{font:600 36px/1.1 var(--ui);letter-spacing:-.04em;margin-top:8px;font-variant-numeric:tabular-nums}.kpi:first-child .v{color:var(--cyan)}
+.panel{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;margin-bottom:30px}
+.box{border:1px solid var(--edge);background:var(--surface);padding:18px 20px}
+.box .t{font:10px var(--mono);letter-spacing:.16em;color:var(--dim);text-transform:uppercase;margin-bottom:14px}
+.track{height:9px;background:var(--raised);border:1px solid var(--edge);position:relative}.track div{height:100%;width:78%;background:var(--cyan)}.track small{position:absolute;right:0;top:-16px;font:10px var(--mono);color:var(--dim)}
+svg.spark{display:block;width:100%;height:56px}
+.jt{font:10px var(--mono);letter-spacing:.18em;color:var(--dim);text-transform:uppercase;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.card{border:1px solid var(--edge);background:var(--surface);padding:14px;min-height:96px}
+.card .n{font:600 20px var(--ui);color:var(--dim)}.card .l{font:12px var(--ui);margin-top:8px}.card.gate .l{color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;border-top:2px solid var(--text);padding-top:14px;margin-top:30px;font:10px var(--mono);color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.m{display:inline-block;width:9px;height:9px;flex:none;position:relative}.m.up{border-radius:50%;background:var(--emerald)}.m.down{background:var(--rose);transform:rotate(45deg)}.m.flight{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--amber)}.m.live{border-radius:50%;border:2px solid var(--cyan)}.m.locked{border:1.5px solid var(--edge)}
+.sw{display:inline-block;width:9px;height:9px;background:var(--violet)}
+@media(max-width:900px){.side{width:100%;border-right:0;border-bottom:1px solid var(--edge)}.shell{display:block}.kpis{grid-template-columns:repeat(2,1fr)}.panel,.cards{grid-template-columns:1fr}}
+</style></head><body>
+<div class="shell">
+<aside class="side"><div class="brand">AUTO-ANNOTATE<span>OPERATOR CONSOLE</span></div>
+<nav class="nav"><a class="on"><i>01</i> Overview <span>●</span></a><a><i>02</i> Progress <span>LIVE</span></a><a><i>03</i> Classifier Results <span>2</span></a><a><i>04</i> Classifier Analysis</a><a><i>05</i> Logs <span>TAIL</span></a><a><i>06</i> Controls <span>GATE</span></a></nav>
+<div class="meta">NODE LOCAL-01<br>SSE SYNCED<br>GPU 1 / 1 READY</div></aside>
+<main class="main">
+<div class="eyebrow">Operations / live</div><h1>Overview</h1><p class="lede">The state of the current run at a glance. Detailed views sit one step away — nothing else competes for attention here.</p>
+<div class="strip"><span><i class="m up"></i>SSE SYNCED</span><span>GPU 1 / 1 READY</span><span>FRAMES 4,892</span><span>POLL 2s</span></div>
+<div class="kpis"><div class="kpi"><div class="k">Stage</div><div class="v">annotate</div></div><div class="kpi"><div class="k">Frames %</div><div class="v">78.4%</div></div><div class="kpi"><div class="k">Tok / s</div><div class="v">4,892</div></div><div class="kpi"><div class="k">ETA</div><div class="v">00:42</div></div></div>
+<div class="panel"><div class="box"><div class="t">Live progress</div><div class="track"><div></div><small>4,892 / 6,240</small></div></div><div class="box"><div class="t">Throughput · 60s</div><svg class="spark" viewBox="0 0 220 56" preserveAspectRatio="none" aria-label="Throughput sparkline"><polyline points="0,47 18,42 36,44 54,33 72,37 90,25 108,28 126,17 144,20 162,10 180,13 220,4" fill="none" stroke="var(--cyan)" stroke-width="1.8"/></svg></div></div>
+<div class="jt">Jump to</div><div class="cards"><div class="card"><div class="n">02</div><div class="l">Progress</div></div><div class="card"><div class="n">03</div><div class="l">Classifier Results</div></div><div class="card"><div class="n">04</div><div class="l">Classifier Analysis</div></div><div class="card"><div class="n">05</div><div class="l">Logs</div></div><div class="card gate"><div class="n">06</div><div class="l">Controls</div></div></div>
+<div class="legend"><span><i class="m live"></i>LIVE / SELECTED</span><span><i class="m up"></i>UP</span><span><i class="m flight"></i>IN-FLIGHT</span><span><i class="m down"></i>DOWN</span><span><i class="sw"></i>BASELINE</span></div>
+</main></div></body></html>

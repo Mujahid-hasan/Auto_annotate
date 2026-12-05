@@ -1,0 +1,86 @@
+<h2>One operator surface — proposed whole-dashboard design</h2>
+<p class="subtitle">Everything here changes together. This is not a server selector plus a few badges; it is a different answer to "what do I need to know when I open the dashboard?"</p>
+
+<div class="mockup">
+  <div class="mockup-header">Proposed Overview — idle state (today's real data)</div>
+  <div class="mockup-body" style="display:flex;gap:12px;align-items:stretch;font-size:12px;line-height:1.5">
+    <div style="width:190px;flex:none;border:1px solid currentColor;padding:10px;border-radius:4px">
+      <div style="font-weight:700;letter-spacing:.08em;margin-bottom:8px">AUTO-ANNOTATE</div>
+      <div style="font-size:10px;text-transform:uppercase;opacity:.6">Connection</div>
+      <div style="border:1px solid currentColor;padding:6px;margin:4px 0;border-radius:3px">megabeast .23 &nbsp; <b>CONNECTED</b></div>
+      <div style="border:1px solid currentColor;padding:6px;margin:4px 0;border-radius:3px;opacity:.6">.22 single-GPU &nbsp; DISCONNECTED</div>
+      <div style="font-size:10px;margin-top:6px">[ Connect ] [ Disconnect ]</div>
+      <div style="font-size:10px;text-transform:uppercase;opacity:.6;margin-top:12px">Monitor</div>
+      <div>01 &nbsp; Overview &nbsp; <b>LIVE</b></div><div>02 &nbsp; Progress</div>
+      <div style="font-size:10px;text-transform:uppercase;opacity:.6;margin-top:10px">Workflows</div>
+      <div>03 &nbsp; Crop Verification</div><div>04 &nbsp; Full-image Annotation</div>
+      <div>05 &nbsp; Single-image Inference</div>
+      <div style="font-size:10px;text-transform:uppercase;opacity:.6;margin-top:10px">Results</div>
+      <div>06 &nbsp; Classifier Results</div><div>07 &nbsp; Classifier Analysis</div><div>08 &nbsp; Export</div>
+      <div style="font-size:10px;text-transform:uppercase;opacity:.6;margin-top:10px">System</div>
+      <div>09 &nbsp; Logs</div><div>10 &nbsp; Controls</div>
+      <div style="margin-top:12px;border-top:1px solid currentColor;padding-top:8px;display:flex;justify-content:space-between">
+        <span>[ ☰ collapse ]</span><span>[ ◐ theme ]</span>
+      </div>
+    </div>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:11px;opacity:.6">OPERATOR CONSOLE / OVERVIEW</div>
+      <div style="font-size:20px;font-weight:700;margin:2px 0 8px">Overview</div>
+
+      <div style="border:2px solid currentColor;padding:10px;margin-bottom:10px;border-radius:4px">
+        <div style="font-size:10px;opacity:.6">CURRENT JOB</div>
+        <div style="font-size:18px;font-weight:700">Idle — no job running</div>
+        <div style="margin-top:4px">Runner lock: <b>FREE</b> &nbsp;·&nbsp; Scheduled tasks: annotate_full READY, annotate_verify150 READY</div>
+        <div style="opacity:.7">No token rate or ETA is shown while idle. Last run: 307/680 frames · <span style="font-family:monospace">raw_propose_full.jsonl</span> · last write 2026-11-17 (stale)</div>
+        <div style="margin-top:6px;font-size:10px">[ Start a job ] &nbsp; [ Open Progress ]</div>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;margin:8px 0 4px">COMPUTE — 2 HOSTS</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div style="flex:1;min-width:190px;border:1px solid currentColor;padding:8px;border-radius:4px">
+          <div style="font-weight:700">megabeast · 192.168.55.23</div>
+          <div style="font-size:10px">vLLM :9013 <b style="color:#2a7">ONLINE</b> · refreshed 14s ago</div>
+          <div style="margin-top:6px">
+            <div>GPU 0 &nbsp; 13,820 MiB &nbsp; <b>occupied · miraz — do not touch</b></div>
+            <div>GPU 1 &nbsp; 4 MiB &nbsp; <b style="color:#2a7">free · ours</b></div>
+            <div>GPU 2 &nbsp; 4 MiB &nbsp; <b style="color:#2a7">free · ours</b></div>
+            <div>GPU 5 &nbsp; 7,224 MiB &nbsp; occupied · restricted</div>
+          </div>
+          <div style="font-size:10px;margin-top:6px">[ Refresh GPU ] [ Start server ] [ Stop server ]</div>
+        </div>
+        <div style="flex:1;min-width:190px;border:1px solid currentColor;padding:8px;border-radius:4px;opacity:.7">
+          <div style="font-weight:700">single-GPU · 192.168.55.22</div>
+          <div style="font-size:10px"><b>DISCONNECTED</b> — no GPU data</div>
+          <div style="margin-top:6px">Connect to inspect GPU and services.</div>
+          <div style="font-size:10px;margin-top:6px">[ Connect ]</div>
+        </div>
+      </div>
+
+      <div style="font-size:11px;font-weight:700;margin:10px 0 4px">LAST RUNS</div>
+      <div style="border:1px solid currentColor;padding:8px;border-radius:4px">
+        <div>telehandler propose · 307/680 · stopped 2026-11-17 · source file</div>
+        <div>classifier comparison · complete · 141 models · 2026-11-27</div>
+        <div>[ Open run history ]</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>The design decisions, all together</h3>
+  <ol style="line-height:1.7">
+    <li><b>One question per screen.</b> Overview answers "is a job running, where, on which GPU, and what was the last result" — nothing else. The page directory moves to the sidebar where it belongs.</li>
+    <li><b>Idle is a first-class state.</b> No tok/s, no ETA, no fake progress bar when nothing runs. A running job shows real progress, throughput, ETA and a stop control with timestamps.</li>
+    <li><b>Hosts are first-class.</b> Both physical hosts can be connected/disconnected and selected; each shows per-GPU free/occupied, ownership (ours / restricted), service health and an explicit "refreshed Ns ago".</li>
+    <li><b>State is unmistakable.</b> Color + word + shape + size, with a legend; RUNNING, IDLE, STALE, DISCONNECTED, BLOCKED read differently at a glance — not five identical grey chips.</li>
+    <li><b>Shell is an operator tool.</b> Wider collapsible sidebar (persisted), icon-only theme toggle, server switcher in the header, current page and job state visible while navigating.</li>
+    <li><b>Workflows match your four.</b> Crop verification, full-image annotation, classifier comparison, single-image inference — each with a results view except inference.</li>
+    <li><b>Results are decision tables.</b> Merged classifier table with run version and a model selector; one graph below it with "important few / detailed / show all" views.</li>
+    <li><b>Honest data rules.</b> On-demand refresh only (the repo's SSH rules forbid polling), no invented metrics, no localStorage writes beyond theme/collapse, same allowlisted action guards for launch/release.</li>
+  </ol>
+</div>
+
+<div class="section">
+  <h3>What I need from you</h3>
+  <p>Does this whole-system direction look right? If yes I will write it as a spec, then split it into a sequenced plan (shell + Overview + host control first, then results/workflows). If any part is wrong, tell me which number above to change — I will not treat it as a one-off fix.</p>
+</div>

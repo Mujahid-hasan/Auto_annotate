@@ -1,0 +1,739 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { colors: { 'primary-fixed': '#b6ebff', 'on-surface-variant': '#bbc9cf', 'on-error-container': '#ffdad6', 'secondary-fixed-dim': '#bdc2ff', 'inverse-on-surface': '#29313c', 'tertiary-fixed': '#6ffbbe', 'secondary-fixed': '#e0e0ff', 'secondary': '#bdc2ff', 'inverse-primary': '#00677f', 'outline-variant': '#3c494e', 'on-surface': '#dbe3f1', 'on-tertiary-fixed': '#002113', 'surface-variant': '#2d3540', 'surface-bright': '#323a45', 'on-tertiary-fixed-variant': '#005236', 'on-tertiary-container': '#005b3d', 'surface-tint': '#47d6ff', 'surface-container-low': '#141c26', 'secondary-container': '#2f3aa3', 'outline': '#859399', 'inverse-surface': '#dbe3f1', 'background': '#0c141e', 'on-error': '#690005', 'on-secondary-fixed': '#000767', 'on-secondary-fixed-variant': '#2f3aa3', 'tertiary-fixed-dim': '#4edea3', 'tertiary-container': '#48d99e', 'on-primary-fixed': '#001f28', 'error': '#ffb4ab', 'on-tertiary': '#003824', 'on-primary-container': '#00566a', 'surface-container-high': '#232b35', 'error-container': '#93000a', 'on-background': '#dbe3f1', 'on-primary-fixed-variant': '#004e60', 'on-secondary-container': '#a8afff', 'surface-dim': '#0c141e', 'surface-container': '#18202a', 'on-primary': '#003543', 'on-secondary': '#131e8c', 'tertiary': '#69f6b9', 'primary': '#a5e7ff', 'surface-container-highest': '#2d3540', 'surface-container-lowest': '#070f18', 'primary-fixed-dim': '#47d6ff', 'surface': '#0c141e', 'primary-container': '#00d2ff' }, borderRadius: { 'DEFAULT': '0.125rem', 'lg': '0.25rem', 'xl': '0.5rem', 'full': '0.75rem' }, spacing: { 'gutter-compact': '0.375rem', 'margin': '1rem', 'space-lg': '1.25rem', 'space-sm': '0.375rem', 'space-xl': '1.75rem', 'gutter': '0.75rem', 'margin-edge': '0.5rem', 'space-xs': '0.25rem', 'space-md': '0.75rem' }, fontFamily: { 'headline-sm': ['Space Grotesk'], 'label-md': ['JetBrains Mono'], 'data-metric': ['JetBrains Mono'], 'body-md': ['Geist'], 'label-sm': ['JetBrains Mono'], 'body-sm': ['Geist'], 'data-display': ['JetBrains Mono'], 'headline-lg': ['Space Grotesk'], 'body-lg': ['Geist'], 'headline-xl': ['Space Grotesk'], 'headline-md': ['Space Grotesk'] }, fontSize: { 'headline-sm': ['15px', { lineHeight: '22px', letterSpacing: '0.01em', fontWeight: '600' }], 'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }], 'data-metric': ['13px', { lineHeight: '18px', fontWeight: '500' }], 'body-md': ['13px', { lineHeight: '20px', fontWeight: '400' }], 'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '0.04em', fontWeight: '500' }], 'body-sm': ['11px', { lineHeight: '16px', fontWeight: '400' }], 'data-display': ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }], 'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '600' }], 'body-lg': ['15px', { lineHeight: '24px', fontWeight: '400' }], 'headline-xl': ['32px', { lineHeight: '40px', letterSpacing: '-0.02em', fontWeight: '700' }], 'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0em', fontWeight: '600' }] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased select-none"><aside class="fixed left-0 top-0 bottom-7 w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-14 px-gutter flex items-center justify-between bg-surface-container-lowest"><div class="flex items-center gap-space-sm"><div class="w-2 h-2 rounded bg-primary-container shadow-[0_0_8px_#00d2ff]"></div><span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">NEXUS // OPS</span></div><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-high text-primary-fixed-dim">Control Plane</span></div><div class="px-gutter pt-space-md pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Control Plane</span></div><nav class="flex flex-col gap-space-xs px-gutter-compact" data-active-classes="bg-surface-container-high text-primary-container font-semibold shadow-[inset_2px_0_0_0_#00d2ff]"><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="studio-&amp;-training" href="{{DATA:SCREEN:SCREEN_18}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">hub</span><span>Studio &amp; Training</span></div></a><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="cluster-telemetry" href="{{DATA:SCREEN:SCREEN_16}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">memory</span><span>Cluster Telemetry</span></div><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-tertiary-fixed-dim font-label-sm text-[10px]">4 GPU</span></a><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="job-queue-&amp;-quotas" href="{{DATA:SCREEN:SCREEN_2}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">queue</span><span>Job Queue &amp; Quotas</span></div><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary-fixed-dim font-label-sm text-[10px]">9 QUEUE</span></a><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="registry-&amp;-benchmarks" href="{{DATA:SCREEN:SCREEN_4}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">folder_data</span><span>Registry &amp; Benchmarks</span></div><span class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary-fixed font-label-sm text-[10px]">4 CKPT</span></a><a aria-current="page" class="flex items-center justify-between px-gutter py-space-sm rounded transition-all bg-surface-container-high text-primary-container font-semibold shadow-[inset_2px_0_0_0_#00d2ff]" data-path="cli-orchestrator" href="{{DATA:SCREEN:SCREEN_12}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">terminal</span><span>CLI Orchestrator</span></div><span class="px-1.5 py-0.5 rounded bg-primary-container/20 text-primary-fixed-dim font-label-sm text-[10px] font-bold">RUNNER</span></a></nav></div><div class="p-gutter flex flex-col gap-space-sm bg-surface-container-lowest"><div class="flex items-center justify-between font-label-sm text-label-sm text-outline"><span>ORCHESTRATOR POOL</span><span class="text-tertiary-fixed-dim font-bold">NOMINAL</span></div><div class="flex flex-col gap-space-xs font-label-sm text-label-sm text-on-surface-variant"><div class="flex justify-between"><span>Compute Partition</span><span class="font-data-metric text-data-metric text-on-surface">H100-SXM5-80G</span></div><div class="flex justify-between"><span>Topology Rank</span><span class="font-data-metric text-data-metric text-on-surface">0/64 [MESH]</span></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface-container-low/95 backdrop-blur-xl z-40 flex items-center justify-between px-gutter shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-gutter overflow-hidden"><div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface"><span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_6px_#69f6b9]"></span><span class="text-on-surface font-semibold">NODE: PROD-LOCAL-01</span></div><span class="text-outline font-label-sm text-label-sm">/</span><div class="flex items-center gap-gutter font-label-sm text-label-sm text-on-surface-variant"><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-surface-container-high"><span class="text-outline">vLLM:</span><span class="text-tertiary-fixed-dim font-bold">9013 ONLINE</span></div><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-surface-container-high"><span class="text-outline">SSE:</span><span class="text-primary-fixed-dim font-bold">4,892 tok/s</span></div><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-surface-container-high"><span class="text-outline">WILSON CONF:</span><span class="text-secondary-fixed-dim font-bold">98.4%</span></div></div></div><div class="flex items-center gap-gutter"><div class="flex items-center gap-space-xs"><button class="flex items-center gap-space-xs px-space-md py-1 rounded bg-error-container text-error hover:bg-error hover:text-on-error font-headline-sm text-headline-sm transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">stop_circle</span><span>HALT</span></button><button class="flex items-center gap-space-xs px-space-md py-1 rounded bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-headline-sm text-headline-sm transition-colors shadow-[0_0_12px_rgba(0,210,255,0.25)]" type="button"><span class="material-symbols-outlined text-[16px]">play_arrow</span><span>FORK RUN</span></button></div><div class="h-5 w-[1px] bg-surface-variant"></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 pb-8 min-h-screen bg-surface px-gutter"><div class="flex flex-col w-full gap-space-lg">
+<!-- Top Command HUD & Realtime Broadcast Bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-md p-gutter rounded-lg bg-surface-container-low shadow-sm">
+<div class="flex flex-wrap items-center gap-space-lg">
+<div class="flex items-center gap-space-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container shadow-[0_0_10px_#00d2ff]"></span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">CLI LAUNCHPAD &amp; TEMPLATE KERNEL</span>
+<span class="font-label-sm text-label-sm text-outline">STRICT ARGV ENFORCEMENT // RING-0 ADMITTANCE</span>
+</div>
+</div>
+<div class="h-6 w-px bg-surface-variant"></div>
+<div class="flex items-center gap-gutter font-label-sm text-label-sm">
+<div class="flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container">
+<span class="text-outline">OPERATOR:</span>
+<span class="text-on-surface font-semibold">ops-lead@titan-cluster-04</span>
+</div>
+<div class="flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container">
+<span class="text-outline">DISPATCH PID:</span>
+<span class="text-tertiary font-bold font-data-metric">4812 [LOCK ACTIVE]</span>
+</div>
+<div class="flex items-center gap-space-xs px-space-sm py-1 rounded bg-surface-container">
+<span class="text-outline">POLICY ENFORCEMENT:</span>
+<span class="text-primary-fixed-dim font-bold">STRICT_SHA256_STAMP</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="flex items-center gap-space-xs px-space-md py-1.5 rounded bg-surface-container-high text-on-surface hover:bg-surface-variant font-label-md text-label-md transition-colors" onclick="document.getElementById('audit-drawer').scrollIntoView({behavior: 'smooth'})" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">history</span>
+<span>Audit Trail (4,192 runs)</span>
+</button>
+<button class="flex items-center gap-space-xs px-space-lg py-1.5 rounded bg-primary-container text-on-primary-container hover:bg-primary font-headline-sm text-headline-sm shadow-[0_0_14px_rgba(0,210,255,0.3)] transition-all" onclick="openConfirmModal()" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>COMPILE &amp; DRY-RUN</span>
+</button>
+</div>
+</div>
+<!-- Main Orchestration Grid: Configurator + Live Terminal Generator -->
+<div class="grid grid-cols-12 gap-space-lg items-start">
+<!-- Left Column: Configurator & Strict Constraints -->
+<div class="col-span-12 xl:col-span-7 flex flex-col gap-space-lg">
+<!-- Target Architecture & Execution Path Selector -->
+<div class="flex flex-col p-gutter rounded-lg bg-surface-container-low shadow-sm gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px] text-primary-fixed-dim">developer_board</span>
+<span class="font-headline-sm text-headline-sm text-on-surface uppercase tracking-wide">1. Compute Substrate &amp; Work Path</span>
+</div>
+<span class="font-label-sm text-label-sm px-space-sm py-0.5 rounded bg-surface-container-high text-outline">STRICT ENUM</span>
+</div>
+<!-- Architecture Matrix -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Target Architecture Model</span>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm" id="arch-selector">
+<button class="arch-btn flex flex-col p-space-sm rounded bg-surface-container-high text-left shadow-[inset_2px_0_0_0_#00d2ff] transition-all" onclick="selectArch('llama-vlm-8b', this)" type="button">
+<span class="font-headline-sm text-headline-sm text-primary">LLaMA-VLM 8B</span>
+<span class="font-label-sm text-label-sm text-outline">Multimodal 32k</span>
+<span class="font-data-metric text-[10px] text-tertiary mt-1">H100 SXM5 Opt</span>
+</button>
+<button class="arch-btn flex flex-col p-space-sm rounded bg-surface-container text-left hover:bg-surface-container-high transition-all" onclick="selectArch('vit-base-p16', this)" type="button">
+<span class="font-headline-sm text-headline-sm text-on-surface">ViT-Base-P16</span>
+<span class="font-label-sm text-label-sm text-outline">86M Patch-16</span>
+<span class="font-data-metric text-[10px] text-outline mt-1">Spatial Encoders</span>
+</button>
+<button class="arch-btn flex flex-col p-space-sm rounded bg-surface-container text-left hover:bg-surface-container-high transition-all" onclick="selectArch('resnet-50-cand', this)" type="button">
+<span class="font-headline-sm text-headline-sm text-on-surface">ResNet-50-C3</span>
+<span class="font-label-sm text-label-sm text-outline">Conv-Baseline</span>
+<span class="font-data-metric text-[10px] text-outline mt-1">Pre-Check Run</span>
+</button>
+<button class="arch-btn flex flex-col p-space-sm rounded bg-surface-container text-left hover:bg-surface-container-high transition-all" onclick="selectArch('custom-yaml', this)" type="button">
+<span class="font-headline-sm text-headline-sm text-on-surface">Custom YAML</span>
+<span class="font-label-sm text-label-sm text-outline">Path Reference</span>
+<span class="font-data-metric text-[10px] text-secondary mt-1">Air-Gapped Spec</span>
+</button>
+</div>
+</div>
+<!-- Distinct Work Paths -->
+<div class="flex flex-col gap-space-xs mt-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Authorized Pipeline Path (Strict Guardrail)</span>
+<span class="font-label-sm text-label-sm text-tertiary">Policy: RBAC-STAGE-LOCK</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm" id="path-selector">
+<div class="path-card cursor-pointer p-space-md rounded bg-surface-container-high shadow-[inset_3px_0_0_0_#00d2ff] flex flex-col gap-space-xs transition-all" onclick="selectPath(1, this)">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-primary">01 // Whole-Frame Annotation</span>
+<span class="px-space-xs py-0.5 rounded bg-primary-container/20 text-primary-fixed font-label-sm text-label-sm">CONTROLLED</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Executes tensor transforms over raw 4K uncompressed sensor frames. High I/O throughput quota.</p>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline mt-space-xs">
+<span class="material-symbols-outlined text-[14px]">lock_open</span>
+<span>Lock Token: ADMIT-4812-SYNC</span>
+</div>
+</div>
+<div class="path-card cursor-pointer p-space-md rounded bg-surface-container hover:bg-surface-container-high flex flex-col gap-space-xs transition-all" onclick="selectPath(2, this)">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">02 // Crop Verification</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-highest text-outline font-label-sm text-label-sm">READ-ONLY</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Immutable evaluation harness against 512x512 extracted chips. Write operations sandboxed to /dev/shm.</p>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline mt-space-xs">
+<span class="material-symbols-outlined text-[14px]">shield</span>
+<span>Write-Blocked VFS</span>
+</div>
+</div>
+<div class="path-card cursor-pointer p-space-md rounded bg-surface-container hover:bg-surface-container-high flex flex-col gap-space-xs transition-all" onclick="selectPath(3, this)">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">03 // Person-Stress Test</span>
+<span class="px-space-xs py-0.5 rounded bg-secondary-container/40 text-secondary-fixed font-label-sm text-label-sm">SUB-EXPERIMENT</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Stress injection layer applying edge occlusions, atmospheric noise, and synthetic blur jitter.</p>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline mt-space-xs">
+<span class="material-symbols-outlined text-[14px]">bolt</span>
+<span>Compute Intensity: 4x FLOPS</span>
+</div>
+</div>
+<div class="path-card cursor-pointer p-space-md rounded bg-surface-container hover:bg-surface-container-high flex flex-col gap-space-xs transition-all" onclick="selectPath(4, this)">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">04 // Model Benchmark</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-highest text-tertiary-fixed font-label-sm text-label-sm">EVAL HARNESS</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Formal validation runs emitting latency p50/p99 histograms and Wilson confidence scoring tables.</p>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline mt-space-xs">
+<span class="material-symbols-outlined text-[14px]">analytics</span>
+<span>Auto-export to answers.txt</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Hyperparameters & Precision Matrix -->
+<div class="flex flex-col p-gutter rounded-lg bg-surface-container-low shadow-sm gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px] text-tertiary">tune</span>
+<span class="font-headline-sm text-headline-sm text-on-surface uppercase tracking-wide">2. Hyperparameters &amp; Distributed Fabric</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary">NUMERICAL CONVERGENCE ASSURED</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Batch Size -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-outline uppercase">Batch / SXM-Node</label>
+<div class="flex items-center rounded bg-surface-container-lowest px-space-sm py-1.5">
+<span class="font-data-metric text-data-metric text-on-surface-variant mr-1">N=</span>
+<input class="w-full bg-transparent font-data-metric text-data-metric text-primary focus:outline-none" id="input-batch" max="512" min="1" oninput="updateCommandPreview()" type="number" value="64">
+<span class="font-label-sm text-label-sm text-outline">samples</span>
+</div>
+<span class="font-label-sm text-[10px] text-outline">Effective Cluster: 4,096 items</span>
+</div>
+<!-- LR Scheduler -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-outline uppercase">Scheduler Type</label>
+<select class="rounded bg-surface-container-lowest px-space-sm py-1.5 font-label-md text-label-md text-on-surface focus:outline-none focus:text-primary" id="input-sched" onchange="updateCommandPreview()">
+<option selected="" value="cosine-decay-warmup">CosineDecay (warmup=2k)</option>
+<option value="linear-cyclic">Linear Cyclic Tri-stage</option>
+<option value="constant-plateau">Constant w/ Loss Plateau</option>
+<option value="wsd-schedule">WSD (Warmup-Stable-Decay)</option>
+</select>
+<span class="font-label-sm text-[10px] text-outline">Base LR: 3.2e-5 (Adafactor)</span>
+</div>
+<!-- Precision Engine -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-outline uppercase">Tensor Precision</label>
+<div class="grid grid-cols-3 gap-1 rounded bg-surface-container-lowest p-1" id="precision-group">
+<button class="prec-btn py-1 rounded bg-surface-container-high font-label-sm text-label-sm text-primary font-bold" onclick="selectPrecision('bf16', this)" type="button">BF16</button>
+<button class="prec-btn py-1 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface" onclick="selectPrecision('fp16', this)" type="button">FP16</button>
+<button class="prec-btn py-1 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface" onclick="selectPrecision('int4-awq', this)" type="button">INT4</button>
+</div>
+<span class="font-label-sm text-[10px] text-outline">Native NV Hopper FP8 ready</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-space-xs">
+<!-- Triplicate Random Seeds -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<label class="font-label-sm text-label-sm text-outline uppercase">Triplicate Seeds (Reproducibility)</label>
+<span class="font-label-sm text-[10px] text-tertiary">STOCHASTIC LOCK</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<div class="flex-1 flex items-center rounded bg-surface-container-lowest px-space-sm py-1">
+<span class="font-label-sm text-label-sm text-outline mr-1">S1:</span>
+<input class="w-full bg-transparent font-data-metric text-data-metric text-on-surface focus:outline-none" id="seed-1" oninput="updateCommandPreview()" type="text" value="42">
+</div>
+<div class="flex-1 flex items-center rounded bg-surface-container-lowest px-space-sm py-1">
+<span class="font-label-sm text-label-sm text-outline mr-1">S2:</span>
+<input class="w-full bg-transparent font-data-metric text-data-metric text-on-surface focus:outline-none" id="seed-2" oninput="updateCommandPreview()" type="text" value="137">
+</div>
+<div class="flex-1 flex items-center rounded bg-surface-container-lowest px-space-sm py-1">
+<span class="font-label-sm text-label-sm text-outline mr-1">S3:</span>
+<input class="w-full bg-transparent font-data-metric text-data-metric text-on-surface focus:outline-none" id="seed-3" oninput="updateCommandPreview()" type="text" value="2024">
+</div>
+</div>
+</div>
+<!-- Distributed Engine -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-outline uppercase">Distributed Topology Backend</label>
+<select class="rounded bg-surface-container-lowest px-space-sm py-1.5 font-label-md text-label-md text-on-surface focus:outline-none focus:text-primary" id="input-backend" onchange="updateCommandPreview()">
+<option selected="" value="ray-ddp">Ray Train v2 (NCCL Ring-0 + Torch Elastic)</option>
+<option value="torch-ddp">PyTorch DDP Native (Static World Size 64)</option>
+<option value="deepspeed-stage3">DeepSpeed ZeRO-3 (Offload NVMe Enabled)</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Allowlisted Gate Selector & Locked Destination File -->
+<div class="flex flex-col p-gutter rounded-lg bg-surface-container-low shadow-sm gap-space-md">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px] text-secondary">verified_user</span>
+<span class="font-headline-sm text-headline-sm text-on-surface uppercase tracking-wide">3. Allowlisted Security Gate &amp; Target Stamp</span>
+</div>
+<span class="font-label-sm text-label-sm px-space-sm py-0.5 rounded bg-surface-container-high text-secondary-fixed">GATEWAY ACTIVE</span>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-space-xs" id="gate-selector">
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container text-center hover:bg-surface-container-high" onclick="selectGate('01', this)" type="button">
+<span class="font-label-sm text-label-sm text-outline">01</span>
+<span class="font-label-sm text-[10px] text-on-surface">Screening</span>
+</button>
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container text-center hover:bg-surface-container-high" onclick="selectGate('02', this)" type="button">
+<span class="font-label-sm text-label-sm text-outline">02</span>
+<span class="font-label-sm text-[10px] text-on-surface">Format</span>
+</button>
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container text-center hover:bg-surface-container-high" onclick="selectGate('03', this)" type="button">
+<span class="font-label-sm text-label-sm text-outline">03</span>
+<span class="font-label-sm text-[10px] text-on-surface">Sanity</span>
+</button>
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container text-center hover:bg-surface-container-high" onclick="selectGate('04', this)" type="button">
+<span class="font-label-sm text-label-sm text-outline">04</span>
+<span class="font-label-sm text-[10px] text-on-surface">Latency</span>
+</button>
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container text-center hover:bg-surface-container-high" onclick="selectGate('05', this)" type="button">
+<span class="font-label-sm text-label-sm text-outline">05</span>
+<span class="font-label-sm text-[10px] text-on-surface">Adversarial</span>
+</button>
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container text-center hover:bg-surface-container-high" onclick="selectGate('06', this)" type="button">
+<span class="font-label-sm text-label-sm text-outline">06</span>
+<span class="font-label-sm text-[10px] text-on-surface">Alignment</span>
+</button>
+<button class="gate-btn flex flex-col items-center justify-center p-space-xs rounded bg-surface-container-high shadow-[inset_0_2px_0_0_#69f6b9] text-center" onclick="selectGate('07', this)" type="button">
+<span class="font-label-sm text-label-sm text-tertiary font-bold">07</span>
+<span class="font-label-sm text-[10px] text-tertiary">Verdict</span>
+</button>
+</div>
+<!-- Locked Output Path Display -->
+<div class="flex items-center justify-between rounded bg-surface-container-lowest p-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="material-symbols-outlined text-[16px] text-outline">description</span>
+<span class="font-label-sm text-label-sm text-outline">LOCKED ANSWERS STREAM:</span>
+<span class="font-label-md text-label-md text-primary font-mono truncate" id="answers-path">/var/opt/nexus/artifacts/gates/07-verdict/answers.txt</span>
+</div>
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-outline font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px] text-tertiary">lock</span>
+            IMMUTABLE
+          </span>
+</div>
+</div>
+</div>
+<!-- Right Column: Live Bash Generator & Preflight Integrity Checklist -->
+<div class="col-span-12 xl:col-span-5 flex flex-col gap-space-lg">
+<!-- Interactive Terminal Box -->
+<div class="flex flex-col rounded-lg bg-surface-container-lowest shadow-md overflow-hidden">
+<div class="flex items-center justify-between px-space-md py-space-sm bg-surface-container-low">
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error-container"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-surface-variant"></span>
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary/60"></span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold tracking-wide">AUTOGENERATED RAW COMMAND // POSIX RUNTIME</span>
+</div>
+<button class="flex items-center gap-1 text-primary-fixed-dim hover:text-primary font-label-sm text-label-sm transition-colors" id="copy-btn" onclick="copyCommand()" type="button">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>COPY ARGV</span>
+</button>
+</div>
+<!-- Terminal Shell Area -->
+<div class="p-gutter font-label-md text-label-md bg-surface-container-lowest text-on-surface leading-relaxed select-text flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-xs text-outline font-label-sm text-label-sm">
+<span class="text-tertiary font-bold"># STAGE SPECIFICATION:</span>
+<span>TARGET_WORLD=64 | HOST=PROD-LOCAL-01</span>
+</div>
+<div class="p-space-sm rounded bg-surface-container font-mono text-[12px] text-on-surface leading-loose whitespace-pre-wrap break-all" id="command-output">python -m nexus.train \
+  --arch llama-vlm-8b \
+  --work-path whole-frame-annotation \
+  --backend ray-ddp \
+  --batch-per-node 64 \
+  --lr-scheduler cosine-decay-warmup \
+  --precision bf16 \
+  --triplicate-seeds 42,137,2024 \
+  --gate 07-verdict \
+  --out-verdict /var/opt/nexus/artifacts/gates/07-verdict/answers.txt \
+  --sha-stamp 48f09b531e</div>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="text-tertiary font-bold">SHA-256 (PAYLOAD):</span>
+<span class="font-data-metric text-on-surface font-mono" id="live-payload-sha">7a2cb1efb2...b09e</span>
+</div>
+<span class="text-secondary font-mono">STRLEN: 348 BYTES</span>
+</div>
+</div>
+</div>
+<!-- Preflight Integrity Checklist Card -->
+<div class="flex flex-col p-gutter rounded-lg bg-surface-container-low shadow-sm gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[18px] text-tertiary">check_circle</span>
+<span class="font-headline-sm text-headline-sm text-on-surface uppercase tracking-wide">Preflight Integrity Guard</span>
+</div>
+<span class="font-label-sm text-label-sm px-space-sm py-0.5 rounded bg-tertiary-container/20 text-tertiary font-bold">PASS: 4/4</span>
+</div>
+<!-- Checklist Item 1 -->
+<div class="flex items-start justify-between p-space-sm rounded bg-surface-container">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary mt-0.5">verified</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Git Tree Verification</span>
+<span class="font-body-sm text-body-sm text-outline">Commit ref: <code class="text-primary font-mono font-bold">48f09b</code> (Zero uncommitted dirty trees)</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-bold px-space-xs py-0.5 rounded bg-surface-container-highest">CLEAN</span>
+</div>
+<!-- Checklist Item 2 -->
+<div class="flex items-start justify-between p-space-sm rounded bg-surface-container">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary mt-0.5">lock</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Cluster Runner Lock</span>
+<span class="font-body-sm text-body-sm text-outline">Lease granted exclusively to PID: <code class="text-primary font-mono">4812</code></span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-bold px-space-xs py-0.5 rounded bg-surface-container-highest">GRANTED</span>
+</div>
+<!-- Checklist Item 3 -->
+<div class="flex items-start justify-between p-space-sm rounded bg-surface-container">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary mt-0.5">rss_feed</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">vLLM Head Daemon</span>
+<span class="font-body-sm text-body-sm text-outline">Heartbeat valid on socket <code class="text-primary font-mono">tcp://0.0.0.0:9013</code> (0.3ms ping)</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-bold px-space-xs py-0.5 rounded bg-surface-container-highest">READY</span>
+</div>
+<!-- Checklist Item 4 -->
+<div class="flex items-start justify-between p-space-sm rounded bg-surface-container">
+<div class="flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[16px] text-tertiary mt-0.5">gavel</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">GPU Operator Lock Guard</span>
+<span class="font-body-sm text-body-sm text-outline">Conflict prevention: Auto-refuse HTTP 409 if classifier active</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-bold px-space-xs py-0.5 rounded bg-surface-container-highest">SECURE</span>
+</div>
+<!-- Direct Trigger Button -->
+<div class="pt-space-xs">
+<button class="w-full flex items-center justify-center gap-space-sm py-space-md rounded bg-primary-container text-on-primary-container hover:bg-primary font-headline-md text-headline-md font-bold transition-all shadow-[0_0_16px_rgba(0,210,255,0.25)]" onclick="openConfirmModal()" type="button">
+<span class="material-symbols-outlined">rocket_launch</span>
+<span>ARM DISPATCH PIPELINE</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Historical Runs & Audit Log Table with JSONL Trace -->
+<div class="flex flex-col p-gutter rounded-lg bg-surface-container-low shadow-sm gap-space-md" id="audit-drawer">
+<div class="flex flex-wrap items-center justify-between gap-space-md pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-primary">receipt_long</span>
+<div>
+<span class="font-headline-md text-headline-md text-on-surface">Historical Runs &amp; Audit Trail</span>
+<span class="font-label-sm text-label-sm text-outline block">Immutable POSIX execution logs with signed artifact manifests</span>
+</div>
+</div>
+<!-- Filter Controls -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<div class="flex items-center rounded bg-surface-container-lowest px-space-sm py-1">
+<span class="material-symbols-outlined text-[16px] text-outline mr-1">filter_alt</span>
+<select class="bg-transparent font-label-sm text-label-sm text-on-surface focus:outline-none">
+<option>All Severities</option>
+<option>Code 0 (SUCCESS)</option>
+<option>Code != 0 (FAILED)</option>
+<option>Warnings Raised</option>
+</select>
+</div>
+<div class="flex items-center rounded bg-surface-container-lowest px-space-sm py-1">
+<span class="material-symbols-outlined text-[16px] text-outline mr-1">badge</span>
+<select class="bg-transparent font-label-sm text-label-sm text-on-surface focus:outline-none">
+<option>Operator: All</option>
+<option>ops-lead</option>
+<option>ci-bot-01</option>
+<option>k8s-autotune</option>
+</select>
+</div>
+<div class="flex items-center rounded bg-surface-container-lowest px-space-sm py-1">
+<span class="material-symbols-outlined text-[16px] text-outline mr-1">calendar_today</span>
+<span class="font-label-sm text-label-sm text-on-surface">Last 24h</span>
+</div>
+</div>
+</div>
+<!-- Data Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="bg-surface-container-highest text-outline font-label-sm text-label-sm uppercase">
+<th class="py-space-sm px-space-md">Run ID</th>
+<th class="py-space-sm px-space-md">Timestamp (UTC)</th>
+<th class="py-space-sm px-space-md">PID / Operator</th>
+<th class="py-space-sm px-space-md">Command Payload</th>
+<th class="py-space-sm px-space-md">SHA-256 Digest</th>
+<th class="py-space-sm px-space-md">Duration</th>
+<th class="py-space-sm px-space-md">Exit</th>
+<th class="py-space-sm px-space-md text-right">Audit Trace</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-highest">
+<tr class="hover:bg-surface-container transition-colors">
+<td class="py-space-sm px-space-md font-mono font-bold text-primary">RUN-94812</td>
+<td class="py-space-sm px-space-md font-mono text-outline">2025-05-18 14:22:09</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface">4812 // ops-lead</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface-variant truncate max-w-xs">python -m nexus.train --arch llama-vlm-8b --batch 64 ...</td>
+<td class="py-space-sm px-space-md font-mono text-outline text-[10px]">9b42e071...</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface">02h 14m 11s</td>
+<td class="py-space-sm px-space-md"><span class="px-space-xs py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-bold">0 OK</span></td>
+<td class="py-space-sm px-space-md text-right">
+<button class="font-label-sm text-label-sm text-primary hover:underline" onclick="toggleTrace('trace-1')" type="button">JSONL VIEW</button>
+</td>
+</tr>
+<tr class="hidden bg-surface-container-lowest" id="trace-1">
+<td class="p-space-md" colspan="8">
+<div class="p-space-sm rounded bg-surface font-mono text-[11px] text-tertiary-fixed leading-relaxed overflow-x-auto">
+                {"event":"JOB_TERMINATE","run_id":"RUN-94812","status":"SUCCESS","exit_code":0,"loss_final":0.0182,"tflops":42.8,"operator":"ops-lead","sha256":"9b42e071c7e9bb4...","artifacts":{"manifest":"s3://nexus-artifacts/runs/94812/manifest.json","answers":"/var/opt/nexus/artifacts/gates/07-verdict/answers.txt"},"env_guard":{"git_tree":"48f09b clean","vllm_socket":"online","lock_holder":"PID-4812"}}
+              </div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container transition-colors">
+<td class="py-space-sm px-space-md font-mono font-bold text-primary">RUN-94811</td>
+<td class="py-space-sm px-space-md font-mono text-outline">2025-05-18 11:05:44</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface">3190 // ci-bot-01</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface-variant truncate max-w-xs">python -m nexus.train --arch vit-base-p16 --precision fp16 ...</td>
+<td class="py-space-sm px-space-md font-mono text-outline text-[10px]">c38a192f...</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface">00h 48m 32s</td>
+<td class="py-space-sm px-space-md"><span class="px-space-xs py-0.5 rounded bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm font-bold">0 OK</span></td>
+<td class="py-space-sm px-space-md text-right">
+<button class="font-label-sm text-label-sm text-primary hover:underline" onclick="toggleTrace('trace-2')" type="button">JSONL VIEW</button>
+</td>
+</tr>
+<tr class="hidden bg-surface-container-lowest" id="trace-2">
+<td class="p-space-md" colspan="8">
+<div class="p-space-sm rounded bg-surface font-mono text-[11px] text-tertiary-fixed leading-relaxed overflow-x-auto">
+                {"event":"JOB_TERMINATE","run_id":"RUN-94811","status":"SUCCESS","exit_code":0,"loss_final":0.0891,"tflops":39.1,"operator":"ci-bot-01","sha256":"c38a192fd1981...","artifacts":{"manifest":"s3://nexus-artifacts/runs/94811/manifest.json"}}
+              </div>
+</td>
+</tr>
+<tr class="hover:bg-surface-container transition-colors">
+<td class="py-space-sm px-space-md font-mono font-bold text-error">RUN-94810</td>
+<td class="py-space-sm px-space-md font-mono text-outline">2025-05-18 09:12:18</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface">2204 // ops-lead</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface-variant truncate max-w-xs">python -m nexus.train --arch resnet-50-cand --batch 512 ...</td>
+<td class="py-space-sm px-space-md font-mono text-outline text-[10px]">f018a38b...</td>
+<td class="py-space-sm px-space-md font-mono text-on-surface">00h 02m 14s</td>
+<td class="py-space-sm px-space-md"><span class="px-space-xs py-0.5 rounded bg-error-container text-error font-label-sm text-label-sm font-bold">137 OOM</span></td>
+<td class="py-space-sm px-space-md text-right">
+<button class="font-label-sm text-label-sm text-primary hover:underline" onclick="toggleTrace('trace-3')" type="button">JSONL VIEW</button>
+</td>
+</tr>
+<tr class="hidden bg-surface-container-lowest" id="trace-3">
+<td class="p-space-md" colspan="8">
+<div class="p-space-sm rounded bg-surface font-mono text-[11px] text-error leading-relaxed overflow-x-auto">
+                {"event":"JOB_ABORT","run_id":"RUN-94810","status":"FAILED","exit_code":137,"error_reason":"CUDA_OUT_OF_MEMORY","operator":"ops-lead","sha256":"f018a38b301a...","vram_exhaustion_node":"rank-12"}
+              </div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Interactive Two-Step Confirm Modal Surface (Default Hidden) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-md hidden p-gutter" id="confirm-modal">
+<div class="flex flex-col w-full max-w-3xl rounded-xl bg-surface-container-low shadow-[0_0_40px_rgba(0,0,0,0.8)] overflow-hidden">
+<!-- Modal Header -->
+<div class="flex items-center justify-between px-space-lg py-space-md bg-surface-container">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-primary">warning</span>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md text-on-surface">STRICT CONFIRMATION PROTOCOL</span>
+<span class="font-label-sm text-label-sm text-outline">STEP 2 OF 2: POSIX LAUNCH VECTOR AUTHORIZATION</span>
+</div>
+</div>
+<button class="text-outline hover:text-on-surface" onclick="closeConfirmModal()" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-space-lg flex flex-col gap-space-md max-h-[75vh] overflow-y-auto">
+<!-- Guardrail Status Warning -->
+<div class="flex items-center gap-space-sm p-space-sm rounded bg-primary-container/10">
+<span class="material-symbols-outlined text-[18px] text-primary">shield</span>
+<div class="flex flex-col font-body-sm text-body-sm text-on-surface">
+<span>All 4 security policies validated. Execution will immediately reserve <strong class="text-primary font-mono">64x SXM5 H100 GPUs</strong>.</span>
+</div>
+</div>
+<!-- Full argv Array Inspection -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wide text-outline">Resolved Exact argv Array:</span>
+<div class="p-space-md rounded bg-surface-container-lowest font-mono text-[12px] text-tertiary-fixed leading-relaxed whitespace-pre-wrap select-text" id="modal-argv-dump">
+[
+  "python",
+  "-m",
+  "nexus.train",
+  "--arch", "llama-vlm-8b",
+  "--work-path", "whole-frame-annotation",
+  "--backend", "ray-ddp",
+  "--batch-per-node", "64",
+  "--lr-scheduler", "cosine-decay-warmup",
+  "--precision", "bf16",
+  "--triplicate-seeds", "42,137,2024",
+  "--gate", "07-verdict",
+  "--out-verdict", "/var/opt/nexus/artifacts/gates/07-verdict/answers.txt",
+  "--sha-stamp", "48f09b531e"
+]
+          </div>
+</div>
+<!-- Verification Specs Grid -->
+<div class="grid grid-cols-2 gap-space-md">
+<div class="flex flex-col p-space-sm rounded bg-surface-container">
+<span class="font-label-sm text-label-sm text-outline">COMPUTED PAYLOAD SHA-256</span>
+<span class="font-mono text-headline-sm text-primary font-bold mt-1" id="modal-sha">7a48d88e0b2301...</span>
+</div>
+<div class="flex flex-col p-space-sm rounded bg-surface-container">
+<span class="font-label-sm text-label-sm text-outline">TARGET ANSWERS DESTINATION</span>
+<span class="font-mono text-body-sm text-on-surface truncate mt-1">/var/opt/.../answers.txt</span>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-space-xs">
+<span>Keyboard focus trap active: [Tab] Navigate | [Esc] Abort</span>
+<span class="text-tertiary font-bold">DISPATCH QUEUE READY</span>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="flex items-center justify-between px-space-lg py-space-md bg-surface-container">
+<button class="px-space-lg py-space-sm rounded bg-surface-container-high text-on-surface hover:bg-surface-variant font-headline-sm text-headline-sm transition-colors" onclick="closeConfirmModal()" type="button">
+          ABORT [ESC]
+        </button>
+<button class="flex items-center gap-space-xs px-space-xl py-space-sm rounded bg-primary-container text-on-primary-container hover:bg-primary font-headline-sm text-headline-sm font-bold shadow-[0_0_16px_rgba(0,210,255,0.35)] transition-all" id="confirm-submit-btn" onclick="executeDispatch()" type="button">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>SIGN &amp; DISPATCH RUN</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // State Engine
+  let currentArch = 'llama-vlm-8b';
+  let currentPath = 'whole-frame-annotation';
+  let currentPrecision = 'bf16';
+  let currentGate = '07-verdict';
+
+  const pathNames = {
+    1: 'whole-frame-annotation',
+    2: 'crop-verification',
+    3: 'person-stress-subexperiment',
+    4: 'model-benchmarking-harness'
+  };
+
+  function selectArch(arch, element) {
+    currentArch = arch;
+    document.querySelectorAll('.arch-btn').forEach(btn => {
+      btn.classList.remove('bg-surface-container-high', 'shadow-[inset_2px_0_0_0_#00d2ff]');
+      btn.classList.add('bg-surface-container');
+    });
+    element.classList.remove('bg-surface-container');
+    element.classList.add('bg-surface-container-high', 'shadow-[inset_2px_0_0_0_#00d2ff]');
+    updateCommandPreview();
+  }
+
+  function selectPath(id, element) {
+    currentPath = pathNames[id];
+    document.querySelectorAll('.path-card').forEach(c => {
+      c.classList.remove('bg-surface-container-high', 'shadow-[inset_3px_0_0_0_#00d2ff]');
+      c.classList.add('bg-surface-container');
+    });
+    element.classList.remove('bg-surface-container');
+    element.classList.add('bg-surface-container-high', 'shadow-[inset_3px_0_0_0_#00d2ff]');
+    updateCommandPreview();
+  }
+
+  function selectPrecision(prec, element) {
+    currentPrecision = prec;
+    document.querySelectorAll('.prec-btn').forEach(btn => {
+      btn.classList.remove('bg-surface-container-high', 'text-primary', 'font-bold');
+      btn.classList.add('text-on-surface-variant');
+    });
+    element.classList.remove('text-on-surface-variant');
+    element.classList.add('bg-surface-container-high', 'text-primary', 'font-bold');
+    updateCommandPreview();
+  }
+
+  function selectGate(gateNum, element) {
+    const gateMap = {
+      '01': '01-design-screening',
+      '02': '02-format-validation',
+      '03': '03-tensor-sanity',
+      '04': '04-latency-guard',
+      '05': '05-adversarial-probe',
+      '06': '06-alignment-spec',
+      '07': '07-verdict'
+    };
+    currentGate = gateMap[gateNum] || '07-verdict';
+    document.querySelectorAll('.gate-btn').forEach(btn => {
+      btn.classList.remove('bg-surface-container-high', 'shadow-[inset_0_2px_0_0_#69f6b9]');
+      btn.classList.add('bg-surface-container');
+    });
+    element.classList.remove('bg-surface-container');
+    element.classList.add('bg-surface-container-high', 'shadow-[inset_0_2px_0_0_#69f6b9]');
+    
+    document.getElementById('answers-path').textContent = `/var/opt/nexus/artifacts/gates/${currentGate}/answers.txt`;
+    updateCommandPreview();
+  }
+
+  function updateCommandPreview() {
+    const batch = document.getElementById('input-batch').value || '64';
+    const sched = document.getElementById('input-sched').value;
+    const backend = document.getElementById('input-backend').value;
+    const s1 = document.getElementById('seed-1').value || '42';
+    const s2 = document.getElementById('seed-2').value || '137';
+    const s3 = document.getElementById('seed-3').value || '2024';
+    const seeds = `${s1},${s2},${s3}`;
+    const answersPath = `/var/opt/nexus/artifacts/gates/${currentGate}/answers.txt`;
+
+    const cmd = `python -m nexus.train \\
+  --arch ${currentArch} \\
+  --work-path ${currentPath} \\
+  --backend ${backend} \\
+  --batch-per-node ${batch} \\
+  --lr-scheduler ${sched} \\
+  --precision ${currentPrecision} \\
+  --triplicate-seeds ${seeds} \\
+  --gate ${currentGate} \\
+  --out-verdict ${answersPath} \\
+  --sha-stamp 48f09b531e`;
+
+    document.getElementById('command-output').textContent = cmd;
+
+    // Simulate SHA-256 recalculation
+    let hashNum = 0;
+    for (let i = 0; i < cmd.length; i++) {
+      hashNum = ((hashNum << 5) - hashNum) + cmd.charCodeAt(i);
+      hashNum |= 0;
+    }
+    const computedHash = '7a' + Math.abs(hashNum).toString(16).padStart(8, '0') + 'b09e';
+    document.getElementById('live-payload-sha').textContent = computedHash.substring(0, 10) + '...' + computedHash.slice(-4);
+  }
+
+  function copyCommand() {
+    const cmdText = document.getElementById('command-output').textContent;
+    navigator.clipboard.writeText(cmdText).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.innerHTML = `<span class="material-symbols-outlined text-[14px] text-tertiary">check</span><span class="text-tertiary">COPIED</span>`;
+      setTimeout(() => {
+        btn.innerHTML = `<span class="material-symbols-outlined text-[14px]">content_copy</span><span>COPY ARGV</span>`;
+      }, 1500);
+    });
+  }
+
+  function toggleTrace(id) {
+    const row = document.getElementById(id);
+    if (row.classList.contains('hidden')) {
+      row.classList.remove('hidden');
+    } else {
+      row.classList.add('hidden');
+    }
+  }
+
+  function openConfirmModal() {
+    const batch = document.getElementById('input-batch').value || '64';
+    const sched = document.getElementById('input-sched').value;
+    const backend = document.getElementById('input-backend').value;
+    const s1 = document.getElementById('seed-1').value || '42';
+    const s2 = document.getElementById('seed-2').value || '137';
+    const s3 = document.getElementById('seed-3').value || '2024';
+    const seeds = `${s1},${s2},${s3}`;
+    const answersPath = `/var/opt/nexus/artifacts/gates/${currentGate}/answers.txt`;
+
+    const argvArray = [
+      "python",
+      "-m",
+      "nexus.train",
+      "--arch", currentArch,
+      "--work-path", currentPath,
+      "--backend", backend,
+      "--batch-per-node", String(batch),
+      "--lr-scheduler", sched,
+      "--precision", currentPrecision,
+      "--triplicate-seeds", seeds,
+      "--gate", currentGate,
+      "--out-verdict", answersPath,
+      "--sha-stamp", "48f09b531e"
+    ];
+
+    document.getElementById('modal-argv-dump').textContent = JSON.stringify(argvArray, null, 2);
+    document.getElementById('modal-sha').textContent = document.getElementById('live-payload-sha').textContent;
+    document.getElementById('confirm-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeConfirmModal() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+  }
+
+  function executeDispatch() {
+    const btn = document.getElementById('confirm-submit-btn');
+    btn.innerHTML = `<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>DISPATCHING...</span>`;
+    setTimeout(() => {
+      btn.innerHTML = `<span class="material-symbols-outlined text-[18px] text-tertiary">check_circle</span><span>COMMITTED (PID 4813)</span>`;
+      setTimeout(() => {
+        closeConfirmModal();
+        btn.innerHTML = `<span class="material-symbols-outlined text-[18px]">bolt</span><span>SIGN & DISPATCH RUN</span>`;
+      }, 1000);
+    }, 1200);
+  }
+
+  // Escape key handler for modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeConfirmModal();
+    }
+  });
+
+  // Initial trigger
+  updateCommandPreview();
+</script></main></div><footer class="fixed bottom-0 left-0 right-0 h-7 bg-surface-container-lowest z-50 flex items-center justify-between px-gutter font-label-sm text-label-sm shadow-[0_-1px_6px_rgba(0,0,0,0.06)]"><div class="flex items-center gap-space-lg text-outline"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-tertiary">schedule</span><span>UPTIME: <strong class="text-on-surface">14d 06h 42m 11s</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-primary-fixed-dim">memory</span><span>TOTAL VRAM: <strong class="text-on-surface">5.12 TB / 5.12 TB</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-tertiary-fixed">speed</span><span>THROUGHPUT: <strong class="text-on-surface">42.8 TFLOPS/NODE</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-secondary">timer</span><span>P50: <strong class="text-on-surface">12.4ms</strong> | P99: <strong class="text-on-surface">28.1ms</strong></span></div></div><div class="flex items-center gap-space-xs text-tertiary font-bold"><span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_6px_#69f6b9]"></span><span>ALL NODES CONVERGED (RING-0)</span></div></footer>
+
+</body></html>

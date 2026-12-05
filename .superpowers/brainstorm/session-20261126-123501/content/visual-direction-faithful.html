@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design section 2 — rebuilt from your mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=JetBrains+Mono:wght@100..900&family=Space+Grotesk:wght@100..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --surface:#080c13;--lowest:#05080e;--low:#0d131e;--container:#131b29;
+  --high:#1b2536;--highest:#243247;--bright:#2e3f59;
+  --text:#e2e8f0;--dim:#94a3b8;--outline:#475569;--line:#1e293b;
+  --cyan:#06b6d4;--emerald:#10b981;--amber:#f59e0b;--violet:#8b5cf6;--rose:#ef4444;
+  --display:'Space Grotesk',Segoe UI,sans-serif;--body:'Geist',Segoe UI,sans-serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--surface);color:var(--text);font:13px/1.5 var(--body);padding-bottom:96px}
+.topbar{position:sticky;top:0;z-index:20;background:var(--lowest);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.topbar .brand{font:700 13px var(--display);letter-spacing:.1em;color:var(--cyan)}
+.topbar .hint{font:10px var(--mono);color:var(--dim)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;background:var(--low);border-bottom:1px solid var(--line);position:sticky;top:49px;z-index:19}
+.tabs button{background:var(--container);border:1px solid var(--line);border-radius:4px;color:var(--dim);font:10px var(--mono);letter-spacing:.06em;padding:5px 9px;cursor:pointer}
+.tabs button:hover{border-color:var(--cyan);color:var(--text)}
+.tabs button.active{background:var(--high);border-color:var(--cyan);color:var(--cyan)}
+.view{display:none;padding:14px 16px}
+.view.active{display:block}
+.note{font:11px var(--mono);color:var(--dim);border-left:2px solid var(--cyan);background:var(--low);padding:7px 10px;margin:0 0 12px}
+.switchbar{display:flex;gap:4px;margin-bottom:8px}
+.switchbar button{background:transparent;border:1px solid var(--line);border-radius:4px;color:var(--dim);font:10px var(--mono);padding:4px 8px;cursor:pointer}
+.switchbar button.on{border-color:var(--cyan);color:var(--cyan);background:var(--container)}
+.shot{width:100%;display:block;border:1px solid var(--line);border-radius:4px;background:var(--lowest)}
+.frame{width:100%;height:860px;border:1px solid var(--line);border-radius:4px;background:var(--lowest)}
+.hidden{display:none!important}
+
+/* Adapted Overview — built from the mockup's own idioms */
+.shell{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--lowest)}
+.rail{width:250px;flex:none;background:var(--lowest);border-right:1px solid var(--line);padding:10px}
+.brand2{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.brand2 b{font:700 13px var(--display);letter-spacing:.08em;color:var(--cyan)}
+.chip{font:9px var(--mono);color:var(--cyan);border:1px solid rgba(6,182,212,.35);border-radius:4px;padding:1px 5px;background:var(--high)}
+.station{background:var(--low);border:1px solid var(--line);border-radius:4px;padding:8px;margin-bottom:12px;font:10px var(--mono);color:var(--dim)}
+.station strong{color:var(--text);font-weight:600}
+.cap{font:9px var(--mono);color:var(--dim);letter-spacing:.12em;margin:10px 0 5px}
+.navitem{display:block;width:100%;text-align:left;background:transparent;border:0;border-left:2px solid transparent;color:var(--text);font:11px var(--mono);padding:6px 7px;cursor:pointer}
+.navitem:hover{background:var(--low)}
+.navitem.on{background:var(--container);border-left-color:var(--cyan);color:var(--cyan)}
+.navitem span{float:right;font:9px var(--mono)}
+.canvas{flex:1;min-width:320px;padding:10px}
+.strip{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:10px}
+.strip span{font:10px var(--mono);border:1px solid var(--line);border-radius:4px;padding:3px 7px;background:var(--low)}
+.strip .ok{color:var(--emerald)} .strip .live{color:var(--cyan)}
+.ph{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}
+.ph i{width:12px;height:12px;border:1px solid var(--cyan);border-radius:2px;display:inline-block}
+.ph b{font:600 10px var(--mono);letter-spacing:.14em;color:var(--text)}
+.ph em{margin-left:auto;font:9px var(--mono);font-style:normal;color:var(--emerald)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-bottom:10px}
+.kpi{background:var(--low);border:1px solid var(--line);border-top:2px solid var(--cyan);border-radius:4px;padding:7px 8px;cursor:pointer}
+.kpi:hover{border-color:var(--cyan)}
+.kpi u{display:block;font:9px var(--mono);color:var(--dim);text-decoration:none;letter-spacing:.1em}
+.kpi b{display:block;font:600 20px/1.3 var(--mono);color:var(--text)}
+.detail{background:var(--container);border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin-bottom:10px;font:10px var(--mono);color:var(--dim)}
+.row2{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.pane{background:var(--low);border:1px solid var(--line);border-radius:4px;padding:8px;flex:2 1 260px}
+.pane.small{flex:1 1 180px}
+.track{height:7px;background:var(--container);border:1px solid var(--line);border-radius:2px}
+.fill{height:100%;background:var(--cyan);width:78%}
+svg.spark{display:block;width:100%;height:34px}
+.cards2{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.card2{background:var(--container);border:1px solid var(--line);border-radius:4px;padding:9px;cursor:pointer;font:11px var(--mono);color:var(--text)}
+.card2:hover{border-color:var(--cyan);color:var(--cyan)}
+.card2.amber{color:var(--amber)}
+.statusrail{border-top:1px solid var(--line);margin-top:9px;padding-top:6px;font:9px var(--mono);color:var(--dim);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+
+/* Decision bar */
+.decide{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--lowest);border-top:1px solid var(--line);padding:9px 16px}
+.decide .q{font:10px var(--mono);color:var(--dim);margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{border:1px solid var(--line);border-radius:4px;background:var(--low);color:var(--text);font:11px var(--body);padding:7px 10px;cursor:pointer}
+.opt:hover{border-color:var(--cyan)}
+.opt.selected{border-color:var(--cyan);background:var(--container);color:var(--cyan)}
+.readout{font:10px var(--mono);color:var(--emerald);margin-top:6px;min-height:14px}
+@media(max-width:900px){.rail{width:100%;border-right:0;border-bottom:1px solid var(--line)}.tabs{position:static;top:auto}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">DESIGN SECTION 2 · REBUILT FROM YOUR MOCKUP HTML</div>
+  <div class="hint">Click tabs · switch screenshot/live HTML · click nav, KPIs and cards · then choose below</div>
+</div>
+<div class="tabs">
+  <button class="active" data-view="overview">Our Overview (adapted)</button>
+  <button data-view="cockpit">1 · Cockpit / live log</button>
+  <button data-view="cluster">2 · Cluster telemetry</button>
+  <button data-view="queue">3 · Job queue</button>
+  <button data-view="registry">4 · Benchmark registry</button>
+  <button data-view="cli">5 · CLI launcher</button>
+</div>
+
+<section class="view active" id="view-overview">
+  <p class="note">Faithful adaptation of the Overview using the token values and component idioms from your <code>code.html</code> — not from the spec file. Values are illustrative; real values come from <code>/api/stream</code>.</p>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand2"><span class="dot"></span><b>AUTO-ANNOTATE // OPS</b><span class="chip">LOCAL</span></div>
+      <div class="station"><strong>Annotation pool</strong><br>1 GPU · pipeline ONLINE<br>SSE stream <span style="color:var(--emerald)">SYNCED</span></div>
+      <div class="cap">CONTROL PLANE</div>
+      <button class="navitem on" data-page="Overview" data-route="/">Overview <span style="color:var(--emerald)">●</span></button>
+      <button class="navitem" data-page="Progress" data-route="/progress">Progress <span style="color:var(--cyan)">LIVE</span></button>
+      <button class="navitem" data-page="Classifier Results" data-route="/classifier/results">Classifier Results <span>2</span></button>
+      <button class="navitem" data-page="Classifier Analysis" data-route="/classifier/analysis">Classifier Analysis</button>
+      <button class="navitem" data-page="Logs" data-route="/logs">Logs <span style="color:var(--amber)">TAIL</span></button>
+      <button class="navitem" data-page="Controls" data-route="/controls">Controls <span style="color:var(--amber)">GATE</span></button>
+    </aside>
+    <main class="canvas">
+      <div class="strip"><span>NODE: LOCAL-01</span><span class="ok">SSE: SYNCED</span><span>GPU: 1/1 READY</span><span class="live">FRAMES: 4,892</span></div>
+      <div class="ph"><i></i><b>OVERVIEW</b><em>ONE PULSE · NO CHART CLUTTER</em></div>
+      <div class="kpis">
+        <div class="kpi" data-detail="Current stage: annotate / whole-frame"><u>STAGE</u><b style="color:var(--cyan)">annotate</b></div>
+        <div class="kpi" data-detail="Frames processed: 4,892 / 6,240"><u>FRAMES %</u><b>78.4%</b></div>
+        <div class="kpi" data-detail="Live inference throughput, 60s window"><u>TOK / S</u><b>4,892</b></div>
+        <div class="kpi" data-detail="Estimated completion at current rate"><u>ETA</u><b>00:42:18</b></div>
+      </div>
+      <div class="detail hidden" id="kpi-detail">—</div>
+      <div class="row2">
+        <div class="pane">
+          <div class="ph"><i></i><b>LIVE PROGRESS</b><em>STREAMING</em></div>
+          <div class="track"><div class="fill"></div></div>
+        </div>
+        <div class="pane small">
+          <div class="ph"><i></i><b>THROUGHPUT</b><em>1 SPARK</em></div>
+          <svg class="spark" viewBox="0 0 180 34" preserveAspectRatio="none"><polyline points="0,27 15,24 30,26 45,19 60,21 75,15 90,17 105,10 120,13 135,7 150,9 180,4" fill="none" stroke="#06b6d4" stroke-width="1.5"/></svg>
+        </div>
+      </div>
+      <div class="ph"><i></i><b>JUMP TO</b><em>THE OTHER FIVE PAGES</em></div>
+      <div class="cards2">
+        <div class="card2" data-goto="cockpit">Progress →</div>
+        <div class="card2" data-goto="registry">Classifier Results →</div>
+        <div class="card2" data-goto="cli">Classifier Analysis →</div>
+        <div class="card2" data-goto="cockpit">Logs →</div>
+        <div class="card2 amber" data-goto="cli">Controls →</div>
+      </div>
+      <div class="statusrail"><span>ONE STREAM · PAGE-SCOPED FETCHES · FAIL-CLOSED ACTIONS</span><span id="route-readout">Viewing /</span></div>
+    </main>
+  </div>
+</section>
+
+<section class="view" id="view-cockpit">
+  <p class="note">Your <code>code.html</code> for the training cockpit, verbatim. Switch to Live HTML to click through it.</p>
+  <div class="switchbar"><button class="on" data-shot="cockpit">Screenshot</button><button data-live="cockpit">Live HTML</button></div>
+  <img class="shot" id="shot-cockpit" src="/files/mock-cockpit.png" alt="Cockpit mockup">
+  <iframe class="frame hidden" id="live-cockpit" src="/files/mock-cockpit.html" title="Cockpit mockup"></iframe>
+</section>
+<section class="view" id="view-cluster">
+  <p class="note">Your cluster telemetry mockup, verbatim — this is the source of the shared status/GPU strip.</p>
+  <div class="switchbar"><button class="on" data-shot="cluster">Screenshot</button><button data-live="cluster">Live HTML</button></div>
+  <img class="shot" id="shot-cluster" src="/files/mock-cluster.png" alt="Cluster mockup">
+  <iframe class="frame hidden" id="live-cluster" src="/files/mock-cluster.html" title="Cluster mockup"></iframe>
+</section>
+<section class="view" id="view-queue">
+  <p class="note">Your job queue mockup — the table and state-chip idiom for Progress and Classifier Results.</p>
+  <div class="switchbar"><button class="on" data-shot="queue">Screenshot</button><button data-live="queue">Live HTML</button></div>
+  <img class="shot" id="shot-queue" src="/files/mock-queue.png" alt="Queue mockup">
+  <iframe class="frame hidden" id="live-queue" src="/files/mock-queue.html" title="Queue mockup"></iframe>
+</section>
+<section class="view" id="view-registry">
+  <p class="note">Your benchmark registry mockup — score matrix, baseline rows, export modal.</p>
+  <div class="switchbar"><button class="on" data-shot="registry">Screenshot</button><button data-live="registry">Live HTML</button></div>
+  <img class="shot" id="shot-registry" src="/files/mock-registry.png" alt="Registry mockup">
+  <iframe class="frame hidden" id="live-registry" src="/files/mock-registry.html" title="Registry mockup"></iframe>
+</section>
+<section class="view" id="view-cli">
+  <p class="note">Your CLI launcher mockup — parameter panels, generated command, preflight guards, audit trail.</p>
+  <div class="switchbar"><button class="on" data-shot="cli">Screenshot</button><button data-live="cli">Live HTML</button></div>
+  <img class="shot" id="shot-cli" src="/files/mock-cli.png" alt="CLI mockup">
+  <iframe class="frame hidden" id="live-cli" src="/files/mock-cli.html" title="CLI mockup"></iframe>
+</section>
+
+<div class="decide">
+  <div class="q">Approve the visual direction — click one, then tell me why in the terminal.</div>
+  <div class="opts">
+    <button class="opt" data-choice="obsidian">A · Build in this exact language (Recommended)</button>
+    <button class="opt" data-choice="calm">B · Same tokens, calmer density</button>
+    <button class="opt" data-choice="tokens">C · Use screenshot palette, not the spec palette</button>
+    <button class="opt" data-choice="newbrief">D · Different language — new brief</button>
+  </div>
+  <div class="readout" id="readout">No selection yet.</div>
+</div>
+
+<script>
+(function(){
+  var views = document.querySelectorAll('.view');
+  document.querySelectorAll('.tabs button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.tabs button').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');
+      views.forEach(function(v){v.classList.remove('active');});
+      document.getElementById('view-' + b.dataset.view).classList.add('active');
+    });
+  });
+  ['cockpit','cluster','queue','registry','cli'].forEach(function(k){
+    var shot = document.querySelector('[data-shot="' + k + '"]');
+    var live = document.querySelector('[data-live="' + k + '"]');
+    shot.addEventListener('click', function(){
+      shot.classList.add('on'); live.classList.remove('on');
+      document.getElementById('shot-' + k).classList.remove('hidden');
+      document.getElementById('live-' + k).classList.add('hidden');
+    });
+    live.addEventListener('click', function(){
+      live.classList.add('on'); shot.classList.remove('on');
+      document.getElementById('live-' + k).classList.remove('hidden');
+      document.getElementById('shot-' + k).classList.add('hidden');
+    });
+  });
+  document.querySelectorAll('.navitem').forEach(function(n){
+    n.addEventListener('click', function(){
+      document.querySelectorAll('.navitem').forEach(function(x){x.classList.remove('on');});
+      n.classList.add('on');
+      document.getElementById('route-readout').textContent = 'Viewing ' + n.dataset.route + ' · ' + n.dataset.page;
+    });
+  });
+  document.querySelectorAll('.kpi').forEach(function(k){
+    k.addEventListener('click', function(){
+      var d = document.getElementById('kpi-detail');
+      d.textContent = k.dataset.detail;
+      d.classList.remove('hidden');
+    });
+  });
+  document.querySelectorAll('.card2').forEach(function(c){
+    c.addEventListener('click', function(){
+      var v = c.dataset.goto;
+      document.querySelector('.tabs button[data-view="' + v + '"]').click();
+    });
+  });
+  document.querySelectorAll('.opt').forEach(function(o){
+    o.addEventListener('click', function(){
+      document.querySelectorAll('.opt').forEach(function(x){x.classList.remove('selected');});
+      o.classList.add('selected');
+      document.getElementById('readout').textContent = 'Selected: ' + o.textContent.trim() + ' — return to terminal to continue';
+    });
+  });
+})();
+</script>
+</body>
+</html>

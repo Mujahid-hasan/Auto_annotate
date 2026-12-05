@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reopened visual direction — five designs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0d12;color:#e2e8f0;font:13px/1.55 'Segoe UI',system-ui,sans-serif;padding:0 0 30px}
+.hd{background:#111620;border-bottom:1px solid #475569;padding:14px 20px;position:sticky;top:0;z-index:20}
+.wrap{max-width:1440px;margin:0 auto;padding:0 18px}
+.kick{font:600 10px Consolas,monospace;letter-spacing:.18em;color:#22d3ee}
+h1{font:600 23px/1.2 'Segoe UI',sans-serif;letter-spacing:-.02em;margin:5px 0 6px}
+.sub{color:#94a3b8;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:16px;margin-top:18px}
+.card{background:#111620;border:1px solid #475569;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h2{font:600 15px 'Segoe UI',sans-serif;margin:0}
+.p{font:10px/1.65 Consolas,monospace;color:#94a3b8}.p b{color:#e2e8f0;font-weight:500}
+.measure{font:10px Consolas,monospace;color:#34d399}
+.framewrap{width:100%;overflow:hidden;position:relative}
+iframe{border:1px solid #475569;background:#fff;display:block;transform-origin:top left}
+a.full{font:10px Consolas,monospace;color:#22d3ee}
+button{background:#1d2939;border:1px solid #64748b;color:#e2e8f0;font:11px 'Segoe UI',sans-serif;padding:9px;cursor:pointer}
+button:hover{border-color:#22d3ee;color:#22d3ee}
+.note{border-top:1px solid #475569;margin-top:22px;padding-top:12px;font:11px/1.7 Consolas,monospace;color:#94a3b8}
+</style></head><body>
+<div class="hd"><div class="wrap"><div class="kick">DESIGN SECTION 2 · REOPENED · WIDE NET</div><h1>Five genuinely different dashboard designs</h1>
+<p class="sub">Only the visual direction is reopened. The six-page map, Option B home, static multi-page approach, backend contracts and critique hard requirements stay locked. Same product content and the same one-sparkline/one-bar discipline in every version — different composition, hierarchy, typography and colour strategy. Click <b>Choose</b> on one, or tell me the number here.</p></div></div>
+<div class="wrap"><div class="grid" id="grid"></div>
+<div class="note">After you pick one, the narrowing step generates ~3 body/layout variants of that family for a second comparison, with a tweaks bar for live iteration. Then I update the design spec and re-commit it. No product UI code and no push until you approve the written spec.</div></div>
+<script>
+const D=[
+ {n:1,f:'direction-1-rail-cockpit.html',name:'Rail Cockpit',
+  a:'Instrument cockpit — persistent left rail, reticle panels, mono micro-labels, one electric accent.',
+  r:'Your mockups’ grammar, refined and rebuilt — not copied.',
+  i:'An operator who checks live state first, then jumps to one detail page.',
+  g:'Measured 3:1 edge; shape+hue+word states; one meaning per hue; no scanline; visible legend; 11px text.',
+  m:'edge #6b7d91 · 3.48–4.66:1'},
+ {n:2,f:'direction-2-command-deck.html',name:'Command Deck',
+  a:'Top command bar, oversized numeral ribbon, hairline rules, almost no card boxes.',
+  r:'Modern operations consoles — the feeling of speed and clarity, not their content.',
+  i:'Shortest path from “what is happening” to “open the right control”.',
+  g:'Same non-colour and contrast rules; big type replaces decoration; accent only on live state.',
+  m:'edge #6b7280 · 3.0+:1 · 46px numeral scale'},
+ {n:3,f:'direction-3-data-grid.html',name:'Data Grid',
+  a:'Table-first terminal: thin labelled rail, dense ruled rows, mono-forward, colour only in state cells.',
+  r:'Telemetry tables and engineering consoles.',
+  i:'An operator who thinks in rows, columns and comparisons across many jobs.',
+  g:'Same contrast and state rules; no decorative colour anywhere; baseline is still a real violet stripe.',
+  m:'edge #6b7d91 · 3.48–4.66:1 · 11px rows'},
+ {n:4,f:'direction-4-signal-wall.html',name:'Signal Wall',
+  a:'Spatial mission-control: centred stage hero, four KPI satellites, bottom dock, deep navy.',
+  r:'Wall displays and mission-control rooms.',
+  i:'Glance-from-across-the-room status: one hero, one bar, one sparkline.',
+  g:'Same state and contrast rules; exactly one progress bar and one sparkline; dock carries all six pages.',
+  m:'edge #8095b5 · 4.15–6.46:1'},
+ {n:5,f:'direction-5-editorial-monitor.html',name:'Editorial Monitor',
+  a:'Light cool paper, large grotesk numerals, hairlines and generous whitespace — a true light theme.',
+  r:'Editorial data reporting and print instrumentation.',
+  i:'Long-session legibility with low visual fatigue, without losing the instrument discipline.',
+  g:'Same state/legend/hue rules with measured light tokens; no cream-and-serif default.',
+  m:'edge #5b6775 · 4.46–5.77:1 · accents 4.27+:1'}
+];
+const g=document.getElementById('grid');
+D.forEach(d=>{
+ const el=document.createElement('div'); el.className='card';
+ el.innerHTML='<h2>'+d.n+' · '+d.name+'</h2>'
+  +'<div class="p"><b>Aesthetic:</b> '+d.a+'<br><b>Reference:</b> '+d.r+'<br><b>Intent:</b> '+d.i+'<br><b>Guardrails:</b> '+d.g+'</div>'
+  +'<div class="measure">'+d.m+'</div>'
+  +'<a class="full" href="/files/'+d.f+'" target="_blank">Open full size ↗</a>'
+  +'<div class="framewrap"><iframe src="/files/'+d.f+'" title="'+d.name+'" loading="lazy"></iframe></div>'
+  +'<button data-choice="dir'+d.n+'">Choose '+d.n+' · '+d.name+'</button>';
+ g.appendChild(el);
+});
+function fit(){
+  document.querySelectorAll('.framewrap').forEach(w=>{
+    const s=w.clientWidth/1200;
+    const f=w.querySelector('iframe');
+    f.style.width='1200px';
+    f.style.height='780px';
+    f.style.transform='scale('+s+')';
+    w.style.height=Math.round(780*s)+'px';
+  });
+}
+fit(); window.addEventListener('resize',fit);
+</script></body></html>

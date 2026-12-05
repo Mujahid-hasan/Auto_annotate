@@ -14,8 +14,10 @@ import io
 import json
 import math
 import os
+import socket
 import threading
 import time
+import urllib.error
 import urllib.request
 
 from PIL import Image
@@ -145,7 +147,27 @@ def crop_b64(src, box, zoom=1, pad=0.0, resample="NEAREST", quality=95):
 # --------------------------------------------------------------------------
 # the model call
 # --------------------------------------------------------------------------
-def call_vlm(image_b64, prompt, max_tokens=2048, timeout=900):
+# A dropped TCP connection is not an answer, but it is not a model verdict
+# either. Retry only the transient transport failures; a deterministic HTTP
+# error (e.g. 400 on an oversized crop) must stay a rejection. After the last
+# retry the exception propagates, so propose.py's fail-closed guard still
+# aborts the frame instead of writing an empty tile (error rule E1).
+_TRANSIENT_CONNECTION_ERRORS = (
+    ConnectionResetError, ConnectionAbortedError, BrokenPipeError,
+    TimeoutError, socket.timeout,
+)
+
+
+def _is_transient_connection_error(exc):
+    if isinstance(exc, _TRANSIENT_CONNECTION_ERRORS):
+        return True
+    if isinstance(exc, urllib.error.URLError):
+        return isinstance(exc.reason, _TRANSIENT_CONNECTION_ERRORS)
+    return False
+
+
+def call_vlm(image_b64, prompt, max_tokens=2048, timeout=900,
+             retries=2, retry_backoff=0.5):
     body = {
         "model": MODEL, "temperature": 0.0, "max_tokens": max_tokens,
         "messages": [{"role": "user", "content": [
@@ -157,9 +179,16 @@ def call_vlm(image_b64, prompt, max_tokens=2048, timeout=900):
         SERVER, data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"})
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.loads(r.read())
-    return out, time.time() - t0
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                out = json.loads(r.read())
+            return out, time.time() - t0
+        except Exception as exc:
+            if _is_transient_connection_error(exc) and attempt < retries:
+                time.sleep(retry_backoff * (attempt + 1))
+                continue
+            raise
 
 
 # --------------------------------------------------------------------------

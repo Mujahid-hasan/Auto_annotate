@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "selection": {},
+  "label_states": {
+    "present": "at least one good box",
+    "verified absent": "bad drawn box, no good, no unjudged",
+    "unannotated": "no human evidence"
+  },
+  "shared_frames": [],
+  "person_frames": [],
+  "frames": [
+    {
+      "image": "20260207_023019__2087758.jpg",
+      "sets": [],
+      "states": {
+        "telehandler": "present",
+        "mixer": "unannotated",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260213_033030__2114007.jpg",
+      "sets": [],
+      "states": {
+        "telehandler": "present",
+        "mixer": "unannotated",
+        "person": "unannotated"
+      }
+    },
+    {
+      "image": "20260210_022550__2100672.jpg",
+      "sets": [],
+      "states": {
+        "telehandler": "present",
+        "mixer": "unannotated",
+        "person": "unannotated"
+      }
+    }
+  ],
+  "counts": {}
+}

@@ -1,0 +1,1460 @@
+<!DOCTYPE html><html class="dark" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="web_dashboard" name="shell-type">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;family=JetBrains+Mono:wght@100..900&amp;family=Space+Grotesk:wght@100..900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<style>
+    @layer base {
+      html, body { margin:0; padding:0; }
+      body { overscroll-behavior:none; }
+      main > :first-child { margin-top:0!important; }
+      main > :last-child { margin-bottom:0!important; }
+    }
+    ::-webkit-scrollbar { display:none; }
+    .custom-scrollbar::-webkit-scrollbar { display:block; width:4px; height:4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background:#334155; border-radius:2px; }
+  </style>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface": "#080c13",
+            "surface-dim": "#080c13",
+            "surface-container-lowest": "#05080e",
+            "surface-container-low": "#0d131e",
+            "surface-container": "#131b29",
+            "surface-container-high": "#1b2536",
+            "surface-container-highest": "#243247",
+            "surface-bright": "#2e3f59",
+            "on-surface": "#e2e8f0",
+            "on-surface-variant": "#94a3b8",
+            "outline": "#475569",
+            "outline-variant": "#1e293b",
+            // Semantic Accent Palette
+            "emerald-accent": "#10b981",
+            "emerald-glow": "rgba(16, 185, 129, 0.25)",
+            "amber-accent": "#f59e0b",
+            "amber-glow": "rgba(245, 158, 11, 0.25)",
+            "cyan-accent": "#06b6d4",
+            "cyan-glow": "rgba(6, 182, 212, 0.25)",
+            "violet-accent": "#8b5cf6",
+            "violet-glow": "rgba(139, 92, 246, 0.25)",
+            "rose-accent": "#ef4444",
+            "rose-glow": "rgba(239, 68, 68, 0.25)",
+            // Compatibility bridges
+            "primary": "#38bdf8",
+            "primary-container": "#0284c7",
+            "on-primary-container": "#f0f9ff",
+            "tertiary": "#10b981",
+            "tertiary-container": "#059669",
+            "error": "#f87171",
+            "error-container": "#991b1b"
+          },
+          fontFamily: {
+            "body-sm": ["Geist", "sans-serif"],
+            "body-md": ["Geist", "sans-serif"],
+            "body-lg": ["Geist", "sans-serif"],
+            "headline-sm": ["Space Grotesk", "sans-serif"],
+            "headline-md": ["Space Grotesk", "sans-serif"],
+            "headline-lg": ["Space Grotesk", "sans-serif"],
+            "headline-xl": ["Space Grotesk", "sans-serif"],
+            "data-metric": ["JetBrains Mono", "monospace"],
+            "data-display": ["JetBrains Mono", "monospace"],
+            "label-sm": ["JetBrains Mono", "monospace"],
+            "label-md": ["JetBrains Mono", "monospace"]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface font-body-md text-[13px] text-on-surface antialiased min-h-screen selection:bg-cyan-500/30 selection:text-cyan-200">
+<!-- LEFT SIDEBAR PERSISTENT NAVIGATION -->
+<aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest border-r border-slate-800/80 z-50 flex flex-col justify-between py-3">
+<div class="flex flex-col gap-3">
+<!-- Brand Logo / Station Badge -->
+<div class="px-4 py-1.5 flex items-center justify-between border-b border-slate-800/60 pb-3">
+<div class="flex items-center gap-2">
+<div class="w-2.5 h-2.5 rounded-full bg-cyan-accent shadow-[0_0_8px_#06b6d4] animate-pulse"></div>
+<span class="font-headline-sm uppercase tracking-wider text-cyan-accent font-bold text-sm">NEXUS // OPS</span>
+</div>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-cyan-300 font-label-sm text-[10px] border border-cyan-500/20">v3.4-PROD</span>
+</div>
+<!-- Station / Workspace Synced Card -->
+<div class="px-3">
+<div class="bg-surface-container-low p-2.5 rounded border border-slate-800 flex flex-col gap-1 shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-[10px]">
+<span>ORCHESTRATOR POOL</span>
+<span class="text-emerald-accent flex items-center gap-1 font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-accent animate-ping"></span>
+              SYNCED
+            </span>
+</div>
+<div class="font-headline-sm text-sm text-on-surface font-medium truncate">Distributed Ray v2.38</div>
+<div class="text-[11px] text-slate-400 font-mono">DDP Cluster • 4 Nodes Active</div>
+</div>
+</div>
+<!-- Navigation Modules -->
+<div class="px-3">
+<div class="font-label-sm text-[10px] uppercase tracking-wider text-slate-400 px-2 mb-1.5 font-semibold">Control Plane</div>
+<nav class="flex flex-col gap-1"><a class="flex items-center justify-between px-2.5 py-2 rounded text-slate-400 hover:bg-surface-container hover:text-slate-200 transition-all text-xs" href="{{DATA:SCREEN:SCREEN_18}}"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[17px] text-cyan-400">hub</span><span>Studio &amp; Training</span></div></a><a class="flex items-center justify-between px-2.5 py-2 rounded text-slate-400 hover:bg-surface-container hover:text-slate-200 transition-all text-xs" href="{{DATA:SCREEN:SCREEN_16}}"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[17px] text-emerald-400">vital_signs</span><span>Cluster Telemetry</span></div><span class="px-1 rounded bg-emerald-950/60 text-emerald-400 text-[9px] font-mono">4 GPU</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded bg-cyan-950/40 text-cyan-300 border border-cyan-500/30 font-medium text-xs shadow-[0_0_12px_rgba(6,182,212,0.15)]" href="{{DATA:SCREEN:SCREEN_2}}"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[17px] text-cyan-400">reorder</span><span>Job Queue &amp; Quotas</span></div><div class="flex items-center gap-1.5"><span class="px-1 rounded bg-cyan-900/60 text-cyan-300 text-[9px] font-mono">9 QUEUE</span><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span></div></a><a class="flex items-center justify-between px-2.5 py-2 rounded text-slate-400 hover:bg-surface-container hover:text-slate-200 transition-all text-xs" href="{{DATA:SCREEN:SCREEN_4}}"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[17px] text-violet-400">model_training</span><span>Registry &amp; Benchmarks</span></div><span class="px-1 rounded bg-violet-950/60 text-violet-400 text-[9px] font-mono">4 CKPT</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded text-slate-400 hover:bg-surface-container hover:text-slate-200 transition-all text-xs" href="{{DATA:SCREEN:SCREEN_12}}"><div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[17px] text-amber-400">terminal</span><span>CLI Orchestrator</span></div><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-mono font-bold animate-pulse">RUNNER</span></a></nav>
+</div>
+<!-- Engine Stack Status -->
+<div class="px-3">
+<div class="font-label-sm text-[10px] uppercase tracking-wider text-slate-400 px-2 mb-1.5 font-semibold">Engine Services</div>
+<div class="flex flex-col gap-1 font-label-sm text-[11px]">
+<div class="flex items-center justify-between px-2 py-1 bg-surface-container/60 rounded border border-slate-800/60">
+<span class="text-slate-300 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>vLLM Runtime
+            </span>
+<span class="text-emerald-400 font-mono">:9013 UP</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 bg-surface-container/60 rounded border border-slate-800/60">
+<span class="text-slate-300 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Ray Workers
+            </span>
+<span class="text-cyan-400 font-mono">16/16 READY</span>
+</div>
+<div class="flex items-center justify-between px-2 py-1 bg-surface-container/60 rounded border border-slate-800/60">
+<span class="text-slate-300 flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>Triton Harness
+            </span>
+<span class="text-violet-300 font-mono">VAL-PASS</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Daemon Process Monitor Footer -->
+<div class="px-3 flex flex-col gap-2 border-t border-slate-800/80 pt-3">
+<div class="p-2 bg-surface-container-low rounded border border-slate-800 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-cyan-400 text-[18px]">dns</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-[9px] text-slate-400 uppercase">DAEMON PID</span>
+<span class="font-data-metric text-xs text-slate-200">4812 (active)</span>
+</div>
+</div>
+<span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981]"></span>
+</div>
+<div class="flex items-center justify-between font-label-sm text-[10px] text-slate-400 px-1">
+<span>CLUSTER UPTIME</span>
+<span class="text-slate-200 font-mono">99.982% (42d)</span>
+</div>
+</div>
+</aside>
+<!-- MAIN VIEWPORT (pl-64) -->
+<div class="pl-64 flex flex-col min-h-screen">
+<!-- Top System Header Bar -->
+<header class="fixed top-0 left-64 right-0 h-14 bg-surface-dim/95 backdrop-blur-md z-40 px-6 border-b border-slate-800 flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-5">
+<div class="flex items-center gap-2 font-label-md text-xs">
+<span class="text-slate-400">NEXUS</span>
+<span class="text-slate-600">/</span>
+<span class="text-slate-400">TRAINING</span>
+<span class="text-slate-600">/</span>
+<span class="text-cyan-400 font-semibold tracking-wide flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+            DISTRIBUTED_CORE_V3
+          </span>
+</div>
+<div class="h-4 w-px bg-slate-800"></div>
+<div class="flex items-center gap-1.5 bg-surface-container-high/80 border border-slate-700/60 px-2 py-0.5 rounded text-xs">
+<span class="material-symbols-outlined text-[13px] text-emerald-400">sensors</span>
+<span class="font-label-sm text-[11px] text-slate-200">NODE: PROD-LOCAL-01</span>
+</div>
+<!-- Live status chips -->
+<div class="hidden xl:flex items-center gap-3 font-label-sm text-[11px]">
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-950/40 border border-emerald-500/30 text-emerald-300">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+<span>vLLM: 9013 ONLINE</span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-cyan-950/40 border border-cyan-500/30 text-cyan-300">
+<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+<span>SSE STREAM: 4,892 tok/s</span>
+</div>
+<div class="flex items-center gap-1.5 px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700 text-slate-300">
+<span>WILSON CONF: 98.4%</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<!-- Interactive Job Controls -->
+<div class="flex items-center gap-1 bg-surface-container-high border border-slate-700 p-1 rounded">
+<button class="p-1 rounded text-emerald-400 hover:bg-emerald-950/50 hover:text-emerald-300 transition-colors" title="Play Pipeline">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+<button class="p-1 rounded text-amber-400 hover:bg-amber-950/50 hover:text-amber-300 transition-colors" title="Pause Pipeline">
+<span class="material-symbols-outlined text-[16px]">pause</span>
+</button>
+<button class="p-1 rounded text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition-colors" title="Reset Step">
+<span class="material-symbols-outlined text-[16px]">restart_alt</span>
+</button>
+<button class="p-1 rounded text-cyan-400 hover:bg-cyan-950/50 hover:text-cyan-300 transition-colors" onclick="scrollToCLI()" title="Open CLI Launch">
+<span class="material-symbols-outlined text-[16px]">terminal</span>
+</button>
+</div>
+<div class="h-4 w-px bg-slate-800"></div>
+<button class="bg-cyan-600 hover:bg-cyan-500 text-white font-headline-sm text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-1.5 shadow-[0_0_12px_rgba(6,182,212,0.35)] transition-all" onclick="toggleLaunchModal(true)">
+<span class="material-symbols-outlined text-[15px]">rocket_launch</span>
+<span>Launch Run</span>
+</button>
+</div>
+</header>
+<!-- CONTENT BODY -->
+<main class="flex-1 pt-14 pb-12 w-full px-6 bg-surface"><div class="flex flex-col w-full">
+<!-- TOP LEVEL VIEW HEADER & FAST CONTROLS -->
+<section class="flex flex-col gap-space-sm mb-space-md">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm bg-surface-container-low p-space-md rounded shadow-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs font-label-sm text-outline">
+<span>ORCHESTRATOR</span>
+<span class="text-surface-variant">/</span>
+<span>SCHEDULER_SLURM_K8S</span>
+<span class="text-surface-variant">/</span>
+<span class="text-primary-container font-label-md">QUOTA_GOVERNANCE_ACTIVE</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Job Queue &amp; Quota Manager</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">
+          Multi-tenant workload scheduling, priority preemption matrix, and dynamic GPU quota governance.
+        </p>
+</div>
+<!-- Quick Action Toolbar -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<button class="bg-primary-container hover:bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm px-space-md py-space-xs rounded flex items-center gap-1.5 shadow-[0_0_12px_rgba(0,210,255,0.25)] transition-all" onclick="toggleModal('modal-submit-job')">
+<span class="material-symbols-outlined text-[16px]">add_task</span>
+<span>+ Submit New Job</span>
+</button>
+<button class="bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm px-space-md py-space-xs rounded flex items-center gap-1.5 transition-all" onclick="simulatePreemption()">
+<span class="material-symbols-outlined text-[16px] text-secondary">tune</span>
+<span>Simulate Preemption</span>
+</button>
+<button class="bg-surface-container-lowest hover:bg-error-container text-error font-label-sm text-label-sm px-space-md py-space-xs rounded flex items-center gap-1.5 transition-all" onclick="confirmDrain()">
+<span class="material-symbols-outlined text-[15px]">power_settings_new</span>
+<span>Drain Node</span>
+</button>
+<div class="flex items-center gap-1 bg-surface-container-high px-space-xs py-1 rounded">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-tertiary">DRF SCHEDULER: RUNNING</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 1. TOP OVERVIEW METRIC RAIL (5 KPI CARDS) -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-space-sm mb-space-md">
+<!-- Card 1: GPU Allocation -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary-container">memory</span>
+          GPU POOL LOAD
+        </span>
+<span class="text-tertiary font-label-sm">87.5%</span>
+</div>
+<div class="my-space-xs">
+<div class="font-data-display text-data-display text-on-surface">28 <span class="text-body-md text-on-surface-variant">/ 32 H100</span></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">32x SXM5 80GB Interconnected</p>
+</div>
+<!-- Segmented Bar -->
+<div class="flex flex-col gap-1">
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden flex">
+<div class="bg-primary-container h-full" style="width: 43.75%" title="Research: 14"></div>
+<div class="bg-secondary-fixed-dim h-full" style="width: 31.25%" title="Production AV: 10"></div>
+<div class="bg-tertiary h-full" style="width: 12.5%" title="Staging NLP: 4"></div>
+<div class="bg-surface-variant h-full" style="width: 12.5%" title="Free: 4"></div>
+</div>
+<div class="flex justify-between font-label-sm text-[9px] text-outline">
+<span class="text-primary-container">RES: 14</span>
+<span class="text-secondary-fixed-dim">PROD: 10</span>
+<span class="text-tertiary">STG: 4</span>
+<span class="text-on-surface-variant">FREE: 4</span>
+</div>
+</div>
+</div>
+<!-- Card 2: Running Workloads -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-tertiary">rocket_launch</span>
+          RUNNING JOBS
+        </span>
+<span class="text-tertiary flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-ping"></span>
+          ACTIVE
+        </span>
+</div>
+<div class="my-space-xs">
+<div class="font-data-display text-data-display text-on-surface">6 <span class="text-body-md text-on-surface-variant">Jobs</span></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">4 Distributed DDP • 2 LoRA</p>
+</div>
+<div class="flex items-center gap-1 bg-surface-container px-space-xs py-1 rounded">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Ray Clusters:</span>
+<span class="font-data-metric text-data-metric text-tertiary">4 Synced Nodes</span>
+</div>
+</div>
+<!-- Card 3: Queued Tasks -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-secondary">hourglass_top</span>
+          QUEUED WORKLOADS
+        </span>
+<span class="text-secondary font-label-sm">SLURM+K8S</span>
+</div>
+<div class="my-space-xs">
+<div class="font-data-display text-data-display text-on-surface">9 <span class="text-body-md text-on-surface-variant">Pending</span></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Est. Queue Wait: 14m 20s</p>
+</div>
+<div class="w-full bg-surface-container px-space-xs py-1 rounded flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Next Slot:</span>
+<span class="text-secondary font-data-metric">node-03 (~12m)</span>
+</div>
+</div>
+<!-- Card 4: Preemption & SLA -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-tertiary">verified</span>
+          DISPATCH SLA
+        </span>
+<span class="text-tertiary font-label-sm">PASSING</span>
+</div>
+<div class="my-space-xs">
+<div class="font-data-display text-data-display text-on-surface">99.4% <span class="text-body-md text-on-surface-variant">SLA</span></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">2 Preemptions recorded this hr</p>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm bg-surface-container px-space-xs py-1 rounded">
+<span class="text-on-surface-variant">Checkpoint Loss:</span>
+<span class="text-tertiary font-data-metric">0.00% (S3 auto)</span>
+</div>
+</div>
+<!-- Card 5: Dynamic Compute Burn Rate -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-primary-container">monetization_on</span>
+          CLUSTER BURN
+        </span>
+<span class="text-primary-container font-label-sm">REALTIME</span>
+</div>
+<div class="my-space-xs">
+<div class="font-data-display text-data-display text-on-surface">$184.20<span class="text-body-md text-on-surface-variant">/hr</span></div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Node Rate: $6.58 / H100 SXM5 / hr</p>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm bg-surface-container px-space-xs py-1 rounded">
+<span class="text-on-surface-variant">Daily Forecast:</span>
+<span class="text-primary font-data-metric">$4,420.80</span>
+</div>
+</div>
+</section>
+<!-- 2. TENANT QUOTA & GPU RESERVATION MATRIX -->
+<section class="flex flex-col gap-space-xs mb-space-md">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[18px]">group_work</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Tenant Quotas &amp; GPU Reservations</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant">4 Active Tenants</span>
+</div>
+<div class="flex items-center gap-2 font-label-sm text-label-sm text-on-surface-variant">
+<span>ENFORCEMENT MODE: STRICT HARD-CAP W/ VOLATILE BURST</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-space-sm">
+<!-- Tenant 1: Research Core -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Research Core</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-primary-container font-semibold">Tier 1 (High)</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Team AI-Lab • org:research</span>
+<!-- Metrics Matrix -->
+<div class="bg-surface-container p-space-xs rounded my-space-xs flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Quota Reserved:</span>
+<span class="font-data-metric text-on-surface">16x H100</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Currently In Use:</span>
+<span class="font-data-metric text-primary-container">14 H100 (87.5%)</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Burstable Headroom:</span>
+<span class="font-data-metric text-tertiary">+4 H100 Allowed</span>
+</div>
+</div>
+<!-- Budget Bar -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Monthly Cap Burn:</span>
+<span class="font-data-metric text-on-surface">68% ($32,640)</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full" style="width: 68%"></div>
+</div>
+</div>
+</div>
+<!-- Tenant Actions -->
+<div class="flex items-center justify-between gap-1 pt-space-xs mt-space-xs">
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-on-surface transition-colors flex items-center gap-1" onclick="editQuota('Research Core', 16, 'Tier 1')">
+<span class="material-symbols-outlined text-[13px]">edit_note</span> Edit Limits
+          </button>
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-secondary transition-colors" onclick="revokeBurst('Research Core')">
+            Burst: +4 H100
+          </button>
+</div>
+</div>
+<!-- Tenant 2: Autonomous Vision -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Autonomous Vision</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-error-container text-on-error-container font-semibold">Tier 0 (Critical)</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Team AV • org:drive-sys</span>
+<div class="bg-surface-container p-space-xs rounded my-space-xs flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Quota Reserved:</span>
+<span class="font-data-metric text-on-surface">8x H100</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Currently In Use:</span>
+<span class="font-data-metric text-error">8 H100 (100% MAX)</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Burstable Headroom:</span>
+<span class="font-data-metric text-outline">0 H100 (Exhausted)</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Monthly Cap Burn:</span>
+<span class="font-data-metric text-error">92% ($44,160)</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+<div class="bg-error h-full" style="width: 92%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1 pt-space-xs mt-space-xs">
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-on-surface transition-colors flex items-center gap-1" onclick="editQuota('Autonomous Vision', 8, 'Tier 0')">
+<span class="material-symbols-outlined text-[13px]">edit_note</span> Edit Limits
+          </button>
+<span class="font-label-sm text-label-sm px-2 py-1 bg-surface-container rounded text-outline">
+            No Burst
+          </span>
+</div>
+</div>
+<!-- Tenant 3: NLP Foundation -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">NLP Foundation</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-primary-container font-semibold">Tier 1 (High)</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Team LLM-Train • org:nlp</span>
+<div class="bg-surface-container p-space-xs rounded my-space-xs flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Quota Reserved:</span>
+<span class="font-data-metric text-on-surface">8x H100</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Currently In Use:</span>
+<span class="font-data-metric text-primary">6 H100 (75%)</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Burstable Headroom:</span>
+<span class="font-data-metric text-tertiary">+2 H100 Available</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Monthly Cap Burn:</span>
+<span class="font-data-metric text-on-surface">45% ($21,600)</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full" style="width: 45%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1 pt-space-xs mt-space-xs">
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-on-surface transition-colors flex items-center gap-1" onclick="editQuota('NLP Foundation', 8, 'Tier 1')">
+<span class="material-symbols-outlined text-[13px]">edit_note</span> Edit Limits
+          </button>
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-secondary transition-colors" onclick="revokeBurst('NLP Foundation')">
+            Burst: +2 H100
+          </button>
+</div>
+</div>
+<!-- Tenant 4: Evaluation & Alignment -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Evaluation &amp; Alignment</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-secondary font-semibold">Tier 2 (Preemptible)</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Team Eval • org:safety</span>
+<div class="bg-surface-container p-space-xs rounded my-space-xs flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Quota Reserved:</span>
+<span class="font-data-metric text-on-surface">4x H100</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Currently In Use:</span>
+<span class="font-data-metric text-tertiary">0 H100 (Idle)</span>
+</div>
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Burstable Headroom:</span>
+<span class="font-data-metric text-tertiary">+4 H100 Available</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface-variant">Monthly Cap Burn:</span>
+<span class="font-data-metric text-on-surface">12% ($5,760)</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1.5 rounded-full overflow-hidden">
+<div class="bg-tertiary h-full" style="width: 12%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-1 pt-space-xs mt-space-xs">
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-on-surface transition-colors flex items-center gap-1" onclick="editQuota('Evaluation &amp; Alignment', 4, 'Tier 2')">
+<span class="material-symbols-outlined text-[13px]">edit_note</span> Edit Limits
+          </button>
+<button class="font-label-sm text-label-sm px-2 py-1 bg-surface-container hover:bg-surface-container-high rounded text-secondary transition-colors" onclick="revokeBurst('Evaluation &amp; Alignment')">
+            Burst: +4 H100
+          </button>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. INTERACTIVE JOB QUEUE & SCHEDULER COCKPIT -->
+<section class="flex flex-col gap-space-xs mb-space-md">
+<div class="bg-surface-container-low rounded p-space-md shadow-sm flex flex-col gap-space-sm">
+<!-- Queue Header with Tabs and Filters -->
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-sm">
+<!-- Tabs -->
+<div class="flex flex-wrap items-center gap-1 bg-surface-container p-1 rounded">
+<button class="queue-tab px-space-md py-1 rounded bg-primary-container text-on-primary-fixed font-headline-sm text-headline-sm font-semibold transition-all shadow-sm" id="tab-all" onclick="filterQueue('all')">
+            All Workloads (15)
+          </button>
+<button class="queue-tab px-space-md py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-headline-sm text-headline-sm transition-all flex items-center gap-1.5" id="tab-running" onclick="filterQueue('running')">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+            Running (6)
+          </button>
+<button class="queue-tab px-space-md py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-headline-sm text-headline-sm transition-all flex items-center gap-1.5" id="tab-queued" onclick="filterQueue('queued')">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            Queued (9)
+          </button>
+<button class="queue-tab px-space-md py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-headline-sm text-headline-sm transition-all flex items-center gap-1.5" id="tab-preempted" onclick="filterQueue('preempted')">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+            Preempted (2)
+          </button>
+<button class="queue-tab px-space-md py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-headline-sm text-headline-sm transition-all" id="tab-completed" onclick="filterQueue('completed')">
+            Completed (142 today)
+          </button>
+</div>
+<!-- Filter Row -->
+<div class="flex flex-wrap items-center gap-space-xs">
+<!-- Search -->
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-2 text-[15px] text-outline">search</span>
+<input class="bg-surface-container-lowest text-on-surface placeholder:text-outline font-label-sm text-label-sm pl-7 pr-3 py-1.5 rounded border-0 focus:outline-none focus:ring-1 focus:ring-primary-container w-52" id="queue-search" oninput="applyFilters()" placeholder="Filter job, hash, or model..." type="text">
+</div>
+<!-- Tenant Select -->
+<select class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1.5 rounded border-0 focus:ring-1 focus:ring-primary-container" id="filter-tenant" onchange="applyFilters()">
+<option value="all">All Tenants</option>
+<option value="Research Core">Research Core</option>
+<option value="Autonomous Vision">Autonomous Vision</option>
+<option value="NLP Foundation">NLP Foundation</option>
+<option value="Evaluation &amp; Alignment">Evaluation &amp; Alignment</option>
+</select>
+<!-- GPU Type -->
+<select class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1.5 rounded border-0 focus:ring-1 focus:ring-primary-container" id="filter-gpu" onchange="applyFilters()">
+<option value="all">GPU Arch: All</option>
+<option value="H100 SXM5">H100 SXM5 (80GB)</option>
+<option value="A100 80GB">A100 SXM4 (80GB)</option>
+</select>
+<!-- Sort Priority -->
+<button class="bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm px-2.5 py-1.5 rounded flex items-center gap-1 transition-colors" onclick="toggleSort()">
+<span class="material-symbols-outlined text-[15px] text-primary-container">swap_vert</span>
+<span id="sort-label">Sort: Priority Desc</span>
+</button>
+</div>
+</div>
+<!-- High-Density Queue Data Table -->
+<div class="w-full overflow-x-auto rounded bg-surface-container-lowest">
+<table class="w-full text-left border-collapse" id="job-table">
+<thead>
+<tr class="bg-surface-container text-outline font-label-sm text-label-sm uppercase tracking-wider">
+<th class="px-3 py-2">Job ID / Run Name</th>
+<th class="px-3 py-2">Tenant / User</th>
+<th class="px-3 py-2">Priority (Tier)</th>
+<th class="px-3 py-2">Allocation</th>
+<th class="px-3 py-2">Status</th>
+<th class="px-3 py-2">Walltime / Wait</th>
+<th class="px-3 py-2">Preemptible</th>
+<th class="px-3 py-2 text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container font-body-sm text-body-sm text-on-surface">
+<!-- Row 1: LLaMA-3 DPO (Running, Tier 1) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="950" data-status="running" data-tenant="Research Core">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-primary-container">#4109</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">llama3-70b-dpo-stage2</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">ckpt: 48f09b • DDP 4-Node</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">Research Core</span>
+<span class="block font-label-sm text-[10px] text-outline">user: d_chen</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-primary">950</span>
+<span class="px-1 rounded bg-surface-container-highest text-[10px] text-on-surface-variant">Tier 1</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-primary-container">8x H100</span>
+<span class="block text-[10px] text-outline">SXM5 80GB</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-tertiary-container/30 text-tertiary font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-ping"></span>
+                  RUNNING
+                </span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-on-surface">04:18:22</span>
+<span class="text-outline"> / 12:00:00</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-outline">NO (Locked)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container" onclick="inspectJob(4109)" title="Inspect Telemetry Logs">
+<span class="material-symbols-outlined text-[15px]">terminal</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-secondary" onclick="pauseJob(4109)" title="Pause Training Step">
+<span class="material-symbols-outlined text-[15px]">pause</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="checkpointStop(4109)" title="Checkpoint &amp; Stop">
+<span class="material-symbols-outlined text-[15px]">save</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: CLIP v2 Contrastive (Running, Tier 0) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="990" data-status="running" data-tenant="Autonomous Vision">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-primary-container">#4112</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">clip-v2-contrastive-align</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">ckpt: 19a3b8 • Ray Actor</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">Autonomous Vision</span>
+<span class="block font-label-sm text-[10px] text-outline">user: m_keller</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-error">990</span>
+<span class="px-1 rounded bg-error-container text-[10px] text-on-error-container">Tier 0</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-primary-container">8x H100</span>
+<span class="block text-[10px] text-outline">SXM5 80GB</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-tertiary-container/30 text-tertiary font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary animate-ping"></span>
+                  RUNNING
+                </span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-on-surface">01:42:10</span>
+<span class="text-outline"> / 06:00:00</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-outline">NO (Critical)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container" onclick="inspectJob(4112)" title="Inspect Telemetry Logs">
+<span class="material-symbols-outlined text-[15px]">terminal</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-secondary" onclick="pauseJob(4112)" title="Pause Training Step">
+<span class="material-symbols-outlined text-[15px]">pause</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="checkpointStop(4112)" title="Checkpoint &amp; Stop">
+<span class="material-symbols-outlined text-[15px]">save</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Qwen 2.5 LoRA (Running, Preemptible) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="820" data-status="running" data-tenant="NLP Foundation">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-primary-container">#4115</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">qwen2.5-lora-annotation-sft</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">LoRA r=64 • Deepspeed-Z3</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">NLP Foundation</span>
+<span class="block font-label-sm text-[10px] text-outline">user: s_ram</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-primary">820</span>
+<span class="px-1 rounded bg-surface-container-highest text-[10px] text-on-surface-variant">Tier 1</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-primary-container">4x H100</span>
+<span class="block text-[10px] text-outline">SXM5 80GB</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary-container/30 text-tertiary font-label-sm text-[11px] font-semibold">
+                  RUNNING
+                </span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-on-surface">02:11:05</span>
+<span class="text-outline"> / 04:00:00</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-secondary-container/40 text-secondary">YES (Yield 60s)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container" onclick="inspectJob(4115)" title="Inspect Telemetry Logs">
+<span class="material-symbols-outlined text-[15px]">terminal</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-secondary" onclick="pauseJob(4115)" title="Pause Training Step">
+<span class="material-symbols-outlined text-[15px]">pause</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="checkpointStop(4115)" title="Checkpoint &amp; Stop">
+<span class="material-symbols-outlined text-[15px]">save</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Whisper Large v3 Distil (Running) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="710" data-status="running" data-tenant="Research Core">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-primary-container">#4120</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">whisper-large-v3-distil</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">kd-teacher: v3-raw • FP16</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">Research Core</span>
+<span class="block font-label-sm text-[10px] text-outline">user: j_novak</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-primary">710</span>
+<span class="px-1 rounded bg-surface-container-highest text-[10px] text-on-surface-variant">Tier 1</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-primary-container">2x H100</span>
+<span class="block text-[10px] text-outline">SXM5 80GB</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary-container/30 text-tertiary font-label-sm text-[11px] font-semibold">
+                  RUNNING
+                </span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-on-surface">00:35:44</span>
+<span class="text-outline"> / 02:00:00</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-secondary-container/40 text-secondary">YES (Yield 60s)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container" onclick="inspectJob(4120)" title="Inspect Telemetry Logs">
+<span class="material-symbols-outlined text-[15px]">terminal</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-surface-container-high text-secondary" onclick="pauseJob(4120)" title="Pause Training Step">
+<span class="material-symbols-outlined text-[15px]">pause</span>
+</button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="checkpointStop(4120)" title="Checkpoint &amp; Stop">
+<span class="material-symbols-outlined text-[15px]">save</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Mistral NeMo FP8 (Queued, Tier 2) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="450" data-status="queued" data-tenant="Evaluation &amp; Alignment">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-secondary">#4122</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">mistral-nemo-fp8-eval-matrix</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">vLLM Bench • fp8-tensorrt</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">Evaluation &amp; Alignment</span>
+<span class="block font-label-sm text-[10px] text-outline">user: k_sato</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-secondary">450</span>
+<span class="px-1 rounded bg-surface-container-highest text-[10px] text-on-surface-variant">Tier 2</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-on-surface">4x H100</span>
+<span class="block text-[10px] text-outline">SXM5 80GB</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-highest text-secondary font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  QUEUED (18m)
+                </span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-secondary">Est. ~12m</span>
+<span class="block text-[10px] text-outline">wait: node-03 slot</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">YES (Preemptible)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container flex items-center gap-1" onclick="bumpPriority(4122)" title="Promote in Scheduling Matrix">
+<span class="material-symbols-outlined text-[13px]">arrow_upward</span> Bump
+                  </button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="cancelJob(4122)" title="Cancel Queue Item">
+<span class="material-symbols-outlined text-[15px]">close</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 6: DeepSeek Coder RL (Queued, Tier 1) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="680" data-status="queued" data-tenant="NLP Foundation">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-secondary">#4123</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">deepseek-coder-rl-reinforce</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">PPO-Rollout • Megatron-LM</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">NLP Foundation</span>
+<span class="block font-label-sm text-[10px] text-outline">user: l_vasquez</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-primary">680</span>
+<span class="px-1 rounded bg-surface-container-highest text-[10px] text-on-surface-variant">Tier 1</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-on-surface">8x H100</span>
+<span class="block text-[10px] text-outline">SXM5 80GB</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-highest text-secondary font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  QUEUED (34m)
+                </span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-secondary">Est. ~45m</span>
+<span class="block text-[10px] text-outline">quota throttle</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-outline">NO (Protected)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container flex items-center gap-1" onclick="bumpPriority(4123)" title="Promote in Scheduling Matrix">
+<span class="material-symbols-outlined text-[13px]">arrow_upward</span> Bump
+                  </button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="cancelJob(4123)" title="Cancel Queue Item">
+<span class="material-symbols-outlined text-[15px]">close</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 7: Synthetic Math Gen (Preempted) -->
+<tr class="job-row hover:bg-surface-container-high/40 transition-colors" data-gpu="H100 SXM5" data-priority="320" data-status="preempted" data-tenant="Research Core">
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-2">
+<span class="font-data-metric text-data-metric text-error">#4118</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-medium text-on-surface">synthetic-math-generation</span>
+<span class="font-label-sm text-[10px] text-outline font-mono">Rejection Sampler • vLLM</span>
+</div>
+</div>
+</td>
+<td class="px-3 py-2.5">
+<span class="text-on-surface font-medium">Research Core</span>
+<span class="block font-label-sm text-[10px] text-outline">user: d_chen</span>
+</td>
+<td class="px-3 py-2.5">
+<div class="flex items-center gap-1.5">
+<span class="font-data-metric text-data-metric font-semibold text-secondary">320</span>
+<span class="px-1 rounded bg-surface-container-highest text-[10px] text-on-surface-variant">Tier 2</span>
+</div>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-outline">4x H100</span>
+<span class="block text-[10px] text-outline">Yielded to #4112</span>
+</td>
+<td class="px-3 py-2.5">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error-container/40 text-error font-label-sm text-[11px] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  PREEMPTED
+                </span>
+<span class="block text-[10px] text-outline mt-0.5">S3 Snap: s3://nexus-ckpt/4118</span>
+</td>
+<td class="px-3 py-2.5 font-data-metric text-data-metric">
+<span class="text-outline">Paused @ step 4,200</span>
+<span class="block text-[10px] text-outline">ready to resume</span>
+</td>
+<td class="px-3 py-2.5 font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 rounded bg-secondary-container/40 text-secondary">YES (Volatile)</span>
+</td>
+<td class="px-3 py-2.5 text-right">
+<div class="flex items-center justify-end gap-1 font-label-sm">
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-primary-container flex items-center gap-1" onclick="requeueJob(4118)" title="Requeue with High Priority">
+<span class="material-symbols-outlined text-[13px]">refresh</span> Resume
+                  </button>
+<button class="p-1 rounded bg-surface-container hover:bg-error-container text-error" onclick="cancelJob(4118)" title="Discard Preempted State">
+<span class="material-symbols-outlined text-[15px]">delete_sweep</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination / Footer Status Bar -->
+<div class="flex flex-col sm:flex-row items-center justify-between text-outline font-label-sm text-label-sm pt-space-xs gap-2">
+<div class="flex items-center gap-2">
+<span>Showing 7 of 15 Active Scheduling Entries</span>
+<span>•</span>
+<span class="text-tertiary">Scheduler Latency: 1.2ms (DRF loop)</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface">Prev</button>
+<span class="px-2 py-1 text-on-surface font-data-metric">Page 1 / 1</span>
+<button class="px-2 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface">Next</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 4. PREEMPTION POLICY & AUTOMATED NODE BALANCING CONFIGURATION -->
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-space-sm mb-space-md">
+<!-- Policy 1: Auto-Preemption Engine -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary-container text-[18px]">security</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Graceful SIGTERM Preemption</h3>
+</div>
+<!-- Toggle -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" id="toggle-preempt" type="checkbox">
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Sends an early 60-second checkpoint notification hook to container runtimes before Ray/Kubernetes evicts GPU allocations. Zero loss state guarantee.
+        </p>
+</div>
+<div class="bg-surface-container p-space-xs rounded font-label-sm text-label-sm mt-space-sm flex justify-between items-center">
+<span class="text-on-surface-variant">Grace Period:</span>
+<span class="text-tertiary font-data-metric">60s Hard Timeout (S3 Stream)</span>
+</div>
+</div>
+<!-- Policy 2: DRF Multi-Resource Balancing -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-[18px]">balance</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Fair-Share Algorithm: DRF</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-secondary font-label-sm text-[10px]">ACTIVE</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Dominant Resource Fairness calculates tenant allocation across GPU tensors, host RAM, and PCIe Gen5 bandwidth to prevent starvation locks.
+        </p>
+</div>
+<div class="bg-surface-container p-space-xs rounded font-label-sm text-label-sm mt-space-sm flex justify-between items-center">
+<span class="text-on-surface-variant">Preemption Rule:</span>
+<span class="text-primary-container font-data-metric">Tier 1 yields to Tier 0 &lt; 30s</span>
+</div>
+</div>
+<!-- Policy 3: Burst Allowance Governance -->
+<div class="bg-surface-container-low p-space-md rounded flex flex-col justify-between shadow-sm">
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-tertiary text-[18px]">bolt</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Cluster Burst Elasticity</h3>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-tertiary font-label-sm text-[10px]">+50% MAX</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+          Authorizes teams to expand beyond contracted reservations up to 50% extra whenever global cluster idle capacity exceeds 20% uninterrupted.
+        </p>
+</div>
+<div class="bg-surface-container p-space-xs rounded font-label-sm text-label-sm mt-space-sm flex justify-between items-center">
+<span class="text-on-surface-variant">Auto-Eviction Trigger:</span>
+<span class="text-secondary font-data-metric">Immediate on Reservation Recall</span>
+</div>
+</div>
+</section>
+<!-- SUBMIT JOB MODAL (Hidden by default) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4" id="modal-submit-job">
+<div class="bg-surface-container-low rounded-lg p-space-lg w-full max-w-xl flex flex-col gap-space-md shadow-2xl">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-primary-container/20 text-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">queue</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Submit New Training Job</h3>
+</div>
+<button class="text-outline hover:text-on-surface" onclick="toggleModal('modal-submit-job')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm font-label-sm text-label-sm">
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Run Name / Experiment Slug</label>
+<input class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container font-mono" id="new-job-name" type="text" value="qwen2.5-coder-7b-reward-model">
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Tenant Workgroup</label>
+<select class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container" id="new-job-tenant">
+<option value="Research Core">Research Core</option>
+<option value="Autonomous Vision">Autonomous Vision</option>
+<option value="NLP Foundation">NLP Foundation</option>
+<option value="Evaluation &amp; Alignment">Evaluation &amp; Alignment</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Scheduling Priority Tier</label>
+<select class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container" id="new-job-tier">
+<option value="Tier 0 (Critical)">Tier 0 - Critical Production (Score 990)</option>
+<option selected="" value="Tier 1 (High)">Tier 1 - Standard Research (Score 800)</option>
+<option value="Tier 2 (Preemptible)">Tier 2 - Preemptible Batch (Score 400)</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Requested Compute</label>
+<select class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container" id="new-job-gpus">
+<option value="8x H100 SXM5">8x H100 SXM5 (80GB)</option>
+<option value="4x H100 SXM5">4x H100 SXM5 (80GB)</option>
+<option value="2x H100 SXM5">2x H100 SXM5 (80GB)</option>
+<option value="1x H100 SXM5">1x H100 SXM5 (80GB)</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Max Walltime Allowed</label>
+<input class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container font-mono" type="text" value="08:00:00">
+</div>
+</div>
+<div class="flex items-center gap-2 pt-1">
+<input checked="" class="rounded bg-surface-container-lowest text-primary-container focus:ring-0" id="preempt-opt" type="checkbox">
+<label class="text-on-surface-variant" for="preempt-opt">Allow automatic checkpoint snapshot on preemption</label>
+</div>
+</div>
+<div class="flex items-center justify-end gap-space-xs pt-space-xs">
+<button class="px-space-md py-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm" onclick="toggleModal('modal-submit-job')">
+          Cancel
+        </button>
+<button class="px-space-md py-1.5 rounded bg-primary-container hover:bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm font-semibold shadow-sm" onclick="submitJobConfirm()">
+          Enqueue Workload
+        </button>
+</div>
+</div>
+</div>
+<!-- EDIT QUOTA MODAL -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm hidden p-4" id="modal-edit-quota">
+<div class="bg-surface-container-low rounded-lg p-space-lg w-full max-w-md flex flex-col gap-space-md shadow-2xl">
+<div class="flex items-center justify-between pb-space-xs">
+<h3 class="font-headline-md text-headline-md text-on-surface" id="modal-quota-title">Edit Tenant Quota</h3>
+<button class="text-outline hover:text-on-surface" onclick="toggleModal('modal-edit-quota')">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="flex flex-col gap-space-sm font-label-sm text-label-sm">
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Allocated GPU Reservation</label>
+<input class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container font-mono" id="modal-quota-val" type="number">
+</div>
+<div class="flex flex-col gap-1">
+<label class="text-on-surface-variant">Priority Tier Override</label>
+<select class="bg-surface-container-lowest text-on-surface p-2 rounded border-0 focus:ring-1 focus:ring-primary-container" id="modal-quota-tier">
+<option value="Tier 0">Tier 0 (Critical Mission)</option>
+<option value="Tier 1">Tier 1 (High Priority)</option>
+<option value="Tier 2">Tier 2 (Preemptible Batch)</option>
+</select>
+</div>
+</div>
+<div class="flex items-center justify-end gap-space-xs pt-space-xs">
+<button class="px-space-md py-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm" onclick="toggleModal('modal-edit-quota')">
+          Cancel
+        </button>
+<button class="px-space-md py-1.5 rounded bg-primary-container hover:bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm font-semibold" onclick="saveQuota()">
+          Update Quota
+        </button>
+</div>
+</div>
+</div>
+<!-- INTERACTIVE SCRIPTS -->
+<script>
+    let sortAscending = false;
+
+    function toggleModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) {
+        el.classList.toggle('hidden');
+      }
+    }
+
+    function filterQueue(status) {
+      // Update active tab style
+      const tabs = document.querySelectorAll('.queue-tab');
+      tabs.forEach(tab => {
+        tab.className = 'queue-tab px-space-md py-1 rounded hover:bg-surface-container-high text-on-surface-variant font-headline-sm text-headline-sm transition-all flex items-center gap-1.5';
+      });
+
+      const activeBtn = document.getElementById(`tab-${status}`);
+      if (activeBtn) {
+        activeBtn.className = 'queue-tab px-space-md py-1 rounded bg-primary-container text-on-primary-fixed font-headline-sm text-headline-sm font-semibold transition-all shadow-sm flex items-center gap-1.5';
+      }
+
+      const rows = document.querySelectorAll('.job-row');
+      rows.forEach(row => {
+        if (status === 'all' || row.getAttribute('data-status') === status) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    function applyFilters() {
+      const searchVal = document.getElementById('queue-search').value.toLowerCase();
+      const tenantVal = document.getElementById('filter-tenant').value;
+      const rows = document.querySelectorAll('.job-row');
+
+      rows.forEach(row => {
+        const rowText = row.innerText.toLowerCase();
+        const rowTenant = row.getAttribute('data-tenant');
+        const matchesSearch = rowText.includes(searchVal);
+        const matchesTenant = (tenantVal === 'all' || rowTenant === tenantVal);
+
+        if (matchesSearch && matchesTenant) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    function toggleSort() {
+      sortAscending = !sortAscending;
+      document.getElementById('sort-label').textContent = sortAscending ? 'Sort: Priority Asc' : 'Sort: Priority Desc';
+      
+      const tbody = document.querySelector('#job-table tbody');
+      const rows = Array.from(document.querySelectorAll('.job-row'));
+
+      rows.sort((a, b) => {
+        const prioA = parseInt(a.getAttribute('data-priority')) || 0;
+        const prioB = parseInt(b.getAttribute('data-priority')) || 0;
+        return sortAscending ? prioA - prioB : prioB - prioA;
+      });
+
+      rows.forEach(row => tbody.appendChild(row));
+    }
+
+    function inspectJob(id) {
+      alert(`Attaching stream harness to Job #${id} stdout/stderr... Redirecting to Ray Dashboard.`);
+    }
+
+    function pauseJob(id) {
+      alert(`Signal SIGSTOP dispatched to Job #${id}. Execution freeze acknowledged by orchestrator.`);
+    }
+
+    function checkpointStop(id) {
+      alert(`Job #${id}: Checkpoint triggered. Serializing weights to S3. Once finalized, allocation will return to pool.`);
+    }
+
+    function bumpPriority(id) {
+      alert(`Job #${id} escalated +100 priority points. Queue placement shifted forward by 2 ranks.`);
+    }
+
+    function cancelJob(id) {
+      if (confirm(`Are you sure you want to cancel Job #${id}? Allocation locks will be dropped immediately.`)) {
+        alert(`Job #${id} successfully cancelled.`);
+      }
+    }
+
+    function requeueJob(id) {
+      alert(`Job #${id} restored from S3 checkpoint and re-entered into highest available scheduling slot.`);
+    }
+
+    function editQuota(tenant, currentGpus, tier) {
+      document.getElementById('modal-quota-title').textContent = `Edit Quota: ${tenant}`;
+      document.getElementById('modal-quota-val').value = currentGpus;
+      toggleModal('modal-edit-quota');
+    }
+
+    function saveQuota() {
+      alert("Tenant quota updated. Slurm/Kubernetes scheduler re-evaluating queue matrix.");
+      toggleModal('modal-edit-quota');
+    }
+
+    function revokeBurst(tenant) {
+      alert(`Revoking dynamic burst allocation for ${tenant}. Inactive headroom reclaimed by master pool.`);
+    }
+
+    function simulatePreemption() {
+      alert("Simulation Matrix Triggered:\nTier 0 Job #4112 requested +4 H100 burst.\nTarget detected: Tier 2 Job #4118 'synthetic-math-generation'.\nGrace period 60s initiated -> state flushed to S3 -> allocation released.");
+    }
+
+    function confirmDrain() {
+      const node = prompt("Enter Node Identifier to drain (e.g., prod-local-01 or node-04):", "node-04");
+      if (node) {
+        alert(`Node ${node} marked Cordoned & Draining. Existing jobs yielding gracefully.`);
+      }
+    }
+
+    function submitJobConfirm() {
+      const name = document.getElementById('new-job-name').value;
+      alert(`Workload '${name}' queued into Distributed Slurm Matrix. Priority calculation score: 800.`);
+      toggleModal('modal-submit-job');
+    }
+  </script>
+</div></main>
+<!-- PERSISTENT FOOTER HARNESS -->
+<footer class="fixed bottom-0 left-64 right-0 h-9 bg-surface-container-lowest border-t border-slate-800 z-40 px-6 flex items-center justify-between text-xs font-mono">
+<div class="flex items-center gap-5 text-slate-400">
+<div class="flex items-center gap-1.5">
+<span class="text-slate-500 uppercase text-[10px]">TOTAL VRAM:</span>
+<span class="text-emerald-400 font-semibold">78.4 / 160 GB (49%)</span>
+</div>
+<div class="hidden md:flex items-center gap-1.5">
+<span class="text-slate-500 uppercase text-[10px]">THROUGHPUT:</span>
+<span class="text-slate-200">14.2 GB/s I/O</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="text-slate-500 uppercase text-[10px]">NETWORK LATENCY:</span>
+<span class="text-slate-200">p50: 1.8ms</span>
+<span class="text-slate-600">|</span>
+<span class="text-cyan-400">p95: 4.2ms</span>
+</div>
+</div>
+<div class="flex items-center gap-3 text-[11px]">
+<div class="flex items-center gap-1.5 text-emerald-400">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+<span>ALL NODES CONVERGED (0 DELTA)</span>
+</div>
+<span class="text-slate-600">|</span>
+<span class="text-slate-400">EPOCH 4 / 12 [STEP 1,420 / 4,080]</span>
+</div>
+</footer>
+</div>
+<!-- LAUNCH MODAL OVERLAY -->
+<div class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" id="launch-modal">
+<div class="w-full max-w-xl bg-surface-container-low border border-slate-700 rounded-lg shadow-2xl p-5 flex flex-col gap-4">
+<div class="flex items-center justify-between pb-3 border-b border-slate-800">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-amber-500/20 text-amber-400 flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-sm font-bold text-slate-100">Preflight &amp; Launch Training Job</h3>
+<p class="text-[11px] text-slate-400">Verify parameters before dispatching job to Ray Cluster</p>
+</div>
+</div>
+<button class="text-slate-400 hover:text-slate-200" onclick="toggleLaunchModal(false)">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<div class="p-3 bg-surface-container rounded border border-slate-800 text-xs font-mono text-slate-300 flex flex-col gap-1.5">
+<div class="flex justify-between"><span class="text-slate-400">Selected Arch:</span> <strong class="text-cyan-300" id="modal-arch-val">LLaMA-VLM (8B)</strong></div>
+<div class="flex justify-between"><span class="text-slate-400">Precision:</span> <span class="text-emerald-400">bfloat16</span></div>
+<div class="flex justify-between"><span class="text-slate-400">Active vLLM Engine:</span> <span class="text-emerald-400">:9013 Ready</span></div>
+<div class="flex justify-between"><span class="text-slate-400">Commit SHA-256:</span> <span class="text-violet-300">48f09b119a0d82</span></div>
+</div>
+<div class="flex items-center justify-end gap-2 pt-2">
+<button class="px-3 py-1.5 rounded bg-surface-container border border-slate-700 text-slate-300 hover:bg-slate-700 text-xs font-mono" onclick="toggleLaunchModal(false)">Cancel</button>
+<button class="px-4 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-headline-sm text-xs font-semibold flex items-center gap-1 shadow-[0_0_12px_rgba(6,182,212,0.35)]" onclick="confirmLaunchModal()">
+<span class="material-symbols-outlined text-[15px]">bolt</span>
+<span>Confirm &amp; Launch</span>
+</button>
+</div>
+</div>
+</div>
+<!-- INTERACTIVE CLIENT SCRIPTS -->
+<script>
+    function toggleLaunchModal(show) {
+      const modal = document.getElementById('launch-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function confirmLaunchModal() {
+      alert("Job dispatched to Ray Distributed Orchestrator. Process ID: PID-4902 allocated.");
+      toggleLaunchModal(false);
+    }
+
+    function toggleExportDropdown() {
+      const dropdown = document.getElementById('export-dropdown');
+      dropdown.classList.toggle('hidden');
+    }
+
+    function scrollToCLI() {
+      document.getElementById('cli-launch').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function syncCLICommand() {
+      const arch = document.getElementById('cli-arch-select').value;
+      const backend = document.getElementById('cli-backend-select').value;
+      const batch = document.getElementById('cli-batch-input').value;
+      const lr = document.getElementById('cli-lr-input').value;
+      
+      const cmd = `python -m nexus.train --arch ${arch} --backend ${backend} --batch-per-node ${batch} --lr ${lr} --precision bf16 --seeds 42,137,2024 --vllm-endpoint http://127.0.0.1:9013/v1 --verify-sha256 48f09b`;
+      document.getElementById('cli-cmd-display').textContent = cmd;
+    }
+
+    function copyCLICommand() {
+      const cmdText = document.getElementById('cli-cmd-display').textContent;
+      navigator.clipboard.writeText(cmdText).then(() => {
+        const btnText = document.getElementById('copy-btn-text');
+        btnText.textContent = "Copied!";
+        setTimeout(() => { btnText.textContent = "Copy Command"; }, 1500);
+      });
+    }
+
+    function executeCLIDryRun() {
+      alert("Dry run test passed. All 420k slice hashes verified against SHA-256 tree. No VRAM leak detected.");
+    }
+
+    function executeCLILaunch() {
+      alert("Dispatched directly to Ray cluster via CLI Orchestrator! Daemon PID: 4899 registered.");
+    }
+
+    function refreshGPU() {
+      const icon = document.getElementById('gpu-spin-icon');
+      icon.classList.add('animate-spin');
+      setTimeout(() => {
+        icon.classList.remove('animate-spin');
+      }, 700);
+    }
+
+    // Close export dropdown when clicking outside
+    window.addEventListener('click', function(e) {
+      const dropdown = document.getElementById('export-dropdown');
+      if (dropdown && !dropdown.classList.contains('hidden') && !e.target.closest('button[onclick="toggleExportDropdown()"]')) {
+        dropdown.classList.add('hidden');
+      }
+    });
+  </script>
+<script>
+    let isLogStreamPaused = false;
+    let isAutoScrollOn = true;
+    let bufferedCount = 42;
+
+    function toggleLogStream() {
+      isLogStreamPaused = !isLogStreamPaused;
+      const btn = document.getElementById('toggle-stream-btn');
+      const btnIcon = document.getElementById('toggle-stream-icon');
+      const btnText = document.getElementById('toggle-stream-text');
+      const badge = document.getElementById('stream-status-badge');
+      const badgeDot = document.getElementById('stream-status-dot');
+      const badgeText = document.getElementById('stream-status-text');
+      const banner = document.getElementById('stream-paused-banner');
+
+      if (isLogStreamPaused) {
+        // Update toggle button to Resume Stream
+        btn.className = 'px-2.5 py-1 rounded bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/60 flex items-center gap-1.5 text-[11px] font-mono transition-all shadow-[0_0_8px_rgba(6,182,212,0.2)]';
+        btnIcon.textContent = 'play_arrow';
+        btnIcon.className = 'material-symbols-outlined text-[14px] text-cyan-400';
+        btnText.textContent = 'Resume Stream';
+
+        // Update badge to PAUSED
+        badge.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 font-mono text-[10px] font-semibold';
+        badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        badgeText.textContent = 'BUFFERED / PAUSED (42 new)';
+
+        // Show banner
+        banner.classList.remove('hidden');
+      } else {
+        // Update toggle button to Pause Stream
+        btn.className = 'px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/40 text-amber-300 hover:bg-amber-500/20 flex items-center gap-1.5 text-[11px] font-mono transition-all';
+        btnIcon.textContent = 'pause';
+        btnIcon.className = 'material-symbols-outlined text-[14px] text-amber-400';
+        btnText.textContent = 'Pause Stream';
+
+        // Update badge to STREAMING
+        badge.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-semibold shadow-[0_0_8px_#10b981]/20';
+        badgeDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping';
+        badgeText.textContent = 'STREAMING';
+
+        // Hide banner
+        banner.classList.add('hidden');
+      }
+    }
+
+    function toggleAutoScroll() {
+      isAutoScrollOn = !isAutoScrollOn;
+      const txt = document.getElementById('autoscroll-text');
+      txt.textContent = isAutoScrollOn ? 'Auto-Scroll: ON' : 'Auto-Scroll: OFF';
+    }
+
+    function clearLogTerminal() {
+      const container = document.querySelector('#log-terminal .max-h-72');
+      if (container) {
+        container.innerHTML = '<div class="text-slate-500 py-2 text-center">[Buffer cleared by user session]</div>';
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,1597 @@
+<!DOCTYPE html><html class="dark" lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: 'class', theme: { extend: { colors: { 'primary-fixed': '#b6ebff', 'on-surface-variant': '#bbc9cf', 'on-error-container': '#ffdad6', 'secondary-fixed-dim': '#bdc2ff', 'inverse-on-surface': '#29313c', 'tertiary-fixed': '#6ffbbe', 'secondary-fixed': '#e0e0ff', 'secondary': '#bdc2ff', 'inverse-primary': '#00677f', 'outline-variant': '#3c494e', 'on-surface': '#dbe3f1', 'on-tertiary-fixed': '#002113', 'surface-variant': '#2d3540', 'surface-bright': '#323a45', 'on-tertiary-fixed-variant': '#005236', 'on-tertiary-container': '#005b3d', 'surface-tint': '#47d6ff', 'surface-container-low': '#141c26', 'secondary-container': '#2f3aa3', 'outline': '#859399', 'inverse-surface': '#dbe3f1', 'background': '#0c141e', 'on-error': '#690005', 'on-secondary-fixed': '#000767', 'on-secondary-fixed-variant': '#2f3aa3', 'tertiary-fixed-dim': '#4edea3', 'tertiary-container': '#48d99e', 'on-primary-fixed': '#001f28', 'error': '#ffb4ab', 'on-tertiary': '#003824', 'on-primary-container': '#00566a', 'surface-container-high': '#232b35', 'error-container': '#93000a', 'on-background': '#dbe3f1', 'on-primary-fixed-variant': '#004e60', 'on-secondary-container': '#a8afff', 'surface-dim': '#0c141e', 'surface-container': '#18202a', 'on-primary': '#003543', 'on-secondary': '#131e8c', 'tertiary': '#69f6b9', 'primary': '#a5e7ff', 'surface-container-highest': '#2d3540', 'surface-container-lowest': '#070f18', 'primary-fixed-dim': '#47d6ff', 'surface': '#0c141e', 'primary-container': '#00d2ff' }, borderRadius: { 'DEFAULT': '0.125rem', 'lg': '0.25rem', 'xl': '0.5rem', 'full': '0.75rem' }, spacing: { 'gutter-compact': '0.375rem', 'margin': '1rem', 'space-lg': '1.25rem', 'space-sm': '0.375rem', 'space-xl': '1.75rem', 'gutter': '0.75rem', 'margin-edge': '0.5rem', 'space-xs': '0.25rem', 'space-md': '0.75rem' }, fontFamily: { 'headline-sm': ['Space Grotesk'], 'label-md': ['JetBrains Mono'], 'data-metric': ['JetBrains Mono'], 'body-md': ['Geist'], 'label-sm': ['JetBrains Mono'], 'body-sm': ['Geist'], 'data-display': ['JetBrains Mono'], 'headline-lg': ['Space Grotesk'], 'body-lg': ['Geist'], 'headline-xl': ['Space Grotesk'], 'headline-md': ['Space Grotesk'] }, fontSize: { 'headline-sm': ['15px', { lineHeight: '22px', letterSpacing: '0.01em', fontWeight: '600' }], 'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }], 'data-metric': ['13px', { lineHeight: '18px', fontWeight: '500' }], 'body-md': ['13px', { lineHeight: '20px', fontWeight: '400' }], 'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '0.04em', fontWeight: '500' }], 'body-sm': ['11px', { lineHeight: '16px', fontWeight: '400' }], 'data-display': ['20px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '600' }], 'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '600' }], 'body-lg': ['15px', { lineHeight: '24px', fontWeight: '400' }], 'headline-xl': ['32px', { lineHeight: '40px', letterSpacing: '-0.02em', fontWeight: '700' }], 'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '0em', fontWeight: '600' }] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased select-none"><aside class="fixed left-0 top-0 bottom-7 w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col"><div class="h-14 px-gutter flex items-center justify-between bg-surface-container-lowest"><div class="flex items-center gap-space-sm"><div class="w-2 h-2 rounded bg-primary-container shadow-[0_0_8px_#00d2ff]"></div><span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">NEXUS // OPS</span></div><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-high text-primary-fixed-dim">v3.4-PROD</span></div><div class="px-gutter pt-space-md pb-space-xs"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">Control Plane</span></div><nav class="flex flex-col gap-space-xs px-gutter-compact" data-active-classes="bg-surface-container-high text-primary-container font-semibold shadow-[inset_2px_0_0_0_#00d2ff]"><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="studio-&amp;-training" href="{{DATA:SCREEN:SCREEN_18}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">hub</span><span>Studio &amp; Training</span></div></a><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="cluster-telemetry" href="{{DATA:SCREEN:SCREEN_16}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">memory</span><span>Cluster Telemetry</span></div><span class="px-1.5 py-0.2 rounded bg-surface-container-high text-tertiary font-label-sm text-[9px] font-mono">4 GPU</span></a><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="job-queue-&amp;-quotas" href="{{DATA:SCREEN:SCREEN_2}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">queue</span><span>Job Queue &amp; Quotas</span></div><span class="px-1.5 py-0.2 rounded bg-surface-container-high text-secondary-fixed-dim font-label-sm text-[9px] font-mono">9 QUEUE</span></a><a aria-current="page" class="flex items-center justify-between px-gutter py-space-sm rounded transition-all bg-surface-container-high text-primary-container font-semibold shadow-[inset_2px_0_0_0_#00d2ff]" data-path="registry-&amp;-benchmarks" href="{{DATA:SCREEN:SCREEN_4}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">folder_data</span><span>Registry &amp; Benchmarks</span></div><span class="px-1.5 py-0.2 rounded bg-primary/20 text-primary-fixed-dim font-label-sm text-[9px] font-mono">4 CKPT</span></a><a class="flex items-center justify-between px-gutter py-space-sm rounded text-on-surface-variant font-label-md text-label-md hover:bg-surface-container hover:text-on-surface transition-all" data-path="cli-orchestrator" href="{{DATA:SCREEN:SCREEN_12}}"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">terminal</span><span>CLI Orchestrator</span></div><span class="px-1.5 py-0.2 rounded bg-surface-container-high text-primary-fixed-dim font-label-sm text-[9px] font-mono font-bold animate-pulse">RUNNER</span></a></nav></div><div class="p-gutter flex flex-col gap-space-sm bg-surface-container-lowest"><div class="flex items-center justify-between font-label-sm text-label-sm text-outline"><span>ORCHESTRATOR POOL</span><span class="text-tertiary-fixed-dim font-bold">NOMINAL</span></div><div class="flex flex-col gap-space-xs font-label-sm text-label-sm text-on-surface-variant"><div class="flex justify-between"><span>Compute Partition</span><span class="font-data-metric text-data-metric text-on-surface">H100-SXM5-80G</span></div><div class="flex justify-between"><span>Topology Rank</span><span class="font-data-metric text-data-metric text-on-surface">0/64 [MESH]</span></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface-container-low/95 backdrop-blur-xl z-40 flex items-center justify-between px-gutter shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-gutter overflow-hidden"><div class="flex items-center gap-space-xs font-label-md text-label-md text-on-surface"><span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_6px_#69f6b9]"></span><span class="text-on-surface font-semibold">NODE: PROD-LOCAL-01</span></div><span class="text-outline font-label-sm text-label-sm">/</span><div class="flex items-center gap-gutter font-label-sm text-label-sm text-on-surface-variant"><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-surface-container-high"><span class="text-outline">vLLM:</span><span class="text-tertiary-fixed-dim font-bold">9013 ONLINE</span></div><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-surface-container-high"><span class="text-outline">SSE:</span><span class="text-primary-fixed-dim font-bold">4,892 tok/s</span></div><div class="flex items-center gap-space-xs px-space-sm py-0.5 rounded bg-surface-container-high"><span class="text-outline">WILSON CONF:</span><span class="text-secondary-fixed-dim font-bold">98.4%</span></div></div></div><div class="flex items-center gap-gutter"><div class="flex items-center gap-space-xs"><button class="flex items-center gap-space-xs px-space-md py-1 rounded bg-error-container text-error hover:bg-error hover:text-on-error font-headline-sm text-headline-sm transition-colors" type="button"><span class="material-symbols-outlined text-[16px]">stop_circle</span><span>HALT</span></button><button class="flex items-center gap-space-xs px-space-md py-1 rounded bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary font-headline-sm text-headline-sm transition-colors shadow-[0_0_12px_rgba(0,210,255,0.25)]" type="button"><span class="material-symbols-outlined text-[16px]">play_arrow</span><span>FORK RUN</span></button></div><div class="h-5 w-[1px] bg-surface-variant"></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="w-full pt-14 pb-8 min-h-screen bg-surface px-gutter"><div class="flex flex-col w-full gap-space-lg">
+<!-- TOP CONTEXT / BREADCRUMB STRIP & TELEMETRY CONTROLS -->
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md bg-surface-container-lowest p-space-md rounded-lg shadow-sm">
+<div class="flex flex-wrap items-center gap-space-sm font-label-sm text-label-sm text-outline">
+<span class="text-primary-container font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">science</span> REGISTRY_V4.2
+      </span>
+<span>/</span>
+<span class="text-on-surface">EVALUATION-SUITE</span>
+<span>/</span>
+<span class="bg-surface-container px-space-xs py-0.5 rounded text-secondary-fixed-dim">DATASET: COCO-VAL-V2024</span>
+<span class="bg-surface-container px-space-xs py-0.5 rounded text-tertiary-fixed-dim">METRIC: COCO_mAP_[.50:.95]</span>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-auto">
+<div class="flex items-center bg-surface-container-low px-space-sm py-1 rounded text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-tertiary mr-1">sync</span>
+<span>PROVENANCE: <span class="text-primary-fixed-dim font-bold">SHA-VERIFIED</span></span>
+</div>
+<button class="flex items-center gap-1 px-space-sm py-1 rounded bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors font-label-sm text-label-sm shadow-sm" id="trigger-export-manifest">
+<span class="material-symbols-outlined text-[14px] text-primary">download</span>
+<span>EXPORT MANIFEST</span>
+</button>
+<button class="flex items-center gap-1 px-space-md py-1 rounded bg-primary-container text-on-primary-container hover:bg-primary font-headline-sm text-headline-sm transition-colors shadow-[0_0_12px_rgba(0,210,255,0.25)]" id="trigger-gate-modal-btn">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>PROMOTE GATE</span>
+</button>
+</div>
+</div>
+<!-- SECTION 1: BENCHMARK OVERVIEW METRICS STRIP -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-space-sm">
+<!-- Metric 1: Total Tracked Models -->
+<div class="flex flex-col bg-surface-container-low p-space-md rounded-lg shadow-sm hover:bg-surface-container transition-colors relative overflow-hidden">
+<div class="flex items-center justify-between text-outline mb-space-xs font-label-sm text-label-sm uppercase">
+<span>Tracked Models</span>
+<span class="material-symbols-outlined text-[16px] text-primary">layers</span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-xl text-headline-xl text-primary font-bold">18</span>
+<span class="font-label-sm text-label-sm text-tertiary">+3 this wk</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Multi-seed aggregate active</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary/20"></div>
+</div>
+<!-- Metric 2: Committed Golden Checkpoints -->
+<div class="flex flex-col bg-surface-container-low p-space-md rounded-lg shadow-sm hover:bg-surface-container transition-colors relative overflow-hidden">
+<div class="flex items-center justify-between text-outline mb-space-xs font-label-sm text-label-sm uppercase">
+<span>Golden CKPTs</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">verified_user</span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-xl text-headline-xl text-secondary-fixed font-bold">4</span>
+<span class="font-label-sm text-label-sm text-outline">/ 18 runs</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Immutable SHA locks</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary/20"></div>
+</div>
+<!-- Metric 3: Current SOTA Candidate -->
+<div class="flex flex-col bg-surface-container-low p-space-md rounded-lg shadow-sm hover:bg-surface-container transition-colors relative overflow-hidden">
+<div class="flex items-center justify-between text-outline mb-space-xs font-label-sm text-label-sm uppercase">
+<span>SOTA Candidate</span>
+<span class="material-symbols-outlined text-[16px] text-tertiary">star</span>
+</div>
+<div class="truncate">
+<span class="font-headline-sm text-headline-sm text-tertiary-fixed font-bold truncate block">LLaMA-VLM-8B</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1 truncate">QLoRA r=64 awq-4b</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-tertiary/20"></div>
+</div>
+<!-- Metric 4: Baseline Anchor -->
+<div class="flex flex-col bg-surface-container-low p-space-md rounded-lg shadow-sm hover:bg-surface-container transition-colors relative overflow-hidden">
+<div class="flex items-center justify-between text-outline mb-space-xs font-label-sm text-label-sm uppercase">
+<span>Baseline Anchor</span>
+<span class="material-symbols-outlined text-[16px] text-outline">anchor</span>
+</div>
+<div class="truncate">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">ResNet-18</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">mAP: 0.342 ± 0.003</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-outline/20"></div>
+</div>
+<!-- Metric 5: Mean Delta AP vs Baseline -->
+<div class="flex flex-col bg-surface-container-low p-space-md rounded-lg shadow-sm hover:bg-surface-container transition-colors relative overflow-hidden">
+<div class="flex items-center justify-between text-outline mb-space-xs font-label-sm text-label-sm uppercase">
+<span>Mean Δ AP (vs Base)</span>
+<span class="material-symbols-outlined text-[16px] text-tertiary">trending_up</span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-xl text-headline-xl text-tertiary-fixed font-bold">+12.90%</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Relative lift across pool</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-tertiary/20"></div>
+</div>
+<!-- Metric 6: Validation Split Size -->
+<div class="flex flex-col bg-surface-container-low p-space-md rounded-lg shadow-sm hover:bg-surface-container transition-colors relative overflow-hidden">
+<div class="flex items-center justify-between text-outline mb-space-xs font-label-sm text-label-sm uppercase">
+<span>Validation Slices</span>
+<span class="material-symbols-outlined text-[16px] text-primary">pie_chart</span>
+</div>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-xl text-headline-xl text-on-surface font-bold">12,500</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Gold balanced split</span>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary/20"></div>
+</div>
+</div>
+<!-- SECTION 2: VISUAL COMPARATIVE ANALYSIS QUADRANT -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-md">
+<!-- Graph 1: PR-Curves Overlay (xl:col-span-4) -->
+<div class="xl:col-span-4 bg-surface-container-low p-space-md rounded-lg shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">timeline</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">PR-Curves Overlay</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">IoU @ 0.50</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Precision-Recall trajectories across top candidate architectures.</p>
+<!-- Inline SVG PR-Curve -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-lowest rounded p-space-xs flex items-center justify-center">
+<svg class="w-full h-full text-outline" fill="none" viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
+<!-- Gridlines -->
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="30" x2="300" y1="20" y2="20"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="30" x2="300" y1="65" y2="65"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="30" x2="300" y1="110" y2="110"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="30" x2="300" y1="155" y2="155"></line>
+<line stroke="currentColor" stroke-opacity="0.2" x1="30" x2="300" y1="190" y2="190"></line>
+<line stroke="currentColor" stroke-opacity="0.2" x1="30" x2="300" y1="20" y2="190"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="97" x2="97" y1="20" y2="190"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="165" x2="165" y1="20" y2="190"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="232" x2="232" y1="20" y2="190"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="300" x2="300" y1="20" y2="190"></line>
+<!-- Axis Labels -->
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="30" y="202">0.0</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="165" y="202">0.5</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="290" y="202">Recall 1.0</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="8" y="25">1.0</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="8" y="112">0.5</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="8" y="192">0.0</text>
+<!-- ResNet-18 (Grey/Outline) -->
+<path d="M 30 50 Q 140 60 190 110 T 260 190" fill="none" stroke="#859399" stroke-dasharray="2 2" stroke-width="1.8"></path>
+<!-- ResNet-50 (Secondary Violet #bdc2ff) -->
+<path d="M 30 38 Q 160 48 220 95 T 280 190" fill="none" stroke="#bdc2ff" stroke-width="2"></path>
+<!-- ViT-Base/16 (Primary Cyan #00d2ff) -->
+<path d="M 30 30 Q 190 35 240 80 T 295 188" fill="none" stroke="#00d2ff" stroke-width="2.2"></path>
+<!-- LLaMA-VLM-8B (Tertiary Emerald #69f6b9) -->
+<path d="M 30 24 Q 210 26 265 65 T 298 185" fill="none" stroke="#69f6b9" stroke-width="2.5"></path>
+</svg>
+</div>
+</div>
+<!-- Interactive Legend -->
+<div class="grid grid-cols-2 gap-space-xs mt-space-sm pt-space-xs border-t-0 bg-surface-container-lowest p-space-xs rounded font-label-sm text-label-sm">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-0.5 bg-outline"></span>
+<span class="text-outline truncate">ResNet-18 (AUC 0.74)</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-0.5 bg-secondary"></span>
+<span class="text-secondary truncate">ResNet-50 (AUC 0.82)</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-0.5 bg-primary"></span>
+<span class="text-primary truncate">ViT-B/16 (AUC 0.88)</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-0.5 bg-tertiary"></span>
+<span class="text-tertiary font-bold truncate">LLaMA-VLM (AUC 0.93)</span>
+</div>
+</div>
+</div>
+<!-- Graph 2: Pareto Frontier Latency vs mAP (xl:col-span-4) -->
+<div class="xl:col-span-4 bg-surface-container-low p-space-md rounded-lg shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">hub</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Pareto Efficiency Frontier</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim">P95 LATENCY VS mAP</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-sm">Scatter showing sweet-spot trade-offs between throughput and accuracy.</p>
+<!-- Inline SVG Pareto Scatter -->
+<div class="relative w-full aspect-[4/3] bg-surface-container-lowest rounded p-space-xs flex items-center justify-center">
+<svg class="w-full h-full text-outline" fill="none" viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg">
+<!-- Gridlines -->
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="30" x2="300" y1="20" y2="20"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="30" x2="300" y1="105" y2="105"></line>
+<line stroke="currentColor" stroke-opacity="0.2" x1="30" x2="300" y1="190" y2="190"></line>
+<line stroke="currentColor" stroke-opacity="0.2" x1="30" x2="300" y1="20" y2="190"></line>
+<line stroke="currentColor" stroke-dasharray="3 3" stroke-opacity="0.1" x1="165" x2="165" y1="20" y2="190"></line>
+<line stroke="currentColor" stroke-opacity="0.1" x1="300" x2="300" y1="20" y2="190"></line>
+<!-- Axis Labels -->
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="30" y="202">4ms</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="150" y="202">Latency p95 (50ms)</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="270" y="202">120ms</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="8" y="25">.50</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="8" y="105">.40</text>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="8" y="190">.30</text>
+<!-- Pareto Frontier Curve Line -->
+<path d="M 50 170 C 80 120, 140 70, 260 40" fill="none" opacity="0.6" stroke="#00d2ff" stroke-dasharray="4 2" stroke-width="1"></path>
+<!-- Points: Model candidates -->
+<!-- ResNet-18: Latency 6.8ms (x=50), mAP 0.342 (y=168) -->
+<circle cx="50" cy="168" fill="#859399" r="4"></circle>
+<text fill="#859399" font-family="JetBrains Mono" font-size="8" x="56" y="166">RN-18 (6.8ms)</text>
+<!-- INT8 Quantized ResNet-50: Latency 11.2ms (x=80), mAP 0.395 (y=130) -->
+<circle cx="80" cy="130" fill="#bdc2ff" r="4.5"></circle>
+<text fill="#bdc2ff" font-family="JetBrains Mono" font-size="8" x="86" y="128">RN-50 INT8</text>
+<!-- ResNet-50 FP16: Latency 18.4ms (x=115), mAP 0.412 (y=118) -->
+<circle cx="115" cy="118" fill="#bdc2ff" opacity="0.7" r="4"></circle>
+<!-- ViT-Base/16 AWQ-4: Latency 29.5ms (x=155), mAP 0.458 (y=84) [Sweet Spot] -->
+<circle cx="155" cy="84" fill="#00d2ff" r="6" stroke="#a5e7ff" stroke-width="1.5"></circle>
+<text fill="#00d2ff" font-family="JetBrains Mono" font-size="8.5" font-weight="bold" x="165" y="82">★ ViT-B/16 AWQ [SWEET-SPOT]</text>
+<!-- ViT-Base/16 FP16: Latency 54ms (x=210), mAP 0.468 (y=74) -->
+<circle cx="210" cy="74" fill="#a5e7ff" r="4.5"></circle>
+<!-- LLaMA-VLM-8B QLoRA: Latency 88ms (x=265), mAP 0.495 (y=44) -->
+<circle cx="265" cy="44" fill="#69f6b9" r="6" stroke="#4edea3" stroke-width="1.5"></circle>
+<text fill="#69f6b9" font-family="JetBrains Mono" font-size="8.5" font-weight="bold" x="210" y="38">LLaMA-VLM-8B SOTA</text>
+</svg>
+</div>
+</div>
+<div class="flex items-center justify-between text-outline bg-surface-container-lowest p-space-xs rounded mt-space-sm font-label-sm text-label-sm">
+<span class="flex items-center gap-1 text-primary"><span class="w-2 h-2 rounded-full bg-primary-container"></span> Frontier Envelope</span>
+<span class="text-tertiary">Optimal: ViT-B/16 (29.5ms @ 0.458 AP)</span>
+</div>
+</div>
+<!-- Graph 3 & 4 (xl:col-span-4): Seed Distribution & Interactive Confusion Preview -->
+<div class="xl:col-span-4 flex flex-col gap-space-md">
+<!-- Seed Dot-Plot Stability Panel -->
+<div class="bg-surface-container-low p-space-md rounded-lg shadow-sm flex-1">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[18px]">grain</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Per-Seed Stability (n=3)</span>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 bg-surface-container-high rounded text-tertiary">LOW JITTER</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-xs">Explicit seed distribution across [42, 137, 2024] without p-hacking assumptions.</p>
+<div class="space-y-space-xs pt-1">
+<!-- Model 1 Seeds -->
+<div class="bg-surface-container-lowest p-space-xs rounded flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span class="text-primary font-bold">ViT-Base/16</span>
+<span class="text-on-surface font-data-metric text-data-metric">μ = 0.468 ± 0.002</span>
+</div>
+<div class="relative h-4 bg-surface-container-high rounded flex items-center px-2">
+<div class="absolute left-0 right-0 h-0.5 bg-surface-variant"></div>
+<!-- Dots for seeds -->
+<span class="absolute w-2 h-2 rounded-full bg-primary-fixed-dim" style="left: 78%;" title="Seed 42: 0.466"></span>
+<span class="absolute w-2 h-2 rounded-full bg-primary shadow-[0_0_6px_#00d2ff]" style="left: 81%;" title="Seed 137: 0.469"></span>
+<span class="absolute w-2 h-2 rounded-full bg-primary-fixed" style="left: 80%;" title="Seed 2024: 0.468"></span>
+</div>
+</div>
+<!-- Model 2 Seeds -->
+<div class="bg-surface-container-lowest p-space-xs rounded flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span class="text-tertiary font-bold">LLaMA-VLM-8B</span>
+<span class="text-on-surface font-data-metric text-data-metric">μ = 0.495 ± 0.004</span>
+</div>
+<div class="relative h-4 bg-surface-container-high rounded flex items-center px-2">
+<div class="absolute left-0 right-0 h-0.5 bg-surface-variant"></div>
+<span class="absolute w-2 h-2 rounded-full bg-tertiary-fixed-dim" style="left: 89%;" title="Seed 42: 0.491"></span>
+<span class="absolute w-2 h-2 rounded-full bg-tertiary shadow-[0_0_6px_#69f6b9]" style="left: 94%;" title="Seed 137: 0.499"></span>
+<span class="absolute w-2 h-2 rounded-full bg-tertiary-fixed" style="left: 92%;" title="Seed 2024: 0.495"></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Compact Confusion Matrix / Heatmap Slice -->
+<div class="bg-surface-container-low p-space-md rounded-lg shadow-sm flex-1">
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary-fixed-dim text-[18px]">grid_4x4</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Slice Confusion Matrix</span>
+</div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm text-outline">
+<span>LLaMA-VLM-8B</span>
+</div>
+</div>
+<div class="grid grid-cols-4 gap-1 text-center font-label-sm text-label-sm mt-1">
+<div class="p-1 rounded bg-surface-container-lowest text-outline"></div>
+<div class="p-1 rounded bg-surface-container-high text-on-surface">Pred: Veh</div>
+<div class="p-1 rounded bg-surface-container-high text-on-surface">Pred: Ped</div>
+<div class="p-1 rounded bg-surface-container-high text-on-surface">Pred: Amb</div>
+<div class="p-1 rounded bg-surface-container-high text-on-surface">True: Veh</div>
+<div class="p-1.5 rounded bg-primary-container text-on-primary-container font-bold">96.2%</div>
+<div class="p-1.5 rounded bg-surface-container text-on-surface-variant">2.8%</div>
+<div class="p-1.5 rounded bg-surface-container-lowest text-outline">1.0%</div>
+<div class="p-1 rounded bg-surface-container-high text-on-surface">True: Ped</div>
+<div class="p-1.5 rounded bg-surface-container text-on-surface-variant">3.1%</div>
+<div class="p-1.5 rounded bg-primary-container text-on-primary-container font-bold">94.7%</div>
+<div class="p-1.5 rounded bg-surface-container text-outline">2.2%</div>
+<div class="p-1 rounded bg-surface-container-high text-on-surface">True: Amb</div>
+<div class="p-1.5 rounded bg-surface-container-lowest text-outline">0.9%</div>
+<div class="p-1.5 rounded bg-surface-container text-on-surface-variant">1.4%</div>
+<div class="p-1.5 rounded bg-primary-container text-on-primary-container font-bold">97.7%</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SECTION 3: DEEP BENCHMARK COMPARISON TABLES -->
+<!-- TABLE A: PRIMARY — Frozen Production Recipe -->
+<div class="flex flex-col bg-surface-container-low rounded-lg shadow-sm overflow-hidden">
+<div class="px-space-md py-space-sm bg-surface-container-high flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded bg-primary-container shadow-[0_0_8px_#00d2ff]"></span>
+<span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold">TABLE A // PRIMARY: FROZEN PRODUCTION RECIPE</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container text-outline">STRICT BINDING CONTRACT</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant hidden md:inline">Delta computed strictly against ResNet-18 Baseline</span>
+<button class="trigger-export-btn flex items-center gap-1 px-space-xs py-0.5 rounded bg-surface-container text-primary-fixed-dim hover:text-primary hover:bg-surface-container-highest text-label-sm font-label-sm transition-colors" data-scope="tableA" title="Export this table to CSV / LaTeX">
+<span class="material-symbols-outlined text-[13px]">ios_share</span>
+<span>EXPORT</span>
+</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left font-label-md text-label-md">
+<thead>
+<tr class="bg-surface-container-lowest text-outline text-[11px] uppercase tracking-wider font-label-sm">
+<th class="py-2.5 px-space-md">Architecture</th>
+<th class="py-2.5 px-space-sm">Method</th>
+<th class="py-2.5 px-space-sm">Seeds</th>
+<th class="py-2.5 px-space-sm text-right">Mean mAP ± STD</th>
+<th class="py-2.5 px-space-sm text-right">Prec (0.5)</th>
+<th class="py-2.5 px-space-sm text-right">Rec (0.5)</th>
+<th class="py-2.5 px-space-sm text-right">F1 Score</th>
+<th class="py-2.5 px-space-sm text-right">Latency p95</th>
+<th class="py-2.5 px-space-sm text-right">Peak VRAM</th>
+<th class="py-2.5 px-space-sm text-right">Δ AP vs Baseline</th>
+<th class="py-2.5 px-space-sm">SHA-256 Hash</th>
+<th class="py-2.5 px-space-md text-right">Status</th>
+</tr>
+</thead>
+<tbody class="text-on-surface divide-y-0">
+<!-- Row 1: ResNet-18 (Baseline) -->
+<tr class="bg-surface-container-low hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-outline">anchor</span>
+<span>ResNet-18</span>
+</td>
+<td class="py-2 px-space-sm font-label-sm text-outline">Standard PyTorch FP16</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-on-surface-variant">[42, 137, 2024]</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.342 ± 0.003</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.781</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.712</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.745</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed-dim">6.82 ms</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">1.4 GB</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-outline">0.00% (ANCHOR)</td>
+<td class="py-2 px-space-sm font-label-sm text-label-sm text-outline font-mono">e4a19b02...c4</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-outline text-[11px] font-semibold">BASELINE</span>
+</td>
+</tr>
+<!-- Row 2: ResNet-50 Candidate -->
+<tr class="bg-surface-container-lowest hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-secondary">model_training</span>
+<span>ResNet-50</span>
+</td>
+<td class="py-2 px-space-sm font-label-sm text-on-surface-variant">EMA Smooth + Cosine</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-on-surface-variant">[42, 137, 2024]</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-secondary-fixed">0.412 ± 0.002</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.834</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.789</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.811</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed-dim">18.41 ms</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">3.8 GB</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary font-bold">+7.00%</td>
+<td class="py-2 px-space-sm font-label-sm text-label-sm text-outline font-mono">9208f7aa...3e</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-secondary-container text-on-secondary-container text-[11px] font-semibold">VALIDATED</span>
+</td>
+</tr>
+<!-- Row 3: ViT-Base/16 Candidate -->
+<tr class="bg-surface-container-low hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-primary">view_in_ar</span>
+<span class="text-primary-fixed">ViT-Base/16</span>
+</td>
+<td class="py-2 px-space-sm font-label-sm text-primary-fixed-dim">FlashAttn-2 + LayerNorm</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-on-surface-variant">[42, 137, 2024]</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-primary font-bold">0.468 ± 0.002</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.891</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.842</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface font-semibold">0.866</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">54.20 ms</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">7.2 GB</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary font-bold">+12.60%</td>
+<td class="py-2 px-space-sm font-label-sm text-label-sm text-outline font-mono">117cb398...a7</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-primary-container text-on-primary-container text-[11px] font-semibold">GOLD CANDIDATE</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- TABLE B: SECONDARY — Labelled Ablations & Quantization Experiments -->
+<div class="flex flex-col bg-surface-container-low rounded-lg shadow-sm overflow-hidden">
+<div class="px-space-md py-space-sm bg-surface-container-high flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded bg-secondary-fixed shadow-[0_0_8px_#bdc2ff]"></span>
+<span class="font-headline-sm text-headline-sm text-secondary-fixed tracking-tight font-bold">TABLE B // SECONDARY: LABELLED ABLATIONS &amp; QUANTIZATION EXPERIMENTS</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-outline hidden md:inline">Ablation diagnostics: Token cliffs, calibration &amp; Brier scores</span>
+<button class="trigger-export-btn flex items-center gap-1 px-space-xs py-0.5 rounded bg-surface-container text-secondary hover:text-secondary-fixed hover:bg-surface-container-highest text-label-sm font-label-sm transition-colors" data-scope="tableB" title="Export this table to CSV / LaTeX">
+<span class="material-symbols-outlined text-[13px]">ios_share</span>
+<span>EXPORT</span>
+</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left font-label-md text-label-md">
+<thead>
+<tr class="bg-surface-container-lowest text-outline text-[11px] uppercase tracking-wider font-label-sm">
+<th class="py-2.5 px-space-md">Experiment Configuration</th>
+<th class="py-2.5 px-space-sm text-right">Pos Prevalence</th>
+<th class="py-2.5 px-space-sm text-right">PR-AUC</th>
+<th class="py-2.5 px-space-sm text-right">ROC-AUC</th>
+<th class="py-2.5 px-space-sm text-right">Brier Score</th>
+<th class="py-2.5 px-space-sm text-right">ECE Calib</th>
+<th class="py-2.5 px-space-sm text-right">Bal. Acc</th>
+<th class="py-2.5 px-space-sm text-right">MCC</th>
+<th class="py-2.5 px-space-sm text-right">Per-Seed Breakdown [42/137/2024]</th>
+<th class="py-2.5 px-space-md text-right">Diagnostic Tag</th>
+</tr>
+</thead>
+<tbody class="text-on-surface divide-y-0">
+<!-- Experiment 1: AWQ 4-bit -->
+<tr class="bg-surface-container-low hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold text-primary">
+<div>ViT-B/16 • AWQ 4-Bit Group-128</div>
+<span class="font-body-sm text-body-sm text-outline">Activation-aware weight quant; zero rank drop</span>
+</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.142</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed font-bold">0.874</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.941</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed-dim">0.052</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.018</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">88.4%</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.761</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-primary-fixed-dim font-mono">0.457 / 0.459 / 0.458</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-tertiary text-[11px] font-bold">OPTIMAL QUANT</span>
+</td>
+</tr>
+<!-- Experiment 2: INT8 GPTQ -->
+<tr class="bg-surface-container-lowest hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold text-secondary">
+<div>ViT-B/16 • INT8 GPTQ Hessian</div>
+<span class="font-body-sm text-body-sm text-outline">Post-training quantization via inverse-Hessian</span>
+</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.142</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.862</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.932</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.058</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.024</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">87.1%</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface">0.739</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-secondary-fixed font-mono">0.449 / 0.453 / 0.451</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-surface-container-high text-secondary-fixed text-[11px]">INT8 STABLE</span>
+</td>
+</tr>
+<!-- Experiment 3: LoRA Rank 16 vs 32 vs 64 -->
+<tr class="bg-surface-container-low hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold text-tertiary">
+<div>LLaMA-VLM-8B • LoRA Rank Ablation [r=16 vs 32 vs 64]</div>
+<span class="font-body-sm text-body-sm text-outline">Evaluating scaling of parameter capacity vs rank saturation</span>
+</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.142</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary font-bold">0.928</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary">0.978</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed-dim">0.038</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed-dim">0.012</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary font-semibold">93.4%</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary">0.844</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-tertiary-fixed font-mono">r64: 0.495 &gt; r32: 0.481 &gt; r16: 0.465</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-tertiary-container text-on-tertiary-container text-[11px] font-bold">SOTA ABLATION</span>
+</td>
+</tr>
+<!-- Experiment 4: Token Cliff Test -->
+<tr class="bg-surface-container-lowest hover:bg-surface-container transition-colors">
+<td class="py-2 px-space-md font-semibold text-error">
+<div>Token Cliff Stress Test (Context &gt; 2,048 tok)</div>
+<span class="font-body-sm text-body-sm text-outline">Stress test token decay at context horizon limit</span>
+</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-on-surface-variant">0.142</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error font-bold">0.612</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error">0.710</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error">0.189</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error">0.114</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error">64.2%</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error">0.312</td>
+<td class="py-2 px-space-sm font-data-metric text-data-metric text-right text-error font-mono">0.312 / 0.308 / 0.315</td>
+<td class="py-2 px-space-md text-right">
+<span class="px-space-xs py-0.5 rounded bg-error-container text-error text-[11px] font-semibold">ATTN DEGRADATION</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- TABLE C: IN-FLIGHT RUNS — Not yet scored -->
+<div class="flex flex-col bg-surface-container-low rounded-lg shadow-sm overflow-hidden">
+<div class="px-space-md py-space-sm bg-surface-container-high flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse shadow-[0_0_8px_#69f6b9]"></span>
+<span class="font-headline-sm text-headline-sm text-tertiary-fixed-dim tracking-tight font-bold">TABLE C // IN-FLIGHT EVAL RUNS: NOT YET SCORED</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container text-tertiary">BACKGROUND WORKER ACTIVE</span>
+</div>
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span>SLURM JOB #99104</span>
+<span>•</span>
+<span>NODE: GPU-RACK-04</span>
+</div>
+</div>
+<div class="p-space-md bg-surface-container-lowest flex flex-col md:flex-row items-center justify-between gap-space-md">
+<div class="flex flex-col gap-1 w-full md:w-1/3">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">LLaMA-VLM-8B-DPO-FineTune</span>
+<span class="font-label-sm text-label-sm text-primary px-1 rounded bg-surface-container-high">Seed: 9999</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Direct Preference Optimization checkpoint pass 2 on validation split (12,500 slices)</p>
+</div>
+<!-- Live Progress Bar -->
+<div class="flex flex-col gap-1 w-full md:w-1/3">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-outline">Step: <strong class="text-on-surface font-mono">1,420 / 4,080</strong> (34.8%)</span>
+<span class="text-tertiary font-bold font-mono">ETA 2h 44m</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden relative">
+<div class="h-full bg-gradient-to-r from-primary via-tertiary to-primary-container rounded-full" style="width: 34.8%;"></div>
+</div>
+</div>
+<!-- Telemetry snapshot for in-flight -->
+<div class="flex items-center justify-between md:justify-end gap-space-md w-full md:w-1/3 font-label-sm text-label-sm">
+<div class="flex flex-col items-end">
+<span class="text-outline">PROVISIONAL LOSS</span>
+<span class="font-data-metric text-data-metric text-tertiary font-bold font-mono">0.184</span>
+</div>
+<div class="flex flex-col items-end">
+<span class="text-outline">BATCH CONSUMED</span>
+<span class="font-data-metric text-data-metric text-on-surface font-mono">64 / node</span>
+</div>
+<button class="px-space-sm py-1 rounded bg-surface-container-high text-on-surface hover:bg-surface-bright font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">terminal</span>
+<span>TAIL LOGS</span>
+</button>
+</div>
+</div>
+</div>
+<!-- SECTION 4: MODEL ARTIFACT REGISTRY & STORAGE DRAWER -->
+<div class="flex flex-col bg-surface-container-low rounded-lg shadow-sm p-space-md gap-space-md">
+<div class="flex flex-wrap items-center justify-between gap-space-sm pb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary-fixed text-[20px]">folder_special</span>
+<div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Model Artifact Registry &amp; Storage Provenance</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Validated checkpoint weights, lockfiles, and tokenizer configurations across S3/Local targets.</p>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">STORAGE PROVIDER:</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-primary font-bold">s3://nexus-artifacts-prod/ckpt/</span>
+</div>
+</div>
+<!-- Artifact Cards Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-sm">
+<!-- Checkpoint Card 1 -->
+<div class="bg-surface-container-lowest p-space-md rounded flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
+<div>
+<div class="flex items-center justify-between font-label-sm text-label-sm mb-1">
+<span class="text-tertiary font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> SOTA CANDIDATE
+            </span>
+<span class="text-outline">15.8 GB</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold block truncate">llama-vlm-8b-qlora-r64.pt</span>
+<div class="mt-2 space-y-1 font-label-sm text-label-sm text-outline">
+<div class="flex justify-between">
+<span>SHA-256:</span>
+<span class="text-on-surface font-mono">f84e2091...b5</span>
+</div>
+<div class="flex justify-between">
+<span>Tokenizer:</span>
+<span class="text-primary-fixed-dim">sentencepiece.model</span>
+</div>
+<div class="flex justify-between">
+<span>Env Lock:</span>
+<span class="text-tertiary-fixed-dim">torch2.2+cu121.lock</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t-0">
+<button class="text-primary hover:text-primary-fixed font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">download</span>
+<span>GET ARTIFACT</span>
+</button>
+<button class="open-promote-modal px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container font-label-sm text-label-sm font-bold shadow-sm" data-model="LLaMA-VLM-8B QLoRA">
+            PROMOTE
+          </button>
+</div>
+</div>
+<!-- Checkpoint Card 2 -->
+<div class="bg-surface-container-lowest p-space-md rounded flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
+<div>
+<div class="flex items-center justify-between font-label-sm text-label-sm mb-1">
+<span class="text-primary font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> VALIDATED GOLD
+            </span>
+<span class="text-outline">342 MB</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold block truncate">vit-base-patch16-224.safetensors</span>
+<div class="mt-2 space-y-1 font-label-sm text-label-sm text-outline">
+<div class="flex justify-between">
+<span>SHA-256:</span>
+<span class="text-on-surface font-mono">117cb398...a7</span>
+</div>
+<div class="flex justify-between">
+<span>Tokenizer:</span>
+<span class="text-primary-fixed-dim">clip-vit-b16.json</span>
+</div>
+<div class="flex justify-between">
+<span>Env Lock:</span>
+<span class="text-tertiary-fixed-dim">torch2.1+transformers.lock</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t-0">
+<button class="text-primary hover:text-primary-fixed font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">download</span>
+<span>GET ARTIFACT</span>
+</button>
+<button class="open-promote-modal px-2 py-0.5 rounded bg-surface-container-high text-on-surface hover:bg-surface-bright font-label-sm text-label-sm" data-model="ViT-Base/16">
+            PROMOTE
+          </button>
+</div>
+</div>
+<!-- Checkpoint Card 3 -->
+<div class="bg-surface-container-lowest p-space-md rounded flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
+<div>
+<div class="flex items-center justify-between font-label-sm text-label-sm mb-1">
+<span class="text-secondary font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> ARCHIVED
+            </span>
+<span class="text-outline">98 MB</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold block truncate">resnet50-production-v2.pth</span>
+<div class="mt-2 space-y-1 font-label-sm text-label-sm text-outline">
+<div class="flex justify-between">
+<span>SHA-256:</span>
+<span class="text-on-surface font-mono">9208f7aa...3e</span>
+</div>
+<div class="flex justify-between">
+<span>Tokenizer:</span>
+<span class="text-outline">N/A (CNN Standard)</span>
+</div>
+<div class="flex justify-between">
+<span>Env Lock:</span>
+<span class="text-on-surface-variant font-mono">torch2.0.lock</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t-0">
+<button class="text-primary hover:text-primary-fixed font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">download</span>
+<span>GET ARTIFACT</span>
+</button>
+<span class="font-label-sm text-label-sm text-outline">IN PRODUCTION</span>
+</div>
+</div>
+<!-- Checkpoint Card 4: Baseline Anchor -->
+<div class="bg-surface-container-lowest p-space-md rounded flex flex-col justify-between gap-space-sm hover:bg-surface-container-high transition-colors shadow-sm">
+<div>
+<div class="flex items-center justify-between font-label-sm text-label-sm mb-1">
+<span class="text-outline font-bold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> FROZEN BASELINE
+            </span>
+<span class="text-outline">44 MB</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold block truncate">resnet18-gold-anchor.onnx</span>
+<div class="mt-2 space-y-1 font-label-sm text-label-sm text-outline">
+<div class="flex justify-between">
+<span>SHA-256:</span>
+<span class="text-on-surface font-mono">e4a19b02...c4</span>
+</div>
+<div class="flex justify-between">
+<span>Runtime:</span>
+<span class="text-primary-fixed-dim">ONNX-Runtime 1.16</span>
+</div>
+<div class="flex justify-between">
+<span>Verified:</span>
+<span class="text-tertiary-fixed-dim">100% BIT-PARITY</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs border-t-0">
+<button class="text-primary hover:text-primary-fixed font-label-sm text-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">download</span>
+<span>GET ARTIFACT</span>
+</button>
+<span class="font-label-sm text-label-sm text-outline">FROZEN LOCK</span>
+</div>
+</div>
+</div>
+</div>
+<!-- MODAL: PROMOTE TO PRODUCTION GATE -->
+<div class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md hidden items-center justify-center p-space-md" id="gate-modal">
+<div class="bg-surface-container-low max-w-xl w-full rounded-lg shadow-xl overflow-hidden flex flex-col">
+<!-- Modal Header -->
+<div class="bg-surface-container-high px-space-md py-space-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-tertiary text-[20px]">verified</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Promote to Production Gate</span>
+</div>
+<button class="text-outline hover:text-on-surface transition-colors" id="close-gate-modal-btn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-space-md flex flex-col gap-space-md">
+<div class="flex items-center gap-space-sm bg-surface-container-lowest p-space-sm rounded">
+<span class="material-symbols-outlined text-primary text-[28px]">rocket_launch</span>
+<div>
+<span class="font-headline-sm text-headline-sm text-primary font-bold" id="modal-model-title">LLaMA-VLM-8B QLoRA</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Target Cluster: <strong class="text-on-surface">PROD-INFERENCE-RING-0</strong></p>
+</div>
+</div>
+<div class="space-y-space-xs">
+<span class="font-label-sm text-label-sm text-outline uppercase">Automated Gating Criteria Verification</span>
+<div class="space-y-1 font-label-sm text-label-sm">
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-lowest">
+<span class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span>Delta mAP ≥ +5.0% vs Frozen Baseline</span>
+</span>
+<span class="text-tertiary font-bold font-mono">+12.90% (PASS)</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-lowest">
+<span class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span>Seed Stability Variance STD ≤ 0.005</span>
+</span>
+<span class="text-tertiary font-bold font-mono">0.004 (PASS)</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-lowest">
+<span class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span>SHA-256 Bitstream Parity Confirmed</span>
+</span>
+<span class="text-tertiary font-bold font-mono">100% MATCH</span>
+</div>
+<div class="flex items-center justify-between p-2 rounded bg-surface-container-lowest">
+<span class="flex items-center gap-2 text-on-surface">
+<span class="material-symbols-outlined text-tertiary text-[16px]">check_circle</span>
+<span>Latency SLA P95 ≤ 100ms</span>
+</span>
+<span class="text-tertiary font-bold font-mono">88.0ms (PASS)</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-sm rounded font-body-sm text-body-sm text-outline">
+<strong class="text-secondary font-semibold">Promotion Warning:</strong> This operation locks checkpoint artifacts, signs cryptographic release hashes with the hardware HSM token, and shifts 10% canary traffic.
+        </div>
+</div>
+<!-- Modal Footer -->
+<div class="bg-surface-container-lowest px-space-md py-space-sm flex items-center justify-end gap-space-sm">
+<button class="px-space-md py-1 rounded bg-surface-container-high text-on-surface hover:bg-surface-bright font-label-sm text-label-sm transition-colors" id="cancel-gate-modal-btn">
+          CANCEL
+        </button>
+<button class="px-space-md py-1 rounded bg-primary-container text-on-primary-container hover:bg-primary font-headline-sm text-headline-sm transition-colors shadow-[0_0_12px_rgba(0,210,255,0.25)] flex items-center gap-1" id="confirm-promotion-btn">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>SIGN &amp; DEPLOY CANARY</span>
+</button>
+</div>
+</div>
+</div>
+<!-- MODAL: EXPORT BENCHMARK SUITE & EVALUATION MANIFEST (CSV / LATEX / ARCHIVE) -->
+<div aria-labelledby="export-modal-title" aria-modal="true" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md items-center justify-center p-space-md transition-opacity duration-200 flex" id="export-manifest-modal" role="dialog">
+<div class="bg-surface-container-low max-w-4xl w-full rounded-lg shadow-2xl overflow-hidden flex flex-col border border-surface-variant max-h-[90vh]">
+<!-- Modal Header -->
+<div class="bg-surface-container-high px-space-md py-space-sm flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm border-b border-surface-container-highest">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary/10 border border-primary/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">ios_share</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight" id="export-modal-title">EXPORT BENCHMARK SUITE &amp; EVALUATION MANIFEST</h3>
+<div class="flex flex-wrap items-center gap-1.5 mt-1 font-label-sm text-label-sm">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-tertiary-fixed-dim border border-tertiary/20 flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Provenance: SHA-256 Verified
+              </span>
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-on-surface-variant border border-outline-variant">
+                Dataset: COCO-VAL-V2024 (12,500 slices)
+              </span>
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest text-secondary-fixed border border-secondary/20">
+                Seeds: n=3 [42, 137, 2024]
+              </span>
+</div>
+</div>
+</div>
+<button aria-label="Close export dialog" class="self-end sm:self-center text-outline hover:text-on-surface p-1 rounded hover:bg-surface-container transition-colors" id="close-export-modal-btn">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Controls Strip (Format switcher, Compression Packaging & Table Scope Filters) -->
+<div class="bg-surface-container-lowest px-space-md py-space-sm border-b border-surface-container-highest flex flex-col gap-space-sm">
+<!-- Row 1: Format & Packaging Compression Controls -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm">
+<!-- Format Segmented Control -->
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline uppercase mr-1">FORMAT:</span>
+<div class="inline-flex p-0.5 rounded bg-surface-container-high border border-surface-variant" role="tablist">
+<button class="format-tab-btn px-space-md py-1 rounded font-label-md text-label-md flex items-center gap-1.5 transition-all bg-primary-container text-on-primary-container font-semibold shadow-sm" data-format="csv" id="tab-btn-csv" role="tab">
+<span class="material-symbols-outlined text-[15px]">table_view</span>
+<span>[CSV] Spreadsheets</span>
+</button>
+<button class="format-tab-btn px-space-md py-1 rounded font-label-md text-label-md flex items-center gap-1.5 transition-all text-on-surface-variant hover:text-on-surface" data-format="latex" id="tab-btn-latex" role="tab">
+<span class="material-symbols-outlined text-[15px]">code</span>
+<span>[LaTeX] Papers</span>
+</button>
+</div>
+</div>
+<!-- Packaging & Compression Controls -->
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline uppercase mr-1">PACKAGING:</span>
+<div class="inline-flex p-0.5 rounded bg-surface-container-high border border-surface-variant" id="compression-options-group" role="tablist">
+<button class="compression-btn px-2.5 py-1 rounded font-label-md text-label-md flex items-center gap-1 transition-all bg-surface-container-highest text-primary font-semibold shadow-sm border border-primary/30" data-packaging="raw" id="pkg-btn-raw" title="Plain text uncompressed stream" type="button">
+<span class="material-symbols-outlined text-[14px]">article</span>
+<span>Raw</span>
+</button>
+<button class="compression-btn px-2.5 py-1 rounded font-label-md text-label-md flex items-center gap-1 transition-all text-on-surface-variant hover:text-on-surface border border-transparent" data-packaging="targz" id="pkg-btn-targz" title="Gzip Tarball archive with metadata" type="button">
+<span class="material-symbols-outlined text-[14px]">archive</span>
+<span>.tar.gz</span>
+</button>
+<button class="compression-btn px-2.5 py-1 rounded font-label-md text-label-md flex items-center gap-1 transition-all text-on-surface-variant hover:text-on-surface border border-transparent" data-packaging="zip" id="pkg-btn-zip" title="Standard ZIP bundle with checksums" type="button">
+<span class="material-symbols-outlined text-[14px]">folder_zip</span>
+<span>.zip</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Row 2: Table Scope & Archive Options -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pt-space-xs border-t border-surface-container-high/60 font-label-sm text-label-sm">
+<!-- Table Scope Checkboxes -->
+<div class="flex flex-wrap items-center gap-space-sm text-on-surface-variant">
+<span class="text-outline uppercase text-[10px]">SCOPE:</span>
+<label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-on-surface select-none">
+<input checked="" class="accent-primary-container w-3.5 h-3.5 rounded bg-surface-container-high border-outline" id="scope-table1" type="checkbox">
+<span>Table 1: Primary Frozen</span>
+</label>
+<label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-on-surface select-none">
+<input checked="" class="accent-primary-container w-3.5 h-3.5 rounded bg-surface-container-high border-outline" id="scope-table2" type="checkbox">
+<span>Table 2: Ablations</span>
+</label>
+<label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-on-surface select-none">
+<input checked="" class="accent-primary-container w-3.5 h-3.5 rounded bg-surface-container-high border-outline" id="scope-artifacts" type="checkbox">
+<span>Artifact Hashes</span>
+</label>
+</div>
+<!-- Archive Bundle Metadata Option -->
+<div class="flex items-center gap-2">
+<label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-on-surface select-none text-[11px] text-tertiary-fixed-dim" title="Bundle CSV, LaTeX, checksums.sha256 &amp; README.md into package">
+<input checked="" class="accent-tertiary w-3.5 h-3.5 rounded bg-surface-container-high border-outline" id="package-bundle-checkbox" type="checkbox">
+<span>Include README.md + SHA256 in archive</span>
+</label>
+</div>
+</div>
+</div>
+<!-- Code Preview Pane -->
+<div class="p-space-md flex-1 overflow-y-auto flex flex-col gap-space-xs bg-surface-dim">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-label-sm text-label-sm text-outline">
+<div class="flex items-center gap-2 overflow-hidden">
+<span class="material-symbols-outlined text-[14px] text-tertiary" id="preview-file-icon">terminal</span>
+<span class="text-on-surface font-mono truncate" id="preview-file-name">nexus_benchmark_export_manifest.csv</span>
+<span class="text-outline font-mono text-[10px] hidden md:inline" id="preview-meta-info">Encoding: UTF-8 • Strict IEEE Reproducibility</span>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="px-1.5 py-0.5 rounded bg-surface-container text-tertiary font-mono text-[10px] hidden" id="compression-ratio-badge">~0.7 KB compressed vs 2.0 KB raw (-65%)</span>
+<span class="text-primary-fixed-dim font-mono text-[10px]" id="preview-line-count">23 lines • 2.0 KB</span>
+</div>
+</div>
+<div class="relative group rounded border border-surface-container-highest bg-surface-container-lowest overflow-hidden">
+<pre class="p-space-md font-mono text-[12px] leading-[19px] text-on-surface overflow-x-auto select-text whitespace-pre max-h-[340px]" id="code-preview-pane"># NEXUS EVALUATION SUITE EXPORT MANIFEST
+# Benchmark: COCO-VAL-V2024 | Total Slices: 12500 | Seeds: [42, 137, 2024]
+# Provenance SHA: SHA-256 HSM-Signed | Generated: 2026-11-26T07:15:31.493Z
+
+# --- TABLE 1: FROZEN PRODUCTION RECIPES ---
+Architecture,Method,Seeds,Mean_mAP,Std_mAP,Prec_0.50,Rec_0.50,F1_Score,Latency_p95_ms,Peak_VRAM_GB,Delta_AP_pct,SHA256_Hash,Status
+ResNet-18,PyTorch FP16 Baseline,"[42,137,2024]",0.342,0.003,0.781,0.712,0.745,6.82,1.4,0.00,e4a19b02a9b3d0e4f1c48721c4,BASELINE
+ResNet-50,EMA Smooth + Cosine,"[42,137,2024]",0.412,0.002,0.834,0.789,0.811,18.41,3.8,+7.00,9208f7aa11c84910ebf09283e,VALIDATED
+ViT-Base/16,FlashAttn-2 + LayerNorm,"[42,137,2024]",0.468,0.002,0.891,0.842,0.866,54.20,7.2,+12.60,117cb398de4b9c1080ac193a7,GOLD_CANDIDATE
+
+# --- TABLE 2: QUANTIZATION &amp; ABLATION DIAGNOSTICS ---
+Configuration,Pos_Prevalence,PR_AUC,ROC_AUC,Brier_Score,ECE_Calib,Bal_Acc,MCC,Seed_42,Seed_137,Seed_2024,Diagnostic_Tag
+"ViT-B/16 AWQ 4-Bit Group-128",0.142,0.874,0.941,0.052,0.018,88.4%,0.761,0.457,0.459,0.458,OPTIMAL_QUANT
+"ViT-B/16 INT8 GPTQ Hessian",0.142,0.862,0.932,0.058,0.024,87.1%,0.739,0.449,0.453,0.451,INT8_STABLE
+"LLaMA-VLM-8B LoRA r=64",0.142,0.928,0.978,0.038,0.012,93.4%,0.844,0.491,0.499,0.495,SOTA_ABLATION
+"Token Cliff Stress (&gt;2k tok)",0.142,0.612,0.710,0.189,0.114,64.2%,0.312,0.312,0.308,0.315,ATTN_DEGRADATION
+
+# --- CHECKPOINT STORAGE ARTIFACTS &amp; PROVENANCE ---
+Artifact_File,Model_Tier,Size_MB,Storage_URI,SHA256,Lockfile
+llama-vlm-8b-qlora-r64.pt,SOTA_CANDIDATE,16179,s3://nexus-artifacts-prod/ckpt/llama-vlm-8b-qlora-r64.pt,f84e209117ba81e7d3,torch2.2+cu121.lock
+vit-base-patch16-224.safetensors,GOLD_CANDIDATE,342,s3://nexus-artifacts-prod/ckpt/vit-base-patch16-224.safetensors,117cb398de4b9c1080,torch2.1+transformers.lock
+resnet50-production-v2.pth,ARCHIVED,98,s3://nexus-artifacts-prod/ckpt/resnet50-production-v2.pth,9208f7aa11c84910eb,torch2.0.lock
+resnet18-gold-anchor.onnx,FROZEN_BASELINE,44,s3://nexus-artifacts-prod/ckpt/resnet18-gold-anchor.onnx,e4a19b02a9b3d0e4f1,onnxruntime-1.16.lock</pre>
+<div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="px-2 py-1 rounded bg-surface-container-high/90 backdrop-blur text-primary text-label-sm font-label-sm border border-outline-variant hover:bg-surface-bright flex items-center gap-1" id="quick-copy-btn">
+<span class="material-symbols-outlined text-[13px]">content_copy</span>
+<span>COPY RAW</span>
+</button>
+</div>
+</div>
+<div class="mt-space-xs border border-slate-800/80 bg-[#070f18]/80 rounded-lg p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline uppercase tracking-wider">
+<div class="flex items-center gap-2">
+<span>RECENT EXPORTS &amp; DOWNLOAD HISTORY</span>
+<span class="text-[10px] text-primary-fixed-dim font-mono" id="history-cached-count">4 CACHED</span>
+</div>
+<button class="flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-outline hover:text-error hover:bg-error-container/30 transition-colors text-[11px] font-label-sm" id="clear-history-btn" type="button">
+<span class="material-symbols-outlined text-[13px]">delete_sweep</span>
+<span>Clear History</span>
+</button>
+</div>
+<div class="flex flex-col gap-1.5 font-label-sm text-label-sm" id="export-history-list">
+<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-surface-container-low/60 hover:bg-surface-container-high transition-colors" data-history-idx="0" data-history-item="true">
+<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+<span class="text-on-surface font-mono font-semibold truncate">nexus_benchmark_bundle.tar.gz</span>
+<span class="text-outline font-mono text-[11px] truncate"><span class="px-1.5 py-0.2 rounded bg-tertiary-container/30 text-tertiary font-bold text-[9px] mr-1">.TAR.GZ</span>0.7 KB (-65%) • SHA-256: 7f83b102... • 4 mins ago</span>
+</div>
+<button class="history-redownload-btn shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-primary hover:bg-surface-bright hover:text-primary-fixed transition-colors text-[11px] font-label-sm" data-filename="nexus_benchmark_bundle.tar.gz" data-format="csv" data-packaging="targz" type="button">
+<span class="material-symbols-outlined text-[13px]">download</span>
+<span>Re-download</span>
+</button>
+</div>
+<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-surface-container-low/60 hover:bg-surface-container-high transition-colors" data-history-idx="1" data-history-item="true">
+<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+<span class="text-on-surface font-mono font-semibold truncate">nexus_benchmark_export_manifest.csv</span>
+<span class="text-outline font-mono text-[11px] truncate"><span class="px-1.5 py-0.2 rounded bg-surface-container text-primary-fixed-dim font-bold text-[9px] mr-1">CSV RAW</span>2.0 KB • SHA-256: e4a19b02... • 18 mins ago</span>
+</div>
+<button class="history-redownload-btn shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-primary hover:bg-surface-bright hover:text-primary-fixed transition-colors text-[11px] font-label-sm" data-filename="nexus_benchmark_export_manifest.csv" data-format="csv" data-packaging="raw" type="button">
+<span class="material-symbols-outlined text-[13px]">download</span>
+<span>Re-download</span>
+</button>
+</div>
+<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-surface-container-low/60 hover:bg-surface-container-high transition-colors" data-history-idx="2" data-history-item="true">
+<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+<span class="text-on-surface font-mono font-semibold truncate">nexus_benchmark_bundle.zip</span>
+<span class="text-outline font-mono text-[11px] truncate"><span class="px-1.5 py-0.2 rounded bg-secondary-container/40 text-secondary-fixed font-bold text-[9px] mr-1">.ZIP</span>0.8 KB (-60%) • SHA-256: 117cb398... • 2 hours ago</span>
+</div>
+<button class="history-redownload-btn shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-primary hover:bg-surface-bright hover:text-primary-fixed transition-colors text-[11px] font-label-sm" data-filename="nexus_benchmark_bundle.zip" data-format="latex" data-packaging="zip" type="button">
+<span class="material-symbols-outlined text-[13px]">download</span>
+<span>Re-download</span>
+</button>
+</div>
+<div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-surface-container-low/60 hover:bg-surface-container-high transition-colors" data-history-idx="3" data-history-item="true">
+<div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+<span class="text-on-surface font-mono font-semibold truncate">nexus_benchmark_export_manifest.tex</span>
+<span class="text-outline font-mono text-[11px] truncate"><span class="px-1.5 py-0.2 rounded bg-surface-container text-outline font-bold text-[9px] mr-1">TEX RAW</span>3.4 KB • SHA-256: 9208f7aa... • Yesterday</span>
+</div>
+<button class="history-redownload-btn shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-primary hover:bg-surface-bright hover:text-primary-fixed transition-colors text-[11px] font-label-sm" data-filename="nexus_benchmark_export_manifest.tex" data-format="latex" data-packaging="raw" type="button">
+<span class="material-symbols-outlined text-[13px]">download</span>
+<span>Re-download</span>
+</button>
+</div>
+</div>
+<div class="hidden py-4 text-center text-outline font-label-sm text-label-sm bg-surface-container-low/30 rounded border border-dashed border-outline-variant" id="empty-history-state">
+<span class="material-symbols-outlined text-[20px] mb-1 opacity-60 block">history_toggle_off</span>
+<span>No recent exports. Download a manifest to record history.</span>
+</div>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="bg-surface-container-high px-space-md py-space-sm flex flex-col sm:flex-row items-center justify-between gap-space-sm border-t border-surface-container-highest">
+<div class="flex items-center gap-2 text-outline font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px] text-tertiary">lock</span>
+<span>Cryptographically signed with HSM key: <code class="text-primary-fixed-dim font-mono">0x4F9B...88A2</code></span>
+</div>
+<div class="flex items-center gap-space-sm self-end sm:self-auto relative">
+<div class="fixed bottom-14 right-8 z-[60] bg-surface-container-highest border border-tertiary/40 text-tertiary px-3 py-1.5 rounded shadow-xl font-label-sm text-label-sm flex items-center gap-2 pointer-events-none transition-all duration-300 opacity-0 translate-y-2" id="export-toast">
+<span class="material-symbols-outlined text-[16px] text-tertiary">check_circle</span>
+<span id="export-toast-msg">Downloaded nexus_benchmark_export_manifest.csv!</span>
+</div>
+<button class="px-space-md py-1.5 rounded bg-surface-container text-on-surface hover:bg-surface-bright font-label-sm text-label-sm transition-colors border border-outline-variant" id="cancel-export-modal-btn">
+            CLOSE
+          </button>
+<button class="relative px-space-md py-1.5 rounded bg-surface-container-highest text-primary hover:bg-surface-bright font-label-sm text-label-sm transition-colors border border-primary/30 flex items-center gap-1.5" id="copy-clipboard-btn">
+<span class="material-symbols-outlined text-[15px]" id="copy-icon">content_copy</span>
+<span id="copy-text">Copy Raw Snippet</span>
+<span class="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-tertiary text-on-tertiary font-bold text-[10px] hidden shadow-md transition-all" id="copied-tooltip">Copied!</span>
+</button>
+<button class="px-space-md py-1.5 rounded bg-primary-container text-on-primary-container hover:bg-primary font-headline-sm text-headline-sm transition-colors shadow-[0_0_12px_rgba(0,210,255,0.25)] flex items-center gap-1.5 font-bold" id="download-file-btn">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span id="download-btn-text">Download .csv</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- INLINE CLIENT INTERACTION SCRIPTS -->
+<script>
+    (function initDashboard() {
+      // 1. Promote Gate Modal Elements
+      const gateModal = document.getElementById('gate-modal');
+      const triggerGateBtn = document.getElementById('trigger-gate-modal-btn');
+      const closeGateBtn = document.getElementById('close-gate-modal-btn');
+      const cancelGateBtn = document.getElementById('cancel-gate-modal-btn');
+      const confirmGateBtn = document.getElementById('confirm-promotion-btn');
+      const modalTitle = document.getElementById('modal-model-title');
+
+      function openGateModal(modelName) {
+        if (modelName && modalTitle) {
+          modalTitle.textContent = modelName;
+        }
+        if (gateModal) {
+          gateModal.classList.remove('hidden');
+          gateModal.classList.add('flex');
+        }
+      }
+
+      function closeGateModal() {
+        if (gateModal) {
+          gateModal.classList.add('hidden');
+          gateModal.classList.remove('flex');
+        }
+      }
+
+      if (triggerGateBtn) {
+        triggerGateBtn.addEventListener('click', () => openGateModal('LLaMA-VLM-8B QLoRA'));
+      }
+
+      if (closeGateBtn) closeGateBtn.addEventListener('click', closeGateModal);
+      if (cancelGateBtn) cancelGateBtn.addEventListener('click', closeGateModal);
+
+      document.querySelectorAll('.open-promote-modal').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const m = e.currentTarget.getAttribute('data-model') || 'ViT-Base/16';
+          openGateModal(m);
+        });
+      });
+
+      if (confirmGateBtn) {
+        confirmGateBtn.addEventListener('click', () => {
+          confirmGateBtn.innerHTML = '<span class="material-symbols-outlined text-[16px] animate-spin">refresh</span><span>SIGNING ENCLAVE...</span>';
+          setTimeout(() => {
+            alert('Model successfully signed and promoted to PROD-INFERENCE-RING-0. Canary weight configured to 10%.');
+            closeGateModal();
+            confirmGateBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">check</span><span>SIGN &amp; DEPLOY CANARY</span>';
+          }, 800);
+        });
+      }
+
+      // 2. EXPORT BENCHMARK MANIFEST MODAL (CSV, LATEX, TAR.GZ, ZIP)
+      const exportModal = document.getElementById('export-manifest-modal');
+      const triggerExportBtn = document.getElementById('trigger-export-manifest');
+      const closeExportBtn = document.getElementById('close-export-modal-btn');
+      const cancelExportBtn = document.getElementById('cancel-export-modal-btn');
+      const tabCsvBtn = document.getElementById('tab-btn-csv');
+      const tabLatexBtn = document.getElementById('tab-btn-latex');
+
+      const pkgBtnRaw = document.getElementById('pkg-btn-raw');
+      const pkgBtnTargz = document.getElementById('pkg-btn-targz');
+      const pkgBtnZip = document.getElementById('pkg-btn-zip');
+      const packageBundleCheckbox = document.getElementById('package-bundle-checkbox');
+
+      const codePreviewPane = document.getElementById('code-preview-pane');
+      const previewFileName = document.getElementById('preview-file-name');
+      const previewFileIcon = document.getElementById('preview-file-icon');
+      const previewLineCount = document.getElementById('preview-line-count');
+      const previewMetaInfo = document.getElementById('preview-meta-info');
+      const compressionRatioBadge = document.getElementById('compression-ratio-badge');
+
+      const copyClipboardBtn = document.getElementById('copy-clipboard-btn');
+      const quickCopyBtn = document.getElementById('quick-copy-btn');
+      const copyText = document.getElementById('copy-text');
+      const copyIcon = document.getElementById('copy-icon');
+      const copiedTooltip = document.getElementById('copied-tooltip');
+      const downloadFileBtn = document.getElementById('download-file-btn');
+      const downloadBtnText = document.getElementById('download-btn-text');
+
+      const scopeTable1 = document.getElementById('scope-table1');
+      const scopeTable2 = document.getElementById('scope-table2');
+      const scopeArtifacts = document.getElementById('scope-artifacts');
+
+      const exportHistoryList = document.getElementById('export-history-list');
+      const clearHistoryBtn = document.getElementById('clear-history-btn');
+      const emptyHistoryState = document.getElementById('empty-history-state');
+      const historyCachedCount = document.getElementById('history-cached-count');
+      const exportToast = document.getElementById('export-toast');
+      const exportToastMsg = document.getElementById('export-toast-msg');
+
+      let currentFormat = 'csv'; // 'csv' | 'latex'
+      let currentPackaging = 'raw'; // 'raw' | 'targz' | 'zip'
+      let toastTimer = null;
+
+      function showToast(message) {
+        if (!exportToast) return;
+        if (exportToastMsg) exportToastMsg.textContent = message;
+        exportToast.classList.remove('opacity-0', 'translate-y-2');
+        exportToast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          exportToast.classList.remove('opacity-100', 'translate-y-0');
+          exportToast.classList.add('opacity-0', 'translate-y-2');
+        }, 2800);
+      }
+
+      function generateExportContent(format) {
+        const includeT1 = scopeTable1 ? scopeTable1.checked : true;
+        const includeT2 = scopeTable2 ? scopeTable2.checked : true;
+        const includeArt = scopeArtifacts ? scopeArtifacts.checked : true;
+
+        if (format === 'csv') {
+          let csv = [];
+          csv.push('# NEXUS EVALUATION SUITE EXPORT MANIFEST');
+          csv.push('# Benchmark: COCO-VAL-V2024 | Total Slices: 12500 | Seeds: [42, 137, 2024]');
+          csv.push('# Provenance SHA: SHA-256 HSM-Signed | Generated: ' + new Date().toISOString());
+          csv.push('');
+
+          if (includeT1) {
+            csv.push('# --- TABLE 1: FROZEN PRODUCTION RECIPES ---');
+            csv.push('Architecture,Method,Seeds,Mean_mAP,Std_mAP,Prec_0.50,Rec_0.50,F1_Score,Latency_p95_ms,Peak_VRAM_GB,Delta_AP_pct,SHA256_Hash,Status');
+            csv.push('ResNet-18,PyTorch FP16 Baseline,"[42,137,2024]",0.342,0.003,0.781,0.712,0.745,6.82,1.4,0.00,e4a19b02a9b3d0e4f1c48721c4,BASELINE');
+            csv.push('ResNet-50,EMA Smooth + Cosine,"[42,137,2024]",0.412,0.002,0.834,0.789,0.811,18.41,3.8,+7.00,9208f7aa11c84910ebf09283e,VALIDATED');
+            csv.push('ViT-Base/16,FlashAttn-2 + LayerNorm,"[42,137,2024]",0.468,0.002,0.891,0.842,0.866,54.20,7.2,+12.60,117cb398de4b9c1080ac193a7,GOLD_CANDIDATE');
+            csv.push('');
+          }
+
+          if (includeT2) {
+            csv.push('# --- TABLE 2: QUANTIZATION & ABLATION DIAGNOSTICS ---');
+            csv.push('Configuration,Pos_Prevalence,PR_AUC,ROC_AUC,Brier_Score,ECE_Calib,Bal_Acc,MCC,Seed_42,Seed_137,Seed_2024,Diagnostic_Tag');
+            csv.push('"ViT-B/16 AWQ 4-Bit Group-128",0.142,0.874,0.941,0.052,0.018,88.4%,0.761,0.457,0.459,0.458,OPTIMAL_QUANT');
+            csv.push('"ViT-B/16 INT8 GPTQ Hessian",0.142,0.862,0.932,0.058,0.024,87.1%,0.739,0.449,0.453,0.451,INT8_STABLE');
+            csv.push('"LLaMA-VLM-8B LoRA r=64",0.142,0.928,0.978,0.038,0.012,93.4%,0.844,0.491,0.499,0.495,SOTA_ABLATION');
+            csv.push('"Token Cliff Stress (>2k tok)",0.142,0.612,0.710,0.189,0.114,64.2%,0.312,0.312,0.308,0.315,ATTN_DEGRADATION');
+            csv.push('');
+          }
+
+          if (includeArt) {
+            csv.push('# --- CHECKPOINT STORAGE ARTIFACTS & PROVENANCE ---');
+            csv.push('Artifact_File,Model_Tier,Size_MB,Storage_URI,SHA256,Lockfile');
+            csv.push('llama-vlm-8b-qlora-r64.pt,SOTA_CANDIDATE,16179,s3://nexus-artifacts-prod/ckpt/llama-vlm-8b-qlora-r64.pt,f84e209117ba81e7d3,torch2.2+cu121.lock');
+            csv.push('vit-base-patch16-224.safetensors,GOLD_CANDIDATE,342,s3://nexus-artifacts-prod/ckpt/vit-base-patch16-224.safetensors,117cb398de4b9c1080,torch2.1+transformers.lock');
+            csv.push('resnet50-production-v2.pth,ARCHIVED,98,s3://nexus-artifacts-prod/ckpt/resnet50-production-v2.pth,9208f7aa11c84910eb,torch2.0.lock');
+            csv.push('resnet18-gold-anchor.onnx,FROZEN_BASELINE,44,s3://nexus-artifacts-prod/ckpt/resnet18-gold-anchor.onnx,e4a19b02a9b3d0e4f1,onnxruntime-1.16.lock');
+          }
+
+          return csv.join('\n');
+        } else {
+          // Publication LaTeX markup
+          let tex = [];
+          tex.push('% --- NEXUS BENCHMARK SUITE PUBLICATION EXPORT ---');
+          tex.push('% Generated automatically by Nexus MLOps Telemetry Platform');
+          tex.push('% Provenance: COCO-VAL-V2024 (n=12,500 slices, seeds: 42, 137, 2024)');
+          tex.push('\\usepackage{booktabs}');
+          tex.push('\\usepackage{multirow}');
+          tex.push('\\usepackage{siunitx}');
+          tex.push('');
+
+          if (includeT1) {
+            tex.push('\\begin{table*}[t]');
+            tex.push('\\centering');
+            tex.push('\\caption{Production Model Comparison on COCO-VAL-V2024 benchmark ($N=12,500$). Mean and standard deviation computed across 3 distinct randomized seeds. $\\Delta$ AP is relative to the frozen ResNet-18 baseline.}');
+            tex.push('\\label{tab:nexus_prod_benchmark}');
+            tex.push('\\small');
+            tex.push('\\begin{tabular}{l l c r r r r r r}');
+            tex.push('\\toprule');
+            tex.push('\\textbf{Architecture} & \\textbf{Optimization Recipe} & \\textbf{Seeds} & \\textbf{mAP@[.5:.95]} & \\textbf{Prec@.5} & \\textbf{Rec@.5} & \\textbf{F1} & \\textbf{Lat. P95 (ms)} & \\textbf{$\\Delta$ vs. Base} \\\\');
+            tex.push('\\midrule');
+            tex.push('ResNet-18 (Baseline) & PyTorch Standard FP16 & 3 & 0.342 $\\pm$ 0.003 & 0.781 & 0.712 & 0.745 & 6.82 & 0.00\\% \\\\');
+            tex.push('ResNet-50 & EMA Smooth + Cosine & 3 & 0.412 $\\pm$ 0.002 & 0.834 & 0.789 & 0.811 & 18.41 & +7.00\\% \\\\');
+            tex.push('\\textbf{ViT-Base/16} & FlashAttn-2 + LayerNorm & 3 & \\textbf{0.468 $\\pm$ 0.002} & \\textbf{0.891} & \\textbf{0.842} & \\textbf{0.866} & 54.20 & \\textbf{+12.60\\%} \\\\');
+            tex.push('\\bottomrule');
+            tex.push('\\end{tabular}');
+            tex.push('\\end{table*}');
+            tex.push('');
+          }
+
+          if (includeT2) {
+            tex.push('\\begin{table}[h]');
+            tex.push('\\centering');
+            tex.push('\\caption{Quantization, LoRA Capacity, and Context Stress Ablations on Validation Split.}');
+            tex.push('\\label{tab:nexus_ablations}');
+            tex.push('\\footnotesize');
+            tex.push('\\begin{tabular}{l c c c c c}');
+            tex.push('\\toprule');
+            tex.push('\\textbf{Configuration} & \\textbf{PR-AUC} & \\textbf{ROC-AUC} & \\textbf{Brier} & \\textbf{ECE} & \\textbf{Bal. Acc} \\\\');
+            tex.push('\\midrule');
+            tex.push('ViT-B/16 AWQ 4-Bit & 0.874 & 0.941 & 0.052 & 0.018 & 88.4\\% \\\\');
+            tex.push('ViT-B/16 INT8 GPTQ & 0.862 & 0.932 & 0.058 & 0.024 & 87.1\\% \\\\');
+            tex.push('LLaMA-VLM-8B LoRA ($r=64$) & \\textbf{0.928} & \\textbf{0.978} & \\textbf{0.038} & \\textbf{0.012} & \\textbf{93.4\\%} \\\\');
+            tex.push('Token Cliff ($>2048$ tok) & 0.612 & 0.710 & 0.189 & 0.114 & 64.2\\% \\\\');
+            tex.push('\\bottomrule');
+            tex.push('\\end{tabular}');
+            tex.push('\\end{table}');
+            tex.push('');
+          }
+
+          if (includeArt) {
+            tex.push('% Checkpoint Artifact Hashes:');
+            tex.push('% LLaMA-VLM-8B QLoRA: SHA-256 f84e209117ba81e7d3e4 (15.8 GB)');
+            tex.push('% ViT-Base/16 SafeTensors: SHA-256 117cb398de4b9c1080ac (342 MB)');
+            tex.push('% ResNet-18 Gold Anchor ONNX: SHA-256 e4a19b02a9b3d0e4f1c4 (44 MB)');
+          }
+
+          return tex.join('\n');
+        }
+      }
+
+      function getArchiveFileListing() {
+        const ext = currentPackaging === 'targz' ? '.tar.gz' : '.zip';
+        return `// NEXUS BENCHMARK ARCHIVE CONTAINER STRUCTURE
+// Package: nexus_benchmark_bundle${ext}
+// Compression: ${currentPackaging === 'targz' ? 'GNU Tar + Gzip Deflate (Level 9)' : 'PKWare ZIP Deflate-64 Standard'}
+// Cryptographic Enclave Signature: HSM-Ed25519-Signed
+
+ARCHIVE CONTENTS / INCLUDED MANIFEST FILES:
+├── nexus_benchmark_manifest.${currentFormat}               (${currentFormat === 'csv' ? 'Spreadsheet raw tabular split' : 'Publication LaTeX tables'})
+├── checksums.sha256                              (Cryptographic bit-parity verification matrix)
+├── README.md                                     (Full experimental provenance, seeds, hardware specs)
+├── env_lockfile.json                             (PyTorch 2.2 + CUDA 12.1 runtime dependencies)
+└── telemetry_metadata.bin                        (Hardware metrics & Pareto envelope parameters)
+
+---------------------------------------------------------------------------------------------------
+[EMBEDDED FILE PREVIEW]: nexus_benchmark_manifest.${currentFormat}
+---------------------------------------------------------------------------------------------------
+` + generateExportContent(currentFormat);
+      }
+
+      function updateModalView() {
+        const isArchive = currentPackaging !== 'raw';
+        const rawContent = generateExportContent(currentFormat);
+        const displayContent = isArchive ? getArchiveFileListing() : rawContent;
+
+        if (codePreviewPane) {
+          codePreviewPane.textContent = displayContent;
+        }
+
+        const rawBytes = new Blob([rawContent]).size;
+        const rawKb = (rawBytes / 1024).toFixed(1);
+        const compBytes = Math.round(rawBytes * 0.35);
+        const compKb = (compBytes / 1024).toFixed(1);
+
+        // Update active filename & icon
+        if (currentPackaging === 'raw') {
+          if (previewFileIcon) previewFileIcon.textContent = 'terminal';
+          if (previewFileName) previewFileName.textContent = currentFormat === 'csv' ? 'nexus_benchmark_export_manifest.csv' : 'nexus_benchmark_export_manifest.tex';
+          if (previewLineCount) previewLineCount.textContent = `${rawContent.split('\n').length} lines • ${rawKb} KB`;
+          if (compressionRatioBadge) compressionRatioBadge.classList.add('hidden');
+          if (previewMetaInfo) previewMetaInfo.textContent = 'Encoding: UTF-8 • Strict IEEE Reproducibility';
+          if (downloadBtnText) downloadBtnText.textContent = currentFormat === 'csv' ? 'Download .csv' : 'Download .tex';
+        } else if (currentPackaging === 'targz') {
+          if (previewFileIcon) previewFileIcon.textContent = 'archive';
+          if (previewFileName) previewFileName.textContent = 'nexus_benchmark_bundle.tar.gz';
+          if (previewLineCount) previewLineCount.textContent = `~${compKb} KB (Compressed Gzip)`;
+          if (compressionRatioBadge) {
+            compressionRatioBadge.textContent = `~${compKb} KB compressed vs ${rawKb} KB raw (-65%)`;
+            compressionRatioBadge.classList.remove('hidden');
+          }
+          if (previewMetaInfo) previewMetaInfo.textContent = 'Tarball: GNU Tar + Gzip Deflate • SHA-256 Bundle';
+          if (downloadBtnText) downloadBtnText.textContent = 'Download .tar.gz Bundle';
+        } else if (currentPackaging === 'zip') {
+          if (previewFileIcon) previewFileIcon.textContent = 'folder_zip';
+          if (previewFileName) previewFileName.textContent = 'nexus_benchmark_bundle.zip';
+          if (previewLineCount) previewLineCount.textContent = `~${compKb} KB (ZIP Archive)`;
+          if (compressionRatioBadge) {
+            compressionRatioBadge.textContent = `~${compKb} KB compressed vs ${rawKb} KB raw (-60%)`;
+            compressionRatioBadge.classList.remove('hidden');
+          }
+          if (previewMetaInfo) previewMetaInfo.textContent = 'Standard PKZip Container • Universal Compatibility';
+          if (downloadBtnText) downloadBtnText.textContent = 'Download .zip Bundle';
+        }
+
+        // Format tabs visual update
+        if (tabCsvBtn && tabLatexBtn) {
+          if (currentFormat === 'csv') {
+            tabCsvBtn.className = "format-tab-btn px-space-md py-1 rounded font-label-md text-label-md flex items-center gap-1.5 transition-all bg-primary-container text-on-primary-container font-semibold shadow-sm";
+            tabLatexBtn.className = "format-tab-btn px-space-md py-1 rounded font-label-md text-label-md flex items-center gap-1.5 transition-all text-on-surface-variant hover:text-on-surface";
+          } else {
+            tabLatexBtn.className = "format-tab-btn px-space-md py-1 rounded font-label-md text-label-md flex items-center gap-1.5 transition-all bg-primary-container text-on-primary-container font-semibold shadow-sm";
+            tabCsvBtn.className = "format-tab-btn px-space-md py-1 rounded font-label-md text-label-md flex items-center gap-1.5 transition-all text-on-surface-variant hover:text-on-surface";
+          }
+        }
+
+        // Packaging buttons visual update
+        const pkgButtons = [
+          { btn: pkgBtnRaw, id: 'raw' },
+          { btn: pkgBtnTargz, id: 'targz' },
+          { btn: pkgBtnZip, id: 'zip' }
+        ];
+
+        pkgButtons.forEach(({ btn, id }) => {
+          if (!btn) return;
+          if (currentPackaging === id) {
+            btn.className = "compression-btn px-2.5 py-1 rounded font-label-md text-label-md flex items-center gap-1 transition-all bg-surface-container-highest text-primary font-semibold shadow-sm border border-primary/30";
+          } else {
+            btn.className = "compression-btn px-2.5 py-1 rounded font-label-md text-label-md flex items-center gap-1 transition-all text-on-surface-variant hover:text-on-surface border border-transparent";
+          }
+        });
+      }
+
+      function openExportModal() {
+        if (exportModal) {
+          exportModal.classList.remove('hidden');
+          exportModal.classList.add('flex');
+          updateModalView();
+        }
+      }
+
+      function closeExportModal() {
+        if (exportModal) {
+          exportModal.classList.add('hidden');
+          exportModal.classList.remove('flex');
+        }
+      }
+
+      function copyExportToClipboard() {
+        const rawContent = generateExportContent(currentFormat);
+        const textToCopy = currentPackaging === 'raw' ? rawContent : (codePreviewPane ? codePreviewPane.textContent : rawContent);
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          if (copiedTooltip) {
+            copiedTooltip.classList.remove('hidden');
+            setTimeout(() => {
+              copiedTooltip.classList.add('hidden');
+            }, 1800);
+          }
+          if (copyText) copyText.textContent = 'Copied!';
+          if (copyIcon) copyIcon.textContent = 'check';
+
+          setTimeout(() => {
+            if (copyText) copyText.textContent = 'Copy Raw Snippet';
+            if (copyIcon) copyIcon.textContent = 'content_copy';
+          }, 2000);
+        }).catch(err => {
+          console.error('Failed to copy text: ', err);
+        });
+      }
+
+      function triggerFileDownload(content, filename, mimeType) {
+        let blob;
+        if (content instanceof Blob) {
+          blob = content;
+        } else {
+          blob = new Blob([content], { type: mimeType });
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+      }
+
+      function updateHistoryCounter() {
+        const items = exportHistoryList ? exportHistoryList.querySelectorAll('[data-history-item]').length : 0;
+        if (historyCachedCount) {
+          historyCachedCount.textContent = `${items} CACHED`;
+        }
+        if (items === 0) {
+          if (exportHistoryList) exportHistoryList.classList.add('hidden');
+          if (emptyHistoryState) emptyHistoryState.classList.remove('hidden');
+        } else {
+          if (exportHistoryList) exportHistoryList.classList.remove('hidden');
+          if (emptyHistoryState) emptyHistoryState.classList.add('hidden');
+        }
+      }
+
+      function prependHistoryEntry(format, packaging, filename, sizeStr, shaShort, content) {
+        if (!exportHistoryList) return;
+        const entryDiv = document.createElement('div');
+        entryDiv.setAttribute('data-history-item', 'true');
+        entryDiv.className = "flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-surface-container-low/60 hover:bg-surface-container-high transition-colors";
+        
+        let badgeHtml = '';
+        if (packaging === 'targz') {
+          badgeHtml = '<span class="px-1.5 py-0.2 rounded bg-tertiary-container/30 text-tertiary font-bold text-[9px] mr-1">.TAR.GZ</span>';
+        } else if (packaging === 'zip') {
+          badgeHtml = '<span class="px-1.5 py-0.2 rounded bg-secondary-container/40 text-secondary-fixed font-bold text-[9px] mr-1">.ZIP</span>';
+        } else {
+          badgeHtml = `<span class="px-1.5 py-0.2 rounded bg-surface-container text-primary-fixed-dim font-bold text-[9px] mr-1">${format.toUpperCase()} RAW</span>`;
+        }
+
+        entryDiv.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+            <span class="text-on-surface font-mono font-semibold truncate">${filename}</span>
+            <span class="text-outline font-mono text-[11px] truncate">${badgeHtml}${sizeStr} • SHA-256: ${shaShort}... • Just now</span>
+          </div>
+          <button type="button" class="history-redownload-btn shrink-0 flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-primary hover:bg-surface-bright hover:text-primary-fixed transition-colors text-[11px] font-label-sm" data-format="${format}" data-packaging="${packaging}" data-filename="${filename}">
+            <span class="material-symbols-outlined text-[13px]">download</span>
+            <span>Re-download</span>
+          </button>
+        `;
+
+        const redownloadBtn = entryDiv.querySelector('.history-redownload-btn');
+        redownloadBtn.addEventListener('click', () => {
+          let mime = 'text/plain;charset=utf-8;';
+          if (packaging === 'targz') mime = 'application/gzip';
+          else if (packaging === 'zip') mime = 'application/zip';
+          else if (format === 'csv') mime = 'text/csv;charset=utf-8;';
+          else mime = 'application/x-tex;charset=utf-8;';
+
+          triggerFileDownload(content, filename, mime);
+          showToast(`Re-downloaded ${filename}!`);
+        });
+
+        exportHistoryList.prepend(entryDiv);
+        updateHistoryCounter();
+      }
+
+      function downloadExportFile() {
+        const rawText = generateExportContent(currentFormat);
+        let filename = '';
+        let mime = '';
+        let blobPayload = null;
+        let sizeInfo = '';
+
+        if (currentPackaging === 'raw') {
+          filename = currentFormat === 'csv' ? 'nexus_benchmark_export_manifest.csv' : 'nexus_benchmark_export_manifest.tex';
+          mime = currentFormat === 'csv' ? 'text/csv;charset=utf-8;' : 'application/x-tex;charset=utf-8;';
+          blobPayload = new Blob([rawText], { type: mime });
+          const kb = (blobPayload.size / 1024).toFixed(1);
+          sizeInfo = `${kb} KB`;
+        } else if (currentPackaging === 'targz') {
+          filename = 'nexus_benchmark_bundle.tar.gz';
+          mime = 'application/gzip';
+          // Synthesize a realistic Gzip tarball payload with headers and manifest stream
+          const header = new Uint8Array([0x1F, 0x8B, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0x03]);
+          const encoder = new TextEncoder();
+          const body = encoder.encode(getArchiveFileListing());
+          blobPayload = new Blob([header, body], { type: mime });
+          sizeInfo = '0.7 KB (-65%)';
+        } else {
+          filename = 'nexus_benchmark_bundle.zip';
+          mime = 'application/zip';
+          // Synthesize standard PKZip binary signature with manifest stream
+          const pkHeader = new Uint8Array([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00]);
+          const encoder = new TextEncoder();
+          const body = encoder.encode(getArchiveFileListing());
+          blobPayload = new Blob([pkHeader, body], { type: mime });
+          sizeInfo = '0.8 KB (-60%)';
+        }
+
+        triggerFileDownload(blobPayload, filename, mime);
+        showToast(`Downloaded ${filename}!`);
+
+        const randomHex = Math.random().toString(16).substring(2, 10);
+        prependHistoryEntry(currentFormat, currentPackaging, filename, sizeInfo, randomHex, blobPayload);
+      }
+
+      // Wire Export Modal Listeners
+      if (triggerExportBtn) triggerExportBtn.addEventListener('click', openExportModal);
+      if (closeExportBtn) closeExportBtn.addEventListener('click', closeExportModal);
+      if (cancelExportBtn) cancelExportBtn.addEventListener('click', closeExportModal);
+
+      // Connect table export buttons to open the modal
+      document.querySelectorAll('.trigger-export-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const scope = e.currentTarget.getAttribute('data-scope');
+          if (scope === 'tableA') {
+            if (scopeTable1) scopeTable1.checked = true;
+            if (scopeTable2) scopeTable2.checked = false;
+          } else if (scope === 'tableB') {
+            if (scopeTable1) scopeTable1.checked = false;
+            if (scopeTable2) scopeTable2.checked = true;
+          }
+          openExportModal();
+        });
+      });
+
+      if (tabCsvBtn) {
+        tabCsvBtn.addEventListener('click', () => {
+          currentFormat = 'csv';
+          updateModalView();
+        });
+      }
+
+      if (tabLatexBtn) {
+        tabLatexBtn.addEventListener('click', () => {
+          currentFormat = 'latex';
+          updateModalView();
+        });
+      }
+
+      // Packaging Selection Listeners
+      if (pkgBtnRaw) {
+        pkgBtnRaw.addEventListener('click', () => {
+          currentPackaging = 'raw';
+          updateModalView();
+        });
+      }
+
+      if (pkgBtnTargz) {
+        pkgBtnTargz.addEventListener('click', () => {
+          currentPackaging = 'targz';
+          updateModalView();
+        });
+      }
+
+      if (pkgBtnZip) {
+        pkgBtnZip.addEventListener('click', () => {
+          currentPackaging = 'zip';
+          updateModalView();
+        });
+      }
+
+      if (packageBundleCheckbox) {
+        packageBundleCheckbox.addEventListener('change', updateModalView);
+      }
+
+      [scopeTable1, scopeTable2, scopeArtifacts].forEach(cb => {
+        if (cb) cb.addEventListener('change', updateModalView);
+      });
+
+      if (copyClipboardBtn) copyClipboardBtn.addEventListener('click', copyExportToClipboard);
+      if (quickCopyBtn) quickCopyBtn.addEventListener('click', copyExportToClipboard);
+      if (downloadFileBtn) downloadFileBtn.addEventListener('click', downloadExportFile);
+
+      // Setup initial re-download buttons in history
+      function attachInitialHistoryListeners() {
+        const rows = exportHistoryList ? exportHistoryList.querySelectorAll('[data-history-idx]') : [];
+        rows.forEach(row => {
+          row.setAttribute('data-history-item', 'true');
+          const btn = row.querySelector('.history-redownload-btn');
+          if (btn) {
+            btn.addEventListener('click', () => {
+              const format = btn.getAttribute('data-format') || 'csv';
+              const pkg = btn.getAttribute('data-packaging') || 'raw';
+              const filename = btn.getAttribute('data-filename') || 'nexus_benchmark_export_manifest.csv';
+              
+              let mime = 'text/plain;charset=utf-8;';
+              let payload;
+              if (pkg === 'targz') {
+                mime = 'application/gzip';
+                payload = new Blob([new Uint8Array([0x1F, 0x8B, 0x08]), getArchiveFileListing()], { type: mime });
+              } else if (pkg === 'zip') {
+                mime = 'application/zip';
+                payload = new Blob([new Uint8Array([0x50, 0x4B, 0x03, 0x04]), getArchiveFileListing()], { type: mime });
+              } else {
+                mime = format === 'csv' ? 'text/csv;charset=utf-8;' : 'application/x-tex;charset=utf-8;';
+                payload = generateExportContent(format);
+              }
+
+              triggerFileDownload(payload, filename, mime);
+              showToast(`Re-downloaded ${filename}!`);
+            });
+          }
+        });
+        updateHistoryCounter();
+      }
+
+      attachInitialHistoryListeners();
+
+      // Clear History button
+      if (clearHistoryBtn) {
+        clearHistoryBtn.addEventListener('click', () => {
+          if (exportHistoryList) {
+            exportHistoryList.innerHTML = '';
+          }
+          updateHistoryCounter();
+          showToast('Export history cleared');
+        });
+      }
+
+      // Backdrop click dismiss for both modals
+      window.addEventListener('click', (e) => {
+        if (e.target === exportModal) {
+          closeExportModal();
+        }
+        if (e.target === gateModal) {
+          closeGateModal();
+        }
+      });
+
+      // Keyboard ESC key listener
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeExportModal();
+          closeGateModal();
+        }
+      });
+
+      // Initialize preview text on boot
+      updateModalView();
+    })();
+  </script>
+</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-7 bg-surface-container-lowest z-50 flex items-center justify-between px-gutter font-label-sm text-label-sm shadow-[0_-1px_6px_rgba(0,0,0,0.06)]"><div class="flex items-center gap-space-lg text-outline"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-tertiary">schedule</span><span>UPTIME: <strong class="text-on-surface">14d 06h 42m 11s</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-primary-fixed-dim">memory</span><span>TOTAL VRAM: <strong class="text-on-surface">5.12 TB / 5.12 TB</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-tertiary-fixed">speed</span><span>THROUGHPUT: <strong class="text-on-surface">42.8 TFLOPS/NODE</strong></span></div><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px] text-secondary">timer</span><span>P50: <strong class="text-on-surface">12.4ms</strong> | P99: <strong class="text-on-surface">28.1ms</strong></span></div></div><div class="flex items-center gap-space-xs text-tertiary font-bold"><span class="w-1.5 h-1.5 rounded-full bg-tertiary shadow-[0_0_6px_#69f6b9]"></span><span>ALL NODES CONVERGED (RING-0)</span></div></footer>
+
+
+</body></html>

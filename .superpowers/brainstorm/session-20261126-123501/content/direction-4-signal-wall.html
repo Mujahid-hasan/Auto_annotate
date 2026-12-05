@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direction 4 — Signal Wall</title>
+<style>
+:root{--page:#060b14;--surf:#0d1524;--raised:#17233a;--high:#223351;--edge:#8095b5;--text:#e6edf7;--dim:#9fb0c9;--cyan:#38bdf8;--emerald:#4ade80;--amber:#fbbf24;--rose:#fb7185;--violet:#c4b5fd;--ui:'Segoe UI',system-ui,sans-serif;--mono:Consolas,'Lucida Console',monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);font:13px/1.5 var(--ui);min-height:100vh;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:14px;padding:14px 26px;border-bottom:1px solid var(--edge)}
+.brand{font:700 12px var(--ui);letter-spacing:.18em;color:var(--cyan)}.brand em{font:normal 9px var(--mono);color:var(--dim);letter-spacing:.1em;display:block;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}
+.chip{border:1px solid var(--edge);background:var(--surf);padding:5px 9px;font:10px var(--mono);color:var(--dim)}.chip b{color:var(--text);font-weight:500;margin-left:6px}
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:34px 24px 20px;position:relative}
+.eyebrow{font:10px var(--mono);letter-spacing:.3em;color:var(--dim);margin-bottom:14px}
+.stage{font:600 clamp(52px,9vw,104px)/.95 var(--ui);letter-spacing:-.06em;margin:0}
+.stage em{font:normal 12px var(--mono);color:var(--dim);letter-spacing:.2em;display:block;margin-top:14px}
+.sats{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:10px;width:min(760px,100%);margin-top:32px}
+.sat{border:1px solid var(--edge);background:var(--surf);padding:12px 14px;text-align:left}
+.sat .k{font:9px var(--mono);letter-spacing:.16em;color:var(--dim)}.sat .v{font:600 26px/1.1 var(--mono);margin-top:6px;font-variant-numeric:tabular-nums}.sat:first-child .v{color:var(--cyan)}
+.bar{width:min(760px,100%);height:10px;border:1px solid var(--edge);background:var(--raised);margin-top:22px;position:relative}.bar div{height:100%;width:78%;background:var(--cyan)}.bar small{position:absolute;right:0;top:-17px;font:10px var(--mono);color:var(--dim)}
+.sparkwrap{width:min(760px,100%);margin-top:18px;border:1px solid var(--edge);background:var(--surf);padding:10px 14px;text-align:left}
+.sparkwrap .t{font:9px var(--mono);letter-spacing:.16em;color:var(--dim);margin-bottom:6px}
+svg.spark{display:block;width:100%;height:46px}
+.dock{border-top:1px solid var(--edge);background:var(--surf);padding:12px 24px}
+.dock .nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pill{border:1px solid var(--edge);background:var(--raised);padding:8px 14px;font:10px var(--mono);color:var(--text);letter-spacing:.08em}
+.pill.on{border-color:var(--cyan);color:var(--cyan);background:var(--high)}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;margin-top:12px;font:9px var(--mono);color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.m{display:inline-block;width:9px;height:9px;flex:none;position:relative}.m.up{border-radius:50%;background:var(--emerald)}.m.down{background:var(--rose);transform:rotate(45deg)}.m.flight{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--amber)}.m.live{border-radius:50%;border:2px solid var(--cyan)}.m.locked{border:1.5px solid var(--edge)}
+.sw{display:inline-block;width:9px;height:9px;background:var(--violet)}
+@media(max-width:700px){.sats{grid-template-columns:repeat(2,1fr)}.head{flex-wrap:wrap}}
+</style></head><body>
+<header class="head"><div class="brand">AUTO-ANNOTATE<em>LOCAL · OPERATOR</em></div>
+<div class="chips"><span class="chip"><i class="m up"></i>SSE<b>SYNCED</b></span><span class="chip">GPU<b>1 / 1</b></span><span class="chip">POLL<b>2s</b></span></div></header>
+<section class="hero"><div class="eyebrow">CURRENT STAGE · WHOLE-FRAME</div><h1 class="stage">annotate<em>4,892 frames processed</em></h1>
+<div class="sats"><div class="sat"><div class="k">FRAMES %</div><div class="v">78.4%</div></div><div class="sat"><div class="k">TOK / S</div><div class="v">4,892</div></div><div class="sat"><div class="k">ETA</div><div class="v">00:42</div></div><div class="sat"><div class="k">GPU</div><div class="v">READY</div></div></div>
+<div class="bar"><div></div><small>4,892 / 6,240</small></div>
+<div class="sparkwrap"><div class="t">THROUGHPUT · 60s</div><svg class="spark" viewBox="0 0 700 46" preserveAspectRatio="none" aria-label="Throughput sparkline"><polyline points="0,38 45,33 90,36 135,25 180,29 225,18 270,22 315,12 360,16 405,7 450,11 495,4 540,8 700,2" fill="none" stroke="var(--cyan)" stroke-width="1.8"/></svg></div>
+</section>
+<footer class="dock"><div class="nav"><span class="pill on">Overview</span><span class="pill">Progress</span><span class="pill">Classifier Results</span><span class="pill">Classifier Analysis</span><span class="pill">Logs</span><span class="pill">Controls</span></div>
+<div class="legend"><span><i class="m live"></i>LIVE / SELECTED</span><span><i class="m up"></i>UP</span><span><i class="m flight"></i>IN-FLIGHT</span><span><i class="m down"></i>DOWN</span><span><i class="sw"></i>BASELINE</span></div></footer>
+</body></html>

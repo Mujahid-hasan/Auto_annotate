@@ -31,7 +31,9 @@ import argparse
 import json
 import os
 import sys
+import threading
 import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 from PIL import Image
@@ -44,6 +46,35 @@ from vlm import (ROOT, call_vlm, crop_b64, iou, parse_json_object,  # noqa: E402
 DATASETS = os.path.join(ROOT, "Datasets")
 # Top-level config keys that are not arm wording blocks.
 RESERVED_KEYS = {"labels", "meta", "feature_question", "feature_rule"}
+
+
+class ImageCropCache:
+    """Bounded set of decoded frames shared by the verify workers.
+
+    These frames are ~255 MB each when decoded; `convert("RGB")` makes a
+    second full-size copy, so opening one per candidate box exhausts memory.
+    Cropping is serialized under a lock with at most `max_images` frames
+    resident; only the small crop is encoded. The VLM call afterwards remains
+    parallel, so throughput is not tied to the cache size.
+    """
+
+    def __init__(self, base, max_images=1):
+        self.base = base
+        self.max_images = max(1, max_images)
+        self._images = OrderedDict()
+        self._lock = threading.Lock()
+
+    def crop_b64(self, image, box, pad=0.0, zoom=1, resample="NEAREST"):
+        with self._lock:
+            src = self._images.get(image)
+            if src is None:
+                while len(self._images) >= self.max_images:
+                    self._images.popitem(last=False)
+                src = Image.open(os.path.join(self.base, image))
+                self._images[image] = src
+            else:
+                self._images.move_to_end(image)
+            return crop_b64(src, box, zoom=zoom, pad=pad, resample=resample)
 
 
 def menu_prompt(labels, wording):
@@ -98,13 +129,19 @@ def parse_menu(text, labels):
     return lab, "ok", obj.get("confidence")
 
 
-def parse_features(text):
+def feature_keys(rule):
+    """Boolean keys the selected config's rule actually asks about."""
+    keys = list(rule.get("require_all", [])) + list(rule.get("veto_flags", []))
+    return list(dict.fromkeys(keys))
+
+
+def parse_features(text, rule):
+    """Parse the selected class's feature question, not a hard-coded menu."""
     obj, status = parse_json_object(text)
     if obj is None:
         return None, status
     feats = {}
-    for k in ("chassis_visible", "arm_attached_to_vehicle", "telescopic_arm",
-              "pivot_low_at_rear", "front_mast", "wide_bucket_at_front"):
+    for k in feature_keys(rule):
         v = obj.get(k)
         feats[k] = True if v is True else (False if v is False else None)
     feats["tip"] = (obj.get("tip") or "").strip().lower()
@@ -190,6 +227,7 @@ def main():
                  arms[name]["pad"], arms[name]["zoom"]), flush=True)
 
     base = os.path.join(DATASETS, args.dataset)
+    image_cache = ImageCropCache(base)
     items = collect_candidates(args.candidates, args.target, args.all_labels)
     print("candidates: %d%s" % (len(items),
                                 "  (ALL labels - rescue pass)"
@@ -210,14 +248,13 @@ def main():
         key = (name, it["image"], tuple(it["box"]))
         if key in done:
             return
-        src = Image.open(os.path.join(base, it["image"])).convert("RGB")
         box = it["box"]
         if args.expand:
             w = (box[2] - box[0]) * args.expand
             h = (box[3] - box[1]) * args.expand
             box = [box[0] - w, box[1] - h, box[2] + w, box[3] + h]
-        b64 = crop_b64(src, box, zoom=arm["zoom"], pad=arm["pad"],
-                       resample="NEAREST")
+        b64 = image_cache.crop_b64(it["image"], box, pad=arm["pad"],
+                                   zoom=arm["zoom"], resample="NEAREST")
         rec = {"arm": name, "image": it["image"], "box": it["box"],
                "kind": it["kind"], "pad": arm["pad"], "zoom": arm["zoom"],
                "wording": arm["wording"], "question": arm["kind"],
@@ -239,7 +276,7 @@ def main():
             rec.update({"label": lab, "status": st, "confidence": conf,
                         "features": None, "verdict": (lab == args.target)})
         else:
-            feats, st = parse_features(content)
+            feats, st = parse_features(content, rule)
             rec.update({"label": None, "status": st, "features": feats,
                         "verdict": verdict_from_features(feats, rule),
                         "confidence": None})

@@ -1,0 +1,24 @@
+{
+  "counts": {
+    "telehandler": 4596,
+    "mixer": 4596,
+    "person": 5463
+  },
+  "within_class_duplicates": {
+    "telehandler": 0,
+    "mixer": 0,
+    "person": 0
+  },
+  "expected_cross_class_overlaps": {
+    "telehandler|mixer": 4596,
+    "telehandler|person": 0,
+    "mixer|person": 0
+  },
+  "merged_keys": 10059,
+  "union_keys": 10059,
+  "missing_keys": 0,
+  "extra_keys": 0,
+  "duplicate_merged_keys": 0,
+  "wrong_or_verdicts": 0,
+  "clean": true
+}

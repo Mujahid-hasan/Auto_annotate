@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design section 2 — an Impeccable visual direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* New, measured token set. Neither the spec file nor the mockup HTML was adopted verbatim:
+     their own boundary tokens measure 1.34–2.58:1, below the 3:1 requirement. */
+  --page:#070b11; --surface:#0d1420; --raised:#151f2d; --high:#1d2939;
+  --edge:#6b7d91;            /* 4.66 / 4.36 / 3.92 / 3.48 :1 on page/surface/raised/high */
+  --text:#e2e8f0; --dim:#94a3b8;
+  --cyan:#22d3ee;            /* LIVE · SELECTED · FOCUS — one meaning only */
+  --emerald:#34d399;         /* UP · HEALTHY */
+  --amber:#fbbf24;           /* IN-FLIGHT · STALE past threshold */
+  --rose:#fb7185;            /* DOWN · FAULT · DESTRUCTIVE */
+  --violet:#a78bfa;          /* BASELINE — pinned reference rows only */
+  --display:'Space Grotesk','Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--page);color:var(--text);font:13px/1.55 var(--display);padding:0 0 118px}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 20px}
+h1{font:600 27px/1.2 var(--display);letter-spacing:-.02em;margin:6px 0 8px}
+h2{font:600 17px/1.25 var(--display);letter-spacing:-.01em;margin:0 0 8px}
+h3{font:600 12px var(--display);letter-spacing:.02em;margin:0 0 6px}
+p{margin:0 0 10px}
+.mono{font-family:var(--mono)}
+.kicker{font:600 10px var(--mono);letter-spacing:.18em;color:var(--cyan)}
+.sub{color:var(--dim);font-size:12px}
+.section{border-top:1px solid var(--edge);margin-top:26px;padding-top:16px}
+.note{font:11px/1.6 var(--mono);color:var(--dim);background:var(--surface);border:1px solid var(--edge);border-left:3px solid var(--cyan);padding:10px 12px;margin:0 0 14px}
+.note b{color:var(--text)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.box{background:var(--surface);border:1px solid var(--edge);padding:12px 13px}
+.box h3{color:var(--text)}
+.box.reject{border-left:3px solid var(--rose)}
+.box.bind{border-left:3px solid var(--emerald)}
+.box ul{margin:6px 0 0;padding-left:16px;color:var(--dim);font-size:12px}
+.box li{margin-bottom:4px}
+
+/* reference gallery */
+.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.tabs button{background:var(--surface);border:1px solid var(--edge);color:var(--dim);font:10px var(--mono);letter-spacing:.06em;padding:6px 10px;cursor:pointer}
+.tabs button:hover{color:var(--text)}
+.tabs button.on{background:var(--raised);border-color:var(--cyan);color:var(--cyan)}
+.refimg{display:block;width:100%;max-height:420px;object-fit:contain;background:var(--page);border:1px solid var(--edge)}
+
+/* ---- the designed console ---- */
+.console{display:flex;flex-wrap:wrap;border:1px solid var(--edge);background:var(--page)}
+.rail{width:232px;flex:none;background:var(--surface);border-right:1px solid var(--edge);padding:14px 12px}
+.brand{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--edge);padding-bottom:12px;margin-bottom:12px}
+.reticle{width:16px;height:16px;flex:none;border:1px solid var(--edge);position:relative}
+.reticle::before{content:'';position:absolute;left:-1px;top:-1px;width:6px;height:6px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.reticle::after{content:'';position:absolute;right:3px;bottom:3px;width:4px;height:4px;background:var(--dim)}
+.brand-name{font:700 13px var(--display);letter-spacing:.1em}
+.brand-sub{font:9px var(--mono);letter-spacing:.12em;color:var(--dim);margin-top:2px}
+.station{border:1px solid var(--edge);background:var(--raised);padding:9px 10px;margin-bottom:14px}
+.st-top{display:flex;align-items:center;gap:7px;font:10px var(--mono);letter-spacing:.08em}
+.st-top .chip{margin-left:auto;font:9px var(--mono);color:var(--emerald);border:1px solid var(--edge);padding:1px 5px}
+.st-row{display:flex;justify-content:space-between;gap:8px;font:10px var(--mono);color:var(--dim);margin-top:7px}
+.st-row b{color:var(--text);font-weight:500}
+.cap{font:9px var(--mono);letter-spacing:.16em;color:var(--dim);margin:0 0 6px}
+.navitem{display:flex;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-left:2px solid transparent;color:var(--text);font:11px var(--mono);padding:7px 8px;margin-bottom:2px;cursor:pointer}
+.navitem:hover{background:var(--raised)}
+.navitem.on{background:var(--high);border-left-color:var(--cyan)}
+.navitem .right{margin-left:auto;display:flex;align-items:center;gap:5px}
+.tag{font:9px var(--mono);color:var(--dim);border:1px solid var(--edge);padding:1px 5px}
+.tag.live{color:var(--cyan)} .tag.flight{color:var(--amber)} .tag.gate{color:var(--amber)}
+.rail-foot{border-top:1px solid var(--edge);margin-top:14px;padding-top:10px;font:10px/1.9 var(--mono);color:var(--dim)}
+.rail-foot b{color:var(--text);font-weight:500}
+
+.canvas{flex:1;min-width:340px;padding:14px}
+.telemetry{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid var(--edge);padding-bottom:11px;margin-bottom:13px}
+.kv{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--edge);background:var(--surface);padding:4px 8px;font:10px var(--mono)}
+.kv i{font-style:normal;color:var(--dim);letter-spacing:.08em}
+.kv b{font-weight:500}
+.phead{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+.phead .ret{width:9px;height:9px;border:1px solid var(--edge);position:relative}
+.phead .ret::before{content:'';position:absolute;left:-1px;top:-1px;width:4px;height:4px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan)}
+.phead h2{font:600 11px var(--mono);letter-spacing:.16em;margin:0}
+.phead .state{margin-left:auto;font:9px var(--mono);color:var(--dim);letter-spacing:.08em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px;margin-bottom:13px}
+.kpi{position:relative;background:var(--surface);border:1px solid var(--edge);padding:9px 10px 10px}
+.kpi .lab{font:9px var(--mono);letter-spacing:.13em;color:var(--dim)}
+.kpi .val{font:600 21px/1.25 var(--mono);letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .tick{position:absolute;left:-1px;top:-1px;width:3px;height:14px;background:var(--cyan)}
+.kpi.quiet .val{color:var(--text)}
+.panes{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:13px}
+.pane{background:var(--surface);border:1px solid var(--edge);padding:10px;flex:2 1 240px}
+.pane.small{flex:1 1 170px}
+.track{height:8px;background:var(--raised);border:1px solid var(--edge);position:relative;margin-top:12px}
+.track .fill{height:100%;background:var(--cyan);width:78.4%}
+.track .cap{position:absolute;right:0;top:-16px;font:10px var(--mono);color:var(--dim)}
+.spark{display:block;width:100%;height:42px;margin-top:6px}
+.spark-cap{font:10px var(--mono);color:var(--dim);margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:7px}
+.jump{background:var(--raised);border:1px solid var(--edge);padding:10px;font:11px var(--mono);cursor:pointer;color:var(--text)}
+.jump:hover{border-color:var(--cyan)}
+.jump .arrow{float:right;color:var(--dim)}
+.jump small{display:block;font:9px var(--mono);color:var(--dim);margin-top:4px}
+.jump.gate small{color:var(--amber)}
+.statusrail{border-top:1px solid var(--edge);margin-top:14px;padding-top:10px;display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;font:9px/1.8 var(--mono);color:var(--dim)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sw{display:inline-block;width:9px;height:9px;flex:none}
+.sw.base{background:var(--violet);box-shadow:inset 0 -3px 0 rgba(7,11,17,.55)}
+
+/* state markers: shape + hue + word, never hue alone */
+.m{display:inline-block;width:9px;height:9px;flex:none;position:relative}
+.m.up{border-radius:50%;background:var(--emerald)}
+.m.down{background:var(--rose);transform:rotate(45deg)}
+.m.down::after{content:'';position:absolute;left:1px;top:4px;width:5px;height:1px;background:var(--page)}
+.m.flight{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--amber)}
+.m.live{border-radius:50%;border:2px solid var(--cyan);animation:pulse 1.9s ease-in-out infinite}
+.m.locked{border:1.5px solid var(--edge);border-radius:1px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,211,238,.35)}50%{box-shadow:0 0 0 4px rgba(34,211,238,0)}}
+@media(prefers-reduced-motion:reduce){.m.live{animation:none}}
+
+/* evidence table + chart */
+table{width:100%;border-collapse:collapse;font:11px var(--mono)}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--edge)}
+th{font-weight:500;color:var(--dim);letter-spacing:.08em;font-size:10px}
+tr.baseline td{background:rgba(167,139,250,.09);box-shadow:inset 3px 0 var(--violet)}
+tr.baseline .name{color:var(--violet)}
+.axis{font:11px var(--mono);fill:var(--dim)}
+.band{fill:rgba(148,163,184,.16)}
+.gridline{stroke:var(--edge);stroke-width:1}
+
+/* decision bar */
+.decide{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--edge);padding:12px 20px}
+.decide .inner{max-width:1180px;margin:0 auto}
+.q{font:11px var(--display);letter-spacing:.02em;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:7px}
+.opt{background:var(--raised);border:1px solid var(--edge);color:var(--text);font:11px var(--display);padding:8px 11px;cursor:pointer}
+.opt:hover{border-color:var(--cyan)}
+.opt.selected{border-color:var(--cyan);background:var(--high);color:var(--cyan)}
+.steer,.readout{font:10px var(--mono);color:var(--dim);margin-top:7px}
+.readout{color:var(--emerald);min-height:13px}
+@media(max-width:900px){.rail{width:100%;border-right:0;border-bottom:1px solid var(--edge)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">DESIGN SECTION 2 · VISUAL DIRECTION</div>
+  <h1>An instrument console, designed — not traced</h1>
+  <p class="sub">Section 1 (six-page map) stays approved. Below is a fresh Operate-surface direction built with Impeccable: it keeps the <em>grammar</em> of your mockups but is not a copy of their HTML, and every boundary is measured rather than guessed.</p>
+
+  <div class="note"><b>What changed from last time.</b> The token-derived wireframe was rejected as “not my design language”; the literal mockup replica is now ruled out as “reference only.” This is the third path: a real design, in the instrument register, with the critique's seven hard requirements treated as constraints rather than polish.</div>
+
+  <div class="cols">
+    <div class="box reject">
+      <h3>Deliberately rejected</h3>
+      <ul>
+        <li>Copying the mockup HTML — it ships an 8-GPU cluster, invented benchmarks and a NEXUS identity that are not this product.</li>
+        <li>Adopting either palette verbatim — the spec's <span class="mono">#323a45</span> measures 1.61:1 and the mockup's <span class="mono">#1e293b</span> line measures 1.34:1; both fail the 3:1 boundary rule.</li>
+        <li>The scanline texture and ~13 cyan accents — they manufacture the congestion you asked to remove.</li>
+      </ul>
+    </div>
+    <div class="box bind">
+      <h3>Hard requirements carried in</h3>
+      <ul>
+        <li>Every UI boundary ≥ 3:1; status markers differ by <em>shape</em> as well as hue.</li>
+        <li>One meaning per hue; a real <span class="mono">--baseline</span> on pinned rows.</li>
+        <li>Cyan reserved for live/selected/focus; no texture; a visible legend; chart axis text ≥ 9px (set at 11px).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Your mockups — reference only</h2>
+    <p class="sub">Shown so you can judge fidelity of <em>grammar</em>, not of pixels. The signatures I carry forward: the 1px reticle with a restrained cyan tick, the panel-header idiom (icon + uppercase micro-label + right-aligned state), the top key/value telemetry strip, the persistent status footer rail, fixed-weight Space Grotesk for UI and JetBrains Mono for every number, and dense multi-column composition. Everything fictional (brand, cluster size, scores) is dropped.</p>
+    <div class="tabs" id="reftabs">
+      <button class="on" data-shot="cockpit">1 · Cockpit / live log</button>
+      <button data-shot="cluster">2 · Cluster telemetry</button>
+      <button data-shot="queue">3 · Job queue</button>
+      <button data-shot="registry">4 · Benchmark registry</button>
+      <button data-shot="cli">5 · CLI launcher</button>
+    </div>
+    <img class="refimg" id="refimg" src="/files/mock-cockpit.png" alt="Reference mockup: cockpit">
+    <p class="sub" id="refcaption" style="margin-top:6px">Reference 1 of 5 · the live-instrument register this direction inherits.</p>
+  </div>
+
+  <div class="section">
+    <h2>The direction, applied to Overview</h2>
+    <p class="sub">Option B home: status + GPU strip, four KPIs, one throughput sparkline, one progress bar, nav cards. No logs, controls or classifier charts on home. Values are illustrative; real values come from <span class="mono">/api/stream</span>. Click a nav item, a KPI or a jump card.</p>
+
+    <div class="console">
+      <aside class="rail">
+        <div class="brand">
+          <span class="reticle"></span>
+          <div><div class="brand-name">AUTO-ANNOTATE</div><div class="brand-sub">OPERATOR CONSOLE · LOCAL</div></div>
+        </div>
+        <div class="station">
+          <div class="st-top"><i class="m live"></i><span>SESSION</span><span class="chip">ONLINE</span></div>
+          <div class="st-row"><span>PIPELINE</span><b>ANNOTATE / WHOLE-FRAME</b></div>
+          <div class="st-row"><span>GPU</span><b>1 OF 1 · READY</b></div>
+        </div>
+        <div class="cap">CONTROL PLANE</div>
+        <nav>
+          <button class="navitem on">Overview <span class="right"><i class="m up"></i></span></button>
+          <button class="navitem">Progress <span class="right"><span class="tag live">LIVE</span></span></button>
+          <button class="navitem">Classifier Results <span class="right"><span class="tag">2 RUNS</span></span></button>
+          <button class="navitem">Classifier Analysis</button>
+          <button class="navitem">Logs <span class="right"><span class="tag flight">TAIL</span></span></button>
+          <button class="navitem">Controls <span class="right"><span class="tag gate">GATE</span></span></button>
+        </nav>
+        <div class="rail-foot">
+          <div><i class="m live"></i> SSE <b>SYNCED</b></div>
+          <div>GPU POLL <b>2s</b> · ONE STREAM</div>
+        </div>
+      </aside>
+
+      <main class="canvas">
+        <div class="telemetry">
+          <span class="kv"><i>NODE</i><b>LOCAL-01</b></span>
+          <span class="kv"><i>SSE</i><b><i class="m up"></i> SYNCED</b></span>
+          <span class="kv"><i>GPU</i><b>1 / 1 READY</b></span>
+          <span class="kv"><i>FRAMES</i><b>4,892</b></span>
+          <span class="kv"><i>STAGE</i><b>ANNOTATE</b></span>
+        </div>
+
+        <div class="phead"><span class="ret"></span><h2>OVERVIEW</h2><span class="state">ONE PULSE · NO CHART CLUTTER</span></div>
+
+        <div class="kpis">
+          <div class="kpi"><span class="tick"></span><div class="lab">STAGE</div><div class="val" style="color:var(--cyan)">annotate</div></div>
+          <div class="kpi quiet"><div class="lab">FRAMES %</div><div class="val">78.4%</div></div>
+          <div class="kpi quiet"><div class="lab">TOK / S</div><div class="val">4,892</div></div>
+          <div class="kpi quiet"><div class="lab">ETA</div><div class="val">00:42:18</div></div>
+        </div>
+        <p class="sub" id="kpi-readout" style="min-height:16px">Click a KPI for its definition. Only the live stage carries cyan; the other three are neutral.</p>
+
+        <div class="panes">
+          <div class="pane">
+            <div class="phead"><span class="ret"></span><h2>LIVE PROGRESS</h2><span class="state"><i class="m live"></i> STREAMING</span></div>
+            <div class="track"><div class="fill"></div><span class="cap">4,892 / 6,240</span></div>
+          </div>
+          <div class="pane small">
+            <div class="phead"><span class="ret"></span><h2>THROUGHPUT</h2><span class="state">1 SPARK</span></div>
+            <svg class="spark" viewBox="0 0 180 42" preserveAspectRatio="none" aria-label="Throughput sparkline, 60 second window">
+              <polyline points="0,33 15,30 30,32 45,24 60,27 75,19 90,22 105,14 120,17 135,9 150,12 180,5" fill="none" stroke="var(--cyan)" stroke-width="1.6"/>
+            </svg>
+            <div class="spark-cap">60s window · axes intentionally omitted on the pulse</div>
+          </div>
+        </div>
+
+        <div class="phead"><span class="ret"></span><h2>JUMP TO</h2><span class="state">THE OTHER FIVE PAGES</span></div>
+        <div class="cards">
+          <button class="jump">Progress <span class="arrow">→</span><small>Frames, tokens, latency, errors</small></button>
+          <button class="jump">Classifier Results <span class="arrow">→</span><small>Scores, baseline, provenance</small></button>
+          <button class="jump">Classifier Analysis <span class="arrow">→</span><small>PR curves, confusion, VRAM</small></button>
+          <button class="jump">Logs <span class="arrow">→</span><small>Filtered tail, run history</small></button>
+          <button class="jump gate">Controls <span class="arrow">→</span><small><i class="m locked"></i> Gated · preview → confirm</small></button>
+        </div>
+
+        <div class="statusrail">
+          <span>ONE STREAM · PAGE-SCOPED FETCHES · FAIL-CLOSED ACTIONS</span>
+          <div class="legend">
+            <span><i class="m live"></i> LIVE / SELECTED</span>
+            <span><i class="m up"></i> UP</span>
+            <span><i class="m flight"></i> IN-FLIGHT</span>
+            <span><i class="m down"></i> DOWN / FAULT</span>
+            <span><i class="sw base"></i> BASELINE</span>
+          </div>
+        </div>
+      </main>
+    </div>
+    <p class="sub" id="route-readout" style="margin-top:8px">Shared shell state: viewing /</p>
+  </div>
+
+  <div class="section">
+    <h2>Measured token contract</h2>
+    <p class="sub">Every value below was computed as a WCAG contrast ratio against the surfaces it actually borders. This is the evidence that replaces the critique's nine failing pairs.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Token</th><th>Value</th><th>Measured</th><th>One meaning</th></tr></thead>
+        <tbody>
+          <tr><td>--edge</td><td>#6b7d91</td><td>4.66 / 4.36 / 3.92 / 3.48 : 1</td><td>All UI boundaries — page, surface, raised, high</td></tr>
+          <tr><td>--text</td><td>#e2e8f0</td><td>15.0 : 1 on surface</td><td>Primary text and numbers</td></tr>
+          <tr><td>--dim</td><td>#94a3b8</td><td>7.2 : 1 on surface</td><td>Labels, captions, chart axes (set at 11px)</td></tr>
+          <tr><td>--cyan</td><td>#22d3ee</td><td>10.2 : 1</td><td>Live data, selected item, focus ring — nothing else</td></tr>
+          <tr><td>--emerald</td><td>#34d399</td><td>9.6 : 1</td><td>UP / healthy only</td></tr>
+          <tr><td>--amber</td><td>#fbbf24</td><td>11.1 : 1</td><td>IN-FLIGHT / stale past a stated threshold only</td></tr>
+          <tr><td>--rose</td><td>#fb7185</td><td>6.9 : 1</td><td>DOWN / fault / destructive only</td></tr>
+          <tr><td>--violet</td><td>#a78bfa</td><td>6.8 : 1</td><td>BASELINE — pinned reference rows only</td></tr>
+          <tr><td colspan="4" style="color:var(--rose)">Rejected: spec bright #323a45 = 1.61:1 · mockup line #1e293b = 1.34:1 · mockup outline #475569 = 2.58:1 · incumbent #263643 = 1.55:1 — all below 3:1.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Detail proof — not on the home page</h2>
+    <p class="sub">The classifier pages are where baseline comparison and charts live. This is how the same tokens behave there; it is a treatment sample, not a new home section.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Run</th><th>F1</th><th>Latency p50</th><th>State</th></tr></thead>
+        <tbody>
+          <tr class="baseline"><td class="name">baseline · v3-wholeframe</td><td>0.842</td><td>31 ms</td><td><i class="sw base"></i> BASELINE · PINNED</td></tr>
+          <tr><td>candidate · seed-17</td><td>0.871</td><td>34 ms</td><td><i class="m up"></i> UP</td></tr>
+          <tr><td>candidate · seed-23</td><td>0.819</td><td>—</td><td><i class="m flight"></i> IN-FLIGHT</td></tr>
+          <tr><td>run · aborted</td><td>—</td><td>—</td><td><i class="m down"></i> DOWN</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box" style="margin-top:10px;max-width:560px">
+      <div class="phead"><span class="ret"></span><h2>PR CURVE · POOLED</h2><span class="state">AXES 11PX</span></div>
+      <svg viewBox="0 0 460 170" width="100%" role="img" aria-label="PR curve with a separate dashed Wilson band">
+        <rect x="0" y="0" width="460" height="170" fill="var(--page)"/>
+        <line class="gridline" x1="42" y1="14" x2="42" y2="140"/><line class="gridline" x1="42" y1="140" x2="446" y2="140"/>
+        <line class="gridline" x1="42" y1="97" x2="446" y2="97"/><line class="gridline" x1="42" y1="54" x2="446" y2="54"/>
+        <path class="band" d="M42,128 C140,110 250,72 446,30 L446,56 C250,92 140,128 42,140 Z"/>
+        <path d="M42,134 C140,116 250,80 446,38" fill="none" stroke="var(--cyan)" stroke-width="2"/>
+        <path d="M42,128 C140,110 250,72 446,30 M42,140 C140,128 250,92 446,56" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="4 3"/>
+        <text class="axis" x="34" y="18" text-anchor="end">1.0</text><text class="axis" x="34" y="101" text-anchor="end">0.5</text><text class="axis" x="34" y="144" text-anchor="end">0.0</text>
+        <text class="axis" x="42" y="156">0.0</text><text class="axis" x="446" y="156" text-anchor="end">1.0 RECALL</text>
+        <text class="axis" x="240" y="166" text-anchor="middle">PRECISION · Wilson band = dashed neutral, not the data hue</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Cross-surface reach &amp; honest risk</h2>
+    <p class="sub">Same shell and token set on all six pages; only the centre canvas changes. Progress = full bars, tile accounting, last frame/write, dial curve + Wilson band. Classifier Results = score matrix, pinned baseline, in-flight rows, provenance, caveats. Classifier Analysis = PR curves, pooled/per-site confusion, latency, peak vs reserved VRAM — each chart in its own tile. Logs = filterable terminal tail. Controls = stage selection, allowlist, preview → confirm, gate paths, audit trail.</p>
+    <p class="sub"><b>Risk:</b> this register is designed for dense 1440px+ screens; below ~1100px the rail becomes a top strip and secondary panes stack rather than shrinking type or axes. The sparkline has no axis — the full chart on Progress/Analysis does, at 11px.</p>
+  </div>
+
+</div>
+
+<div class="decide">
+  <div class="inner">
+    <div class="q"><b>Approve design section 2 — the visual direction?</b> Click one, then tell me why in the terminal.</div>
+    <div class="opts">
+      <button class="opt" data-choice="approve">A · Approve this direction (Recommended)</button>
+      <button class="opt" data-choice="graphite">B · Neutral graphite — drop the blue cast, keep measured contrast</button>
+      <button class="opt" data-choice="dense">C · Denser cockpit — closer to the mockups, still measured</button>
+      <button class="opt" data-choice="canon">D · Conventional dark dashboard — standing exit, not a recommendation</button>
+    </div>
+    <div class="steer">Want a different reading? Give me the one quality to change and I'll re-roll within this world.</div>
+    <div class="readout" id="readout">No selection yet.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var captions={
+    cockpit:'Reference 1 of 5 · the live-instrument register this direction inherits.',
+    cluster:'Reference 2 of 5 · source of the shared status / GPU strip idiom.',
+    queue:'Reference 3 of 5 · table density and right-aligned state chips.',
+    registry:'Reference 4 of 5 · baseline comparison and score-matrix idiom.',
+    cli:'Reference 5 of 5 · parameter panels, generated command and preflight guards.'
+  };
+  document.querySelectorAll('#reftabs button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('#reftabs button').forEach(function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      var k=b.dataset.shot;
+      document.getElementById('refimg').src='/files/mock-'+k+'.png';
+      document.getElementById('refcaption').textContent=captions[k];
+    });
+  });
+  document.querySelectorAll('.navitem').forEach(function(n){
+    n.addEventListener('click',function(){
+      document.querySelectorAll('.navitem').forEach(function(x){x.classList.remove('on');});
+      n.classList.add('on');
+      document.getElementById('route-readout').textContent='Shared shell state: viewing /'+n.textContent.trim().toLowerCase().replace(/\s+/g,'-');
+    });
+  });
+  var defs={
+    'STAGE':'Current stage from the stream — annotate / whole-frame.',
+    'FRAMES %':'Frames processed over frames planned, from the live job.',
+    'TOK / S':'Live inference throughput, 60 second window.',
+    'ETA':'Estimated completion at the current measured rate.'
+  };
+  document.querySelectorAll('.kpi').forEach(function(k){
+    k.addEventListener('click',function(){
+      document.getElementById('kpi-readout').textContent=k.querySelector('.lab').textContent+' — '+defs[k.querySelector('.lab').textContent];
+    });
+  });
+  document.querySelectorAll('.opt').forEach(function(o){
+    o.addEventListener('click',function(){
+      document.querySelectorAll('.opt').forEach(function(x){x.classList.remove('selected');});
+      o.classList.add('selected');
+      document.getElementById('readout').textContent='Selected: '+o.textContent.trim()+' — return to terminal to continue';
+    });
+  });
+})();
+</script>
+</body>
+</html>
