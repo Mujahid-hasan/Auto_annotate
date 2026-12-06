@@ -62,3 +62,10 @@ dashboard/annotation_gold.json
 dashboard/annotation_gold.json.tmp
 dashboard/annotation_gold.json.*.tmp
 dashboard/annotation_gold.backups/
+
+# ---- agent state and runtime artifacts (structure cleanup 2026-12-05) ----
+.impeccable/
+.superpowers/
+dashboard/events.jsonl
+verifications_test.json
+~$*
