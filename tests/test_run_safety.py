@@ -434,6 +434,35 @@ def test_bigbeast_launch_uses_the_muja_folder_and_one_gpu():
     assert "/dev/null" in launch
 
 
+def test_password_profile_stop_reaps_orphaned_engine_by_exact_pid():
+    cmd = rs.remote_stop_command(gpu_ids=(0,), port=9013, stop_mode="port")
+    assert "fuser -k 9013/tcp" in cmd
+    assert "pgrep" in cmd and "kill -TERM" in cmd
+    assert "pkill" not in cmd
+
+
+def test_bigbeast_launch_binds_the_profile_gpu():
+    launch = rs.resolve_profile("bigbeast-single").launch
+    assert "CUDA_VISIBLE_DEVICES={gpus}" in launch
+
+
+def test_bigbeast_gpu1_profile_targets_the_second_gpu():
+    p = rs.resolve_profile("bigbeast-single-gpu1")
+    assert p.host == "192.168.55.22"
+    assert p.user == "miraz"
+    assert p.gpu_ids == (1,)
+    assert p.gpus_env == "1"
+    assert p.port == 9013
+    assert p.auth == "password"
+    assert p.stop_mode == "port"
+
+
+def test_bigbeast_gpu1_launch_selects_gpu_one():
+    launch = rs.resolve_profile("bigbeast-single-gpu1").launch.format(
+        gpus="1", port=9013, maxlen=65536)
+    assert "CUDA_VISIBLE_DEVICES=1" in launch
+
+
 def test_password_profile_requires_an_explicit_ssh_helper():
     with pytest.raises(SystemExit) as exc:
         rs.ServerControl(profile="bigbeast-single")
@@ -469,3 +498,54 @@ def test_cli_profile_reaches_server_control(tmp_path, monkeypatch):
     assert rc == 0
     assert captured["profile"] == "bigbeast-single"
     assert captured["ssh_helper"] is None
+
+
+def test_cli_maxlen_controls_the_server_context_window(tmp_path, monkeypatch):
+    captured = {}
+
+    class FakeServer:
+        launch_issued = False
+
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def start(self, startup_timeout=600):
+            self.launch_issued = True
+
+        def stop_and_verify(self):
+            return True, "GPU 0: 4 MiB", "", ""
+
+    monkeypatch.setattr(rs, "ServerControl", FakeServer)
+    rc = rs.main(["run", "--manage-server", "--profile", "bigbeast-single",
+                  "--maxlen", "65536", "--out-dir", str(tmp_path),
+                  "--lock-path", str(tmp_path / "runner.lock"),
+                  "--", sys.executable, "-c", "pass"])
+    assert rc == 0
+    assert captured["maxlen"] == 65536
+    launch = rs.resolve_profile("bigbeast-single").launch.format(
+        gpus="0", port=9013, maxlen=captured["maxlen"])
+    assert "--max-model-len 65536" in launch
+
+
+def test_cli_default_maxlen_is_8192(tmp_path, monkeypatch):
+    captured = {}
+
+    class FakeServer:
+        launch_issued = False
+
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def start(self, startup_timeout=600):
+            self.launch_issued = True
+
+        def stop_and_verify(self):
+            return True, "GPU 0: 4 MiB", "", ""
+
+    monkeypatch.setattr(rs, "ServerControl", FakeServer)
+    rc = rs.main(["run", "--manage-server", "--profile", "bigbeast-single",
+                  "--out-dir", str(tmp_path),
+                  "--lock-path", str(tmp_path / "runner.lock"),
+                  "--", sys.executable, "-c", "pass"])
+    assert rc == 0
+    assert captured["maxlen"] == 8192

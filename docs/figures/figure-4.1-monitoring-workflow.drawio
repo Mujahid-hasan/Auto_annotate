@@ -1,0 +1,21 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="chapter4-figure">
+    <mxGraphModel dx="1400" dy="900" grid="0" page="1" pageScale="1" pageWidth="913" pageHeight="236" math="0" shadow="0">
+      <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="capture" value="Scheduled capture
+Fixed site cameras" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#3C3C3C;fontColor=#FFFFFF;strokeColor=#3C3C3C;strokeWidth=2;" vertex="1" parent="1"><mxGeometry x="30" y="82" width="187" height="72" as="geometry" /></mxCell>
+    <mxCell id="cloud" value="Transmission and storage
+Cloud-based platform" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F2F2F2;fontColor=#1A1A1A;strokeColor=#4A4A4A;strokeWidth=2;" vertex="1" parent="1"><mxGeometry x="250" y="82" width="187" height="72" as="geometry" /></mxCell>
+    <mxCell id="review" value="Review and classification
+Automated tools and human review" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#DCE6F1;fontColor=#1A1A1A;strokeColor=#4A4A4A;strokeWidth=2;" vertex="1" parent="1"><mxGeometry x="470" y="82" width="187" height="72" as="geometry" /></mxCell>
+    <mxCell id="access" value="Stakeholder access
+Project records and progress views" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#3C3C3C;fontColor=#FFFFFF;strokeColor=#3C3C3C;strokeWidth=2;" vertex="1" parent="1"><mxGeometry x="690" y="82" width="187" height="72" as="geometry" /></mxCell>
+    <mxCell id="e0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#4A4A4A;strokeWidth=2;" edge="1" parent="1" source="capture" target="cloud"><mxGeometry relative="1" as="geometry" /></mxCell>
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#4A4A4A;strokeWidth=2;" edge="1" parent="1" source="cloud" target="review"><mxGeometry relative="1" as="geometry" /></mxCell>
+    <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#4A4A4A;strokeWidth=2;" edge="1" parent="1" source="review" target="access"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

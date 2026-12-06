@@ -55,17 +55,19 @@ the handoff doc. No cross-origin reads, no localStorage writes, no GPU/SSH/netwo
 
 ## 3. Requirements
 
-1. In `classifier_payload`, every `pr_curves` entry emitted by `normalise_chart_data` has its
-   `payload` replaced by `{"points": [[precision, recall], ...]}` — the shape `analysis.js` and the
-   existing tests expect. Other keys on a dict payload are preserved; a list payload is replaced.
+1. In `classifier_payload`, a **bare-list** `pr_curves` payload (the real data shape) is normalized
+   to `{"points": [[precision, recall], ...]}` — the shape `analysis.js` and the existing tests
+   expect. A payload that is already a dict with a `points` list keeps its shape and values unchanged
+   (only an oversized point list may be capped), so the verbatim assertions at
+   `tests/test_dashboard_classifier.py:445-449`, `:474-475` and `:498` remain valid.
 2. Curves with more than **200** points are reduced deterministically: keep the first and last
    points and sample `round(i * (n - 1) / 199)` for `i` in `0..199`. Curves with 200 or fewer points
    are unchanged in order and value (small fixtures stay byte-identical).
-3. Both input shapes are accepted: a list of point objects with `precision`/`recall`, and a dict
-   with a `points` list whose entries are either `[precision, recall]` pairs or point objects.
-   Non-numeric or malformed points are skipped (they are never counted toward the 200-point cap),
-   and only the remaining valid points are sampled. An empty or unusable payload becomes
-   `{"points": []}`.
+3. A bare-list payload accepts point objects with `precision`/`recall` and `[precision, recall]`
+   pairs; non-numeric or malformed points are skipped (they are never counted toward the 200-point
+   cap). A payload that is neither a list nor a dict with a `points` list is preserved verbatim —
+   the existing `"not-a-list"` fixture is honest malformed data, and `analysis.js` treats it as no
+   chart data. No exception escapes the helper.
 4. No exception escapes the helper; other `CHART_FIELDS` (`confusion_matrices`, `latency`, `vram`)
    and all other payload fields are untouched.
 5. `GET /api/classifier` drops to roughly 9 MB and both classifier pages render in under 2 s in a

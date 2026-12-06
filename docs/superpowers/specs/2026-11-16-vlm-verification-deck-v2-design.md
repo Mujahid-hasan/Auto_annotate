@@ -399,11 +399,11 @@ Diagram: the console panel, verbatim, and the hash.
 
 **P27 · The combined result**
 MEASURED, carried column, both classes:
-| | Crops scored | Cleared automatically | Left for a human | Wrongly accepted |
-|---|---|---|---|---|
-| Telehandler (working + sealed) | 1,097 | 588 (53.6%) | 509 (46.4%) | **0** |
-| Mixer truck (working only; sealed diagnostic excluded) | 246 | 243 (98.8%) | 3 (1.2%) | **1** |
-| **Total** | **1,343** | **831 (61.9%)** | **512 (38.1%)** | **1** |
+| | Crops scored | Touch rate | Crops a human judges | Human hour | GPU one request | GPU hour concurrent | Time saved |
+|---|---|---|---|---|---|---|---|
+| Telehandler (working + sealed) | 1,097 | 46.4% | 509 | 19.1 | 1.25 | 5.2 | 14.0 |
+| Mixer truck (working only; sealed diagnostic excluded) | 246 | 1.2% | 3 | 0.4 | 1.25 | 5.2 | 32.7 |
+| **Total** | **1,343** | **38.1%** | **512** | | | | |
 One wrongly-accepted crop out of 426 bad crops — and it is the crop our own gate caught.
 **It is not in production.**
 Diagram: the two rows as stacked bars (cleared vs human vs wrong).

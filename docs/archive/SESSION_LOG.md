@@ -1,5 +1,11 @@
 # Session Log
 
+## [2026-11-25] Model-comparison ticket #12 landed: frozen grouped split and negatives
+
+Implemented and committed ticket #12 (45a329c): a class-agnostic dry-run CLI that builds one site/camera-grouped split, excludes all unjudged boxes, and freezes the plain 1.5× negative set at seed 1337, with a committed synthetic fixture and byte-pinned golden artifacts. Two-axis review findings fixed; 13 new tests and the full 422-test suite green. Issue #12 closed; #13 is next.
+
+**Main artifact**: scripts/model_comparison/build_dataset.py; pinned artifacts in tests/fixtures/model_comparison/frozen/
+
 ## [2026-11-11] Ticket 12a HITL round tooling built and verified (awaiting commit word)
 
 Completed the approved 12a design: `hitl_round.py` (working-scope allowlist, 9-row confusion queue, v00 card bootstrap reproducing the locked prompt hashes, hash-chained card versions, verbatim answers, freeze machinery, round log) + `view_crop.py`, runner/scorer seam extraction, orchestrator round stages with owner-skip freeze delegation. Ticket 11's committed result: arm-c at dial 0.9, touches 5.28%, FA 0.62%, FR 0% — but separation FAILED (c0107 at the dial), carry-forward refused, no sealed opening. Verified: 262 tests green; baseline re-score byte-identical (new regression test replaces the stub; also repairs the ticket-11 CLI main); real-dir prepare/preflight prove 738 planned pairs, 246/246 crop hashes, fail-closed blockers; apply-card/run/verify refuse before the election; zero sends, port 9013 refused. One `12a:` commit pending the owner's word; then 12b (owner session).

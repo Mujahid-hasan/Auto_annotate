@@ -1,0 +1,8 @@
+{
+  "ts": "2026-11-26T16:43:38+00:00",
+  "reason": "completion",
+  "inner_rc": 0,
+  "released": true,
+  "detail": "GPU 1: 1 MiB",
+  "nvidia_smi": " 566637GPU_RELEASE_POLL iterations=1 ok=1\nindex, memory.used [MiB]\n0, 1 MiB\n1, 1 MiB\n"
+}
