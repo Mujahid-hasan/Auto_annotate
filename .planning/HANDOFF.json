@@ -8,7 +8,7 @@
   "task": 5,
   "total_tasks": 9,
   "status": "paused",
-  "handoff": "HANDOFF-ANNOTATION.md",
+  "handoff": "docs/handoffs/HANDOFF-ANNOTATION.md",
   "completed_tasks": [
     {
       "id": 1,
@@ -178,7 +178,7 @@
     ],
     "max_model_len": 65536,
     "launch_command": "tmux new-window -t auto-annotate -n launch \"GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh\"",
-    "release_command": "HANDOFF-ANNOTATION.md section 8 - pkill -f \"port 9013\" then tmux kill-window -t auto-annotate:verification. Never pkill -f 'vllm serve'.",
+    "release_command": "docs/handoffs/HANDOFF-ANNOTATION.md section 8 - pkill -f \"port 9013\" then tmux kill-window -t auto-annotate:verification. Never pkill -f 'vllm serve'.",
     "traps": [
       "launch_vl_only.sh defaults to GPUS=0,1 and GPU 0 is miraz's - always pass GPUS=1,2",
       "launch_vl_only.sh defaults to MAXLEN=4096 (the Phase-0 window) - always pass MAXLEN=65536",
@@ -186,11 +186,11 @@
     ]
   },
   "next_action": "Fix the naming: sharpen the discriminators (agent drafts, owner approves) and test verification variants against the 35-item answer key - a wider pad, a feature-based question, or both - until bar B2 falls from 30.4% to <= 2%. Then the box-size defect, then the 20-frame test end to end, then 680 frames.",
-  "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (HANDOFF.md, ticket 15) is separate and still open.",
+  "context_notes": "Everything is measured rather than asserted. Two earlier claims were corrected on 2026-11-15 and the corrections are recorded in the design doc and the ADR: the '17.6% truncation' was a parser bug, and zoom is the wrong lever - margin is the right one. The design doc is the authority; this file and docs/handoffs/HANDOFF-ANNOTATION.md are the map. The mixer confirmation thread (docs/handoffs/HANDOFF.md, ticket 15) is separate and still open.",
   "parked": {
     "parked_by": "owner",
     "date": "2026-11-15",
-    "reason": "'Finish the test first, please. We are thinking too ahead of ourselves.' The field modes (use case 2a incremental, 2b blank image), the front-end loader economics (6-13 h whole-frame vs 2-4.5 days sliced for 4,523 frames) and the person class (needs 4x, not 2x) are written down in HANDOFF-ANNOTATION.md 5.10 and are not worked until the telehandler test is finished and green.",
+    "reason": "'Finish the test first, please. We are thinking too ahead of ourselves.' The field modes (use case 2a incremental, 2b blank image), the front-end loader economics (6-13 h whole-frame vs 2-4.5 days sliced for 4,523 frames) and the person class (needs 4x, not 2x) are written down in docs/handoffs/HANDOFF-ANNOTATION.md 5.10 and are not worked until the telehandler test is finished and green.",
     "items": [
       "field mode 2a (image + known boxes -> find what is missing)",
       "field mode 2b (blank image, no reference to score against)",

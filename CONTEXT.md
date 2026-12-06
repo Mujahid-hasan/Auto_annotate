@@ -9,6 +9,23 @@ box annotations in both YOLO and XYXY formats.
 **Class:** `concrete_mixer_truck` (class ID: 0) in the mixer dataset; `telehandler`
 (class ID: 0) in its own folder. One class per folder — the class ID is always 0.
 
+## Work paths
+
+Three distinct activities share the imagery but are not the same job:
+
+- **Crop verification** — the VLM grades one existing crop as `good` / `bad` / `uncertain`
+  against a written class definition. It audits boxes someone else produced; it draws no
+  boxes and trains no model.
+- **Whole-frame annotation** — the VLM proposes bounding boxes for a class from a plain
+  frame or a tile of one, with no detector claim in the default path.
+- **Model comparison** — comparing classification models on one class's binary crop
+  classifier (`good` vs `bad`). The current instance uses `excavator`; the comparison is
+  kept class-agnostic so another class (or the earlier person test) can be run later.
+  This path is starting; it is not a verification run and not an annotation run, though
+  it may reuse the same test set.
+
+Keep results from these paths separate: a number from one is not evidence about another.
+
 ### Datasets on disk (measured 2026-11-07)
 
 **Location (2026-11-10):** all dataset folders now live under
@@ -40,9 +57,47 @@ Group breakdown (both datasets have the same four groups):
 (both `good`), so one file serves two boxes. Crop *files* in `crops/good/` are 139, while
 box status `good` is 140. Count boxes from `annotations.json`, files from `crops/`.
 
-**`unjudged`** means no human has decided yet. It appears as its own crop directory
-(`crops/unjudged/<class>/`). The verifier may produce an opinion on those crops, but they
-are **not scored** — there is no ground truth to score against.
+**`unjudged`** means the label came from inference and has **not** been verified by a human.
+It appears as its own crop directory (`crops/unjudged/<class>/`). The verifier may produce
+an opinion on those crops, but they are **not scored** — there is no human ground truth
+to score against.
+
+**`bad`** means a human has verified the crop and decided it does **not** belong to the
+class. It is not merely "a suspicious inference": it carries a human verdict.
+
+---
+
+## Model Architecture (TAI)
+
+The detection pipeline architecture is recorded in the editable draw.io source
+`G:\Material\Intership\reports\TAI.drawio` (diagram `Page-1`, top-level swimlane `TAI`).
+Edit that file when the architecture changes; do not redraw from a screenshot.
+
+Pipeline, left to right:
+
+| Stage | Contents |
+|-------|----------|
+| Segmentation | `IMAGE` → `SEGMENTATION` → `TILE` |
+| Detection layer | `yolo8-L`, `yolo11-L`, `yolo26-L`, `rtdetr-L` in parallel; `CONFIG` |
+| Filter | `FILTER`; `CONFIG` |
+| Classification layer | 11 class nodes (listed below) |
+| Conflict resolver | `CONFIDENCE`; `CONFIG` |
+| Combiner | `COMBINER CLASSBASED`; `IOU`; `CONFIG` |
+| Output | `FINAL OUTPUT` |
+
+Classification layer classes (11): `excavator`, `bobcat`, `utility_vehicle`,
+`light_vehicle`, `truck`, `water_truck`, `forklift`, `scissor_lift`, `telehandler`,
+`concrete_mixer_tryck`, `wheel_loader`.
+
+Naming warning: the diagram spells the mixer class `concrete_mixer_tryck`. Dataset
+folders and run records in this repo use `concrete_mixer_truck`. Treat them as the
+same class unless the owner confirms otherwise, and fix the label in the diagram
+if it is a typo.
+
+Scope note: this diagram documents the **detector/ensemble side** only. It does not
+show the vision-language-model second-stage branch evaluated in the Chapter 4
+appendix (`A1`, `A3`–`A5`) or under `docs/verification/`. Do not treat it as a
+complete system map.
 
 ---
 
@@ -187,6 +242,19 @@ approved definition ("forks plus a boom tip with no chassis visible is not
 enough to accept"); the Annotator prompt did not carry it, and it was the
 single largest source of wrong proposals.
 
+**Person (class)**: a visible human counted when the image shows an identifiable
+human feature — a head, a clearly visible helmet, a hand, or a leg. A high-vis
+vest alone is not enough: it may be a jacket. Partial figures count; a clearly
+visible helmet alone counts. The class is deliberately permissive because the
+classifier and human review downstream remove false accepts.
+_Avoid_: worker, human figure, PPE
+
+**Site context**: the spatial regularities of a site image — apparent object size
+follows camera distance (a full person near the camera is large, far away small),
+and people tend to appear in small groups, so one person raises the expectation
+of others nearby. Held for later use; it is not part of the current bars.
+_Avoid_: proximity prior, coordinate awareness
+
 ## Directory Structure
 
 Inside `Datasets/` (repo root), each dataset folder looks like:
@@ -245,8 +313,9 @@ Master JSON array where each entry represents one image:
 ```
 
 **Key fields:**
-- `status`: `"good"` = verified correct, `"bad"` = false positive or incorrect,
-  `"unjudged"` = no human decision yet
+- `status`: `"good"` = human-verified as belonging to the class,
+  `"bad"` = human-verified as **not** belonging to the class,
+  `"unjudged"` = inference-produced label **not yet verified by a human**
 - `drawn`: `true` = manually annotated, `false` = model prediction
 - `score`: model confidence (0-1), `null` for manual annotations
 - `box_xyxy`: absolute pixel coordinates

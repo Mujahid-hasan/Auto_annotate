@@ -8,7 +8,7 @@ that experiment: class definitions, prompts, run records and scoring, for `teleh
 ## Start here
 
 1. `.planning/.continue-here.md` — the live thread, the next action, machine-readable.
-2. `HANDOFF-ANNOTATION.md` — the full handoff for the whole-frame annotation thread.
+2. `docs/handoffs/HANDOFF-ANNOTATION.md` — the full handoff for the whole-frame annotation thread.
 3. `CONTEXT.md` — the vocabulary (proposal, claim, candidate, adjudication, detection vs
    naming, feature question, rescue, box expansion).
 4. `docs/adr/` and `docs/superpowers/specs/` — why the pipeline is shaped this way.
@@ -19,11 +19,11 @@ that experiment: class definitions, prompts, run records and scoring, for `teleh
 
 | thread | handoff | state |
 |---|---|---|
-| whole-frame annotation (telehandler) | `HANDOFF-ANNOTATION.md` | 680-frame scale run **paused at 25/680**, GPU released |
-| mixer confirmation (ticket 15) | `HANDOFF.md` | separate, still open |
+| whole-frame annotation (telehandler) | `docs/handoffs/HANDOFF-ANNOTATION.md` | 680-frame scale run **resumed 2026-11-17, 132/680 rows, GPU up** |
+| mixer confirmation (ticket 15) | `docs/handoffs/HANDOFF.md` | separate, still open |
 
-`STATUS.md`, `FINAL_STATUS.md`, `SESSION_LOG.md` and `EXPERIMENT.md` are historical; the
-handoffs above supersede them.
+Historical status and session notes are in `docs/archive/`. Internship-report writing lives in
+`G:\Material\Intership` — `reports/latest/` holds the verified chapters.
 
 ## Machine rules that bite
 

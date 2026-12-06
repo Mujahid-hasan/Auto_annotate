@@ -12,7 +12,7 @@
 > MARGINAL, provisional — `reports/phase0/telehandler/REPORT.md`). The server is
 > currently STOPPED. A 2026-11-10 text-only capacity test verified context windows up
 > to 131,072 tokens on GPUs 1,2 (`docs/verification/CONTEXT-WINDOW-FINDINGS.md`).
-> No training has been started. Read `HANDOFF.md` before acting.
+> No training has been started. Read `docs/handoffs/HANDOFF.md` before acting.
 
 ---
 
@@ -24,7 +24,7 @@ ssh muja@192.168.55.23
 ```
 
 Port 22 has a per-connection limiter (~7 connections, then silent timeouts for minutes).
-One attempt, then wait. See `FINAL_STATUS.md` for the analysis.
+One attempt, then wait. See `docs/archive/FINAL_STATUS.md` for the analysis.
 
 ## 2. Start a model
 

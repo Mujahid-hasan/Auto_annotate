@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 session_file = Path(r"C:\Users\Hasan\.omp\agent\sessions\--G--Project-Insite-Auto_annotate--\2026-11-03T12-59-58-071Z_01a1a17e-b4f7-749f-acc1-a9f38439ea66.jsonl")
-output_file = Path(r"G:\Project\Insite\Auto_annotate\session-01a1a17e-vllm-setup.md")
+output_file = Path(r"G:\Project\Insite\Auto_annotate\docs\archive\session-01a1a17e-vllm-setup.md")
 
 md = []
 md.append("# vLLM Setup Session — 01a1a17e")
