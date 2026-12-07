@@ -12,7 +12,7 @@ nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv,noheader
 $payload = ($payload -replace "`r", '')
 
 Write-Host '=== GPU snapshot: one read-only SSH connection ==='
-$payload | ssh -o ConnectTimeout=30 -o ConnectionAttempts=1 "$SshUser@$SshHost" "bash -s"
+ssh -o ConnectTimeout=30 -o ConnectionAttempts=1 "$SshUser@$SshHost" $payload
 if ($LASTEXITCODE -ne 0) {
     Write-Warning "ssh returned $LASTEXITCODE - snapshot not updated."
 }
