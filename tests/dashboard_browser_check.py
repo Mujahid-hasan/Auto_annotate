@@ -294,12 +294,13 @@ def main():
                 # no favicon. Swallow only that browser-generated request.
                 page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
                 for route, selector, text in ROUTES:
+                    print("checking route", route)
                     page.goto(BASE + route, wait_until="domcontentloaded")
                     page.wait_for_selector("#" + selector)
                     # The widget fills host rows from an async /api/operator/hosts fetch.
                     # Wait for rendered rows before asserting on them; this strengthens
                     # the check rather than skipping or loosening any assertion.
-                    page.wait_for_selector("#compute-widget .widget-host", timeout=15000)
+                    page.wait_for_selector("#compute-widget .widget-host")
                     # Deviation from the plan: wait for the page module's async render rather
                     # than asserting on the static skeleton, compare case-insensitively
                     # because CSS uppercases KPI labels. The decision-first results view
@@ -315,7 +316,6 @@ def main():
                             return words.some(w => shown.includes(w.toLowerCase()));
                         }""",
                         arg=[selector, list(expected)],
-                        timeout=15000,
                     )
                     shown = page.inner_text("#" + selector).lower()
                     assert any(word.lower() in shown for word in expected)
