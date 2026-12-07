@@ -182,3 +182,24 @@ All must pass before the cleanup is declared done:
   check in requirement 3 and the `git ls-files` gate in section 7.
 - **Scope creep into a context-discipline redesign.** Mitigation: `CLAUDE.md`/`README.md` edits are
   limited to fixing pointers broken by these moves; no new conventions are introduced.
+
+---
+
+## 9. Amendment — verification gate §7.4 waived (2026-12-07)
+
+Gate 4 of section 7 (`python -m pytest tests/ -q` passes) is **waived by the owner** for this
+cleanup. Evidence:
+
+- `tests/test_dashboard_ui_contract.py` and every `dashboard/` file are byte-identical between
+  the implementation base `f9770c8` and final `3bbcd1f` — the cleanup changed neither.
+- Running the same test file against a clean archive of `f9770c8` produces the same five failures
+  (`test_required_panels_and_labels`, `test_classifier_legend_is_derived_from_payload`,
+  `test_phase2_classifier_feed_contract`, `test_phase2_renderers_and_labels`,
+  `test_spec_4_6_classifier_chart_sections`): 5 failed, 7 passed in that file; full suite 5 failed,
+  779 passed both before and after the cleanup.
+- The failures are stale assertions against the dashboard redesigned earlier in commits `0ec4cf0`,
+  `6c3d994` and `27de237`; they are not a regression from this work.
+
+**Follow-up (separate work, not in scope here):** update `tests/test_dashboard_ui_contract.py`
+expectations to the current `dashboard/static/index.html`, `js/pages/results.js`,
+`js/pages/analysis.js` and `js/app.js`. All other gates in section 7 remain mandatory and passed.
