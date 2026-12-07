@@ -220,13 +220,19 @@
       });
   }
 
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((resolve) => {
+      setTimeout(() => resolve({ ok: false, body: null, timedOut: true }), ms);
+    })]);
+  }
+
   function refresh() {
     const message = hostEl && hostEl.querySelector("#widget-message");
     if (message) message.textContent = "Sampling…";
     const connected = hosts.filter((h) => h.connected);
     const requests = connected.length
-      ? connected.map((h) => postJson(SAMPLE_PATH, { host: h.id }))
-      : [postJson(SAMPLE_PATH, {})];
+      ? connected.map((h) => withTimeout(postJson(SAMPLE_PATH, { host: h.id }), 75000))
+      : [withTimeout(postJson(SAMPLE_PATH, {}), 75000)];
     return Promise.all(requests).then((results) => {
       if (message) {
         const ok = results.filter((r) => r.ok && r.body && !r.body.error).length;

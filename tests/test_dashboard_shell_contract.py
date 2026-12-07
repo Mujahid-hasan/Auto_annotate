@@ -73,6 +73,24 @@ def test_collapse_uses_explicit_grid_columns_for_both_cells():
     assert ".shell.is-collapsed .rail { display: none; }" in CSS
 
 
+def test_collapse_never_uses_a_zero_width_column():
+    assert ".shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }" in CSS
+    assert ".shell.is-collapsed .canvas { grid-column: 1; grid-row: 2; }" in CSS
+    assert "grid-template-columns: 0 minmax(0, 1fr)" not in CSS
+    assert ".page-head { grid-column: 1 / -1; grid-row: 1;" in CSS
+
+
+def test_narrow_layout_keeps_the_widget_below_content():
+    media = CSS.split("@media (max-width: 900px)", 1)[1]
+    assert "#page { grid-row: 2; }" in media
+    assert "#compute-host { grid-row: 3; }" in media
+    assert ".canvas { grid-column: 1; grid-row: 3;" in media
+
+
+def test_sampling_ui_has_a_bounded_wait():
+    assert "withTimeout" in OPERATOR_JS and "75000" in OPERATOR_JS
+
+
 def test_widget_is_out_of_the_flex_header_and_height_is_bounded():
     head = JS.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
     assert "compute-host" not in head

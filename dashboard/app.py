@@ -189,8 +189,10 @@ async def _sample_host(host):
     try:
         preview = await asyncio.to_thread(
             do_preview, action, events_path=config.EVENTS_PATH)
+        # Telemetry must not hold the UI in "Sampling…" forever. The probe is
+        # read-only; a slow probe becomes an honest failure sample, not a hang.
         record = await asyncio.to_thread(
-            do_execute, preview, True, config.EVENTS_PATH)
+            do_execute, preview, True, config.EVENTS_PATH, timeout=60)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     stdout = (record.get("stdout") or "") if isinstance(record, dict) else ""
