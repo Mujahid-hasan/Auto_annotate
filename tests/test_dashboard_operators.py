@@ -66,6 +66,41 @@ def test_full_hardware_csv_names_gpu_and_keeps_na_null(paths):
     assert "N/A" not in json.dumps(sample)
 
 
+def test_implausible_samples_are_refused_at_parse_time(paths):
+    bad_util = ("0, NVIDIA RTX 4000 Ada, 20475 MiB, 4 MiB, 20475 %, 0 %, 11 W, 36\n")
+    with pytest.raises(ValueError, match="implausible"):
+        operators.parse_gpu_sample(bad_util, "megabeast")
+    bad_used = ("0, NVIDIA RTX 4000 Ada, 100 MiB, 200 MiB, 0 %, 0 %, 11 W, 36\n")
+    with pytest.raises(ValueError, match="implausible"):
+        operators.parse_gpu_sample(bad_used, "megabeast")
+    name_in_numeric_slot = ("0, NVIDIA RTX 4000 Ada, NVIDIA RTX 4000 Ada, "
+                            "4 MiB, 0 %, 0 %, 11 W, 36\n")
+    with pytest.raises(ValueError, match="non-numeric"):
+        operators.parse_gpu_sample(name_in_numeric_slot, "megabeast")
+    assert operators.history() == []
+
+
+def test_bad_legacy_lines_are_ignored_without_rewriting_the_file(paths):
+    bad = {"ts": "2026-12-07T08:34:03+00:00", "host": "megabeast",
+           "gpus": [{"index": 0, "mib": 4000, "util_pct": 20475}]}
+    good = {"ts": "2026-12-07T08:34:04+00:00", "host": "megabeast",
+            "gpus": [{"index": 0, "mib": 4, "util_pct": 0,
+                      "name": "NVIDIA RTX 4000 Ada", "total_mib": 20475,
+                      "used_mib": 4, "util_mem_pct": 0, "power_w": 11.95,
+                      "temp_c": 36}]}
+    path = paths / "gpu_history.jsonl"
+    path.write_text(json.dumps(bad) + "\n" + json.dumps(good) + "\n", encoding="utf-8")
+    assert operators.read_samples() == [good]
+    assert operators.latest_sample("megabeast") == good
+    operators.append_sample({"ts": "2026-12-07T08:34:05+00:00",
+                             "host": "megabeast", "gpus": good["gpus"]})
+    # The malformed owner line is still present: nothing rewritten or deleted.
+    stored = operators._read_rows()
+    assert len(stored) == 3
+    assert any(row["ts"] == bad["ts"] and row["gpus"] == bad["gpus"]
+               for row in stored)
+
+
 def test_occupancy_uses_memory_and_both_utilisation_channels():
     assert operators.is_occupied({"used_mib": 300}) is True
     assert operators.is_occupied({"mib": 4, "util_mem_pct": 95}) is True

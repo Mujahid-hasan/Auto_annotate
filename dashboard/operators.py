@@ -119,7 +119,8 @@ def _write_state(state, path=None):
     return state
 
 
-def read_samples(path=None):
+def _read_rows(path=None):
+    """Every stored row, including legacy malformed ones. Never rewrites the file."""
     path = _path(path, config.GPU_HISTORY_PATH)
     if not path.exists():
         return []
@@ -136,12 +137,78 @@ def read_samples(path=None):
     return rows
 
 
+_NUMERIC_FIELDS = ("total_mib", "used_mib", "mib", "util_pct",
+                   "util_mem_pct", "power_w", "temp_c")
+
+
+def _card_is_valid(card, host):
+    """Reject impossible telemetry instead of displaying it as real."""
+    if not isinstance(card, dict):
+        return False
+    index = card.get("index")
+    if (isinstance(index, bool) or not isinstance(index, int)
+            or index not in HOSTS[host]["gpu_indices"]):
+        return False
+    name = card.get("name")
+    if name is not None and (not isinstance(name, str) or not name.strip()):
+        return False
+    for field in _NUMERIC_FIELDS:
+        value = card.get(field)
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+            return False
+    for field in ("util_pct", "util_mem_pct"):
+        value = card.get(field)
+        if value is not None and value > 100:
+            return False
+    used, total = card.get("used_mib"), card.get("total_mib")
+    if used is not None and total is not None and used > total:
+        return False
+    # The 8-column shape always names the GPU. A named numeric slot with no
+    # name is the old parser's 4000/20475 misalignment and must not be shown.
+    if total is not None and not name:
+        return False
+    return True
+
+
+def _sample_is_valid(row):
+    if not isinstance(row, dict) or row.get("host") not in HOSTS:
+        return False
+    if _parse_ts(row.get("ts")) is None:
+        return False
+    cards = row.get("gpus")
+    if not isinstance(cards, list):
+        return False
+    if not cards:
+        return bool(row.get("error"))  # honest failed probe
+    seen = set()
+    for card in cards:
+        if not _card_is_valid(card, row["host"]):
+            return False
+        if card["index"] in seen:
+            return False
+        seen.add(card["index"])
+    return True
+
+
+def read_samples(path=None):
+    """Only well-formed samples are exposed to the UI; bad old lines are ignored.
+
+    The file itself is never rewritten or pruned here, so the owner's evidence
+    history stays byte-identical until an explicit sample appends to it.
+    """
+    return [row for row in _read_rows(path) if _sample_is_valid(row)]
+
+
 def append_sample(sample, path=None, limit=None):
     """Append one timestamped sample and prune. Never called from the browser."""
     path = _path(path, config.GPU_HISTORY_PATH)
     limit = config.GPU_SAMPLE_LIMIT if limit is None else limit
     path.parent.mkdir(parents=True, exist_ok=True)
-    rows = read_samples(path)
+    # Preserve every stored line, including legacy bad ones; only the read
+    # path applies the validity gate. The owner's file is never silently fixed.
+    rows = _read_rows(path)
     rows.append(sample)
     rows = rows[-max(1, int(limit)):]
     tmp = Path(str(path) + ".tmp")
@@ -155,15 +222,23 @@ _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 
 def _csv_number(text):
-    """One numeric value from a CSV cell; N/A and blanks stay null."""
+    """One numeric value from a CSV cell; N/A and blanks stay null.
+
+    A non-numeric value in a numeric slot is a shape mismatch (for example a
+    GPU name arriving where memory total belongs). It is refused, not coerced.
+    """
     if text is None:
         return None
     value = str(text).strip()
     if not value or value.upper() in ("N/A", "NA", "-"):
         return None
-    match = _NUMBER.search(value)
+    cleaned = value
+    for unit in ("MiB", "%", "W", "C"):
+        cleaned = cleaned.replace(unit, "")
+    cleaned = cleaned.strip()
+    match = _NUMBER.fullmatch(cleaned)
     if not match:
-        return None
+        raise ValueError(f"non-numeric value in numeric nvidia-smi slot: {value!r}")
     raw = match.group(0)
     return float(raw) if "." in raw else int(raw)
 
@@ -202,6 +277,8 @@ def parse_gpu_sample(stdout, host, now_ts=None, path=None, limit=None):
             if len(parts) >= 3:
                 card["util_pct"] = _csv_number(parts[2])
         card["mib"] = card["used_mib"]  # legacy field name, same measurement
+        if not _card_is_valid(card, host):
+            raise ValueError(f"implausible nvidia-smi row for GPU {index} on {host}")
         gpus.append(card)
     if not gpus:
         raise ValueError("no nvidia-smi rows found in gpu_status stdout")
