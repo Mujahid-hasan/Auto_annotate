@@ -427,6 +427,44 @@ def test_operator_hosts_registry_and_connect_disconnect():
     assert client.post("/api/operator/hosts/not-a-host/connect").status_code == 400
 
 
+def test_operator_two_hosts_connect_and_per_host_disconnect():
+    client.post("/api/operator/hosts/megabeast/connect")
+    client.post("/api/operator/hosts/bigbeast/connect")
+    hosts = client.get("/api/operator/hosts").json()
+    assert [h["connected"] for h in hosts] == [True, True]
+    disconnected = client.post(
+        "/api/operator/hosts/bigbeast/disconnect").json()
+    assert [h["connected"] for h in disconnected] == [True, False]
+    assert client.post("/api/operator/hosts/not-a-host/disconnect").status_code == 400
+
+
+def test_operator_sample_polls_each_connected_host(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    client.post("/api/operator/hosts/bigbeast/connect")
+    seen = []
+
+    def fake_preview(action, **kwargs):
+        seen.append(("preview", action))
+        return {"action": action, "preview_sha256": "0" * 64}
+
+    def fake_execute(preview, confirm, events_path=None, **kwargs):
+        seen.append(("execute", preview["action"], confirm))
+        stdout = ("0, 40 MiB, 1 %\n1, 4 MiB, 0 %\n" if "bigbeast" in preview["action"]
+                  else "0, 4 MiB, 0 %\n1, 4 MiB, 0 %\n")
+        return {"result": "ok", "stdout": stdout, "stderr": ""}
+
+    monkeypatch.setattr("dashboard.app.do_preview", fake_preview)
+    monkeypatch.setattr("dashboard.app.do_execute", fake_execute)
+    one = client.post("/api/operator/gpu/sample", json={"host": "bigbeast"}).json()
+    assert one["host"] == "bigbeast" and one["gpus"][0]["mib"] == 40
+    both = client.post("/api/operator/gpu/sample").json()
+    assert [s["host"] for s in both["samples"]] == ["megabeast", "bigbeast"]
+    assert ("preview", "gpu_status_megabeast") in seen
+    assert ("preview", "gpu_status_bigbeast") in seen
+    assert client.post("/api/operator/gpu/sample",
+                       json={"host": "evil"}).status_code == 400
+
+
 def test_operator_sample_uses_only_allowlisted_probe(monkeypatch):
     client.post("/api/operator/hosts/megabeast/connect")
     seen = []

@@ -169,15 +169,21 @@ def api_operator_connect(host: str):
 
 @app.post("/api/operator/hosts/disconnect")
 def api_operator_disconnect():
+    """Legacy all-host disconnect; per-host control uses the route below."""
     return operators.disconnect()
 
 
-@app.post("/api/operator/gpu/sample")
-async def api_operator_gpu_sample():
-    connected = next((h for h in operators.hosts_snapshot() if h.get("connected")), None)
-    if not connected:
-        raise HTTPException(status_code=409, detail="no host connected")
-    action = connected["status_action"]
+@app.post("/api/operator/hosts/{host}/disconnect")
+def api_operator_disconnect_host(host: str):
+    try:
+        return operators.disconnect(host)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+async def _sample_host(host):
+    """One allowlisted read-only probe for one connected host."""
+    action = host["status_action"]
     if action not in COMMANDS:
         raise HTTPException(status_code=400, detail="host probe is not allowlisted")
     try:
@@ -190,15 +196,36 @@ async def api_operator_gpu_sample():
     stdout = (record.get("stdout") or "") if isinstance(record, dict) else ""
     if record.get("result") != "ok" or not stdout.strip():
         reason = (record.get("stderr") or "gpu_status probe failed")
-        operators.record_failure(connected["id"], reason)
-        return {"ts": operators.now(), "host": connected["id"], "gpus": [],
+        operators.record_failure(host["id"], reason)
+        return {"ts": operators.now(), "host": host["id"], "gpus": [],
                 "error": str(reason)[:500]}
     try:
-        return operators.parse_gpu_sample(stdout, connected["id"])
+        return operators.parse_gpu_sample(stdout, host["id"])
     except ValueError as exc:
-        operators.record_failure(connected["id"], str(exc))
-        return {"ts": operators.now(), "host": connected["id"], "gpus": [],
+        operators.record_failure(host["id"], str(exc))
+        return {"ts": operators.now(), "host": host["id"], "gpus": [],
                 "error": str(exc)}
+
+
+@app.post("/api/operator/gpu/sample")
+async def api_operator_gpu_sample(payload: dict | None = Body(default=None)):
+    """Sample the named connected host, or every connected host in one call.
+
+    A single target keeps the original response shape. Multiple targets return
+    {"samples": [...]} so no host overwrites another host's telemetry.
+    """
+    requested = (payload or {}).get("host")
+    connected_ids = [h["id"] for h in operators.hosts_snapshot() if h.get("connected")]
+    if not connected_ids:
+        raise HTTPException(status_code=409, detail="no host connected")
+    if requested is not None and requested not in connected_ids:
+        raise HTTPException(status_code=400, detail="host is not connected")
+    snapshot = {h["id"]: h for h in operators.hosts_snapshot()}
+    targets = [requested] if requested is not None else connected_ids
+    samples = [await _sample_host(snapshot[hid]) for hid in targets]
+    if len(samples) == 1:
+        return samples[0]
+    return {"ts": operators.now(), "samples": samples}
 
 
 @app.get("/api/operator/gpu/history")
