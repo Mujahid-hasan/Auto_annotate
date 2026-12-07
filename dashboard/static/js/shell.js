@@ -103,9 +103,8 @@
       `<aside class="rail">${railHtml(location.pathname)}</aside>` +
       `<div class="canvas"><header class="page-head"><div class="head-title">` +
       `<div class="eyebrow">FOUR WORKFLOWS · ONE DECISION</div>` +
-      `<h1>${escapeHtml(title)}</h1></div>` +
-      `<div id="compute-host"></div></header>` +
-      `<main id="page"></main></div>`;
+      `<h1>${escapeHtml(title)}</h1></div></header>` +
+      `<div id="compute-host"></div><main id="page"></main></div>`;
     const panels = document.getElementById("page-panels");
     if (panels) document.getElementById("page").appendChild(panels);
 

@@ -65,6 +65,42 @@ def test_widget_is_mounted_top_right_and_never_in_the_sidebar():
     assert ".page-head" in CSS and "justify-content: space-between" in CSS
 
 
+def test_collapse_uses_explicit_grid_columns_for_both_cells():
+    rail = CSS.split("\n.rail {", 1)[1].split("}", 1)[0]
+    canvas = CSS.split("\n.canvas {", 1)[1].split("}", 1)[0]
+    assert "grid-column: 1" in rail and "grid-row: 2" in rail
+    assert "grid-column: 2" in canvas and "grid-row: 2" in canvas
+    assert ".shell.is-collapsed .rail { display: none; }" in CSS
+
+
+def test_widget_is_out_of_the_flex_header_and_height_is_bounded():
+    head = JS.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
+    assert "compute-host" not in head
+    assert JS.index("</header>") < JS.index('id="compute-host"') < JS.index('<main id="page">')
+    widget = CSS.split(".compute-widget {", 1)[1].split("}", 1)[0]
+    assert "max-height:" in widget and "overflow: auto" in widget
+    assert "#compute-host { grid-column: 2" in CSS
+    assert "#page { grid-column: 1" in CSS
+
+
+def test_gpu_charts_have_real_axes_timestamps_values_and_one_legend():
+    for marker in ("chart-axis", "clock(", "MiB</text>", "100%", "50%",
+                   "chart-legend", "no trend yet", "min ", "max ",
+                   "text-anchor=\"end\""):
+        assert marker in OPERATOR_JS, marker
+    assert OPERATOR_JS.count("chartLegend()") == 2
+    assert "viewBox=\"0 0 " in OPERATOR_JS
+    assert 'points="${esc(points(' in OPERATOR_JS
+
+
+def test_two_hosts_have_per_host_controls_and_polling():
+    assert 'data-connect="${esc(h.id)}"' in OPERATOR_JS
+    assert 'data-disconnect="${esc(h.id)}"' in OPERATOR_JS
+    assert '"/api/operator/hosts/" + button.dataset.disconnect + "/disconnect"' in OPERATOR_JS
+    assert 'postJson(SAMPLE_PATH, { host: h.id })' in OPERATOR_JS
+    assert "hosts.filter((h) => h.connected)" in OPERATOR_JS
+
+
 def test_widget_uses_only_same_origin_endpoints_and_no_browser_ssh():
     for path in ("/api/operator/hosts", "/api/operator/gpu/sample",
                  "/api/operator/gpu/history", "/api/operator/gpu/select"):
