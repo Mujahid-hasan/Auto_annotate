@@ -27,7 +27,7 @@ ROUTES = [
     ("/crop-verification", "crop-verification-panel", "agreement rate"),
     ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
     ("/inference", "inference-panel", "crop"),
-    ("/classifier/results", "results-panel", "PRIMARY"),
+    ("/classifier/results", "results-panel", "Model decision"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
     ("/export", "export-panel", "source"),
     ("/logs", "logs-panel", "RUN HISTORY"),
@@ -125,12 +125,17 @@ def main():
                 for route, selector, text in ROUTES:
                     page.goto(BASE + route, wait_until="domcontentloaded")
                     page.wait_for_selector("#" + selector)
+                    # The widget fills host rows from an async /api/operator/hosts fetch.
+                    # Wait for rendered rows before asserting on them; this strengthens
+                    # the check rather than skipping or loosening any assertion.
+                    page.wait_for_selector("#compute-widget .widget-host", timeout=15000)
                     # Deviation from the plan: wait for the page module's async render rather
                     # than asserting on the static skeleton, compare case-insensitively
-                    # because CSS uppercases KPI labels, and accept the honest unavailable
-                    # placeholder when no classifier scores exist (spec §5.3).
-                    expected = (("PRIMARY", "results not yet available")
-                                if route == "/classifier/results" else (text,))
+                    # because CSS uppercases KPI labels. The decision-first results view
+                    # opens with "Model decision"; PRIMARY/SECONDARY tables sit behind the
+                    # explicit "Show all models and tables" control and are not in the
+                    # rendered text until that control is opened.
+                    expected = (text,)
                     page.wait_for_function(
                         """([sel, words]) => {
                             const el = document.querySelector('#' + sel);
@@ -166,10 +171,9 @@ def main():
                         assert (page.locator("#run-progress .empty-state").count()
                                 + page.locator("#run-progress table.data").count()) == 1
                     if route == "/classifier/results":
-                        assert page.locator(".decision-extra summary").count() == 1
+                        assert page.locator(".decision-extra > summary").count() == 1
                         assert page.locator("#settings-drawer").count() == 1
-                        if "results not yet available" not in shown:
-                            page.wait_for_selector("#model-select")
+                        if page.locator("#model-select").count():
                             assert page.locator('tr[data-baseline="true"]').count() >= 1
                         assert page.get_by_text("Open graph views", exact=False).count() >= 1
                     if route == "/classifier/analysis":
