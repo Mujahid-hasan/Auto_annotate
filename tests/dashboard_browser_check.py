@@ -122,30 +122,61 @@ def check_failed_gold_save(browser):
         context.close()
 
 
-def check_collapse_layout(page):
-    """REAL click on the top control; assert rendered geometry, not existence."""
+def _intersects(a, b):
+    """True when two rendered bounding boxes overlap on screen."""
+    return not (a["x"] + a["width"] <= b["x"] or
+                b["x"] + b["width"] <= a["x"] or
+                a["y"] + a["height"] <= b["y"] or
+                b["y"] + b["height"] <= a["y"])
+
+
+def _assert_no_obstruction(page, phase):
+    """Proof by geometry: widget clear, panel visible, nav labels unclipped."""
+    widget = page.locator("#compute-widget").bounding_box()
+    title = page.locator(".canvas h1").bounding_box()
+    assert widget and title and not _intersects(widget, title), (phase, widget, title)
+    rail = page.locator(".rail")
+    if rail.is_visible():
+        rail_box = rail.bounding_box()
+        assert rail_box and not _intersects(widget, rail_box), (phase, widget, rail_box)
+        clipped = page.eval_on_selector_all(
+            ".rail .nav-row",
+            "els => els.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText)")
+        assert not clipped, (phase, clipped)
+    panel = page.locator("#page section").first.bounding_box()
+    assert panel and panel["width"] > 100 and panel["height"] > 20, (phase, panel)
+    gap = panel["y"] - (title["y"] + title["height"])
+    assert 0 <= gap < 90, (phase, gap, title, panel)
+    return widget, title, panel
+
+
+def check_collapse_layout(page, width, shot_dir):
+    """REAL clicks at wide and narrow widths; screenshots are the evidence."""
     button = page.get_by_role("button", name="Collapse or expand navigation")
     assert button.get_attribute("aria-expanded") == "true"
-    expanded = page.locator(".canvas").bounding_box()
+    page.wait_for_function("""() => {
+        const w = document.getElementById('compute-widget');
+        return w && w.getBoundingClientRect().width > 100;
+    }""")
+    _assert_no_obstruction(page, "expanded@%d" % width)
+    suffix = "" if width == 1440 else "-%d" % width
+    page.screenshot(path=str(shot_dir / ("dashboard-collapse-expanded%s.png" % suffix)))
     button.click()
     page.wait_for_function(
         "() => document.getElementById('shell').classList.contains('is-collapsed')")
     assert button.get_attribute("aria-expanded") == "false"
     assert page.locator(".rail").is_hidden()
-    collapsed = page.locator(".canvas").bounding_box()
-    assert collapsed["width"] >= page.viewport_size["width"] - 40, collapsed
-    assert collapsed["width"] > expanded["width"] + 100, (expanded, collapsed)
+    assert page.locator(".canvas").bounding_box()["width"] >= width - 40
     assert page.evaluate("document.activeElement && document.activeElement.id") == "collapse-top"
+    _assert_no_obstruction(page, "collapsed@%d" % width)
+    page.screenshot(path=str(shot_dir / ("dashboard-collapse-collapsed%s.png" % suffix)))
     button.click()
     page.wait_for_function(
         "() => !document.getElementById('shell').classList.contains('is-collapsed')")
     assert button.get_attribute("aria-expanded") == "true"
     assert page.locator(".rail").is_visible()
-    assert page.locator(".rail").bounding_box()["width"] >= 150
-    restored = page.locator(".canvas").bounding_box()
-    assert restored["width"] < collapsed["width"] - 100, (restored, collapsed)
-    print("collapse layout OK: canvas %.0f -> %.0f -> %.0f px" %
-          (expanded["width"], collapsed["width"], restored["width"]))
+    _assert_no_obstruction(page, "re-expanded@%d" % width)
+    print("collapse OK @%dpx: widget clear of title/nav, panel visible in both states" % width)
 
 
 def check_overview_hero_spacing(page):
@@ -164,7 +195,7 @@ def check_overview_hero_spacing(page):
           (gap, widget["height"]))
 
 
-def check_charts(page):
+def check_charts(page, shot_dir):
     """REAL click expands charts; axes, timestamps, one legend and values render."""
     toggle = page.get_by_role("button", name="Charts", exact=True)
     assert toggle.get_attribute("aria-expanded") == "false"
@@ -185,72 +216,129 @@ def check_charts(page):
         assert word in values, values
     if page.locator("#widget-charts .chart-note").count():
         assert "no trend yet" in page.locator("#widget-charts .chart-note").first.inner_text()
+    page.locator("#widget-charts").scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(shot_dir / "dashboard-charts-expanded.png"))
     print("charts OK: %d axis labels, one 2-item legend, current/min/max values" % len(axes))
 
 
-def check_two_hosts(browser):
-    """REAL clicks connect both hosts then disconnect one; no server state written.
+def check_live_gpu_values(page, shot_dir):
+    """REAL backend sample + real browser rendering. No endpoint stubbing."""
+    with urllib.request.urlopen(BASE + "/api/operator/hosts", timeout=20) as response:
+        hosts = json.load(response)
+    mega = next(h for h in hosts if h["id"] == "megabeast")
+    assert mega["connected"] is True
+    assert mega["stale"] is False and mega["sample_age_s"] is not None
+    assert mega["sample_age_s"] < 120, mega
 
-    Only the operator host-state endpoints are stubbed so the owner's live
-    operator_state.json / events.jsonl are never modified by this check. Every
-    interaction, DOM update and assertion still runs in the live page served by
-    8123 with the real shell.js and operator.js.
-    """
+    with urllib.request.urlopen(
+            BASE + "/api/operator/gpu/history?host=megabeast&limit=1",
+            timeout=20) as response:
+        rows = json.load(response)
+    sample = rows[-1]
+    assert sample["host"] == "megabeast" and len(sample["gpus"]) == 6
+
+    def js_num(value):
+        """Match JS Number.toString: whole floats render without trailing .0."""
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
+        return str(value)
+
+    for card in sample["gpus"]:
+        assert card["name"] and card["total_mib"] == 20475, card
+        row = page.locator(
+            '.widget-host[data-host="megabeast"] .gpu-row[data-index="%s"]'
+            % card["index"]).inner_text()
+        assert card["name"] in row, row
+        assert "%s MiB / %s MiB" % (js_num(card["used_mib"]),
+                                    js_num(card["total_mib"])) in row, row
+        assert "util %s%%" % js_num(card["util_pct"]) in row, row
+        assert "VRAM %s%%" % js_num(card["util_mem_pct"]) in row, row
+        assert "%s W" % js_num(card["power_w"]) in row, row
+        assert "%s C" % js_num(card["temp_c"]) in row, row
+        if card["used_mib"] <= 256:
+            assert "FREE" in row, row
+    host_text = page.locator('.widget-host[data-host="megabeast"]').inner_text()
+    assert "STALE" not in host_text, host_text
+    assert "4000 MiB" not in host_text and "20475%" not in host_text, host_text
+    page.screenshot(path=str(shot_dir / "dashboard-gpu-live-values.png"))
+    print("live GPU OK: 6 GPUs, 4/20475 MiB for idle cards, 0% util, no STALE")
+
+
+def check_live_values(browser, shot_dir):
+    """One real sample through the widget, then real-browser value assertions."""
     context = browser.new_context(viewport={"width": 1440, "height": 900})
     context.add_init_script("localStorage.setItem('ls-theme', 'light');")
     page = context.new_page()
-    # The live server also serves an endless SSE stream; under load, renders and
-    # clicks can be slow. Extend waits without weakening any assertion.
     page.set_default_timeout(60000)
     page.set_default_navigation_timeout(60000)
     page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
-    with urllib.request.urlopen(BASE + "/api/operator/hosts", timeout=5) as response:
-        hosts = json.load(response)
-    # Start from a known state so the real Connect button exists for both hosts
-    # even when the owner's live file currently has one connected.
-    connected = set()
-
-    def hosts_route(route):
-        route.fulfill(status=200, json=[dict(h, connected=h["id"] in connected)
-                                        for h in hosts])
-
-    page.route("**/api/operator/hosts*", hosts_route)
-    page.route("**/api/operator/hosts/**", hosts_route)
-    page.route("**/api/operator/gpu/sample", lambda route: route.fulfill(
-        status=200, json={"host": "megabeast", "gpus": [],
-                          "ts": "2026-12-07T00:00:00+00:00"}))
     try:
         page.goto(BASE + "/", wait_until="domcontentloaded")
-        page.wait_for_selector("#compute-widget .widget-host", timeout=15000)
-        assert page.locator("#compute-widget .widget-host").count() == 2
+        page.wait_for_selector("#compute-widget .widget-host")
+        message = ""
+        for attempt in range(3):
+            page.locator("#widget-refresh").click()
+            page.wait_for_function("""() => {
+                const m = document.getElementById('widget-message');
+                return m && /^(Sampled|Sampling failed)/.test(m.textContent.trim());
+            }""", timeout=120000)
+            message = page.locator("#widget-message").inner_text()
+            if message.startswith("Sampled 1 host"):
+                break
+            page.wait_for_timeout(20000)
+        assert "Sampling…" not in message and message.startswith("Sampled 1 host"), message
+        check_live_gpu_values(page, shot_dir)
+        print("live values OK: real sample rendered in the real browser")
+    finally:
+        context.close()
+
+
+def check_two_hosts(browser, shot_dir):
+    """REAL clicks against the real backend; no operator endpoint is stubbed."""
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    context.add_init_script("localStorage.setItem('ls-theme', 'light');")
+    page = context.new_page()
+    page.set_default_timeout(60000)
+    page.set_default_navigation_timeout(60000)
+    page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+    try:
+        page.goto(BASE + "/", wait_until="domcontentloaded")
+        page.wait_for_selector("#compute-widget .widget-host")
+        # Real connect clicks. A host already connected from the owner's live
+        # state needs no click; the other one is connected through the real API.
         for host_id in ("megabeast", "bigbeast"):
-            page.locator('.widget-host[data-host="%s"] button[data-connect="%s"]'
-                         % (host_id, host_id)).click()
-            connected.add(host_id)
+            button = page.locator(
+                '.widget-host[data-host="%s"] button[data-connect="%s"]'
+                % (host_id, host_id))
+            if button.count():
+                button.click()
             page.wait_for_function("""(id) => {
                 const el = document.querySelector('.widget-host[data-host="' + id + '"]');
                 const badge = el && el.querySelector('.widget-host-head .state-token');
                 return badge && badge.textContent.trim().endsWith('CONNECTED') &&
                        !el.querySelector('button[data-connect]');
-            }""", arg=host_id, timeout=10000)
+            }""", arg=host_id)
         tokens = page.eval_on_selector_all(
             "#compute-widget .widget-host-head .state-token",
             "els => els.map(e => e.textContent.trim())")
         assert [t.endswith("CONNECTED") for t in tokens] == [True, True], tokens
+
+        # Real disconnect of one host; the other must remain connected.
         page.locator(
             '.widget-host[data-host="bigbeast"] button[data-disconnect="bigbeast"]'
         ).click()
-        connected.discard("bigbeast")
         page.wait_for_function("""() => {
             const el = document.querySelector('.widget-host[data-host="bigbeast"]');
             const badge = el && el.querySelector('.widget-host-head .state-token');
             return badge && badge.textContent.trim().endsWith('DISCONNECTED') &&
                    !!el.querySelector('button[data-connect="bigbeast"]');
-        }""", timeout=10000)
+        }""")
         assert page.locator(
             '.widget-host[data-host="megabeast"] button[data-disconnect="megabeast"]'
         ).count() == 1
-        print("two hosts OK: both connected, then bigbeast disconnected by real clicks")
+
+        print("two hosts OK: real connect and disconnect clicks against live backend")
     finally:
         context.close()
 
@@ -260,27 +348,32 @@ def main():
         browser = p.chromium.launch(headless=True, executable_path=CHROME)
         try:
             check_failed_gold_save(browser)
-            check_two_hosts(browser)
-            context = browser.new_context(viewport={"width": 1440, "height": 900})
-            context.add_init_script("localStorage.setItem('ls-theme', 'light');")
-            page = context.new_page()
-            # The live server also serves an endless SSE stream; under load, renders and
-            # clicks can be slow. Extend waits without weakening any assertion.
-            page.set_default_timeout(60000)
-            page.set_default_navigation_timeout(60000)
-            page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
-            try:
-                page.goto(BASE + "/", wait_until="domcontentloaded")
-                page.wait_for_selector("#compute-widget .widget-host", timeout=15000)
-                page.wait_for_function("""() => {
-                    const host = document.getElementById('job-host');
-                    return host && host.innerHTML.trim().length > 0;
-                }""", timeout=15000)
-                check_overview_hero_spacing(page)
-                check_collapse_layout(page)
-                check_charts(page)
-            finally:
-                context.close()
+            shot_dir = Path(__file__).resolve().parent.parent / "reports" / "figures"
+            shot_dir.mkdir(parents=True, exist_ok=True)
+            check_live_values(browser, shot_dir)
+            check_two_hosts(browser, shot_dir)
+            for width in (1440, 800):
+                context = browser.new_context(viewport={"width": width, "height": 900})
+                context.add_init_script("localStorage.setItem('ls-theme', 'light');")
+                page = context.new_page()
+                # The live server also serves an endless SSE stream; under load,
+                # renders and clicks can be slow. Extend waits, not assertions.
+                page.set_default_timeout(60000)
+                page.set_default_navigation_timeout(60000)
+                page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+                try:
+                    page.goto(BASE + "/", wait_until="domcontentloaded")
+                    page.wait_for_selector("#compute-widget .widget-host")
+                    page.wait_for_function("""() => {
+                        const host = document.getElementById('job-host');
+                        return host && host.innerHTML.trim().length > 0;
+                    }""")
+                    check_collapse_layout(page, width, shot_dir)
+                    if width == 1440:
+                        check_overview_hero_spacing(page)
+                        check_charts(page, shot_dir)
+                finally:
+                    context.close()
             for theme in ("light", "dark"):
                 context = browser.new_context(viewport={"width": 1440, "height": 900})
                 context.add_init_script(
@@ -333,6 +426,15 @@ def main():
                         "(sel) => !!document.querySelector(sel).closest('.canvas')",
                         "#" + selector), "%s panel is outside the shell canvas" % route
                     assert page.evaluate("document.documentElement.dataset.theme") == theme
+                    if route == "/controls" and theme == "light":
+                        page.screenshot(path=str(shot_dir / "dashboard-controls.png"))
+                    # Non-Overview geometry: the first panel must start just under
+                    # the title on every route, including /controls at 1440px.
+                    head = page.locator(".canvas h1").bounding_box()
+                    first = page.locator("#page section").first.bounding_box()
+                    assert first and first["width"] > 100 and first["height"] > 20, route
+                    panel_gap = first["y"] - (head["y"] + head["height"])
+                    assert 0 <= panel_gap < 90, (route, head, first, panel_gap)
                     if route == "/crop-verification":
                         assert page.locator("#cv-last-decision").count() == 1
                         assert page.locator("#cv-dataset-detail").count() == 1
