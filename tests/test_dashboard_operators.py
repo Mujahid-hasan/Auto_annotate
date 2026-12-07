@@ -11,6 +11,9 @@ CSV3 = """index, memory.used [MiB], utilization.gpu [%]
 1, 22446 MiB, 100 %
 """
 CSV2 = "0, 4 MiB\n1, 4 MiB\n5, 3308 MiB\n"
+CSV8 = ("0, NVIDIA RTX A5000, 24564 MiB, 1 MiB, 0 %, 2 %, 24.15 W, 32 C\n"
+        "1, NVIDIA RTX A5000, 24564 MiB, 22446 MiB, 100 %, 95 %, 145.60 W, N/A\n"
+        "2, NVIDIA RTX A5000, N/A, N/A, N/A, N/A, N/A, N/A\n")
 
 
 @pytest.fixture
@@ -35,15 +38,49 @@ def test_parse_gpu_sample_keeps_util_and_timestamp(paths):
                                         now_ts="2026-11-29T00:00:00+00:00")
     assert sample["ts"] == "2026-11-29T00:00:00+00:00"
     assert [g["index"] for g in sample["gpus"]] == [0, 1]
-    assert sample["gpus"][0] == {"index": 0, "mib": 1, "util_pct": 0}
+    assert sample["gpus"][0]["mib"] == 1 and sample["gpus"][0]["util_pct"] == 0
+    assert sample["gpus"][0]["used_mib"] == 1
+    assert sample["gpus"][0]["total_mib"] is None
+    assert sample["gpus"][0]["util_mem_pct"] is None
     assert sample["gpus"][1]["util_pct"] == 100
     assert operators.history("bigbeast") == [sample]
+
+
+def test_full_hardware_csv_names_gpu_and_keeps_na_null(paths):
+    sample = operators.parse_gpu_sample(CSV8, "megabeast",
+                                        now_ts="2026-12-07T00:00:00+00:00")
+    assert sample["host"] == "megabeast"
+    zero, one, two = sample["gpus"]
+    assert zero["name"] == "NVIDIA RTX A5000"
+    assert zero["total_mib"] == 24564 and zero["used_mib"] == 1
+    assert zero["mib"] == 1 and zero["util_pct"] == 0
+    assert zero["util_mem_pct"] == 2 and zero["power_w"] == 24.15
+    assert zero["temp_c"] == 32
+    assert one["used_mib"] == 22446 and one["util_mem_pct"] == 95
+    assert one["power_w"] == 145.6 and one["temp_c"] is None
+    # An all-N/A row keeps every measured field null; nothing is invented.
+    assert two["total_mib"] is None and two["used_mib"] is None
+    assert two["mib"] is None and two["util_pct"] is None
+    assert two["util_mem_pct"] is None and two["power_w"] is None
+    assert two["temp_c"] is None
+    assert "N/A" not in json.dumps(sample)
+
+
+def test_occupancy_uses_memory_and_both_utilisation_channels():
+    assert operators.is_occupied({"used_mib": 300}) is True
+    assert operators.is_occupied({"mib": 4, "util_mem_pct": 95}) is True
+    assert operators.is_occupied({"mib": 4, "util_pct": 0,
+                                  "util_mem_pct": 0}) is False
+    assert operators.is_occupied({"mib": None, "util_pct": None}) is False
 
 
 def test_legacy_two_column_csv_keeps_null_util(paths):
     sample = operators.parse_gpu_sample(CSV2, "megabeast")
     assert sample["gpus"][0]["util_pct"] is None
-    assert sample["gpus"][2] == {"index": 5, "mib": 3308, "util_pct": None}
+    assert sample["gpus"][2]["index"] == 5 and sample["gpus"][2]["mib"] == 3308
+    assert sample["gpus"][2]["util_pct"] is None
+    assert sample["gpus"][2]["name"] is None
+    assert sample["gpus"][2]["power_w"] is None
 
 
 def test_empty_stdout_is_refused_and_writes_no_sample(paths):
@@ -87,6 +124,48 @@ def test_connect_disconnect_validate_hosts(paths):
     assert operators.disconnect()[1]["connected"] is False
     with pytest.raises(ValueError, match="unknown host"):
         operators.connect("not-a-host")
+
+
+def test_both_hosts_can_be_connected_and_one_disconnected(paths):
+    operators.connect("megabeast")
+    operators.connect("bigbeast")
+    snapshot = operators.hosts_snapshot()
+    assert [h["connected"] for h in snapshot] == [True, True]
+    assert operators._load_state()["connected"] == ["megabeast", "bigbeast"]
+    # Reconnecting one host never overwrites the other.
+    operators.connect("megabeast")
+    assert operators._load_state()["connected"] == ["megabeast", "bigbeast"]
+    operators.disconnect("bigbeast")
+    snapshot = operators.hosts_snapshot()
+    assert [h["connected"] for h in snapshot] == [True, False]
+    assert operators._load_state()["connected"] == ["megabeast"]
+    operators.disconnect()
+    assert all(not h["connected"] for h in operators.hosts_snapshot())
+
+
+def test_legacy_single_host_state_is_migrated_on_read(paths):
+    legacy = paths / "operator_state.json"
+    legacy.write_text(json.dumps({"connected": "megabeast",
+                                  "selected": {"host": "megabeast", "index": 1}}),
+                      encoding="utf-8")
+    assert operators._load_state()["connected"] == ["megabeast"]
+    operators.connect("bigbeast")
+    # The legacy file is now a set: both hosts stay connected.
+    assert operators._load_state()["connected"] == ["megabeast", "bigbeast"]
+    assert operators._load_state()["selected"] == {"host": "megabeast", "index": 1}
+
+
+def test_attention_checks_every_connected_host(paths):
+    operators.parse_gpu_sample(CSV2, "megabeast",
+                               now_ts="2026-11-29T00:00:00+00:00")
+    operators.parse_gpu_sample(CSV2, "bigbeast",
+                               now_ts="2026-11-28T23:48:00+00:00")
+    operators.connect("megabeast")
+    operators.connect("bigbeast")
+    # Fresh first host, stale second host: the stale one still gets attention.
+    hosts = operators.hosts_snapshot(now_ts="2026-11-29T00:00:10+00:00")
+    attention = operators.attention_line({"state": "idle"}, hosts)
+    assert attention and "bigbeast" in attention["text"]
 
 
 def test_gpu_zero_and_five_are_selectable_when_free(paths):

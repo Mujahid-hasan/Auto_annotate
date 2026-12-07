@@ -7,6 +7,7 @@ local intent; GPU telemetry arrives only through the server-side allowlist in
 
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -85,12 +86,18 @@ def _load_state(path=None):
         data = json.loads(_path(path, config.OPERATOR_STATE_PATH).read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
         data = None
-    state = {"connected": None, "selected": None}
+    # Current shape: {"connected": [host, ...], "selected": {...}}. Migrate the
+    # legacy single-host shape without rewriting the file: connect/disconnect
+    # are the only writers, so an untouched operator file is never modified by
+    # a read. Host order is always the registry order, never file order.
+    state = {"connected": [], "selected": None}
     if not isinstance(data, dict):
         return state
-    connected = data.get("connected")
-    if connected in HOSTS:
-        state["connected"] = connected
+    raw = data.get("connected")
+    if isinstance(raw, str):
+        raw = [raw]
+    if isinstance(raw, (list, tuple, set)):
+        state["connected"] = [h for h in HOSTS if h in raw]
     selected = data.get("selected")
     if isinstance(selected, dict) and selected.get("host") in HOSTS:
         try:
@@ -144,11 +151,30 @@ def append_sample(sample, path=None, limit=None):
     return sample
 
 
-def parse_gpu_sample(stdout, host, now_ts=None, path=None, limit=None):
-    """Parse nvidia-smi CSV (2 or 3 columns) into a timestamped sample.
+_NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
-    ``util_pct`` stays null when nvidia-smi did not supply utilisation. No value
-    is invented, and rows outside the host's measured inventory are ignored.
+
+def _csv_number(text):
+    """One numeric value from a CSV cell; N/A and blanks stay null."""
+    if text is None:
+        return None
+    value = str(text).strip()
+    if not value or value.upper() in ("N/A", "NA", "-"):
+        return None
+    match = _NUMBER.search(value)
+    if not match:
+        return None
+    raw = match.group(0)
+    return float(raw) if "." in raw else int(raw)
+
+
+def parse_gpu_sample(stdout, host, now_ts=None, path=None, limit=None):
+    """Parse read-only nvidia-smi CSV into a timestamped hardware sample.
+
+    The 8-column query supplies name, total/used MiB, GPU/VRAM utilisation,
+    power and temperature. Legacy 2/3-column rows are still accepted. Every
+    measured cell is parsed independently: N/A becomes null and is never
+    replaced by a guessed value. Rows outside the measured inventory are ignored.
     """
     if host not in HOSTS:
         raise ValueError(f"unknown host {host!r}")
@@ -160,13 +186,23 @@ def parse_gpu_sample(stdout, host, now_ts=None, path=None, limit=None):
         index = int(parts[0])
         if index not in HOSTS[host]["gpu_indices"]:
             continue
-        mib_digits = "".join(c for c in parts[1] if c.isdigit())
-        mib = int(mib_digits) if mib_digits else None
-        util = None
-        if len(parts) >= 3:
-            util_digits = "".join(c for c in parts[2] if c.isdigit())
-            util = int(util_digits) if util_digits else None
-        gpus.append({"index": index, "mib": mib, "util_pct": util})
+        card = {"index": index, "name": None, "total_mib": None,
+                "used_mib": None, "mib": None, "util_pct": None,
+                "util_mem_pct": None, "power_w": None, "temp_c": None}
+        if len(parts) >= 8:
+            card["name"] = parts[1] or None
+            card["total_mib"] = _csv_number(parts[2])
+            card["used_mib"] = _csv_number(parts[3])
+            card["util_pct"] = _csv_number(parts[4])
+            card["util_mem_pct"] = _csv_number(parts[5])
+            card["power_w"] = _csv_number(parts[6])
+            card["temp_c"] = _csv_number(parts[7])
+        else:
+            card["used_mib"] = _csv_number(parts[1])
+            if len(parts) >= 3:
+                card["util_pct"] = _csv_number(parts[2])
+        card["mib"] = card["used_mib"]  # legacy field name, same measurement
+        gpus.append(card)
     if not gpus:
         raise ValueError("no nvidia-smi rows found in gpu_status stdout")
     return append_sample({"ts": now_ts or now(), "host": host, "gpus": gpus},
@@ -197,11 +233,19 @@ def latest_sample(host, path=None):
 
 
 def is_occupied(card):
+    """Occupancy from measured memory and both utilisation channels only."""
     if not card:
         return False
-    mib = card.get("mib") or 0
-    util = card.get("util_pct") or 0
-    return mib > config.GPU_OCCUPIED_MIB or util >= 5
+    used = card.get("used_mib")
+    if used is None:
+        used = card.get("mib")
+    if used is not None and used > config.GPU_OCCUPIED_MIB:
+        return True
+    for key in ("util_pct", "util_mem_pct"):
+        value = card.get(key)
+        if value is not None and value >= 5:
+            return True
+    return False
 
 
 def hosts_snapshot(state_path=None, history_path=None, now_ts=None):
@@ -214,7 +258,7 @@ def hosts_snapshot(state_path=None, history_path=None, now_ts=None):
         out.append({
             "id": host_id,
             **{k: v for k, v in meta.items()},
-            "connected": current["connected"] == host_id,
+            "connected": host_id in current["connected"],
             "selected": (dict(selected) if selected and selected["host"] == host_id
                          else None),
             "latest": sample,
@@ -225,23 +269,34 @@ def hosts_snapshot(state_path=None, history_path=None, now_ts=None):
 
 
 def connect(host, state_path=None, history_path=None, events_path=None):
+    """Add one host to the connected set; already-connected hosts stay connected."""
     if host not in HOSTS:
         raise ValueError(f"unknown host {host!r}")
     state = _load_state(state_path)
-    state["connected"] = host
-    _write_state(state, state_path)
-    append_event(_events(events_path), {"action": "host_connect", "target": host,
-                                        "result": "ok"})
+    if host not in state["connected"]:
+        state["connected"] = [h for h in HOSTS
+                              if h in state["connected"] or h == host]
+        _write_state(state, state_path)
+        append_event(_events(events_path), {"action": "host_connect", "target": host,
+                                            "result": "ok"})
     return hosts_snapshot(state_path, history_path)
 
 
-def disconnect(state_path=None, history_path=None, events_path=None):
+def disconnect(host=None, state_path=None, history_path=None, events_path=None):
+    """Disconnect one named host, or every host when no host is given."""
     state = _load_state(state_path)
-    previous = state["connected"]
-    state["connected"] = None
-    _write_state(state, state_path)
-    append_event(_events(events_path), {"action": "host_disconnect", "target": previous,
-                                        "result": "ok"})
+    if host is None:
+        previous = list(state["connected"])
+        state["connected"] = []
+    else:
+        if host not in HOSTS:
+            raise ValueError(f"unknown host {host!r}")
+        previous = host if host in state["connected"] else None
+        state["connected"] = [h for h in state["connected"] if h != host]
+    if previous:
+        _write_state(state, state_path)
+        append_event(_events(events_path), {"action": "host_disconnect",
+                                            "target": previous, "result": "ok"})
     return hosts_snapshot(state_path, history_path)
 
 
@@ -292,20 +347,25 @@ def attention_line(job, hosts, now_ts=None):
     if job and job.get("state") == "running" and job.get("stalled"):
         return {"text": "Job is stalled — the progress file has not advanced.",
                 "label": "Inspect progress", "action": "/progress"}
-    connected = next((h for h in hosts if h.get("connected")), None)
+    connected = [h for h in hosts if h.get("connected")]
     if not connected:
         return {"text": "No host connected — connect one to see live GPUs.",
                 "label": "Connect a host", "action": "#compute-widget"}
-    if connected.get("stale"):
-        return {"text": f"{connected['name']} GPU telemetry is stale — refresh it.",
-                "label": "Refresh telemetry", "action": "/controls"}
-    selected = connected.get("selected")
-    if selected:
-        sample = connected.get("latest") or {}
+    # Every connected host gets an attention check: a stale second host must
+    # not be hidden behind a fresh first one.
+    for host in connected:
+        if host.get("stale"):
+            return {"text": f"{host['name']} GPU telemetry is stale — refresh it.",
+                    "label": "Refresh telemetry", "action": "/controls"}
+    for host in connected:
+        selected = host.get("selected")
+        if not selected:
+            continue
+        sample = host.get("latest") or {}
         card = next((g for g in (sample.get("gpus") or [])
                      if g.get("index") == selected["index"]), None)
         if is_occupied(card):
             return {"text": f"Selected GPU {selected['index']} on "
-                            f"{connected['name']} is occupied.",
+                             f"{host['name']} is occupied.",
                     "label": "Review selection", "action": "#compute-widget"}
     return None
