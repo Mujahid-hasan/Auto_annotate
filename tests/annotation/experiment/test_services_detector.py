@@ -9,6 +9,8 @@ are shaped exactly like the documented ``POST /detect`` reply, and
 runs without the network. The live test reads one gold frame (read-only)
 and is skipped unless ``AUTOANNOT_LIVE=1``.
 """
+import http.client
+import io
 import json
 import os
 import sys
@@ -28,7 +30,8 @@ JPEG_BYTES = b"\xff\xd8\xff\xe0fake-jpeg-bytes"
 
 # One ``POST /detect`` reply as documented in services.md: ``boxes`` is
 # filtered to the canonical classes, ``class_raw`` keeps the service's own
-# name, and ``classes_raw`` has every raw detection.
+# name, and ``classes_raw`` has every raw detection as an object (as the
+# real reply does - verified live, not a list of names).
 DETECT_RESPONSE = {
     "boxes": [
         {"class": "person", "box_xyxy": [10, 20, 30, 40],
@@ -38,7 +41,13 @@ DETECT_RESPONSE = {
         {"class": "mixer", "box_xyxy": [500, 600, 700, 800],
          "score": 0.25, "class_raw": "concrete_mixer_truck"},
     ],
-    "classes_raw": ["person", "telehandler", "concrete_mixer_truck"],
+    "classes_raw": [
+        {"class": "person", "box_xyxy": [10, 20, 30, 40], "score": 0.9},
+        {"class": "telehandler", "box_xyxy": [100, 200, 300, 400],
+         "score": 0.5},
+        {"class": "concrete_mixer_truck", "box_xyxy": [500, 600, 700, 800],
+         "score": 0.25},
+    ],
     "conf": 0.25,
     "image_wh": [1920, 1080],
     "imgsz": 640,
@@ -77,6 +86,13 @@ def image(tmp_path):
     path = tmp_path / "frame.jpg"
     path.write_bytes(JPEG_BYTES)
     return path
+
+
+@pytest.fixture
+def sleep():
+    """The retry pause, patched: retry tests must not sleep for real."""
+    with mock.patch("time.sleep") as patched:
+        yield patched
 
 
 # --- parsing the documented reply ------------------------------------------
@@ -158,6 +174,110 @@ def test_unparseable_reply_is_a_service_error(urlopen, image):
     assert BASE + "/detect" in str(excinfo.value)
 
 
+def test_a_non_object_json_reply_is_a_service_error(urlopen, image):
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse(b"[1, 2]")
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    assert "JSON object" in str(excinfo.value)
+
+
+def test_a_reply_without_the_boxes_key_is_a_service_error(urlopen, image):
+    """A renamed field must not read as "no detections"."""
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse({"model": "yolo11_det.pt"})
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    message = str(excinfo.value)
+    assert BASE + "/detect" in message
+    assert "boxes" in message
+
+
+@pytest.mark.parametrize("boxes", [None, {"class": "person"}, "many"],
+                         ids=["null", "object", "string"])
+def test_boxes_that_are_not_a_list_are_a_service_error(
+        urlopen, image, boxes):
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse({"boxes": boxes})
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    assert "not a list" in str(excinfo.value)
+
+
+def test_a_non_empty_boxes_list_that_parses_to_nothing_is_a_service_error(
+        urlopen, image):
+    """Every entry skipped is contract drift, not an empty frame."""
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse({"boxes": [
+        {"class": "forklift", "box_xyxy": [1, 2, 3, 4], "score": 0.9},
+        {"class": "person", "box_xyxy": [10, 20, 5, 30], "score": 0.9},
+        {"class": "person", "box_xyxy": [1, 2, 3, 4], "score": True},
+    ]})
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    message = str(excinfo.value)
+    assert "none of 3 boxes parsed" in message
+    assert "unknown class" in message
+    assert "bad box" in message
+    assert "bad score" in message
+
+
+@pytest.mark.parametrize("xyxy", [
+    [1, 2, 3],                  # three coordinates
+    [1, 2, 3, "wide"],          # not a number
+    [float("nan"), 2, 3, 4],    # json.loads parses NaN
+    [1, 2, float("inf"), 4],    # ... and Infinity
+    [10, 20, 5, 30],            # x2 < x1
+    [1, 10, 3, 5],              # y2 < y1
+    "1,2,3,4",                 # not a sequence of numbers
+], ids=["short", "non-numeric", "nan", "inf", "inverted-x", "inverted-y",
+        "string"])
+def test_a_malformed_box_is_skipped(urlopen, image, xyxy):
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse({"boxes": [
+        {"class": "person", "box_xyxy": xyxy, "score": 0.9},
+        {"class": "person", "box_xyxy": [5, 6, 7, 8], "score": 0.5},
+    ]})
+
+    boxes = DetectorClient(BASE).detect(image)
+
+    assert [box.xyxy for box in boxes] == [(5.0, 6.0, 7.0, 8.0)]
+
+
+@pytest.mark.parametrize("score", [
+    True, False, "0.9", None, -0.1, 1.5, float("nan"),
+], ids=["true", "false", "string", "null", "negative", "above-one", "nan"])
+def test_an_invalid_score_is_skipped(urlopen, image, score):
+    """JSON true is an int: it must never become a winning 1.0."""
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse({"boxes": [
+        {"class": "person", "box_xyxy": [1, 2, 3, 4], "score": score},
+        {"class": "person", "box_xyxy": [5, 6, 7, 8], "score": 0.5},
+    ]})
+
+    boxes = DetectorClient(BASE).detect(image)
+
+    assert [box.score for box in boxes] == [0.5]
+
+
 # --- the request -----------------------------------------------------------
 
 def test_detect_posts_the_file_as_multipart_to_detect(urlopen, image):
@@ -189,6 +309,38 @@ def test_a_trailing_slash_in_the_base_url_is_harmless(urlopen, image):
     assert urlopen.call_args.args[0].full_url == BASE + "/detect"
 
 
+def test_a_string_image_path_is_accepted(urlopen, image):
+    from experiment.services.detector import DetectorClient
+
+    urlopen.return_value = FakeResponse(DETECT_RESPONSE)
+
+    boxes = DetectorClient(BASE).detect(str(image))
+
+    assert len(boxes) == 3
+    assert b'filename="frame.jpg"' in urlopen.call_args.args[0].data
+
+
+def test_an_empty_image_file_is_uploaded_as_empty_bytes(urlopen, tmp_path):
+    from experiment.services.detector import DetectorClient
+
+    path = tmp_path / "empty.jpg"
+    path.write_bytes(b"")
+    urlopen.return_value = FakeResponse({"boxes": []})
+
+    assert DetectorClient(BASE).detect(path) == []
+    assert b'filename="empty.jpg"' in urlopen.call_args.args[0].data
+
+
+def test_a_missing_image_stays_a_file_not_found_error(urlopen, tmp_path):
+    """A bad path is the caller's bug, not a service failure."""
+    from experiment.services.detector import DetectorClient
+
+    with pytest.raises(FileNotFoundError):
+        DetectorClient(BASE).detect(tmp_path / "missing.jpg")
+
+    urlopen.assert_not_called()
+
+
 # --- failures: ServiceError, and only connection errors retry --------------
 
 def test_http_error_raises_service_error_with_the_url(urlopen, image):
@@ -205,6 +357,51 @@ def test_http_error_raises_service_error_with_the_url(urlopen, image):
     assert BASE + "/detect" in str(excinfo.value)
     assert "500" in str(excinfo.value)
     assert urlopen.call_count == 1  # an HTTP error is never retried
+
+
+def test_http_error_body_is_reported_and_closed(urlopen, image):
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    fp = io.BytesIO(
+        b'{"error":"multipart file field \'file\' (or \'image\') required"}')
+    urlopen.side_effect = urllib.error.HTTPError(
+        BASE + "/detect", 400, "Bad Request", None, fp)
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    message = str(excinfo.value)
+    assert "400" in message
+    assert "multipart file field" in message
+    assert fp.closed  # the error object is not leaked
+
+
+def test_http_error_body_is_bounded(urlopen, image):
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    urlopen.side_effect = urllib.error.HTTPError(
+        BASE + "/detect", 500, "Internal Server Error", None,
+        io.BytesIO(b"x" * 1000))
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    assert "x" * 500 in str(excinfo.value)
+    assert "x" * 501 not in str(excinfo.value)
+
+
+def test_an_http_protocol_error_is_a_service_error(urlopen, image):
+    from experiment.services import ServiceError
+    from experiment.services.detector import DetectorClient
+
+    urlopen.side_effect = http.client.BadStatusLine("bogus")
+
+    with pytest.raises(ServiceError) as excinfo:
+        DetectorClient(BASE).detect(image)
+
+    assert "BadStatusLine" in str(excinfo.value)
 
 
 def test_timeout_raises_service_error_without_retry(urlopen, image):
@@ -226,13 +423,15 @@ def test_timeout_wrapped_in_urlerror_is_not_retried(urlopen, image):
 
     urlopen.side_effect = urllib.error.URLError(TimeoutError("timed out"))
 
-    with pytest.raises(ServiceError):
+    with pytest.raises(ServiceError) as excinfo:
         DetectorClient(BASE, timeout_s=1.0).detect(image)
 
+    # The dedicated timeout message, not the generic URLError one.
+    assert "timeout" in str(excinfo.value)
     assert urlopen.call_count == 1
 
 
-def test_one_retry_on_connection_error(urlopen, image):
+def test_one_retry_on_connection_error(urlopen, sleep, image):
     from experiment.services.detector import DetectorClient
 
     urlopen.side_effect = [
@@ -244,10 +443,11 @@ def test_one_retry_on_connection_error(urlopen, image):
 
     assert len(boxes) == 3
     assert urlopen.call_count == 2
+    sleep.assert_called_once()
 
 
 def test_connection_error_after_the_retry_raises_service_error(
-        urlopen, image):
+        urlopen, sleep, image):
     from experiment.services import ServiceError
     from experiment.services.detector import DetectorClient
 
@@ -259,6 +459,7 @@ def test_connection_error_after_the_retry_raises_service_error(
 
     assert BASE + "/detect" in str(excinfo.value)
     assert urlopen.call_count == 2  # exactly one retry
+    sleep.assert_called_once()
 
 
 # --- live: our service, one real gold frame --------------------------------

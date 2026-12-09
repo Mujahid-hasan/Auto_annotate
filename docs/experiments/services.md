@@ -294,7 +294,9 @@ it, the detector anchors of `track`.
 `yolo11_det.pt` with `model_path`
 `/home/muja/sam3-ours/models/detectors/runs/combined_v5/yolo11_det.pt` (YOLO11l,
 `combined_v5`); the checkpoint sha256 is
-`bf28909c2c7e83eb1d37ab63cdeb404b5d6b842e5b570179926a8f7a78dce13e`.
+`bf28909c2c7e83eb1d37ab63cdeb404b5d6b842e5b570179926a8f7a78dce13e`
+(computed with `sha256sum` over the checkpoint file on `192.168.55.23` via SSH,
+2026-12-09).
 
 **Base URL:** `http://192.168.55.23:8092` - verified live (2026-12-09).
 
@@ -387,9 +389,11 @@ connection errors are retried, once; timeouts and HTTP errors never are.
 ### Timeout recommendation
 
 Detection is fast when warm - measured 63.4 ms on a 1024 tile and 100.5 ms on a full
-frame - and about 2.3 s on a cold first call. The client defaults to a 20 s socket
-timeout: urllib applies one timeout to the connect and to every read, and 20 s covers
-a ~5 s remote connect plus a 10-30 s read window with margin; the live test uses 30 s.
+frame - and about 2.3 s on a cold first call. The client defaults to a 30 s socket
+timeout: urllib applies ONE timeout to the connect and to every read, so the
+5 s-connect / 30 s-read split above is a recommendation, not something the client can
+enforce; 30 s is the slowest recommended read, and a connect on the LAN is far below
+it. The live test also uses 30 s.
 
 ---
 

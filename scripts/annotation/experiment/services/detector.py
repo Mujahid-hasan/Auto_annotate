@@ -12,11 +12,15 @@ job (``experiment.stages.detect``).
 HTTP goes through ``urllib.request`` like the rest of the annotation
 scripts (``vlm.py``). Exactly one retry is made on a connection error: a
 timeout or an HTTP error is a service failure, not a flaky socket, and is
-never retried. Every failure surfaces as ``ServiceError`` naming the URL.
+never retried. Transport and protocol failures surface as
+``ServiceError`` naming the URL; an image path that cannot be read is the
+caller's error and stays a ``FileNotFoundError``.
 """
 from __future__ import annotations
 
+import http.client
 import json
+import math
 import time
 import urllib.error
 import urllib.request
@@ -36,11 +40,11 @@ CANONICAL_MAP = {
     "mixer": "mixer",
 }
 
-# urllib applies one socket timeout to the connect and to every read.
-# 20 s covers the ~5 s connect a remote host needs plus the 10-30 s read
-# window: detection is ~0.1-0.3 s warm and ~2.3 s cold, and the service
-# shares its GPU with other work.
-DEFAULT_TIMEOUT_S = 20.0
+# urllib applies ONE socket timeout to the connect and to every read, so
+# the doc's separate "5 s connect / 30 s read" recommendation cannot be
+# expressed here. 30 s is the slowest recommended read; a LAN connect is
+# far below it. Detection itself is ~0.1-0.3 s warm and ~2.3 s cold.
+DEFAULT_TIMEOUT_S = 30.0
 
 # One retry after a dropped connection, with a short pause first.
 _RETRY_BACKOFF_S = 0.5
@@ -84,45 +88,95 @@ def _canonical(name: object) -> str | None:
 
 
 def _xyxy(raw: object) -> tuple[float, float, float, float] | None:
-    """Four coordinates as floats, or None when the entry is malformed."""
+    """Four finite, ordered coordinates as floats, or None.
+
+    ``json.loads`` happily parses ``NaN``/``Infinity``, and NaN defeats
+    every later comparison (clamping included), so non-finite values and
+    inverted boxes are rejected here.
+    """
     if not isinstance(raw, (list, tuple)) or len(raw) != 4:
         return None
     try:
         x1, y1, x2, y2 = (float(value) for value in raw)
     except (TypeError, ValueError):
         return None
+    if not all(math.isfinite(value) for value in (x1, y1, x2, y2)):
+        return None
+    if x2 <= x1 or y2 <= y1:
+        return None
     return x1, y1, x2, y2
+
+
+def _score(raw: object) -> float | None:
+    """A confidence in [0, 1], or None.
+
+    JSON ``true`` is an int in Python and would otherwise become 1.0, a
+    perfect score that could win NMS - so bools, strings, missing values
+    and out-of-range or non-finite numbers are all rejected.
+    """
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    value = float(raw)
+    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+        return None
+    return value
+
+
+def _http_detail(exc: urllib.error.HTTPError, limit: int = 500) -> str:
+    """The error body for the message, bounded and best-effort.
+
+    An error reply is diagnostics, not data: a body that cannot be read
+    (or is huge) must never mask the HTTP status itself.
+    """
+    try:
+        body = exc.read(limit)
+    except (OSError, ValueError, http.client.HTTPException):
+        return ""
+    return body.decode("utf-8", "replace").strip()
 
 
 def _parse_boxes(payload: object, url: str) -> list[Box]:
     """The canonical boxes of one /detect reply, in the service's order.
 
     The reply's ``boxes`` are already filtered by the service, but this is
-    the trust boundary: each entry is re-checked, a class outside the
-    three canonical names is skipped, and a malformed entry is skipped
-    rather than failing the frame. A reply that is not an object with a
-    list of boxes is a contract violation and raises ``ServiceError``.
+    the trust boundary: the documented ``boxes`` key is required, each
+    entry is re-checked, and entries are skipped only with a counted
+    reason. Contract drift must not read as "no detections": a non-empty
+    list that parses to nothing raises ``ServiceError`` naming the URL,
+    the count and every skip reason.
     """
     if not isinstance(payload, dict):
         raise ServiceError(f"detector {url}: reply is not a JSON object")
-    raw_boxes = payload.get("boxes") or []
+    if "boxes" not in payload:
+        raise ServiceError(f"detector {url}: reply has no 'boxes' key")
+    raw_boxes = payload["boxes"]
     if not isinstance(raw_boxes, list):
         raise ServiceError(f"detector {url}: boxes is not a list")
     boxes: list[Box] = []
+    skipped: dict[str, int] = {}
     for item in raw_boxes:
         if not isinstance(item, dict):
-            continue
-        cls = _canonical(item.get("class"))
-        if cls is None:
-            continue
-        xyxy = _xyxy(item.get("box_xyxy"))
-        if xyxy is None:
-            continue
-        score = item.get("score")
-        boxes.append(Box(
-            cls, xyxy,
-            float(score) if isinstance(score, (int, float)) else 0.0,
-            ("detect",)))
+            reason = "not an object"
+        else:
+            cls = _canonical(item.get("class"))
+            xyxy = _xyxy(item.get("box_xyxy"))
+            score = _score(item.get("score"))
+            if cls is None:
+                reason = "unknown class"
+            elif xyxy is None:
+                reason = "bad box"
+            elif score is None:
+                reason = "bad score"
+            else:
+                boxes.append(Box(cls, xyxy, score, ("detect",)))
+                continue
+        skipped[reason] = skipped.get(reason, 0) + 1
+    if raw_boxes and not boxes:
+        reasons = ", ".join(
+            f"{count}x {reason}" for reason, count in skipped.items())
+        raise ServiceError(
+            f"detector {url}: none of {len(raw_boxes)} boxes parsed "
+            f"({reasons})")
     return boxes
 
 
@@ -150,8 +204,9 @@ class DetectorClient:
         The file is uploaded as multipart form field ``file``. Only the
         three canonical classes come back, each tagged
         ``sources=("detect",)`` - the client is the producer, so it owns
-        the provenance tag. An empty detection is ``[]``; any service
-        failure raises ``ServiceError``.
+        the provenance tag. An empty detection is ``[]``; a service
+        failure raises ``ServiceError`` and an unreadable path raises
+        ``FileNotFoundError``.
         """
         path = Path(image_path)
         body, content_type = _multipart(
@@ -182,9 +237,19 @@ class DetectorClient:
                         request, timeout=self.timeout_s) as response:
                     return response.read()
             except urllib.error.HTTPError as exc:
-                raise ServiceError(
-                    f"detector {url}: HTTP {exc.code} {exc.msg}") from exc
+                try:
+                    detail = _http_detail(exc)
+                finally:
+                    exc.close()
+                message = f"detector {url}: HTTP {exc.code} {exc.msg}"
+                if detail:
+                    message += f": {detail}"
+                raise ServiceError(message) from exc
             except urllib.error.URLError as exc:
+                if isinstance(exc.reason, TimeoutError):
+                    raise ServiceError(
+                        f"detector {url}: timeout after "
+                        f"{self.timeout_s} s") from exc
                 if attempts_left and _is_connection_error(exc):
                     time.sleep(_RETRY_BACKOFF_S)
                     continue
@@ -199,3 +264,7 @@ class DetectorClient:
                     time.sleep(_RETRY_BACKOFF_S)
                     continue
                 raise ServiceError(f"detector {url}: {exc}") from exc
+            except http.client.HTTPException as exc:
+                raise ServiceError(
+                    f"detector {url}: HTTP protocol error "
+                    f"{type(exc).__name__}: {exc}") from exc
