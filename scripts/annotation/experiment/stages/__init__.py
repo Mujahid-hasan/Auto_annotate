@@ -11,7 +11,7 @@ the import source for library stages. ``run_arm`` re-exports them, so
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
@@ -35,6 +35,12 @@ class FrameContext:
     ``image_size`` is (width, height), computed eagerly by the runner from
     its injected ``size_probe`` (PIL's header read in real runs): a header
     read per frame is negligible and no stage ever opens the image itself.
+
+    ``stage_counts`` is the stages' side-output channel, appended after the
+    plan's five fields: the Stage signature returns boxes only, so a stage
+    records per-stage numbers here (e.g. ``{"tighten": {"tighten_failed":
+    1}}``) and ``run_frame`` merges them into the prediction's ``stages``
+    map. It is a fresh dict per context, keyed by stage name.
     """
 
     frame_path: Path
@@ -42,6 +48,8 @@ class FrameContext:
     arm: str
     seed: int
     services: object = None
+    stage_counts: dict[str, dict[str, int | float]] = field(
+        default_factory=dict)
 
 
 # Section 6.2's stage signature: pure (context, boxes) -> boxes.

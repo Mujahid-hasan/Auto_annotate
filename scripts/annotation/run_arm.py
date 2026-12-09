@@ -437,10 +437,11 @@ def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
 
     Returns (boxes, timing_ms, stage_counts). Stage counts are what the
     runner can observe without inventing stage internals: in/out box
-    counts. ``on_stage`` is told each stage name just before it runs, so
-    the sampler reports the stage actually executing. A stage exception is
-    re-raised as ``StageFailed`` with the stage name, so the run can
-    attribute it in events.jsonl.
+    counts, plus any side counts the stage recorded on
+    ``ctx.stage_counts`` (e.g. ``tighten_failed``). ``on_stage`` is told
+    each stage name just before it runs, so the sampler reports the stage
+    actually executing. A stage exception is re-raised as ``StageFailed``
+    with the stage name, so the run can attribute it in events.jsonl.
     """
     boxes: list[Box] = []
     timing: dict[str, float] = {}
@@ -459,7 +460,13 @@ def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
             raise StageFailed(name, ctx.frame_path.name, exc) from exc
         elapsed = clock.monotonic() - started
         timing[name] = round(max(elapsed, 0.0) * 1000.0, 3)
-        counts[name] = {"in": count_in, "out": len(boxes)}
+        # A stage's side counts merge with the runner-observed in/out; the
+        # runner's keys win when a stage reuses them.
+        counts[name] = {
+            **ctx.stage_counts.get(name, {}),
+            "in": count_in,
+            "out": len(boxes),
+        }
     timing["total"] = round(sum(timing.values()), 3)
     return boxes, timing, counts
 
