@@ -10,8 +10,10 @@ Method:
 - 8090 dashboard: live HTTP probes from this Windows machine (`curl.exe`), its served
   frontend (`/` and `/static/vd-app.js`), and its server source read over read-only SSH
   (`ssh 192.168.55.23`, user `muja`; app runs as `miraz` from `/home/miraz/ai-research`).
-- 9090 detector: code search on this machine, the Label Studio registration database
-  (`label_studio.sqlite3`, opened read-only), and a live TCP/HTTP probe.
+- Detector: the old 9090 ML backend was searched for on this machine (code, the
+  Label Studio registration database read-only) and probed (down, §2 history);
+  our replacement service was probed live on `192.168.55.23:8092`
+  (`GET /health`, `POST /detect` with a real gold-frame tile).
 - VLM: the existing call path in `scripts/annotation/vlm.py`, the repo config/docs, and
   a live HTTP probe.
 
@@ -24,7 +26,7 @@ Method:
 
 | Service | Role in the experiment | Base URL | State at discovery |
 |---|---|---|---|
-| Detector ML backend (YOLO ONNX, DirectML) | `detect` stage (Task 2.2) | `http://localhost:9090` (from the Label Studio registration, not from code) | **DOWN** - connection refused, code not present on this machine |
+| Detector (YOLO11l, ours) | `detect` stage (Task 2.2) | `http://192.168.55.23:8092` | **UP** - verified live |
 | SAM3 dashboard | `tighten` + `find_all` stages (Task 2.3) | `http://192.168.55.23:8090` | **UP** - verified live |
 | VLM (Qwen3-VL) | `verify` stage / A0 control (Task 2.4) | `http://192.168.55.23:9013/v1/chat/completions` | **DOWN** - connection failed |
 
@@ -282,63 +284,112 @@ frame's three boxes (source `annotate_server.py:2761`).
 
 ---
 
-## 2. Detector ML backend - port 9090
+## 2. Detector service - port 8092 (ours)
 
-**Purpose:** the YOLO ONNX detector (DirectML) used by the `detect` stage (Task 2.2)
-and, through it, the detector anchors of `track`.
+**Purpose:** the YOLO11l detector used by the `detect` stage (Task 2.2) and, through
+it, the detector anchors of `track`.
 
-**Where the code lives:** **not found on this machine.** What is known:
+**Where the code lives:** our own deployment on `192.168.55.23`,
+`/home/muja/detector-ours`. `GET /health` reports the served model as
+`yolo11_det.pt` with `model_path`
+`/home/muja/sam3-ours/models/detectors/runs/combined_v5/yolo11_det.pt` (YOLO11l,
+`combined_v5`); the checkpoint sha256 is
+`bf28909c2c7e83eb1d37ab63cdeb404b5d6b842e5b570179926a8f7a78dce13e`.
 
-- Label Studio's database registers it. Read-only query of
-  `C:\Users\Hasan\AppData\Local\label-studio\label-studio\label_studio.sqlite3`,
-  table `ml_mlbackend`, row id 7:
+**Base URL:** `http://192.168.55.23:8092` - verified live (2026-12-09).
 
-  | column | value |
-  |---|---|
-  | `id` | 7 |
-  | `url` | `http://localhost:9090` |
-  | `title` | `default` |
-  | `model_version` | `yolo` |
-  | `project_id` | 9 |
-  | `is_interactive` | 0 |
-  | `auto_update` | 1 |
-  | `auth_method` | `NONE` |
-  | `timeout` | 100.0 |
-  | `created_at` / `updated_at` | `2026-06-14 01:19:27.907684` / `2026-07-10 10:58:04.376137` |
+**History:** the old Label Studio-registered ML backend on `http://localhost:9090`
+(row id 7 of `ml_mlbackend`, `model_version: yolo`, project 9) is gone: at discovery
+it refused connections and its code (`_wsgi.py`) was not on this machine. It is not
+part of this experiment any more - the 8092 service below is our own and replaces it.
 
-- Label Studio's `.env` (`C:\Users\Hasan\AppData\Local\label-studio\label-studio\.env`)
-  sets `LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT=D:/Study/Project/Label Studio`, but that
-  directory does not exist any more (checked 2026-12-09).
-- The project context note says the backend was started with `_wsgi.py --port 9090`
-  (YOLO ONNX, DirectML). A recursive search found no `_wsgi.py` on C:, D:, E: or G:,
-  and no `start_ls.bat` on C: or E:.
+### Endpoints
 
-**Base URL:** `http://localhost:9090` - from the Label Studio registration above (and
-"port 9090" in the plan, line 32). This is the only verified address fact.
+| Method | Path | Request | Response | Timeout |
+|---|---|---|---|---|
+| GET | `/health` | - | `{status, model, model_path, classes[12], canonical_map, conf, imgsz, device}` | rec. 5 s connect / 10 s read |
+| POST | `/detect` | multipart: file field `file` (or `image`); optional form `conf`, `imgsz` | `{boxes[], classes_raw[], conf, image_wh, imgsz, model, ms}` | rec. 5 s connect / 30 s read; observed handler 63.4-105.4 ms warm |
 
-**Endpoints:** **PENDING - unknown.** No route table, startup code or running process
-was available, so no method, path, payload, response schema or client timeout is
-recorded here. Do not implement `DetectorClient` against a guessed contract.
+The 12 raw `classes` from `/health`: `excavator`, `bobcat`, `utility_vehicle`,
+`light_vehicle`, `truck`, `water_truck`, `forklift`, `scissor_lift`, `telehandler`,
+`concrete_mixer_truck`, `front_end_loader`, `person`. `canonical_map` keeps three:
+`concrete_mixer_truck -> mixer`, `person -> person`, `telehandler -> telehandler`.
 
-**Live smoke call:** PENDING.
+Field semantics (from live replies):
+
+- `/detect` `boxes` is filtered to the three canonical classes. Each entry:
+  `class` (canonical), `box_xyxy` (`[x1, y1, x2, y2]`, pixels of the uploaded image,
+  floats), `score`, `class_raw` (the service's raw name).
+- `classes_raw` is every raw detection as an object `{class, box_xyxy, score}` -
+  including the classes dropped from `boxes`.
+- `image_wh` is the uploaded image's `[width, height]`; `ms` is the handler time.
+
+### Live request/response pairs
+
+**`GET /health`** (full reply, wrapped):
 
 ```
-$ curl.exe -s -m 5 http://127.0.0.1:9090/
-curl: (7) Failed to connect to 127.0.0.1 port 9090 after 2032 ms: Could not connect to server
-$ curl.exe -s -m 5 http://127.0.0.1:9090/openapi.json
-curl: (7) Failed to connect to 127.0.0.1 port 9090 after 2019 ms: Could not connect to server
+$ curl.exe -s http://192.168.55.23:8092/health
+HTTP 200
+{"canonical_map":{"concrete_mixer_truck":"mixer","person":"person",
+                  "telehandler":"telehandler"},
+ "classes":["excavator","bobcat","utility_vehicle","light_vehicle","truck",
+            "water_truck","forklift","scissor_lift","telehandler",
+            "concrete_mixer_truck","front_end_loader","person"],
+ "conf":0.25,"device":"cuda:0","imgsz":640,"model":"yolo11_det.pt",
+ "model_path":"/home/muja/sam3-ours/models/detectors/runs/combined_v5/yolo11_det.pt",
+ "status":"ok"}
 ```
 
-**What could not be verified:** everything about the API surface - routes, request and
-response fields, class names/ids, score field, how an image is sent (file, base64,
-path), and the service's own timeout. The Label Studio row's `timeout: 100.0` is
-Label Studio's client timeout for its own calls, not necessarily this experiment's.
+**`POST /detect`** - one 1024x1024 JPEG tile cut around a gold-set `mixer` box
+(`[3429.1, 378.7, 3647.5, 557.3]` of `2025-12-11T04-33-57Z_1642301.jpeg`), uploaded as
+multipart field `file`:
 
-**Owner action needed:** restore the ML backend project (its old root is
-`D:\Study\Project\Label Studio` per the LS `.env`) and start it so it listens on
-`http://localhost:9090`; then re-run discovery. If the entry point is still the one
-noted in the project context, the command is `python _wsgi.py --port 9090` - but that
-file is absent, so this is a pointer, not a verified command.
+```
+HTTP 200
+{"boxes":[{"box_xyxy":[402.78,418.0,623.15,602.35],"class":"mixer",
+           "class_raw":"concrete_mixer_truck","score":0.9293},
+          {"box_xyxy":[24.07,376.7,45.27,428.63],"class":"person",
+           "class_raw":"person","score":0.7293},
+          {"box_xyxy":[742.25,830.4,777.94,931.38],"class":"person",
+           "class_raw":"person","score":0.7241},
+          ... 5 more person boxes ...],
+ "classes_raw":[{"box_xyxy":[402.78,418.0,623.15,602.35],
+                 "class":"concrete_mixer_truck","score":0.9293},
+                {"box_xyxy":[460.14,278.85,558.12,344.56],
+                 "class":"excavator","score":0.8342},
+                {"box_xyxy":[809.79,541.11,1024.0,635.24],
+                 "class":"utility_vehicle","score":0.797},
+                {"box_xyxy":[24.07,376.7,45.27,428.63],"class":"person",
+                 "score":0.7293},
+                ... 6 more person entries ...],
+ "conf":0.25,"image_wh":[1024,1024],"imgsz":640,"model":"yolo11_det.pt",
+ "ms":63.4}
+```
+
+Notes from the real replies: the gold box's `class_raw` is `concrete_mixer_truck` but
+`boxes[].class` is `mixer`; `excavator` and `utility_vehicle` appear only in
+`classes_raw`. Sending a whole gold frame (7571x2619) returned `boxes: []` - at
+`imgsz` 640 the detector sees little of a very wide frame - which is why the `detect`
+stage tiles before calling.
+
+### Error cases
+
+| Status | When | Body |
+|---|---|---|
+| 400 | no file part | `{"error":"multipart file field 'file' (or 'image') required"}` |
+| 500 | unhandled server error | the client maps it to `ServiceError` with the URL and status |
+
+`DetectorClient` (`scripts/annotation/experiment/services/detector.py`) maps an HTTP
+error, a timeout, and a connection still down after one retry to `ServiceError`. Only
+connection errors are retried, once; timeouts and HTTP errors never are.
+
+### Timeout recommendation
+
+Detection is fast when warm - measured 63.4 ms on a 1024 tile and 100.5 ms on a full
+frame - and about 2.3 s on a cold first call. The client defaults to a 20 s socket
+timeout: urllib applies one timeout to the connect and to every read, and 20 s covers
+a ~5 s remote connect plus a 10-30 s read window with margin; the live test uses 30 s.
 
 ---
 
@@ -408,12 +459,12 @@ pass `GPUS=1,2 MAXLEN=65536`. `QUICKSTART.md:34` shows the same launcher with
 
 | Later task | Client | Service | Contract status |
 |---|---|---|---|
-| 2.2 Detector client | `DetectorClient.detect(image_path) -> list[Box]` | 9090 | **BLOCKED** - no verified endpoint; see §2 |
+| 2.2 Detector client | `DetectorClient.detect(image_path) -> list[Box]` | 8092 `POST /detect` | **VERIFIED LIVE** - contract and examples in §2; client in `scripts/annotation/experiment/services/detector.py` |
 | 2.3 SAM3 client | `tighten(image_path, box, cls)`, `find_all(image_path, concept)` | 8090 `POST /api/sam`, `POST /api/find_all` | **PARTIALLY BLOCKED** - both route contracts are verified live (§1), but a local `image_path` cannot be mapped to a server frame yet (no upload route; a basename does not resolve to a frame key) - owner decision in §1. The client must still send `X-Annotator` and apply its own confidence filter. |
 | 2.4 VLM verifier client | `scripts/annotation/experiment/services/vlm_client.py` on top of `call_vlm` | 9013 `POST /v1/chat/completions` | request/path/timeout verified from code; live response PENDING (§3) |
 
 Stage mapping: `tighten` -> `/api/sam`; `find_all` -> `/api/find_all`;
-`verify` -> VLM; `detect` and `track`'s anchor -> the 9090 detector.
+`verify` -> VLM; `detect` and `track`'s anchor -> the 8092 detector.
 
 ## How to re-run discovery
 
@@ -434,8 +485,9 @@ curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
 curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
   --data-binary "@find_all_req2.json" http://192.168.55.23:8090/api/find_all
 
-# 9090 detector - fills the PENDING entries once the ML backend runs
-curl.exe -s -m 5 http://127.0.0.1:9090/openapi.json
+# 8092 detector (ours) - health, then one multipart detect of any image
+curl.exe -s http://192.168.55.23:8092/health
+curl.exe -s -F "file=@frame.jpg" http://192.168.55.23:8092/detect
 
 # VLM 9013 - fills the PENDING response example once vLLM runs
 curl.exe -s -m 8 http://192.168.55.23:9013/v1/models
