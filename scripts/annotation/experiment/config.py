@@ -12,8 +12,11 @@ from dataclasses import dataclass, field
 # The only valid stage names, in pipeline order.
 STAGES = ("tile", "detect", "nms", "tighten", "verify", "find_all", "track", "fuse")
 
-# Terminal stage every arm must have.
+# Terminal stage every arm must end with.
 TERMINAL_STAGE = "fuse"
+
+# Top-level keys an arm config may contain.
+ALLOWED_KEYS = ("arm", "name", "seed", "stages", "thresholds")
 
 
 @dataclass(frozen=True)
@@ -44,7 +47,11 @@ def _require_text(raw: dict, key: str) -> str:
 
 
 def _validate_params(where: str, params: dict) -> None:
-    """Check the known numeric parameters shared by all stages."""
+    """Check the parameters this schema knows about.
+
+    Only ``conf`` is checked for now; per-stage parameter schemas arrive with
+    the stage tasks.
+    """
     if "conf" not in params:
         return
     conf = params["conf"]
@@ -63,13 +70,14 @@ def _validate_stage(index: int, raw: object) -> StageConfig:
             f"{where}.stage: unknown stage {stage!r}; expected one of "
             + ", ".join(STAGES))
     service = raw.get("service")
-    if service is not None and not isinstance(service, str):
-        raise ValueError(f"{where}.service: expected a string, got {service!r}")
+    if service is not None and (not isinstance(service, str) or not service):
+        raise ValueError(
+            f"{where}.service: expected a non-empty string, got {service!r}")
     params = raw.get("params", {})
     if not isinstance(params, dict):
         raise ValueError(f"{where}.params: expected an object, got {params!r}")
     _validate_params(f"{where}.params", params)
-    return StageConfig(stage=stage, service=service, params=params)
+    return StageConfig(stage=stage, service=service, params=dict(params))
 
 
 def validate_arm_config(raw: dict) -> ArmConfig:
@@ -77,9 +85,18 @@ def validate_arm_config(raw: dict) -> ArmConfig:
     if not isinstance(raw, dict):
         raise ValueError(f"config: expected an object, got {raw!r}")
 
+    unknown = sorted(set(raw) - set(ALLOWED_KEYS))
+    if unknown:
+        key = unknown[0]
+        raise ValueError(
+            f"{key}: unknown config key (value {raw[key]!r}); "
+            + f"allowed: {', '.join(ALLOWED_KEYS)}")
+
     arm = _require_text(raw, "arm")
     name = _require_text(raw, "name")
-    seed = raw.get("seed")
+    if "seed" not in raw:
+        raise ValueError("seed: missing required integer")
+    seed = raw["seed"]
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError(f"seed: expected an integer, got {seed!r}")
 
@@ -96,13 +113,15 @@ def validate_arm_config(raw: dict) -> ArmConfig:
                 f"stages[{index}].stage: duplicate stage {stage.stage!r}")
         seen.add(stage.stage)
         stages.append(stage)
-    if TERMINAL_STAGE not in seen:
+    if not stages or stages[-1].stage != TERMINAL_STAGE:
         raise ValueError(
-            f"stages: missing required terminal stage {TERMINAL_STAGE!r}")
+            f"stages: the terminal stage must be {TERMINAL_STAGE!r}, got "
+            f"{stages[-1].stage if stages else None!r}")
 
     thresholds = raw.get("thresholds", {})
     if not isinstance(thresholds, dict):
         raise ValueError(f"thresholds: expected an object, got {thresholds!r}")
 
     return ArmConfig(
-        arm=arm, name=name, seed=seed, stages=stages, thresholds=thresholds)
+        arm=arm, name=name, seed=seed, stages=stages,
+        thresholds=dict(thresholds))
