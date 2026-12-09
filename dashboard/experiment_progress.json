@@ -1,11 +1,11 @@
 {
   "updated_at": "2026-12-10T00:00:00Z",
-  "headline": "Task 2.3 complete - next is Task 3.3 (verify stage)",
+  "headline": "Task 3.3 complete - next is Task 3.4 (find_all + track stages)",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
     {"id": "2", "title": "Service adapters", "status": "done", "note": "2.1-2.4 all reviewed | SAM3 client targets our 8091 instance (ADR 0004)"},
-    {"id": "3", "title": "Stages", "status": "current", "note": "3.1 + 3.2 done | next 3.3 verify"},
+    {"id": "3", "title": "Stages", "status": "current", "note": "3.1 + 3.2 + 3.3 done | next 3.4 find_all + track"},
     {"id": "4", "title": "Arms", "status": "todo", "note": "configs A0-A5 and 2-frame integration per arm"},
     {"id": "5", "title": "Scoring and decision", "status": "todo", "note": "greedy matching, bootstrap CIs, bars, DECISION.md"},
     {"id": "6", "title": "Dashboard", "status": "todo", "note": "full P1/P2/P3 live pages - this status page is the preview"},
@@ -13,7 +13,7 @@
   ],
   "gates": [
     {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
-    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1-2.4, 3.1 and 3.2 approved"},
+    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1-2.4, 3.1-3.3 approved"},
     {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
     {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
     {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
@@ -32,7 +32,7 @@
     {"id": "2.4", "title": "VLM verifier client", "status": "done", "note": "messy-output parser, pure is_machine rule, VlmParseError; 49 tests, 2 review rounds"},
     {"id": "3.1", "title": "tile + nms stages", "status": "done", "note": "frame-coordinate round trip, class-wise NMS property; 26 tests, 2 review rounds"},
     {"id": "3.2", "title": "detect + tighten stages", "status": "done", "note": "per-tile merge; failed tighten keeps box + counts; 18 tests, 2 review rounds"},
-    {"id": "3.3", "title": "verify stage", "status": "todo", "note": "fail-open on service error, fail-closed on parsed no"},
+    {"id": "3.3", "title": "verify stage", "status": "done", "note": "yaml-driven questions, fail-open on error, fail-closed on parsed no; 33 tests, 2 review rounds"},
     {"id": "3.4", "title": "find_all + track stages", "status": "todo", "note": "concept boxes capped; class never changes"},
     {"id": "3.5", "title": "fuse stage + registry", "status": "todo", "note": "merge duplicates, union sources"},
     {"id": "4.1", "title": "Arm configs A0-A5", "status": "todo", "note": "6 configs + bars.json, max 2 threshold configs each"},
