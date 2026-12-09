@@ -1,0 +1,196 @@
+"""VLM verifier client: ask the feature questions, parse the answers.
+
+Wraps the existing VLM call path in ``scripts/annotation/vlm.py``
+(``call_vlm``, ``encode_jpeg``): the HTTP request, its 900 s timeout and its
+two retries on connection errors are not duplicated here. Contract:
+``docs/experiments/services.md`` section 3 - POST ``/v1/chat/completions``
+on the Qwen3-VL server.
+
+The model answers observable feature questions (see
+``configs/discriminators_telehandler.yaml`` -> ``feature_question``), and
+the verdict is computed from those answers, never asked of the model
+(``feature_rule``). Model replies are messy text - prose, fences, single
+quotes, trailing commas, ``Yes``/``NO``/``true`` - so parsing is defensive
+and anything unusable raises ``VlmParseError`` instead of guessing.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import re
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from PIL import Image
+
+from vlm import call_vlm, encode_jpeg
+
+
+class VlmParseError(ValueError):
+    """The VLM reply did not contain usable yes/no feature answers."""
+
+
+# Answer spellings a model actually produces for a boolean question.
+_YES = frozenset({"yes", "y", "true", "1"})
+_NO = frozenset({"no", "n", "false", "0"})
+
+# A comma directly before a closing bracket is the most common JSON slip.
+_TRAILING_COMMA = re.compile(r",\s*([}\]])")
+
+
+def encode_image(path: str | Path) -> str:
+    """Base64 JPEG payload for an image file, via ``vlm.encode_jpeg``.
+
+    Any image PIL can read is accepted and re-encoded as JPEG, so the
+    ``data:image/jpeg;base64,...`` payload ``call_vlm`` builds is always
+    truthful about its format.
+    """
+    with Image.open(path) as image:
+        return encode_jpeg(image.convert("RGB"))
+
+
+def _object_span(text: str) -> str:
+    """The first balanced ``{...}`` block in ``text``.
+
+    Braces inside JSON strings do not count, so a tip like
+    ``"bucket {wide}"`` cannot end the block early, and prose after the
+    object is ignored.
+    """
+    start = text.find("{")
+    if start == -1:
+        raise VlmParseError(f"no JSON object in reply: {text[:120]!r}")
+    depth = 0
+    in_string = False
+    escaped = False
+    for index in range(start, len(text)):
+        char = text[index]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:index + 1]
+    raise VlmParseError(
+        f"unterminated JSON object in reply: {text[start:start + 120]!r}")
+
+
+def _load_object(text: str) -> dict:
+    """Parse the reply's first object; fences and prose are just skipped.
+
+    JSON is tried first, then the same text with trailing commas removed,
+    then Python-literal syntax (single quotes, ``True``/``False``).
+    """
+    block = _object_span(text)
+    for candidate in (block, _TRAILING_COMMA.sub(r"\1", block)):
+        try:
+            obj = json.loads(candidate)
+        except ValueError:
+            try:
+                obj = ast.literal_eval(candidate)
+            except (ValueError, SyntaxError):
+                continue
+        if isinstance(obj, dict):
+            return obj
+    raise VlmParseError(f"reply is not a JSON object: {block[:120]!r}")
+
+
+def _as_bool(key: str, value) -> bool:
+    """Normalize one answer to a bool; anything else is unparseable."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        word = value.strip().lower().rstrip(".")
+        if word in _YES:
+            return True
+        if word in _NO:
+            return False
+    raise VlmParseError(f"{key}: expected a yes/no answer, got {value!r}")
+
+
+def parse_answers(text: str, keys: Sequence[str] | None = None
+                  ) -> dict[str, bool]:
+    """Parse the feature answers out of one messy model reply.
+
+    The first complete JSON object is extracted (markdown fences and prose
+    around it are ignored) and every yes/no answer is normalized to a
+    bool: ``yes``/``y``/``true``/``1`` -> True,
+    ``no``/``n``/``false``/``0`` -> False.
+
+    With ``keys``, only those questions are parsed and an absent one is
+    simply left out (the rule treats a missing answer as not-yes); this is
+    how the yaml's non-boolean ``tip`` question is skipped. Without it,
+    every entry of the object must be a yes/no answer. A reply with no
+    complete object, or an answer that is not yes/no, raises
+    ``VlmParseError``.
+    """
+    obj = _load_object(text)
+    if keys is None:
+        keys = list(obj)
+    answers: dict[str, bool] = {}
+    for key in keys:
+        if key in obj:
+            answers[key] = _as_bool(key, obj[key])
+    return answers
+
+
+def is_machine(answers: Mapping[str, bool],
+               required: Sequence[str]) -> bool:
+    """The positive-evidence rule: every required answer is yes.
+
+    This is ``all(required)`` over the answers: a missing required key
+    counts as not-yes, and extra keys are ignored. An empty ``required``
+    is vacuously true - the caller's rule (the yaml's ``require_all``)
+    always names at least one question.
+    """
+    return all(answers.get(key) for key in required)
+
+
+def _reply_text(out) -> str:
+    """The assistant text out of one chat-completions response."""
+    try:
+        content = out["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise VlmParseError(
+            f"reply has no choices[0].message.content: {exc}") from exc
+    if not isinstance(content, str):
+        raise VlmParseError(
+            "choices[0].message.content: expected text, "
+            f"got {type(content).__name__}")
+    return content
+
+
+class VlmVerifier:
+    """Feature-question verifier over the shared VLM call path.
+
+    ``call`` is the network seam: ``call(image_b64, prompt)`` returns
+    ``(response, seconds)`` exactly like ``vlm.call_vlm``, which is the
+    default. Tests inject a fake, so no test touches the server.
+    """
+
+    def __init__(self, call=None):
+        self._call = call_vlm if call is None else call
+
+    def verify(self, image_path: str | Path, prompt: str,
+               keys: Sequence[str] | None = None) -> dict[str, bool]:
+        """Ask the feature questions about one crop; return the answers.
+
+        ``prompt`` is the feature-question text (the yaml's
+        ``feature_question``) and ``image_path`` any image PIL can read.
+        ``keys`` is forwarded to ``parse_answers``. A transport error from
+        the call propagates unchanged: it is a service failure, not an
+        unparseable answer.
+        """
+        image_b64 = encode_image(image_path)
+        out, _seconds = self._call(image_b64, prompt)
+        return parse_answers(_reply_text(out), keys=keys)
