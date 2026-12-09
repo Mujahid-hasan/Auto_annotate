@@ -1,0 +1,41 @@
+{
+  "datasets": {
+    "mixer": "concrete_mixer_truck_all_all_20261103_172908",
+    "person": "person_rawp23_all_20261113_210759",
+    "telehandler": "telehandler_all_all_20261107_122637"
+  },
+  "frames": {
+    "2025-12-11T04-33-57Z_1642301.jpeg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\grounded\\construction-site-detection\\2025-12-11T04-33-57Z_1642301.jpeg",
+    "20260205_235023__2082487.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\grounded\\clustered-data\\20260205_235023__2082487.jpg",
+    "20260206_003354__2082748.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260206_003354__2082748.jpg",
+    "20260212_051300__2110305.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260212_051300__2110305.jpg",
+    "20260223_031020__2157022.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\grounded\\clustered-data\\20260223_031020__2157022.jpg",
+    "20260224_054725__2162277.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260224_054725__2162277.jpg",
+    "20260309_050322__2260015.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260309_050322__2260015.jpg",
+    "20260317_052129__2325020.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260317_052129__2325020.jpg",
+    "20260319_031855__2332916.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260319_031855__2332916.jpg",
+    "20260603_064324__2917602.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260603_064324__2917602.jpg",
+    "20260603_071055__2917767.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260603_071055__2917767.jpg",
+    "20260608_001021__2937183.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260608_001021__2937183.jpg",
+    "20260608_050611__2938953.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260608_050611__2938953.jpg",
+    "20260608_082202__2940126.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260608_082202__2940126.jpg",
+    "20260609_041332__2942952.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260609_041332__2942952.jpg",
+    "20260611_091132__2953365.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260611_091132__2953365.jpg",
+    "20260612_025551__2955429.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260612_025551__2955429.jpg",
+    "20260616_225828__2975505.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260616_225828__2975505.jpg",
+    "20260622_232402__3000207.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260622_232402__3000207.jpg",
+    "20260623_000502__3000450.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260623_000502__3000450.jpg",
+    "20260623_020133__3001143.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260623_020133__3001143.jpg",
+    "20260625_093146__3006885.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260625_093146__3006885.jpg",
+    "20260626_001712__3007383.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260626_001712__3007383.jpg",
+    "20260715_095043__3106005.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\person_rawp23_all_20261113_210759\\images\\inf\\rawp23\\20260715_095043__3106005.jpg",
+    "20260907_010840__3391786.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\api\\p46_c37_2026-09-07_2026-09-09\\20260907_010840__3391786.jpg",
+    "20260907_010940__3391798.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\api\\p46_c37_2026-09-07_2026-09-09\\20260907_010940__3391798.jpg",
+    "20260907_011040__3391810.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\api\\p46_c37_2026-09-07_2026-09-09\\20260907_011040__3391810.jpg",
+    "20260907_011641__3391882.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\dump\\api\\p46_c37_2026-09-07_2026-09-09\\20260907_011641__3391882.jpg",
+    "20260907_013741__3392131.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260907_013741__3392131.jpg",
+    "20260907_015342__3392320.jpg": "G:\\Project\\Insite\\Auto_annotate\\Datasets\\telehandler_all_all_20261107_122637\\images\\inf\\cv2\\20260907_015342__3392320.jpg"
+  },
+  "generated_at": "2026-12-09T03:46:16+00:00",
+  "schema": 1
+}
