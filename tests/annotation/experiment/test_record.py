@@ -98,7 +98,8 @@ def _summary(**overrides):
         "peak_vram_mb": 15234,
         "stage_ms": {"tile": 240, "detect": 8200, "fuse": 60},
         "per_class": {"person": {"candidates": 14, "accepted": 8}},
-        "exit_status": 0,
+        "exit_status": "ok",
+        "exit_code": 0,
     }
     payload.update(overrides)
     return payload
@@ -327,7 +328,8 @@ def test_write_summary_is_atomic_and_cannot_repeat(tmp_path):
 
     summary_path = store.run_dir / "summary.json"
     payload = json.loads(summary_path.read_text(encoding="utf-8"))
-    assert payload["exit_status"] == 0
+    assert payload["exit_status"] == "ok"
+    assert payload["exit_code"] == 0
     assert payload["per_class"]["person"] == {"candidates": 14,
                                               "accepted": 8}
     assert summary_path.read_text(encoding="utf-8") == (
@@ -350,6 +352,22 @@ def test_invalid_summary_writes_nothing(tmp_path):
 
     assert not (store.run_dir / "summary.json").exists()
     assert not list(store.run_dir.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("overrides, match", [
+    ({"exit_status": 0}, "exit_status"),
+    ({"exit_status": "maybe"}, "exit_status"),
+    ({"exit_code": -1}, "exit_code"),
+    ({"exit_code": "0"}, "exit_code"),
+])
+def test_summary_rejects_invalid_exit_fields(tmp_path, overrides, match):
+    """exit_status is the ok|failed enum; exit_code is the process code."""
+    store = _create(tmp_path)
+
+    with pytest.raises(ValueError, match=match):
+        store.write_summary(_summary(**overrides))
+
+    assert not (store.run_dir / "summary.json").exists()
 
 
 def test_jsonl_output_is_canonical_and_lf_only(tmp_path):

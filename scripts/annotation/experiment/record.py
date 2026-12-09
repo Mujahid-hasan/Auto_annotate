@@ -52,11 +52,14 @@ GPU_FIELDS = ("util_pct", "mem_used_mb", "mem_total_mb", "temp_c", "power_w")
 EVENT_FIELDS = ("seq", "ts", "level", "stage", "message")
 EVENT_LEVELS = ("debug", "info", "warning", "error")
 
-# summary.json: written once, atomically, when the run is over.
+# summary.json: written once, atomically, when the run is over. exit_status
+# is the symbolic outcome ("ok" | "failed"), exit_code the process code.
 SUMMARY_FIELDS = (
     "schema", "run_id", "frames_total", "frames_done", "gpu_s_total",
     "wall_s_total", "peak_vram_mb", "stage_ms", "per_class", "exit_status",
+    "exit_code",
 )
+EXIT_STATUSES = ("ok", "failed")
 
 # The append-only streams created with the run; summary.json is final.
 STREAMS = ("predictions.jsonl", "stats.jsonl", "events.jsonl")
@@ -254,7 +257,13 @@ def validate_summary(summary: dict) -> dict:
         _object(where, counts, ("candidates", "accepted"))
         _integer(f"{where}.candidates", counts["candidates"])
         _integer(f"{where}.accepted", counts["accepted"])
-    _integer("summary.json.exit_status", summary["exit_status"], minimum=None)
+    exit_status = _text(
+        "summary.json.exit_status", summary["exit_status"])
+    if exit_status not in EXIT_STATUSES:
+        raise ValueError(
+            f"summary.json.exit_status: unknown status {exit_status!r}; "
+            "expected one of " + ", ".join(EXIT_STATUSES))
+    _integer("summary.json.exit_code", summary["exit_code"])
     return summary
 
 

@@ -88,8 +88,8 @@ def _fuse(ctx, boxes):
 FAKE_REGISTRY = {"detect": _detect, "fuse": _fuse}
 
 
-def _unused_size_probe(path):
-    raise AssertionError(f"image_size was read for {path}")
+def _fake_size(path):
+    return (640, 480)
 
 
 # --- Benchmark fixture: 30 frames, valid lock, manifest in a known order ----
@@ -181,7 +181,7 @@ def _write_arm(tmp_path, payload=None):
 
 
 def _run(tmp_path, bench, *, arm=None, registry=FAKE_REGISTRY,
-         frames_file=None, size_probe=_unused_size_probe,
+         frames_file=None, size_probe=_fake_size,
          out_root=None, **overrides):
     from run_arm import run_arm
 
@@ -272,7 +272,8 @@ def test_two_frame_run_writes_predictions_summary_and_stats(tmp_path, bench):
 
     summary = _summary(result)
     validate_summary(summary)
-    assert summary["exit_status"] == 0
+    assert summary["exit_status"] == "ok"
+    assert summary["exit_code"] == 0
     assert summary["frames_total"] == 2
     assert summary["frames_done"] == 2
 
@@ -298,7 +299,8 @@ def test_stage_exception_marks_run_failed_with_traceback(tmp_path, bench):
     assert result.frames_done == 0
     summary = _summary(result)
     validate_summary(summary)
-    assert summary["exit_status"] == 1
+    assert summary["exit_status"] == "failed"
+    assert summary["exit_code"] == 1
 
     events = _jsonl(result.run_dir / "events.jsonl")
     messages = [event["message"] for event in events]
@@ -330,7 +332,8 @@ def test_cli_exits_nonzero_when_a_stage_raises(tmp_path, bench, monkeypatch):
     assert code == 1
     summary = json.loads(
         (out_root / RUN_ID / "summary.json").read_text(encoding="utf-8"))
-    assert summary["exit_status"] == 1
+    assert summary["exit_status"] == "failed"
+    assert summary["exit_code"] == 1
 
 
 # --- Benchmark lock gate ---------------------------------------------------
@@ -402,6 +405,21 @@ def test_frames_file_unknown_basename_names_the_frame(tmp_path, bench):
             manifest_path=bench.manifest)
 
 
+def test_frames_file_duplicate_frame_is_rejected(tmp_path, bench):
+    """One prediction line per frame: a repeated frame would write two."""
+    from run_arm import resolve_frames
+
+    name = bench.pilot[0]
+    frames_file = tmp_path / "frames.txt"
+    frames_file.write_text(f"{name}\n{name}\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match=name):
+        resolve_frames(
+            split="pilot", frames_file=frames_file, lock_path=bench.lock,
+            frame_index_path=bench.frame_index,
+            manifest_path=bench.manifest)
+
+
 # --- run.json metadata -----------------------------------------------------
 
 def test_run_json_has_the_required_metadata(tmp_path, bench):
@@ -456,6 +474,33 @@ def test_stage_timings_are_recorded_per_stage_and_total(tmp_path, bench):
     assert row["stages"]["detect"] == {"in": 0, "out": 1}
 
 
+def test_run_frame_announces_each_stage_in_order():
+    """The sampler's stage must follow the stage actually executing."""
+    from experiment.config import validate_arm_config
+    from run_arm import FrameContext, run_frame
+
+    stages = validate_arm_config(ARM).stages
+    announced = []
+    ctx = FrameContext(Path("frame.jpg"), (640, 480), "A1", 0, None)
+
+    boxes, timing, counts = run_frame(
+        ctx, stages, FAKE_REGISTRY, FakeClock(),
+        on_stage=announced.append)
+
+    assert announced == ["detect", "fuse"]
+    assert set(timing) == {"detect", "fuse", "total"}
+    assert set(counts) == {"detect", "fuse"}
+
+
+def test_arm_name_outside_the_run_id_allowlist_is_rejected(tmp_path, bench):
+    """A '.' would make the store's run-id allowlist fail obscurely."""
+    arm = _write_arm(tmp_path, {**ARM, "arm": "A1.2"})
+
+    with pytest.raises(ValueError, match="A1.2"):
+        _run(tmp_path, bench, arm=arm)
+    assert not (tmp_path / "runs").exists()
+
+
 def test_sampler_errors_are_surfaced_as_an_event(tmp_path, bench):
     frames_file = tmp_path / "frames.txt"
     frames_file.write_text(f"{bench.pilot[0]}\n{bench.pilot[1]}\n",
@@ -490,27 +535,36 @@ def test_load_registry_explains_the_missing_real_registry(monkeypatch):
     assert run_arm.load_registry(FAKE_REGISTRY) is FAKE_REGISTRY
 
 
-def test_image_size_is_lazy_and_cached(tmp_path, bench):
+def test_frame_context_matches_the_section_6_2_shape():
+    """Positional: (frame_path, image_size, arm, seed, services)."""
+    from run_arm import FrameContext, Stage
+
+    ctx = FrameContext(Path("frame.jpg"), (640, 480), "A1", 3, None)
+    assert ctx.frame_path == Path("frame.jpg")
+    assert ctx.image_size == (640, 480)
+    assert (ctx.arm, ctx.seed, ctx.services) == ("A1", 3, None)
+    assert Stage is not None  # the Section 6.2 callable alias is exported
+
+
+def test_image_size_is_computed_eagerly_from_the_probe(tmp_path, bench):
     seen = {}
+    calls = []
 
     def _read_size(ctx, boxes):
-        seen["first"] = ctx.image_size
-        seen["second"] = ctx.image_size
+        seen["size"] = ctx.image_size
         return boxes
-
-    calls = []
 
     def _size(path):
         calls.append(path)
-        return (640, 480)
+        return (1280, 720)
 
     frames_file = tmp_path / "frames.txt"
     frames_file.write_text(f"{bench.pilot[0]}\n", encoding="utf-8")
     _run(tmp_path, bench, frames_file=frames_file,
          registry={"detect": _read_size, "fuse": _fuse}, size_probe=_size)
 
-    assert seen == {"first": (640, 480), "second": (640, 480)}
-    assert len(calls) == 1
+    assert seen == {"size": (1280, 720)}
+    assert calls == [bench.images[bench.pilot[0]]]
 
 
 def test_predictions_are_deterministic_across_runs(tmp_path, bench):

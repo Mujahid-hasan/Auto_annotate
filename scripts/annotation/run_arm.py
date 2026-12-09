@@ -12,9 +12,8 @@ Everything external is injectable: ``registry`` (stage name -> callable),
 (the stats sampler's time and hardware sources), ``size_probe`` (image size)
 and ``git_sha``. Tests pass fakes; the CLI passes the real registry and probe.
 
-``summary.json`` follows the run store schema, whose ``exit_status`` is the
-integer process exit code (0 ok, 1 failed); the symbolic status ("ok" /
-"failed") is carried by ``RunResult.exit_status`` and the final event.
+``summary.json`` follows the run store schema: ``exit_status`` is the
+symbolic outcome ("ok" | "failed") and ``exit_code`` the process exit code.
 """
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ import subprocess
 import sys
 import traceback
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from queue import Empty
@@ -34,7 +33,7 @@ from typing import Callable, Mapping, Sequence
 
 from experiment.config import ArmConfig, StageConfig, validate_arm_config
 from experiment.record import (
-    RUN_SCHEMA_VERSION, RunExistsError, RunStore)
+    RUN_ID_PATTERN, RUN_SCHEMA_VERSION, RunExistsError, RunStore)
 from experiment.stats import SamplerThread, SystemClock
 from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
 from lock_benchmark import DEFAULT_OUT as DEFAULT_LOCK
@@ -47,6 +46,8 @@ DEFAULT_OUT_ROOT = ROOT / "reports" / "experiments"
 
 SPLITS = ("pilot", "sealed", "all")
 # Recorded in run.json when --frames-file overrides the benchmark split.
+# "custom" is outside the pilot|sealed|all vocabulary of --split: it labels
+# an explicit frame list, not a benchmark split.
 CUSTOM_SPLIT = "custom"
 
 
@@ -97,27 +98,22 @@ def _image_size(path: Path) -> tuple[int, int]:
 class FrameContext:
     """One frame handed to every stage (Section 6.2).
 
-    ``image_size`` is deliberately a lazy property instead of an eagerly
-    stored field: the runner never opens an image, so a fake-registry test
-    that never asks for the size never touches the file. The first stage
-    that asks reads it once through ``size_probe`` (PIL's header read by
-    default) and the result is cached.
+    Field order is the plan's, so positional construction works:
+    ``FrameContext(frame_path, image_size, arm, seed, services)``.
+    ``image_size`` is computed eagerly by the runner from its injected
+    ``size_probe`` (PIL's header read in real runs): a header read per
+    frame is negligible and no stage ever opens the image itself.
     """
 
     frame_path: Path
+    image_size: tuple[int, int]
     arm: str
     seed: int
     services: object = None
-    size_probe: Callable[[Path], tuple[int, int]] | None = None
-    _image_size: tuple[int, int] | None = field(
-        default=None, init=False, repr=False)
 
-    @property
-    def image_size(self) -> tuple[int, int]:
-        if self._image_size is None:
-            probe = self.size_probe or _image_size
-            self._image_size = probe(self.frame_path)
-        return self._image_size
+
+# Section 6.2's stage signature: pure (context, boxes) -> boxes.
+Stage = Callable[[FrameContext, list[Box]], list[Box]]
 
 
 # --- Planning: config, benchmark lock, frames --------------------------------
@@ -132,7 +128,12 @@ class Frame:
 
 @dataclass(frozen=True)
 class Plan:
-    """A resolved run, before anything is created or executed."""
+    """A resolved run, before anything is created or executed.
+
+    ``split`` is the benchmark split (pilot|sealed|all) or "custom" when
+    --frames-file overrides it; "custom" is outside that vocabulary and
+    only labels an explicit frame list in run.json.
+    """
 
     config: ArmConfig
     config_sha256: str
@@ -235,13 +236,18 @@ def _frame(name: str, index: dict[str, Path], frame_index_path) -> Frame:
 
 def _frames_from_file(path: Path, index: dict[str, Path],
                       frame_index_path) -> list[Frame]:
-    """One frame per line, basename or path, kept in the file's order."""
+    """One frame per line, basename or path, kept in the file's order.
+
+    A frame listed twice is rejected: run_arm owns the store's
+    one-prediction-line-per-frame invariant.
+    """
     try:
         # utf-8-sig tolerates the BOM PowerShell writes by default.
         lines = path.read_text(encoding="utf-8-sig").splitlines()
     except OSError as exc:
         raise ValueError(f"{path}: cannot read frames file: {exc}") from exc
     frames: list[Frame] = []
+    seen: dict[str, int] = {}
     for lineno, line in enumerate(lines, 1):
         text = line.strip()
         if not text:
@@ -249,11 +255,17 @@ def _frames_from_file(path: Path, index: dict[str, Path],
         where = f"{path}:{lineno}"
         candidate = Path(text)
         if candidate.name == text:
-            frames.append(_frame(text, index, frame_index_path))
+            frame = _frame(text, index, frame_index_path)
         elif candidate.is_file():
-            frames.append(Frame(name=candidate.name, path=candidate.resolve()))
+            frame = Frame(name=candidate.name, path=candidate.resolve())
         else:
             raise ValueError(f"{where}: frame file not found: {candidate}")
+        if frame.name in seen:
+            raise ValueError(
+                f"{where}: duplicate frame {frame.name!r}; already listed "
+                f"on line {seen[frame.name]}")
+        seen[frame.name] = lineno
+        frames.append(frame)
     if not frames:
         raise ValueError(f"{path}: no frames listed")
     return frames
@@ -300,12 +312,21 @@ def resolve_frames(*, split: str, lock_path, frame_index_path, manifest_path,
             for name in names if name in wanted]
 
 
+def _check_run_id_token(kind: str, value: str) -> None:
+    """Reject a token the run store's run-id allowlist would refuse later."""
+    if not RUN_ID_PATTERN.fullmatch(value):
+        raise ValueError(
+            f"{kind}: {value!r} cannot appear in a run id; expected to "
+            f"match {RUN_ID_PATTERN.pattern!r}")
+
+
 def build_plan(*, arm_path, split="pilot", frames_file=None,
                lock_path=DEFAULT_LOCK, gold_dir=DEFAULT_GOLD_DIR,
                frame_index_path=DEFAULT_FRAME_INDEX,
                manifest_path=DEFAULT_MANIFEST) -> Plan:
     """Load the arm, verify the benchmark lock, then resolve its frames."""
     config, config_sha256 = load_arm_config(arm_path)
+    _check_run_id_token("arm", config.arm)
     verify_lock(lock_path, gold_dir)
     frames = resolve_frames(
         split=split, frames_file=frames_file, lock_path=lock_path,
@@ -356,14 +377,14 @@ def _git_sha() -> str:
 
 # --- Registry ----------------------------------------------------------------
 
-def _real_registry() -> Mapping[str, object]:
+def _real_registry() -> Mapping[str, Stage]:
     """The real stage registry; it does not exist before Phase 3."""
     from experiment.arms.registry import STAGE_REGISTRY
 
     return STAGE_REGISTRY
 
 
-def load_registry(registry=None) -> Mapping[str, object]:
+def load_registry(registry=None) -> Mapping[str, Stage]:
     """Return the injected registry, or the real one if it exists yet.
 
     Phases 2-3 build the real registry; until then a run without an
@@ -381,7 +402,7 @@ def load_registry(registry=None) -> Mapping[str, object]:
             "registry={stage_name: callable}") from exc
 
 
-def _require_stages(config: ArmConfig, registry: Mapping) -> None:
+def _require_stages(config: ArmConfig, registry: Mapping[str, Stage]) -> None:
     """Refuse an arm whose DAG names a stage the registry lacks."""
     missing = [stage.stage for stage in config.stages
                if stage.stage not in registry]
@@ -425,20 +446,25 @@ def _checked_boxes(stage: str, produced) -> list[Box]:
 
 
 def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
-              registry: Mapping[str, object],
-              clock) -> tuple[list[Box], dict, dict]:
+              registry: Mapping[str, Stage], clock,
+              on_stage: Callable[[str], None] | None = None
+              ) -> tuple[list[Box], dict, dict]:
     """Run the arm's stages in config order on one frame.
 
     Returns (boxes, timing_ms, stage_counts). Stage counts are what the
     runner can observe without inventing stage internals: in/out box
-    counts. A stage exception is re-raised as ``StageFailed`` with the
-    stage name, so the run can attribute it in events.jsonl.
+    counts. ``on_stage`` is told each stage name just before it runs, so
+    the sampler reports the stage actually executing. A stage exception is
+    re-raised as ``StageFailed`` with the stage name, so the run can
+    attribute it in events.jsonl.
     """
     boxes: list[Box] = []
     timing: dict[str, float] = {}
     counts: dict[str, dict] = {}
     for stage_config in stages:
         name = stage_config.stage
+        if on_stage is not None:
+            on_stage(name)
         function = registry[name]
         count_in = len(boxes)
         started = clock.monotonic()
@@ -452,6 +478,13 @@ def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
         counts[name] = {"in": count_in, "out": len(boxes)}
     timing["total"] = round(sum(timing.values()), 3)
     return boxes, timing, counts
+
+
+def _stage_notifier(sampler, index: int, frames_total: int):
+    """Callback that keeps the sampler's stage in sync with the DAG."""
+    if sampler is None:
+        return None
+    return lambda stage: sampler.set_frame(index, frames_total, stage)
 
 
 def _drain(sampler: SamplerThread, store: RunStore) -> float:
@@ -531,21 +564,23 @@ def run_arm(
             sampler.start()
             thread_started = True
         for index, frame in enumerate(plan.frames):
+            image_size = (size_probe or _image_size)(frame.path)
             context = FrameContext(
-                frame_path=frame.path, arm=plan.config.arm,
-                seed=plan.config.seed, services=services,
-                size_probe=size_probe)
+                frame.path, image_size, plan.config.arm, plan.config.seed,
+                services)
             frame_started = clock.monotonic()
             if sampler is not None:
                 sampler.set_frame(
                     index, len(plan.frames), plan.config.stages[0].stage)
                 if not background_sampler:
-                    # The sampler's whole per-tick behavior; no thread runs
-                    # here, so the row is deterministic.
+                    # stats.py designates the per-tick path as the seam; it
+                    # runs without a thread here, so the row is deterministic.
                     sampler._tick()
                     peak_vram = max(peak_vram, _drain(sampler, store))
             boxes, timing, counts = run_frame(
-                context, plan.config.stages, registry, clock)
+                context, plan.config.stages, registry, clock,
+                on_stage=_stage_notifier(
+                    sampler, index, len(plan.frames)))
             store.append_prediction({
                 "frame": frame.name,
                 "arm": plan.config.arm,
@@ -592,14 +627,17 @@ def run_arm(
             "peak_vram_mb": peak_vram,
             "stage_ms": stage_ms,
             "per_class": {},
-            "exit_status": 0 if status == "ok" else 1,
+            "exit_status": status,
+            "exit_code": 0 if status == "ok" else 1,
         }
-        events.emit("info", None, f"run finished: {status}")
+        events.emit(
+            "info", None,
+            f"run finished: {status} (exit {summary['exit_code']})")
         store.write_summary(summary)
 
     return RunResult(
         run_id=run_id, run_dir=store.run_dir, exit_status=status,
-        exit_code=0 if status == "ok" else 1,
+        exit_code=summary["exit_code"],
         frames_total=len(plan.frames), frames_done=frames_done,
         sampler_errors=sampler_errors, summary=summary)
 
