@@ -39,7 +39,11 @@ SAM3 box tightening (`POST /api/sam`) and SAM3 concept search (`POST /api/find_a
 `/home/miraz/ai-research`, package `src/vehicledet/`. The web app is
 `src/vehicledet/web/annotate_server.py` (Flask; the live response header says
 `Server: Werkzeug/3.1.8 Python/3.12.3` and `GET /openapi.json` returns `404`, so
-the route table was read from the source). SAM weights:
+the route table was read from the source). Source read at git HEAD
+`fecf0e3441438f83ab389db5490fdd1bcab1d377` (2026-12-09 20:06:42 +1100); the working
+tree was dirty (`M models/detectors/chain.json` plus untracked classifier runs) and
+the running process's exact commit was not verified, so **line numbers are from that
+HEAD and drift - function names are the stable reference**. SAM weights:
 `/home/miraz/ai-research/models/sam/sam3.pt` (from the live `GET /api/models`).
 
 **Base URL:** `http://192.168.55.23:8090`.
@@ -54,7 +58,7 @@ the first alphanumeric, then letters, digits, space, `.`, `_`, `-`. Source:
 `static/vd-app.js:232`
 (`headers: {'Content-Type': 'application/json', 'X-Annotator': user()}`).
 
-Without it:
+Without it (headers trimmed):
 
 ```
 $ curl.exe -s -i http://192.168.55.23:8090/api/state
@@ -73,17 +77,63 @@ refuses with `409` if they moved (`_check_stamp`, `annotate_server.py:539-556`;
 a local file cannot be sent through the routes documented here - the smoke calls
 below used the server's own `telehandler/RB3` frames, including the frame named
 `20260907_010840__3391786.jpg`, which is also one of the gold-set frame names.
-Mapping a local gold image to a server frame is an open question for Task 2.3.
+Mapping a local gold image to a server frame is an open question for Task 2.3 - see
+"Local image -> server frame" below.
+
+### Local image -> server frame (Task 2.3)
+
+`tighten(image_path, box, cls)` / `find_all(image_path, concept)` as written in the
+plan cannot be implemented against these routes: the server has no upload route and
+addresses only frames it already holds. What was established read-only:
+
+- The frame named `20260907_010840__3391786.jpg` (a gold-set frame) is on the
+  server. The local file
+  under `Datasets/telehandler_all_all_20261107_122637/.../p46_c37_2026-09-07_2026-09-09/`
+  is 15224x5583 (PIL); `GET /api/frames` lists
+  `{"i":17494,...,"n":3,"name":"20260907_010840__3391786.jpg"}`; and
+  `GET /api/check/frame?focus=telehandler&k=<box key>` returned `fk: "dc4a8cad39f6"`,
+  `w: 15224`, `h: 5583`, `g: "RB3"`.
+- How the find_all smoke call above addressed it, exactly:
+  1. `GET /api/check/checks?focus=telehandler&src=inf` returned 7 box keys (the
+     check queue in this session), one of them
+     `inf|telehandler|RB3|p46_c37_..._3391786.jpg.json|4444.00,2477.00,4524.00,2567.00#0`;
+  2. `GET /api/check/frame?focus=telehandler&k=<url-encoded key>` resolved that key
+     to its frame (`fk`, `w`, `h`, boxes);
+  3. `POST /api/find_all` with `check: {focus, k, fk}`.
+
+- What that proves: basename and dimensions match for this frame, and a check
+  reference addresses it without touching the session.
+- What it does not prove: a general mapping. `/api/frames` rows carry `i` and
+  `name` but no frame key; no route resolves a basename to `image_key`; the check
+  listing exposed 7 keys only (with `src=inf`); and a frame with no boxes has no
+  `k` from which to build a check reference.
+
+Consequence: Task 2.3 is **partially blocked**. The owner must decide between:
+
+1. the client takes a server frame reference (`image_idx` + `image_key`, or
+   `check: {focus, k, fk}`) instead of a local path - simplest, no writes;
+2. the client maps basename -> `/api/frames` row and navigates the session
+   (`POST /api/nav {image: i}`) to obtain `image_key` - mutates session position
+   and takes a frame lease (not tested);
+3. the owner adds an upload/inference route for local files - nothing like it
+   exists in the route table today.
+
+The generation/class the runner should use (here `telehandler/RB3`) is also an owner
+choice.
 
 ### Endpoints
 
 | Method | Path | Request | Response (shape) | Timeout | Source |
 |---|---|---|---|---|---|
-| GET | `/api/models` | - | `sam{enabled,ready,family,weights,path,device}`, `concept{...}`, `hint{...}`, `gpus[]` | client-chosen | `annotate_server.py:2064` |
-| GET | `/api/state` | - | current frame: `image_idx`, `image_key`, `image_name`, `src_w`, `src_h`, `find_all`, `find_conf`, `find_floor`, `sam{...}` | client-chosen | `annotate_server.py:1712` |
-| POST | `/api/sam` | `{image_idx, image_key, points, box, window}` or `{check:{focus,k,fk}, points, box, window}` | `{masks:[{box, area, hint, polygons}], window, cached, encode_ms, decode_ms, total_ms, grew, model}` | client-chosen; observed 1.66 s cold, 0.39 s cached | `annotate_server.py:1851` |
-| POST | `/api/find_all` | `{image_idx, image_key, area, text, exemplar, req}` or `{check, area, text, exemplar, req}` | `{found:[{box, score, hint}], already_boxed, text, floor, defaults, used, tiles, ms}` | client-chosen; observed 12.1 s cold (model load), 0.64 s warm | `annotate_server.py:1926` |
-| GET | `/api/find_progress?req=a,b` | - | `{req: {tiles, done, phase}}` for searches in flight | client-chosen | `annotate_server.py:1913` (read from source; not called live) |
+| GET | `/api/models` | - | `sam{enabled,ready,family,weights,path,device}`, `concept{...}`, `hint{...}`, `gpus[]` | rec. 5 s connect / 15 s read | `annotate_server.py:2064` |
+| GET | `/api/state` | - | current frame: `image_idx`, `image_key`, `image_name`, `src_w`, `src_h`, `find_all`, `find_conf`, `find_floor`, `sam{...}` | rec. 5 s connect / 15 s read | `annotate_server.py:1712` |
+| POST | `/api/sam` | `{image_idx, image_key, points, box, window}` or `{check:{focus,k,fk}, points, box, window}` | `{masks:[{box, area, hint, polygons}], window, cached, encode_ms, decode_ms, total_ms, grew, model}` | rec. 5 s connect / 30 s read; observed handler 1664.8 ms cold, 79.2 ms cached | `annotate_server.py:1851` |
+| POST | `/api/find_all` | `{image_idx, image_key, area, text, exemplar, req}` or `{check, area, text, exemplar, req}` | `{found:[{box, score, hint}], already_boxed, text, floor, defaults, used, tiles, ms}` | rec. 5 s connect / 60 s read; observed handler 12147.7 ms cold (model load), 321.0-873.1 ms warm | `annotate_server.py:1926` |
+| GET | `/api/find_progress?req=a,b` | - | `{req: {tiles, done, phase}}` for searches in flight | rec. 5 s connect / 10 s read | `annotate_server.py:1913` (read from source; not called live) |
+
+The "rec." timeouts are recommendations for the clients in Tasks 2.2-2.4, not
+server-enforced values - the server documents no timeout of its own, and the cold
+`find_all` alone exceeded 12 s.
 
 Field semantics read from the handlers:
 
@@ -100,41 +150,77 @@ Field semantics read from the handlers:
   concept score, `found[].hint` the classifier score. Already-present boxes are
   returned only in the `already_boxed` count. The call writes nothing.
 
+### Error cases
+
+From the route source (`_refused` handler `:274-276`, `_crash` `:279-289`,
+`_check_stamp` `:539-556`, `_frame_ref` `:1829-1850`, `api_sam` `:1851-1908`,
+`api_find_all` `:1926-1968`) and observed replies. All are JSON `{"error": ...}`;
+Task 2.3 should map 400/401/409/500 to `ServiceError` with URL and status.
+
+| Status | When | Message / body |
+|---|---|---|
+| 401 | missing or invalid `X-Annotator` | `tell the server who you are (name: letters, digits, space . _ -, up to 32)` (observed) |
+| 409 | `image_idx` missing or not the server's current position | `that was drawn on an unnamed frame, but you are on image N - nothing was written` / `that was drawn on image N, but you are on image M - ...` (observed) |
+| 409 | `image_key` no longer matches the frame on screen | `that was drawn on a picture that is no longer this frame's - nothing was written (wait for it to load)` |
+| 409 | check reference stale | `that box changed since the list was read` / `that frame changed since it was shown: reload` |
+| 400 | empty SAM prompt | `give SAM a click or a box` |
+| 400 | bad prompt types | `points are [x, y, label], box is [x1, y1, x2, y2]` |
+| 400 | SAM disabled | `SAM is off - turn it on in ⚙ Assist models` |
+| 400 | find-all disabled | `find-all is off - turn on the Proposer in ⚙ models (it needs a SAM 3 checkpoint in models/sam/)` |
+| 400 | bad / oversized area | `area must be [x1, y1, x2, y2]`, or the finder's own message when the area is too big |
+| 409 | the SAM service itself failed | the service's dict, e.g. `error: "outside"` (the frontend special-cases `outside`) |
+| 405 | wrong method | `The method is not allowed for the requested URL.` (observed on `GET /api/check/packet`) |
+| 500 | unhandled server error | `server error: <Type>: <message>` |
+
+A malformed JSON body is **not** rejected as 400: `_body()` returns `{}` when the
+JSON does not parse (`:268-269`), so the call continues without `image_idx` and
+ends in the 409 "unnamed frame" error above (observed during discovery with a
+PowerShell-mangled body). Send real JSON - on PowerShell 5.1 write the body to a
+file and use `curl.exe --data-binary "@file"`.
+
 ### Live request/response pairs
 
 All calls below used `X-Annotator: discovery-subagent` and an explicit timeout.
 
-**`GET /api/models`** (trimmed to the fields that matter; three model-catalog
-entries and six GPU entries omitted):
+**`GET /api/models`** (trimmed: `focus`, `note`, `sam_catalog`, `sam_last`
+omitted; every remaining value is from one served reply):
 
 ```
 $ curl.exe -s -H "X-Annotator: discovery-subagent" http://192.168.55.23:8090/api/models
-{"sam":{"cached_windows":1,"decodes":3,"device":"cuda:4","device_req":"cuda:4",
- "enabled":true,"encodes":1,"error":null,"family":"sam3","loading":false,
- "path":"/home/miraz/ai-research/models/sam/sam3.pt","ready":true,"weights":"sam3.pt"},
- "concept":{"conf":0.2,"device":"cuda:3","device_req":"auto","enabled":true,
+{"concept":{"conf":0.2,"device":"cuda:3","device_req":"auto","enabled":true,
  "error":null,"loading":false,"path":"/home/miraz/ai-research/models/sam/sam3.pt",
  "ready":true,"runs":3,"weights":"sam3.pt"},
- "sam_can_enable":true,"concept_can_enable":true,
- "hint":{"can_enable":true,"enabled":true,"focus":"telehandler","in_force":"run_001",
- "min":0.8,"runs":["run_001","run_002","run_003","run_004"],"selected":"auto"},
- "n_gpus":6}
+ "concept_can_enable":true,
+ "gpus":[{"device":"cuda:0","free_mb":20016,"name":"NVIDIA RTX 4000 Ada Generation","physical":0,"total_mb":20475},
+         {"device":"cuda:1","free_mb":20016,"name":"NVIDIA RTX 4000 Ada Generation","physical":1,"total_mb":20475},
+         {"device":"cuda:2","free_mb":20016,"name":"NVIDIA RTX 4000 Ada Generation","physical":2,"total_mb":20475},
+         {"device":"cuda:3","free_mb":15603,"name":"NVIDIA RTX 4000 Ada Generation","physical":3,"total_mb":20475},
+         {"device":"cuda:4","free_mb":17265,"name":"NVIDIA RTX 4000 Ada Generation","physical":4,"total_mb":20475},
+         {"device":"cuda:5","free_mb":19741,"name":"NVIDIA RTX 4000 Ada Generation","physical":5,"total_mb":20475}],
+ "hint":{"auto_resolves_to":"run_001","can_enable":true,"enabled":true,"error":null,
+ "focus":"telehandler","in_force":"run_001","min":0.8,
+ "runs":["run_001","run_002","run_003","run_004"],"selected":"auto"},
+ "sam":{"cached_windows":1,"decodes":3,"device":"cuda:4","device_req":"cuda:4",
+ "enabled":true,"encodes":1,"error":null,"family":"sam3","loading":false,
+ "path":"/home/miraz/ai-research/models/sam/sam3.pt","ready":true,"weights":"sam3.pt"},
+ "sam_can_enable":true}
 ```
 
 At the first probe (before any SAM3 call) `concept.ready` was `false`; it became
 `true` with `runs: 3` after the calls below. `sam.device` and `sam.device_req` are
 both `cuda:4`.
 
-**`GET /api/state`** (trimmed to the fields a client uses):
+**`GET /api/state`** (trimmed to the fields a client uses - the real reply has many
+more, e.g. `boxes`, `grid`, `stats`; `sam` is a nested field of the same object):
 
 ```
 $ curl.exe -s -H "X-Annotator: discovery-subagent" http://192.168.55.23:8090/api/state
 {"user":"discovery-subagent","gen":"telehandler/RB3","focus":"telehandler",
  "version":"RB3","image_idx":0,"image_key":"210018ee429b",
  "image_name":"20260204_041034__2075421.jpg","src_w":7571,"src_h":2619,
- "find_all":true,"find_conf":0.2,"find_floor":0.1,"mode":"validate"}
-sam: {"enabled":true,"family":"sam3","weights":"sam3.pt",
- "path":"/home/miraz/ai-research/models/sam/sam3.pt","device":"cuda:4","ready":true}
+ "find_all":true,"find_conf":0.2,"find_floor":0.1,"mode":"validate",
+ "sam":{"enabled":true,"family":"sam3","weights":"sam3.pt",
+ "path":"/home/miraz/ai-research/models/sam/sam3.pt","device":"cuda:4","ready":true}}
 ```
 
 **`POST /api/sam`** - box prompt on the frame above:
@@ -155,9 +241,9 @@ HTTP 200
 ```
 
 `masks[].polygons` was truncated (it is a long list of polygon points). The returned
-mask box `[1132, 1323, 1553, 1597]` is tighter than the input box. Repeating the same
-request was `HTTP 200` in 0.389 s with `cached: true`, `encode_ms: 0.0`,
-`decode_ms: 22.3`, `total_ms: 79.2`.
+mask box `[1132, 1323, 1553, 1597]` is tighter than the input box. A repeated request
+returned `cached: true`, `encode_ms: 0.0`, `decode_ms: 22.3`, `total_ms: 79.2`; a
+further repeat was `HTTP 200` in 0.389 s.
 
 **`POST /api/find_all`** - concept search on the frame named
 `20260907_010840__3391786.jpg` (also a gold-set frame name; 15224x5583), using the
@@ -183,9 +269,12 @@ Notes from the real output: `used` is the phrase SAM3 actually searched, quotes
 included; the found box can extend slightly past `area` on the right
 (12577.2 > 12500 - observed, cause not investigated); `score` 0.1995 is below the
 page's default `find_conf` 0.2, so a caller that wants it must filter at or below
-that score. The first `find_all` of the session took 12147.7 ms and returned
-`found: []` on frame 0 (one box, already present); the difference is the cold model
-load - `/api/models` showed the concept model not ready before it.
+that score. `ms` values observed in this session: 12147.7 (first call, `found: []`
+on frame 0 - the concept model was still loading, `/api/models` showed
+`concept.ready: false` before it), 873.1, and 321.0. The 0.641 s in the endpoint
+table is curl's end-to-end time for that last call: the handler's `ms` measures
+only the handler, while curl also includes connection and transfer to the remote
+host. Both are real and measure different spans.
 
 `GET /api/check/frame?focus=telehandler&k=<url-encoded box key>` was used to obtain
 `fk`; it returned `fk: "dc4a8cad39f6"`, `w: 15224`, `h: 5583`, `g: "RB3"` and the
@@ -270,7 +359,7 @@ Server side: the vLLM launcher `/home/muja/auto-annotate/launch_vl_only.sh` on
 - `SERVER = os.environ.get("VLM_SERVER", "http://192.168.55.23:9013/v1/chat/completions")`
   - `scripts/annotation/vlm.py:28-29`
 - `MODEL = os.environ.get("VLM_MODEL", "qwen3-vl-verification")` - `vlm.py:30`
-- `call_vlm(..., timeout=900, retries=2, retry_backoff=0.5)` - `vlm.py:169-190`.
+- `call_vlm(..., timeout=900, retries=2, retry_backoff=0.5)` - `vlm.py:169-191`.
   Only transient connection errors are retried; an HTTP error is raised.
 - The same server URL and model name appear in `configs/classes.yaml:64-66` and
   `QUICKSTART.md:74`.
@@ -307,8 +396,11 @@ response fields I can vouch for are the three the client reads, listed above.
 GPUS=1,2 PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh
 ```
 
-(from `.planning/HANDOFF.json:180`; `QUICKSTART.md:34` shows the same launcher). Then
-check `http://192.168.55.23:9013/v1/models` and re-run this discovery.
+(from `.planning/HANDOFF.json:180`; `docs/REMOTE_SERVERS.md` §5.2 explicitly warns
+that the launcher defaults - GPU 0 and `MAXLEN=4096` - are wrong and says to always
+pass `GPUS=1,2 MAXLEN=65536`. `QUICKSTART.md:34` shows the same launcher with
+`MAXLEN=8192`, an older value - use 65536.) Then check
+`http://192.168.55.23:9013/v1/models` and re-run this discovery.
 
 ---
 
@@ -317,8 +409,49 @@ check `http://192.168.55.23:9013/v1/models` and re-run this discovery.
 | Later task | Client | Service | Contract status |
 |---|---|---|---|
 | 2.2 Detector client | `DetectorClient.detect(image_path) -> list[Box]` | 9090 | **BLOCKED** - no verified endpoint; see §2 |
-| 2.3 SAM3 client | `tighten(image_path, box, cls)`, `find_all(image_path, concept)` | 8090 `POST /api/sam`, `POST /api/find_all` | verified live (§1); the client must send `X-Annotator`, address a frame the server has open, and apply its own confidence filter |
+| 2.3 SAM3 client | `tighten(image_path, box, cls)`, `find_all(image_path, concept)` | 8090 `POST /api/sam`, `POST /api/find_all` | **PARTIALLY BLOCKED** - both route contracts are verified live (§1), but a local `image_path` cannot be mapped to a server frame yet (no upload route; a basename does not resolve to a frame key) - owner decision in §1. The client must still send `X-Annotator` and apply its own confidence filter. |
 | 2.4 VLM verifier client | `scripts/annotation/experiment/services/vlm_client.py` on top of `call_vlm` | 9013 `POST /v1/chat/completions` | request/path/timeout verified from code; live response PENDING (§3) |
 
 Stage mapping: `tighten` -> `/api/sam`; `find_all` -> `/api/find_all`;
 `verify` -> VLM; `detect` and `track`'s anchor -> the 9090 detector.
+
+## How to re-run discovery
+
+On Windows PowerShell 5.1, put JSON bodies in files and pass
+`curl.exe --data-binary "@file"` - `-d '<json>'` loses the quotes and the server
+then sees an empty body (see "Error cases").
+
+```powershell
+# 8090 - X-Annotator required. The only state change is opening a generation
+# for your own session, needed before /api/state or SAM calls:
+#   curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+#     --data-binary "@open_req.json" http://192.168.55.23:8090/api/open
+# with open_req.json = {"focus":"telehandler","version":"RB3"}
+curl.exe -s -H "X-Annotator: discovery" http://192.168.55.23:8090/api/models
+curl.exe -s -H "X-Annotator: discovery" http://192.168.55.23:8090/api/state
+curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+  --data-binary "@sam_box_req.json" http://192.168.55.23:8090/api/sam
+curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+  --data-binary "@find_all_req2.json" http://192.168.55.23:8090/api/find_all
+
+# 9090 detector - fills the PENDING entries once the ML backend runs
+curl.exe -s -m 5 http://127.0.0.1:9090/openapi.json
+
+# VLM 9013 - fills the PENDING response example once vLLM runs
+curl.exe -s -m 8 http://192.168.55.23:9013/v1/models
+```
+
+`sam_box_req.json`:
+
+```json
+{"image_idx": 0, "image_key": "210018ee429b", "points": [], "box": [1128.6, 1321.6, 1556.3, 1604.7], "window": null}
+```
+
+`find_all_req2.json` (requires `telehandler/RB3` to be open, or the `check` form):
+
+```json
+{"check": {"focus": "telehandler",
+           "k": "inf|telehandler|RB3|p46_c37_2026-09-07_2026-09-09__20260907_010840__3391786.jpg.json|4444.00,2477.00,4524.00,2567.00#0",
+           "fk": "dc4a8cad39f6"},
+ "area": [11300, 2700, 12500, 3400], "text": "telehandler", "req": "disc-sub-2"}
+```
