@@ -27,8 +27,12 @@ Method:
 | Service | Role in the experiment | Base URL | State at discovery |
 |---|---|---|---|
 | Detector (YOLO11l, ours) | `detect` stage (Task 2.2) | `http://192.168.55.23:8092` | **UP** - verified live |
-| SAM3 dashboard | `tighten` + `find_all` stages (Task 2.3) | `http://192.168.55.23:8090` | **UP** - verified live |
+| SAM3 (ours) | `tighten` + `find_all` stages (Task 2.3) | `http://192.168.55.23:8091` | **UP** - verified live; holds no gold frame (§1b) |
 | VLM (Qwen3-VL) | `verify` stage / A0 control (Task 2.4) | `http://192.168.55.23:9013/v1/chat/completions` | **DOWN** - connection failed |
+
+§1 documents the 8090 dashboard discovery (miraz's service) and is kept as history:
+the experiment's SAM3 target is our own instance on 8091 (§1b, ADR
+`docs/adr/0004-sam3-own-instance.md`).
 
 ---
 
@@ -284,6 +288,170 @@ frame's three boxes (source `annotate_server.py:2761`).
 
 ---
 
+## 1b. SAM3 - our own instance, port 8091
+
+**Purpose:** the SAM3 service for the `tighten` stage (Task 2.3) and the future
+`find_all` stage (Task 3.4). This is the experiment's SAM3 target; §1 (8090) is
+kept as the discovery history.
+
+**Where the code lives:** our own deployment on `192.168.55.23`,
+`/home/muja/sam3-ours`, run by user `muja`. Its README says it is the same
+vehicledet web app code as the 8090 dashboard, copied read-only from
+`/home/miraz/ai-research`, on GPU `cuda:0` (physical GPUs 0-2 visible,
+`start.sh` exports `CUDA_VISIBLE_DEVICES=0,1,2`). It is independent of 8090's
+process, tree and state. Started with `start.sh`; its health check is
+`curl -H 'X-Annotator: me' http://127.0.0.1:8091/api/models`.
+
+**Base URL:** `http://192.168.55.23:8091`.
+
+**State at discovery (2026-12-09):** UP. `GET /api/models` reports
+`sam.ready: true`, `sam.device: cuda:0`, `weights: sam3.pt`; `concept.ready`
+was `false` before the first find-all and `true` after it. The only generation
+is the smoke one, `bobcat/ours_v1`, with 2 copied frames:
+`20260205_001024__2078298.jpg` (7571x2619, key `72ec84897bcc`) and
+`20260205_043124__2079859.jpg` (7571x2619, key `791f5839d624`). Neither is a
+gold-set frame.
+
+**Identity:** the same `X-Annotator` header as §1 (same app code); without it
+the reply is `401` with the same message.
+
+**Frame addressing - resolved for Task 2.3.** The routes are those of §1
+(`POST /api/sam`, `POST /api/find_all`, `GET /api/state`, `GET /api/frames`,
+`POST /api/nav`), and there is still no upload route. What resolves the
+"Local image -> server frame" question:
+
+- `GET /api/state` names the current frame: `image_idx`, `image_key`,
+  `image_name`, `src_w`, `src_h` (and `ahead`, the frames after it with their
+  `idx`/`key`/`w`/`h`).
+- `GET /api/frames` lists every frame of the open generation:
+  `{"current":0,"n_images":2,"rows":[{"i":0,"name":"...","...} ...]}` - the
+  name -> index map.
+- `POST /api/nav {"image": N}` moves the session to image `N` (the server
+  numbers images from 1) and returns the new state.
+- `/api/sam` and `/api/find_all` verify `image_idx` and `image_key` against the
+  session's CURRENT position (`_check_stamp`; a mismatch is a 409). So a frame
+  that is not current cannot be used even though `state.ahead` carries its
+  key - it has to be navigated to first.
+
+The client (`scripts/annotation/experiment/services/sam3.py`) therefore
+addresses the current frame directly, navigates by name to a frame the
+generation holds, and raises `ServiceError` naming the frame and the server
+when the generation does not hold it. The local file is used for its name
+only - the server owns the pixels, so a same-named different picture cannot be
+detected (the `GET /api/image/<idx>.jpg?g=<gen>&k=<key>` route could
+content-match one day; it was not needed).
+
+**Still blocked:** the smoke generation holds no gold frame, so tightening a
+gold frame is not possible today - the client raises the error above and its
+live test skips with that reason. The owner can put gold frames into a
+generation on 8091 or add an upload route.
+
+### Endpoints
+
+The route table, request fields and error table are those of §1 - it is the
+same app code, and the same calls were re-checked here (`/api/models`,
+`/api/state`, `/api/frames`, `/api/nav` both ways, `/api/sam` cold and cached,
+`/api/find_all`). One observed difference: our instance has the classifier
+`hint` off, so `masks[]` and `found[]` entries carry no `hint` field - a client
+must not require it.
+
+### Live request/response pairs (recorded from 8091)
+
+All calls used `X-Annotator: experiment-dev`. Long fields are trimmed where
+noted; everything else is one served reply.
+
+**`GET /api/models`** (trimmed: `gpus`, `sam_catalog`, `sam_last`, `note`):
+
+```
+{"concept":{"conf":0.2,"device":"cuda:0","device_req":"cuda:0","enabled":true,
+ "error":null,"loading":false,"path":"/home/muja/sam3-ours/models/sam/sam3.pt",
+ "ready":true,"runs":1,"weights":"sam3.pt"},
+ "concept_can_enable":true,"focus":null,
+ "hint":{"can_enable":true,"enabled":false,"min":0.8},
+ "sam":{"cached_windows":1,"decodes":1,"device":"cuda:0","device_req":"cuda:0",
+ "enabled":true,"encodes":1,"error":null,"family":"sam3","loading":false,
+ "path":"/home/muja/sam3-ours/models/sam/sam3.pt","ready":true,"weights":"sam3.pt"},
+ "sam_can_enable":true}
+```
+
+**`GET /api/state`** (trimmed to the fields a client uses - the real reply also
+has `boxes`, `grid`, `stats`, `sam`, flags, ...):
+
+```
+$ curl.exe -s -H "X-Annotator: experiment-dev" http://192.168.55.23:8091/api/state
+{"ahead":[{"h":2619,"idx":1,"key":"791f5839d624","w":7571,"grid":{...}}],
+ "done":false,"gen":"bobcat/ours_v1","focus":"bobcat","version":"ours_v1",
+ "image_idx":0,"image_key":"72ec84897bcc",
+ "image_name":"20260205_001024__2078298.jpg",
+ "src_w":7571,"src_h":2619,"user":"experiment-dev", ...}
+```
+
+Without an open generation `GET /api/state` is `400 {"error":"open a generation
+first"}`; without `X-Annotator` it is `401`.
+
+**`POST /api/sam`** - box prompt on frame 0:
+
+```json
+{"image_idx": 0, "image_key": "72ec84897bcc", "points": [],
+ "box": [1850, 500, 2200, 750], "window": null}
+```
+
+```
+HTTP 200
+{"cached":true,"decode_ms":23.2,"encode_ms":0.0,"grew":false,
+ "masks":[{"area":15772,"box":[1910,560,2170,699],"score":0.7556,"touches":[],
+           "polygons":[[[2160,579],[2139,563], ... ]]}],
+ "model":"sam3.pt","total_ms":35.3,"window":[1536,0,2560,1024]}
+```
+
+`polygons` truncated (a long point list). The first, uncached call was
+`{"encode_ms":671.9,"decode_ms":326.6,"total_ms":1015.4,...}` with the same
+mask box. The returned box `[1910,560,2170,699]` is inside the prompt box.
+
+**`POST /api/find_all`** - concept search over the whole frame:
+
+```json
+{"image_idx": 0, "image_key": "72ec84897bcc",
+ "area": [0, 0, 7571, 2619], "text": "excavator"}
+```
+
+```
+HTTP 200
+{"already_boxed":5,"defaults":{"clf":0.8,"sam":0.2},"floor":0.1,
+ "found":[{"box":[3273.1,1884.2,3843.5,2555.0],"score":0.9741},
+          {"box":[2349.8,944.2,2554.2,1404.4],"score":0.961},
+          {"box":[3153.4,1881.4,3472.5,2284.2],"score":0.9331}, ... 41 entries ...],
+ "ms":7068.7,"text":"excavator","tiles":27,"used":"\u201cexcavator\u201d"}
+```
+
+`found` truncated (41 entries, scores down to 0.1). The first call after model
+load took 12.2 s and returned `found: []`; warm calls took 0.26-7.1 s. `used`
+is the phrase actually searched, quotes included. The search runs to the floor
+(0.1), not the page's `find_conf` (0.2), so the caller filters.
+
+**`POST /api/nav`**:
+
+```json
+{"image": 2}
+```
+
+```
+HTTP 200
+{"ahead":[],"done":false,"gen":"bobcat/ours_v1","image_idx":1,
+ "image_key":"791f5839d624","image_name":"20260205_043124__2079859.jpg",
+ "src_w":7571,"src_h":2619,...}
+```
+
+(trimmed). Navigating back with `{"image": 1}` returned frame 0 with the same
+key `72ec84897bcc`.
+
+**Timeout:** the client uses one 60 s urllib timeout for connect and every
+read. The slowest observed call is the cold find-all (12.2 s); the 8090
+discovery recommends 60 s for find-all reads, and a SAM call is ~1 s cold.
+
+---
+
+
 ## 2. Detector service - port 8092 (ours)
 
 **Purpose:** the YOLO11l detector used by the `detect` stage (Task 2.2) and, through
@@ -464,7 +632,7 @@ pass `GPUS=1,2 MAXLEN=65536`. `QUICKSTART.md:34` shows the same launcher with
 | Later task | Client | Service | Contract status |
 |---|---|---|---|
 | 2.2 Detector client | `DetectorClient.detect(image_path) -> list[Box]` | 8092 `POST /detect` | **VERIFIED LIVE** - contract and examples in §2; client in `scripts/annotation/experiment/services/detector.py` |
-| 2.3 SAM3 client | `tighten(image_path, box, cls)`, `find_all(image_path, concept)` | 8090 `POST /api/sam`, `POST /api/find_all` | **PARTIALLY BLOCKED** - both route contracts are verified live (§1), but a local `image_path` cannot be mapped to a server frame yet (no upload route; a basename does not resolve to a frame key) - owner decision in §1. The client must still send `X-Annotator` and apply its own confidence filter. |
+| 2.3 SAM3 client | `Sam3Client.tighten(image_path, box, cls)`, `find_all(image_path, concept, min_score=0.0)` | 8091 `POST /api/sam`, `POST /api/find_all` | **CLIENT DONE; GOLD-FRAME RUNS BLOCKED** - our own instance (§1b) verified live; a local `image_path` is resolved by file name against the open generation (current frame read from state, another held frame navigated to, absent frame -> `ServiceError`). The smoke generation holds no gold frame, so gold-frame runs need the owner (§1b). The client sends `X-Annotator` and filters find-all results by `min_score`. |
 | 2.4 VLM verifier client | `scripts/annotation/experiment/services/vlm_client.py` on top of `call_vlm` | 9013 `POST /v1/chat/completions` | request/path/timeout verified from code; live response PENDING (§3) |
 
 Stage mapping: `tighten` -> `/api/sam`; `find_all` -> `/api/find_all`;
@@ -477,6 +645,23 @@ On Windows PowerShell 5.1, put JSON bodies in files and pass
 then sees an empty body (see "Error cases").
 
 ```powershell
+# 8091 SAM3 (ours) - X-Annotator required. Open the smoke generation for your
+# own session first (the only state change; a generation must be open before
+# /api/state, /api/frames or SAM calls):
+#   curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+#     --data-binary "@open_ours.json" http://192.168.55.23:8091/api/open
+# with open_ours.json = {"focus":"bobcat","version":"ours_v1"}
+curl.exe -s -H "X-Annotator: discovery" http://192.168.55.23:8091/api/models
+curl.exe -s -H "X-Annotator: discovery" http://192.168.55.23:8091/api/state
+curl.exe -s -H "X-Annotator: discovery" http://192.168.55.23:8091/api/frames
+# move to frame 2 and back (image numbers start at 1):
+curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+  --data-binary "@nav2.json" http://192.168.55.23:8091/api/nav
+curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+  --data-binary "@sam_box_ours.json" http://192.168.55.23:8091/api/sam
+curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
+  --data-binary "@find_all_ours.json" http://192.168.55.23:8091/api/find_all
+
 # 8090 - X-Annotator required. The only state change is opening a generation
 # for your own session, needed before /api/state or SAM calls:
 #   curl.exe -s -H "X-Annotator: discovery" -H "Content-Type: application/json" `
@@ -510,4 +695,19 @@ curl.exe -s -m 8 http://192.168.55.23:9013/v1/models
            "k": "inf|telehandler|RB3|p46_c37_2026-09-07_2026-09-09__20260907_010840__3391786.jpg.json|4444.00,2477.00,4524.00,2567.00#0",
            "fk": "dc4a8cad39f6"},
  "area": [11300, 2700, 12500, 3400], "text": "telehandler", "req": "disc-sub-2"}
+```
+
+`open_ours.json`, `nav2.json`, `sam_box_ours.json`, `find_all_ours.json` (for §1b;
+the frame's `image_idx`/`image_key` come from `GET /api/state`):
+
+```json
+{"focus": "bobcat", "version": "ours_v1"}
+
+{"image": 2}
+
+{"image_idx": 0, "image_key": "72ec84897bcc", "points": [],
+ "box": [1850, 500, 2200, 750], "window": null}
+
+{"image_idx": 0, "image_key": "72ec84897bcc",
+ "area": [0, 0, 7571, 2619], "text": "excavator"}
 ```
