@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 FIXTURE = REPO / "tests" / "fixtures" / "model_comparison" / "dataset"
 FROZEN = REPO / "tests" / "fixtures" / "model_comparison" / "frozen"
@@ -225,13 +227,18 @@ sys.path.insert(0, str(REPO / "scripts" / "model_comparison"))
 
 import hashlib  # noqa: E402
 
-from build_dataset import attach_folds, dedupe_by_content  # noqa: E402
+from build_dataset import BuildError, attach_folds, dedupe_by_content  # noqa: E402
 
 
 def _write(path, data: bytes):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return path
+
+
+def test_dedupe_names_an_unreadable_file(tmp_path):
+    with pytest.raises(BuildError, match="missing.jpg"):
+        dedupe_by_content([tmp_path / "missing.jpg"])
 
 
 def test_dedupe_keeps_first_by_sorted_path_and_reports_drops(tmp_path):
@@ -264,3 +271,20 @@ def test_attach_folds_reads_groups_from_the_splits_shape():
     for fold in out["folds"]:
         used |= set(fold["train_groups"]) | set(fold["val_groups"]) | set(fold["test_groups"])
     assert used == {"a", "b", "c", "d", "e"}
+
+
+def test_dedupe_and_folds_flags_keep_the_pinned_split_id(tmp_path):
+    out = tmp_path / "flagged"
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "--class", "excavator",
+         "--dataset-root", str(FIXTURE), "--out-dir", str(out),
+         "--dry-run", "--dedupe", "--folds", "5"],
+        capture_output=True, text=True, cwd=REPO,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    manifest = read_json(out / "split_manifest.json")
+    assert manifest["dedupe"]["kept"] >= 1
+    assert isinstance(manifest["dedupe"]["dropped"], list)
+    assert len(manifest["folds"]) == 5
+    assert manifest["fold_id"] == "fold-0"
+    assert manifest["split_id"] == read_json(FROZEN / "split_manifest.json")["split_id"]

@@ -1,14 +1,20 @@
 """Grouped site/camera folds: a group is whole inside one partition."""
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 
 class FoldError(Exception):
     """The groups cannot be split honestly."""
 
 
-def assign_folds(groups, k: int) -> list[dict]:
+def assign_folds(groups: Iterable[str], k: int) -> list[dict]:
     """Deterministic rotation: fold i tests groups[i::k], validates groups[(i+1)%k::k]."""
-    unique = sorted({str(g) for g in groups if str(g)})
+    values = list(groups)
+    for group in values:
+        if not isinstance(group, str) or not group:
+            raise FoldError(f"group ids must be non-empty strings, got {group!r}")
+    unique = sorted(set(values))
     if k < 3:
         raise FoldError(f"k must be >= 3 for train/val/test, got {k}")
     if len(unique) < k:

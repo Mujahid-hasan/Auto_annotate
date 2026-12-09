@@ -39,6 +39,7 @@ from backbones import (
     BACKBONES, BASELINE_DISPLAY, BASELINE_LABEL, BASELINE_MODEL_ID,
     DEFAULT_HEAD_LAYERS, VERSION_MODULES, Backbone, load_shortlist,
 )
+from folds import FoldError, validate_folds
 from metric_estimators import average_precision, estimator_info
 from safe_execution import MIRAZ_PROFILE, PROFILES, scratch_in_profile
 
@@ -377,12 +378,34 @@ def load_frozen(frozen_dir: Path, cls: str, fold: int = 0) -> tuple[dict, dict, 
         if fold != 0:
             raise BenchmarkError("unknown fold")
     else:
+        try:
+            validate_folds(folds)
+        except FoldError as exc:
+            raise BenchmarkError(f"frozen folds are invalid: {exc}") from exc
         if fold < 0 or fold >= len(folds):
             raise BenchmarkError("unknown fold")
+        base_groups = set()
         for part in ("train", "val", "test"):
-            manifest["splits"][part]["groups"] = list(folds[fold][f"{part}_groups"])
+            base_groups |= set(manifest["splits"].get(part, {}).get("groups", []))
+        selected = folds[fold]
+        covered = (set(selected["train_groups"]) | set(selected["val_groups"])
+                   | set(selected["test_groups"]))
+        if covered != base_groups:
+            raise BenchmarkError(
+                f"fold {fold} does not cover the frozen split groups")
+        for part in ("train", "val", "test"):
+            manifest["splits"][part]["groups"] = list(selected[f"{part}_groups"])
+        # The base split_id stays the published id; fold_id scopes keys and
+        # features so two fold runs cannot collide.
+        manifest["fold_id"] = f"fold-{fold}"
     raw = (frozen_dir / "split_manifest.json").read_bytes() + (frozen_dir / "negative_set.json").read_bytes()
     return manifest, negatives, hashlib.sha256(raw).hexdigest()
+
+
+def fold_identity(manifest: dict) -> str:
+    """Scope keys and features to the selected fold; the base id when unfolded."""
+    fold_id = manifest.get("fold_id")
+    return f"{manifest['split_id']}:{fold_id}" if fold_id else manifest["split_id"]
 
 
 def partition_set(manifest: dict, negatives: dict, split: str,
@@ -391,13 +414,15 @@ def partition_set(manifest: dict, negatives: dict, split: str,
 
     Both the test and validation partitions go through this one builder so the
     two cannot drift apart; that is what makes "test data selects nothing"
-    a property of the data flow and not just of a metadata claim.
+    a property of the data flow and not just of a metadata claim. Positive keys
+    carry the fold identity, so two folds never share keys.
     """
     part = manifest["splits"][split]
     n_pos = part["positives"]
     neg_boxes = [box for box in negatives.get("boxes", []) if box.get("split") == split]
     labels = [1] * n_pos + [0] * len(neg_boxes)
-    keys = [f"{positive_prefix}|{manifest['split_id']}|{i}" for i in range(n_pos)]
+    identity = fold_identity(manifest)
+    keys = [f"{positive_prefix}|{identity}|{i}" for i in range(n_pos)]
     keys += [str(box.get("key", f"negative|{i}")) for i, box in enumerate(neg_boxes)]
     groups = part.get("groups") or ["unknown"]
     sites = [groups[i % len(groups)] for i in range(len(labels))]
@@ -907,6 +932,7 @@ def run(args, command, commit) -> int:
         "labels": {},
         "label_source": "target-class annotations mapped by frozen negative-set role",
         "dataset_root": display_path(args.dataset_root),
+        "fold": args.fold,
     }
 
     def publish(status, stage, **kwargs):
@@ -1000,8 +1026,8 @@ def run(args, command, commit) -> int:
                     / 1e6, 1)
                 del encoder
                 torch.cuda.empty_cache()
-        cache = FeatureCache(manifest["split_id"], manifest.get("dataset_fingerprint", ""),
-                             keys)
+        cache = FeatureCache(fold_identity(manifest),
+                             manifest.get("dataset_fingerprint", ""), keys)
         ctx = EvaluationContext(labels, keys, sites, manifest["split_id"],
                                 prevalence, source_sha256, versions, cache,
                                 execution_mode, val_labels, val_keys,
@@ -1094,6 +1120,7 @@ def run(args, command, commit) -> int:
             "status": "complete",
             "recipe": RECIPE,
             "split_id": manifest["split_id"],
+            "fold": args.fold,
             "dataset_fingerprint": manifest.get("dataset_fingerprint", ""),
             **{key: feed_meta[key] for key in (
                 "group_ids", "baseline", "n_seeds", "test_prevalence",

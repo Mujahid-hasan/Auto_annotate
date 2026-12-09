@@ -42,3 +42,13 @@ def test_validate_rejects_overlap_and_empty_partitions():
     empty = [{"fold": 0, "train_groups": ["a"], "val_groups": [], "test_groups": ["b"]}]
     with pytest.raises(FoldError):
         validate_folds(empty)
+
+
+def test_k_below_three_fails_closed():
+    with pytest.raises(FoldError):
+        assign_folds(["a", "b", "c", "d"], k=2)
+
+
+def test_non_string_group_ids_are_rejected():
+    with pytest.raises(FoldError):
+        assign_folds([0, "a", "b", "c", "d", "e"], k=5)

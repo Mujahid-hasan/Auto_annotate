@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 FROZEN = REPO / "tests" / "fixtures" / "model_comparison" / "frozen"
 CLI = REPO / "scripts" / "model_comparison" / "run_benchmark.py"
@@ -50,8 +52,8 @@ def run_benchmark(tmp_path, *extra, cls="excavator", frozen=FROZEN, out=None):
     return proc, Path(out) / cls
 
 
-def run_ok(tmp_path, **kwargs):
-    proc, class_dir = run_benchmark(tmp_path, **kwargs)
+def run_ok(tmp_path, *extra, **kwargs):
+    proc, class_dir = run_benchmark(tmp_path, *extra, **kwargs)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     return class_dir, proc
 
@@ -233,4 +235,85 @@ def test_load_frozen_rejects_unknown_fold(tmp_path):
     proc, class_dir = run_benchmark(tmp_path, "--fold", "99", frozen=frozen)
     assert proc.returncode == 2, proc.stdout + proc.stderr
     assert "unknown fold" in proc.stderr
+    assert not (class_dir / "results.json").exists()
+
+
+def base_groups():
+    manifest = read_json(FROZEN / "split_manifest.json")
+    return sorted({g for part in manifest["splits"].values() for g in part["groups"]})
+
+
+def five_folds():
+    groups = base_groups()
+    folds = []
+    for i in range(5):
+        test = [groups[i]]
+        val = [groups[(i + 1) % 5]]
+        train = [g for g in groups if g not in test + val]
+        folds.append({"fold": i, "train_groups": train,
+                      "val_groups": val, "test_groups": test})
+    return folds
+
+
+def frozen_with_folds(tmp_path, folds, name="frozen_with_folds"):
+    frozen = tmp_path / name
+    shutil.copytree(FROZEN, frozen)
+    manifest_path = frozen / "split_manifest.json"
+    manifest = read_json(manifest_path)
+    manifest["folds"] = folds
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8", newline="\n")
+    return frozen
+
+
+def test_fold_selection_repartitions_the_test_groups(tmp_path):
+    folds = five_folds()
+    frozen = frozen_with_folds(tmp_path, folds)
+    class_dir, _ = run_ok(tmp_path, "--fold", "1", frozen=frozen)
+    results = read_json(class_dir / "results.json")
+    assert results["fold"] == 1
+    assert results["group_ids"] == folds[1]["test_groups"]
+    assert results["split_id"] == read_json(FROZEN / "split_manifest.json")["split_id"]
+
+
+def test_fold_runs_have_distinct_identity_and_record_their_fold(tmp_path):
+    frozen = frozen_with_folds(tmp_path, five_folds())
+    dir0, _ = run_ok(tmp_path, "--fold", "0", frozen=frozen, out=tmp_path / "fold0")
+    dir1, _ = run_ok(tmp_path, "--fold", "1", frozen=frozen, out=tmp_path / "fold1")
+    first = read_json(dir0 / "results.json")
+    second = read_json(dir1 / "results.json")
+    assert first["fold"] == 0 and second["fold"] == 1
+    assert first["split_id"] == second["split_id"]  # the base id is kept
+    assert first["feature_cache"] != second["feature_cache"]  # fold-scoped identity
+    assert first["rows"] != second["rows"]  # fold-scoped positive keys
+    assert read_json(dir0 / "progress.json")["fold"] == 0
+    assert read_json(dir1 / "progress.json")["fold"] == 1
+
+
+def test_fold_without_folds_in_the_manifest_is_unknown(tmp_path):
+    proc, class_dir = run_benchmark(tmp_path, "--fold", "1")
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "unknown fold" in proc.stderr
+    assert not (class_dir / "results.json").exists()
+
+
+@pytest.mark.parametrize("fold", [
+    {"fold": 0, "train_groups": ["x"], "val_groups": ["x"], "test_groups": ["y"]},
+    {"fold": 0, "train_groups": ["x"], "val_groups": [], "test_groups": ["y"]},
+])
+def test_load_frozen_rejects_malformed_folds(tmp_path, fold):
+    frozen = frozen_with_folds(tmp_path, [fold])
+    proc, class_dir = run_benchmark(tmp_path, "--fold", "0", frozen=frozen)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "folds are invalid" in proc.stderr
+    assert not (class_dir / "results.json").exists()
+
+
+def test_load_frozen_rejects_a_fold_that_misses_a_group(tmp_path):
+    groups = base_groups()
+    fold = {"fold": 0, "train_groups": groups[2:-1],
+            "val_groups": [groups[1]], "test_groups": [groups[0]]}
+    frozen = frozen_with_folds(tmp_path, [fold])
+    proc, class_dir = run_benchmark(tmp_path, "--fold", "0", frozen=frozen)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "does not cover" in proc.stderr
     assert not (class_dir / "results.json").exists()

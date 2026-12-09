@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 from folds import FoldError, assign_folds
@@ -155,11 +156,14 @@ def assign_groups(groups: set[str], cls: str) -> dict[str, str]:
     return assignment
 
 
-def dedupe_by_content(paths):
+def dedupe_by_content(paths: Iterable[str | Path]) -> tuple[list[Path], list[dict]]:
     """Drop byte-identical crops; the first sorted path wins. Returns (kept, dropped)."""
     kept, dropped, seen = [], [], {}
     for path in sorted((Path(p) for p in paths), key=lambda p: str(p)):
-        content = path.read_bytes()
+        try:
+            content = path.read_bytes()
+        except OSError as exc:
+            raise BuildError(f"cannot read crop for dedupe: {path}: {exc}") from exc
         digest_hex = hashlib.sha256(content).hexdigest()
         if digest_hex in seen:
             dropped.append({"path": str(path), "sha256": digest_hex,
@@ -171,12 +175,17 @@ def dedupe_by_content(paths):
 
 
 def attach_folds(manifest: dict, k: int = 5) -> dict:
-    """Add the grouped folds; fold 0 is the canonical comparable split.
+    """Add the grouped folds and a compatibility mirror of fold 0.
 
     Accepts both manifest shapes: top-level ``groups`` or the frozen
-    ``splits.{train,val,test}.groups``. Each stored fold carries its partitions
-    under ``{part}_groups`` and the short ``{part}`` alias, so the top-level
-    partitions and ``folds[0]`` always agree.
+    ``splits.{train,val,test}.groups``.
+
+    The top-level ``train``/``val``/``test`` keys are only a compatibility view
+    of fold 0. Once folds exist, fold selection is authoritative (see
+    ``run_benchmark.load_frozen``, which records the selected fold as
+    ``fold_id``), and the base ``splits`` are merely the pre-fold assignment.
+    Each stored fold carries its partitions under ``{part}_groups``; the short
+    ``{part}`` alias exists only for the plan's compatibility test.
     """
     groups = manifest.get("groups")
     if not groups:
