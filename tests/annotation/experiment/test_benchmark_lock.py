@@ -136,3 +136,55 @@ def test_cli_exits_1_and_prints_problem(tmp_path, capsys):
     proc = run_script(VERIFY_SCRIPT, str(lock_path), str(base))
     assert proc.returncode == 1
     assert "gold_references.json" in proc.stdout
+
+
+@pytest.mark.parametrize("payload, marker", [
+    ("[]", "lock"),
+    ('{"files": []}', "files"),
+    ('{"split": []}', "split"),
+    ("MISSING", "cannot read lock file"),
+])
+def test_check_returns_problems_for_invalid_lock(tmp_path, payload, marker):
+    """check() must never raise on malformed locks - it returns problem strings."""
+    from verify_benchmark import check
+
+    base = _benchmark(tmp_path)
+    lock_path = tmp_path / "invalid.lock.json"
+    if payload != "MISSING":
+        lock_path.write_text(payload, encoding="utf-8")
+
+    problems = check(lock_path, base)
+    assert problems
+    assert all(isinstance(p, str) and p for p in problems)
+    assert any(marker in p for p in problems)
+
+
+def test_write_lock_creates_missing_output_directory(tmp_path):
+    from lock_benchmark import write_lock
+
+    base = _benchmark(tmp_path)
+    out = tmp_path / "nested" / "deeper" / "benchmark.lock.json"
+    result = write_lock(base, out, seed=SEED)
+    assert result == out
+    assert out.is_file()
+    assert json.loads(out.read_text(encoding="utf-8"))["schema"] == 1
+
+
+def test_iou_threshold_is_single_sourced_from_lock_benchmark(tmp_path, monkeypatch):
+    """verify_benchmark must use lock_benchmark.IOU_THRESHOLD, not a literal."""
+    import importlib
+
+    import lock_benchmark as lb
+    import verify_benchmark as vb
+
+    base = _benchmark(tmp_path)
+    lock_path = tmp_path / "benchmark.lock.json"
+    lb.write_lock(base, lock_path, seed=SEED, iou_threshold=0.7)
+
+    monkeypatch.setattr(lb, "IOU_THRESHOLD", 0.7)
+    try:
+        reloaded = importlib.reload(vb)
+        assert reloaded.check(lock_path, base) == []
+    finally:
+        monkeypatch.undo()
+        importlib.reload(vb)

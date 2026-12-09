@@ -11,7 +11,13 @@ import argparse
 import json
 from pathlib import Path
 
-from lock_benchmark import DEFAULT_BASE, DEFAULT_OUT, LOCKED_FILES, sha256_of
+from lock_benchmark import (
+    DEFAULT_BASE,
+    DEFAULT_OUT,
+    IOU_THRESHOLD,
+    LOCKED_FILES,
+    sha256_of,
+)
 from split_pilot_sealed import DEFAULT_SEED, split_from_manifest
 
 
@@ -22,30 +28,43 @@ def check(lock_path: str | Path, base_dir: str | Path) -> list[str]:
         lock = json.loads(Path(lock_path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return [f"cannot read lock file {lock_path}: {exc}"]
+    if not isinstance(lock, dict):
+        return [f"lock: expected a JSON object, got {type(lock).__name__}"]
 
     if lock.get("schema") != 1:
         problems.append(f"schema: expected 1, got {lock.get('schema')!r}")
-    if lock.get("iou_threshold") != 0.5:
-        problems.append(f"iou_threshold: expected 0.5, got {lock.get('iou_threshold')!r}")
+    if lock.get("iou_threshold") != IOU_THRESHOLD:
+        problems.append(f"iou_threshold: expected {IOU_THRESHOLD}, "
+                        f"got {lock.get('iou_threshold')!r}")
 
     files = lock.get("files", {})
-    for name in LOCKED_FILES:
-        entry = files.get(name)
-        if not isinstance(entry, dict):
-            problems.append(f"{name}: missing from lock")
-            continue
-        path = Path(base_dir) / name
-        if not path.is_file():
-            problems.append(f"{name}: missing on disk")
-            continue
-        actual = sha256_of(path)
-        if actual["sha256"] != entry.get("sha256"):
-            problems.append(f"{name}: sha256 mismatch")
-        if actual["bytes"] != entry.get("bytes"):
-            problems.append(f"{name}: byte-size mismatch")
+    if not isinstance(files, dict):
+        problems.append(f"files: expected an object, got {type(files).__name__}")
+    else:
+        for name in LOCKED_FILES:
+            entry = files.get(name)
+            if not isinstance(entry, dict):
+                problems.append(f"{name}: missing from lock")
+                continue
+            path = Path(base_dir) / name
+            if not path.is_file():
+                problems.append(f"{name}: missing on disk")
+                continue
+            actual = sha256_of(path)
+            if actual["sha256"] != entry.get("sha256"):
+                problems.append(f"{name}: sha256 mismatch")
+            if actual["bytes"] != entry.get("bytes"):
+                problems.append(f"{name}: byte-size mismatch")
 
     split = lock.get("split", {})
-    seed = split.get("seed", DEFAULT_SEED)
+    if not isinstance(split, dict):
+        problems.append(f"split: expected an object, got {type(split).__name__}")
+        split = None
+
+    if isinstance(split, dict):
+        seed = split.get("seed", DEFAULT_SEED)
+    else:
+        seed = DEFAULT_SEED
     try:
         pilot, sealed = split_from_manifest(
             Path(base_dir) / "gold_manifest.json", seed=seed)
@@ -53,7 +72,7 @@ def check(lock_path: str | Path, base_dir: str | Path) -> list[str]:
         problems.append(f"gold_manifest.json: cannot recompute split: {exc}")
         pilot = sealed = None  # type: ignore[assignment]
 
-    if pilot is not None:
+    if pilot is not None and isinstance(split, dict):
         locked_pilot, locked_sealed = split.get("pilot", []), split.get("sealed", [])
         if sorted(locked_pilot) != pilot:
             problems.append("split.pilot: does not match recomputed split")

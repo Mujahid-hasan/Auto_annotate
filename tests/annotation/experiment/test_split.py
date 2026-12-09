@@ -105,3 +105,29 @@ def test_split_reads_manifest_from_directory(tmp_path):
     pilot, sealed = split_from_manifest(base / "gold_manifest.json", seed=SEED)
     assert len(pilot) == 10 and len(sealed) == 20
     assert not (set(pilot) & set(sealed))
+
+
+def test_selection_is_hash_ordered_not_rng_ordered(tmp_path):
+    """Selection must be a sha256 ranking, stable across Python versions."""
+    import hashlib
+
+    from split_pilot_sealed import split_frames
+
+    frames = _frames()
+    groups = {}
+    for frame in frames:
+        groups.setdefault(frame["sets"][0], []).append(frame["image"])
+
+    expected = []
+    for key in sorted(groups):
+        ranked = sorted(
+            sorted(groups[key]),
+            key=lambda name: hashlib.sha256(
+                f"{SEED}:{key}:{name}".encode("utf-8")).hexdigest(),
+        )
+        expected.extend(ranked[:5])
+
+    pilot, sealed = split_frames(frames, seed=SEED)
+    assert pilot == sorted(expected)
+    assert sealed == sorted(f["image"] for f in frames
+                            if f["image"] not in set(expected))

@@ -56,6 +56,7 @@ def write_lock(base_dir: str | Path, out_path: str | Path,
     lock = build_lock(base_dir, seed=seed, iou_threshold=iou_threshold,
                       locked_at=locked_at)
     out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n",
                         encoding="utf-8")
     return out_path
