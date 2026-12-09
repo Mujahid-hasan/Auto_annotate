@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-09T13:13:11Z",
-  "headline": "Task 2.4 done - Task 3.1 (tile + nms) running, own SAM3 deployment in progress on the 23 server",
+  "updated_at": "2026-12-09T14:02:31Z",
+  "headline": "Task 3.1 done - Task 3.2 (detect + tighten) running; own SAM3 instance live on the 23 server at port 8091",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
     {"id": "2", "title": "Service adapters", "status": "current", "note": "2.1 + 2.4 done | 2.2 blocked (detector backend) | 2.3 pending SAM3 source | own SAM3 deploy in progress"},
-    {"id": "3", "title": "Stages", "status": "current", "note": "3.1 tile + nms running - each stage pure + tested"},
+    {"id": "3", "title": "Stages", "status": "current", "note": "3.1 done | 3.2 detect + tighten running - each stage pure + tested"},
     {"id": "4", "title": "Arms", "status": "todo", "note": "configs A0-A5 and 2-frame integration per arm"},
     {"id": "5", "title": "Scoring and decision", "status": "todo", "note": "greedy matching, bootstrap CIs, bars, DECISION.md"},
     {"id": "6", "title": "Dashboard", "status": "todo", "note": "full P1/P2/P3 live pages - this status page is the preview"},
@@ -13,7 +13,7 @@
   ],
   "gates": [
     {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
-    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1 and 2.4 approved"},
+    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1, 2.4 and 3.1 approved"},
     {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
     {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
     {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
@@ -30,8 +30,8 @@
     {"id": "2.2", "title": "Detector client", "status": "todo", "note": "YOLO on 9090, one retry on connection error"},
     {"id": "2.3", "title": "SAM3 client", "status": "todo", "note": "tighten + find_all on 8090, recorded fixtures"},
     {"id": "2.4", "title": "VLM verifier client", "status": "done", "note": "messy-output parser, pure is_machine rule, VlmParseError; 49 tests, 2 review rounds"},
-    {"id": "3.1", "title": "tile + nms stages", "status": "current", "note": "frame-coordinate round trip, class-wise NMS property"},
-    {"id": "3.2", "title": "detect + tighten stages", "status": "todo", "note": "per-tile merge; failed tighten keeps box + counts"},
+    {"id": "3.1", "title": "tile + nms stages", "status": "done", "note": "frame-coordinate round trip, class-wise NMS property; 26 tests, 2 review rounds"},
+    {"id": "3.2", "title": "detect + tighten stages", "status": "current", "note": "per-tile merge; failed tighten keeps box + counts"},
     {"id": "3.3", "title": "verify stage", "status": "todo", "note": "fail-open on service error, fail-closed on parsed no"},
     {"id": "3.4", "title": "find_all + track stages", "status": "todo", "note": "concept boxes capped; class never changes"},
     {"id": "3.5", "title": "fuse stage + registry", "status": "todo", "note": "merge duplicates, union sources"},
