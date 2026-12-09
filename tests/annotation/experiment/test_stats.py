@@ -159,3 +159,108 @@ def test_sampled_row_is_accepted_by_run_store(tmp_path):
     assert rows[0]["elapsed_s"] == 12.5
     assert rows[0]["eta_s"] == 12.0
     assert rows[1]["gpu"] is None
+
+
+# --- Review fixes: races, probe failures and the default queue --------------
+
+def test_eta_gets_a_snapshot_of_the_live_window(monkeypatch):
+    """The frame loop may append while eta runs: never hand it the deque."""
+    from experiment import stats
+
+    seen = {}
+
+    def spy(remaining, recent):
+        seen["recent"] = recent
+        return None
+
+    monkeypatch.setattr(stats, "eta", spy)
+    sampler = stats.SamplerThread(probe=FakeProbe(), queue=queue.Queue(),
+                                  clock=FakeClock())
+    sampler.record_frame(1.5)
+
+    sampler._sample_once()
+
+    assert seen["recent"] == [1.5]
+    assert type(seen["recent"]) is list
+
+
+class RaceQueue:
+    """put_nowait finds the queue full once; get_nowait finds it empty."""
+
+    def __init__(self):
+        self.puts = 0
+        self.gets = 0
+
+    def put_nowait(self, row):
+        self.puts += 1
+        if self.puts == 1:
+            raise queue.Full
+
+    def get_nowait(self):
+        self.gets += 1
+        raise queue.Empty
+
+
+def test_overflow_race_does_not_kill_the_sampler():
+    """A consumer draining between put and get must not raise Empty."""
+    from experiment.stats import SamplerThread
+
+    rows = RaceQueue()
+    sampler = SamplerThread(probe=FakeProbe(), queue=rows,
+                            clock=FakeClock())
+
+    sampler._sample_once()
+
+    assert rows.gets == 1
+    assert rows.puts == 2  # the retry after the empty get
+
+
+def test_probe_error_does_not_stop_sampling():
+    """A transient probe failure is swallowed; the next tick samples."""
+    from experiment.stats import SamplerThread
+
+    class FlakyProbe(FakeProbe):
+        def __init__(self):
+            super().__init__()
+            self.calls = 0
+
+        def gpu(self):
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("driver reset")
+            return GPU
+
+    rows = queue.Queue()
+    probe = FlakyProbe()
+    sampler = SamplerThread(probe=probe, queue=rows, clock=FakeClock())
+
+    sampler._tick()  # the error is swallowed
+    sampler._tick()  # and sampling continues
+
+    assert probe.calls == 2
+    assert rows.qsize() == 1
+    assert sampler.errors == 1
+
+
+def test_sampler_defaults_to_a_bounded_queue():
+    from experiment.stats import QUEUE_MAXSIZE, SamplerThread
+
+    sampler = SamplerThread(probe=FakeProbe(), clock=FakeClock())
+
+    assert isinstance(sampler.queue, queue.Queue)
+    assert sampler.queue.maxsize == QUEUE_MAXSIZE
+
+
+def test_recorded_frame_duration_reaches_eta_s():
+    from experiment.stats import SamplerThread
+
+    sampler = SamplerThread(probe=FakeProbe(), queue=queue.Queue(),
+                            clock=FakeClock(), frames_total=10)
+    sampler.set_frame(frame_idx=2, frames_total=10, stage="verify")
+    sampler.record_frame(2.0)
+    sampler.record_frame(4.0)
+
+    row = sampler._sample_once()
+
+    # median(2, 4) = 3 s per frame, 8 frames left (10 - 2)
+    assert row["eta_s"] == 24.0

@@ -9,12 +9,12 @@ frame loop must never block on the writer.
 """
 from __future__ import annotations
 
-import queue
 import statistics
 import threading
 import time
 from collections import deque
 from datetime import datetime, timezone
+from queue import Empty, Full, Queue
 from typing import Protocol, Sequence
 
 # Finished-frame durations the ETA median looks at (plan 7.4).
@@ -118,13 +118,18 @@ class SamplerThread(threading.Thread):
     ``frames_total - frame_idx`` frames are still to finish. Tests never
     start the thread: they call ``_sample_once`` directly, which is the
     whole per-tick behavior.
+
+    ``seq`` starts at 1 for every sampler and cannot be seeded: runs are
+    never resumed in this experiment. A run directory is single-shot and
+    immutable (``RunStore`` refuses appends once finalized), so a new
+    sampler always starts a new run.
     """
 
-    def __init__(self, probe, queue, clock=None,
+    def __init__(self, probe, queue=None, clock=None,
                  interval=DEFAULT_INTERVAL_S, frames_total=0, stage=""):
         super().__init__(name="stats-sampler", daemon=True)
         self.probe = probe
-        self.queue = queue
+        self.queue = Queue(maxsize=QUEUE_MAXSIZE) if queue is None else queue
         self.clock = SystemClock() if clock is None else clock
         self.interval = interval
         self.frame_idx = 0
@@ -132,6 +137,7 @@ class SamplerThread(threading.Thread):
         self.stage = stage
         self.started_mono = self.clock.monotonic()
         self.seq = 0
+        self.errors = 0
         self._recent = deque(maxlen=RECENT_FRAMES)
         self._stop = threading.Event()
 
@@ -156,15 +162,39 @@ class SamplerThread(threading.Thread):
             seq=self.seq, probe=self.probe, frame_idx=self.frame_idx,
             frames_total=self.frames_total, stage=self.stage,
             clock=self.clock, started_mono=self.started_mono,
-            eta_s=eta(self._remaining(), self._recent))
+            # Snapshot: the frame loop appends to the deque concurrently
+            # and statistics.median sorts what it gets; a live deque can
+            # raise "deque mutated during iteration".
+            eta_s=eta(self._remaining(), list(self._recent)))
         try:
             self.queue.put_nowait(row)
-        except queue.Full:
+        except Full:
             # The newest sample matters more than a stale one, and the
             # frame loop must never block on the writer.
-            self.queue.get_nowait()
-            self.queue.put_nowait(row)
+            try:
+                self.queue.get_nowait()
+            except Empty:
+                # The consumer drained it between the two calls.
+                pass
+            try:
+                self.queue.put_nowait(row)
+            except Full:
+                # A concurrent producer refilled it; the newest row is
+                # lost, which is preferable to blocking or crashing.
+                pass
         return row
+
+    def _tick(self) -> None:
+        """One guarded sampling step: a probe error never kills the thread.
+
+        Hardware probes can fail transiently (driver reset, psutil
+        error). The error is swallowed and counted in ``errors``; the next
+        tick samples again, so an hours-long run keeps its stats stream.
+        """
+        try:
+            self._sample_once()
+        except Exception:
+            self.errors += 1
 
     def stop(self) -> None:
         """Ask the thread to exit after the current wait."""
@@ -172,5 +202,5 @@ class SamplerThread(threading.Thread):
 
     def run(self) -> None:
         while not self._stop.is_set():
-            self._sample_once()
+            self._tick()
             self._stop.wait(self.interval)
