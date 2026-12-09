@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-09T09:09:37Z",
-  "headline": "Phase 1 complete - Phase 2 (service adapters) starting",
+  "updated_at": "2026-12-09T11:45:25Z",
+  "headline": "Phase 2 - Task 2.1 done (services.md), Task 2.4 (VLM client) running",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
-    {"id": "2", "title": "Service adapters", "status": "current", "note": "2.1 service discovery - endpoints documented from real route tables, never guessed"},
+    {"id": "2", "title": "Service adapters", "status": "current", "note": "2.1 services.md done | 2.4 VLM client running | 2.2/2.3 wait on detector + SAM3 source decisions"},
     {"id": "3", "title": "Stages", "status": "todo", "note": "tile, detect, nms, tighten, verify, find_all, track, fuse - each pure + tested"},
     {"id": "4", "title": "Arms", "status": "todo", "note": "configs A0-A5 and 2-frame integration per arm"},
     {"id": "5", "title": "Scoring and decision", "status": "todo", "note": "greedy matching, bootstrap CIs, bars, DECISION.md"},
@@ -13,7 +13,7 @@
   ],
   "gates": [
     {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
-    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3 and 1.1-1.4 approved"},
+    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4 and 2.1 approved"},
     {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
     {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
     {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
@@ -26,7 +26,8 @@
     {"id": "1.2", "title": "Run store (immutable artifacts)", "status": "done", "note": "canonical JSON, atomic summary, seq + path containment; 32 tests, 2 review rounds"},
     {"id": "1.3", "title": "Stats sampler + ETA", "status": "done", "note": "Probe protocol, sample row, median ETA, bounded queue; 13 tests, 2 review rounds"},
     {"id": "1.4", "title": "run_arm CLI", "status": "done", "note": "--dry-run, injectable registry, interrupt-safe summary; 127 tests, 2 review rounds"},
-    {"id": "2.1", "title": "Service discovery", "status": "current", "note": "docs/experiments/services.md with real request/response; live smoke calls need 8090/9090 reachable"},
+    {"id": "2.1", "title": "Service discovery", "status": "done", "note": "services.md: 8090 verified live; 9090 + VLM live pairs pending owner-started services"},
+    {"id": "2.4", "title": "VLM verifier client", "status": "current", "note": "feature answers + computed rule on existing vlm.py"},
     {"id": "2.2", "title": "Detector client", "status": "todo", "note": "YOLO on 9090, one retry on connection error"},
     {"id": "2.3", "title": "SAM3 client", "status": "todo", "note": "tighten + find_all on 8090, recorded fixtures"},
     {"id": "2.4", "title": "VLM verifier client", "status": "todo", "note": "feature answers + computed rule on existing vlm.py"},
