@@ -34,6 +34,7 @@ from typing import Callable, Mapping, Sequence
 from experiment.config import ArmConfig, StageConfig, validate_arm_config
 from experiment.record import (
     RUN_ID_PATTERN, RUN_SCHEMA_VERSION, RunExistsError, RunStore)
+from experiment.stages import Box, FrameContext, Stage
 from experiment.stats import SamplerThread, SystemClock, iso_z
 from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
 from lock_benchmark import DEFAULT_OUT as DEFAULT_LOCK
@@ -65,16 +66,9 @@ class StageFailed(RuntimeError):
 
 
 # --- Stage interface (plan Section 6.2) --------------------------------------
-
-@dataclass(frozen=True)
-class Box:
-    """One predicted box in whole-frame coordinates."""
-
-    cls: str
-    xyxy: tuple[float, float, float, float]
-    score: float
-    sources: tuple[str, ...] = ()
-
+# Box, FrameContext and Stage live in experiment.stages and are imported at
+# the top; the import re-exports them, so ``from run_arm import Box`` keeps
+# working for existing callers and tests.
 
 def box_to_record(box: Box) -> dict:
     """Serialize a box with the plan's fixed mapping: cls/xyxy/sources."""
@@ -92,28 +86,6 @@ def _image_size(path: Path) -> tuple[int, int]:
 
     with Image.open(path) as image:
         return image.size
-
-
-@dataclass
-class FrameContext:
-    """One frame handed to every stage (Section 6.2).
-
-    Field order is the plan's, so positional construction works:
-    ``FrameContext(frame_path, image_size, arm, seed, services)``.
-    ``image_size`` is computed eagerly by the runner from its injected
-    ``size_probe`` (PIL's header read in real runs): a header read per
-    frame is negligible and no stage ever opens the image itself.
-    """
-
-    frame_path: Path
-    image_size: tuple[int, int]
-    arm: str
-    seed: int
-    services: object = None
-
-
-# Section 6.2's stage signature: pure (context, boxes) -> boxes.
-Stage = Callable[[FrameContext, list[Box]], list[Box]]
 
 
 # --- Planning: config, benchmark lock, frames --------------------------------
