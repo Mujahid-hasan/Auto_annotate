@@ -1,0 +1,676 @@
+#!/usr/bin/env python3
+"""Run one experiment arm over benchmark frames (Task 1.4).
+
+The runner is the only writer of a run directory: it verifies the benchmark
+lock first, resolves the selected frames in gold-manifest order, runs the
+arm's stage DAG per frame through an injectable registry, and records
+predictions, stats, events and a final summary through
+``experiment.record.RunStore``.
+
+Everything external is injectable: ``registry`` (stage name -> callable),
+``services`` (opaque bundle handed to the stages), ``clock`` and ``probe``
+(the stats sampler's time and hardware sources), ``size_probe`` (image size)
+and ``git_sha``. Tests pass fakes; the CLI passes the real registry and probe.
+
+``summary.json`` follows the run store schema, whose ``exit_status`` is the
+integer process exit code (0 ok, 1 failed); the symbolic status ("ok" /
+"failed") is carried by ``RunResult.exit_status`` and the final event.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+import traceback
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from queue import Empty
+from typing import Callable, Mapping, Sequence
+
+from experiment.config import ArmConfig, StageConfig, validate_arm_config
+from experiment.record import (
+    RUN_SCHEMA_VERSION, RunExistsError, RunStore)
+from experiment.stats import SamplerThread, SystemClock
+from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
+from lock_benchmark import DEFAULT_OUT as DEFAULT_LOCK
+from verify_benchmark import check as check_benchmark
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_FRAME_INDEX = DEFAULT_GOLD_DIR / "frame_index.json"
+DEFAULT_MANIFEST = DEFAULT_GOLD_DIR / "gold_manifest.json"
+DEFAULT_OUT_ROOT = ROOT / "reports" / "experiments"
+
+SPLITS = ("pilot", "sealed", "all")
+# Recorded in run.json when --frames-file overrides the benchmark split.
+CUSTOM_SPLIT = "custom"
+
+
+class BenchmarkLockError(RuntimeError):
+    """The benchmark lock no longer matches the gold set: refuse to run."""
+
+
+class StageFailed(RuntimeError):
+    """A stage raised; carries the stage name for the event log."""
+
+    def __init__(self, stage: str, frame: str, cause: BaseException):
+        super().__init__(f"stage {stage!r} failed on frame {frame!r}: {cause}")
+        self.stage = stage
+        self.frame = frame
+
+
+# --- Stage interface (plan Section 6.2) --------------------------------------
+
+@dataclass(frozen=True)
+class Box:
+    """One predicted box in whole-frame coordinates."""
+
+    cls: str
+    xyxy: tuple[float, float, float, float]
+    score: float
+    sources: tuple[str, ...] = ()
+
+
+def box_to_record(box: Box) -> dict:
+    """Serialize a box with the plan's fixed mapping: cls/xyxy/sources."""
+    return {
+        "class": box.cls,
+        "box_xyxy": list(box.xyxy),
+        "score": box.score,
+        "sources": list(box.sources),
+    }
+
+
+def _image_size(path: Path) -> tuple[int, int]:
+    """(width, height) from the image header; PIL reads no pixels for this."""
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return image.size
+
+
+@dataclass
+class FrameContext:
+    """One frame handed to every stage (Section 6.2).
+
+    ``image_size`` is deliberately a lazy property instead of an eagerly
+    stored field: the runner never opens an image, so a fake-registry test
+    that never asks for the size never touches the file. The first stage
+    that asks reads it once through ``size_probe`` (PIL's header read by
+    default) and the result is cached.
+    """
+
+    frame_path: Path
+    arm: str
+    seed: int
+    services: object = None
+    size_probe: Callable[[Path], tuple[int, int]] | None = None
+    _image_size: tuple[int, int] | None = field(
+        default=None, init=False, repr=False)
+
+    @property
+    def image_size(self) -> tuple[int, int]:
+        if self._image_size is None:
+            probe = self.size_probe or _image_size
+            self._image_size = probe(self.frame_path)
+        return self._image_size
+
+
+# --- Planning: config, benchmark lock, frames --------------------------------
+
+@dataclass(frozen=True)
+class Frame:
+    """One resolved benchmark frame: manifest basename + absolute path."""
+
+    name: str
+    path: Path
+
+
+@dataclass(frozen=True)
+class Plan:
+    """A resolved run, before anything is created or executed."""
+
+    config: ArmConfig
+    config_sha256: str
+    split: str
+    frames: tuple[Frame, ...]
+
+
+@dataclass(frozen=True)
+class RunResult:
+    """What one executed run recorded."""
+
+    run_id: str
+    run_dir: Path
+    exit_status: str  # "ok" | "failed"
+    exit_code: int
+    frames_total: int
+    frames_done: int
+    sampler_errors: int
+    summary: dict
+
+
+def _load_json(path: str | Path) -> dict:
+    """Read one JSON object, naming the file in every error."""
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise ValueError(f"{path}: cannot read JSON: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path}: invalid JSON: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise ValueError(
+            f"{path}: expected a JSON object, got {type(payload).__name__}")
+    return payload
+
+
+def load_arm_config(path: str | Path) -> tuple[ArmConfig, str]:
+    """Read and validate an arm config file; also return its sha256."""
+    raw = Path(path).read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"{path}: invalid JSON: {exc}") from exc
+    return validate_arm_config(payload), digest
+
+
+def verify_lock(lock_path: str | Path, gold_dir: str | Path) -> None:
+    """Refuse to run unless the benchmark lock matches the gold set."""
+    problems = check_benchmark(lock_path, gold_dir)
+    if problems:
+        detail = "\n".join(f"  - {problem}" for problem in problems)
+        raise BenchmarkLockError(
+            f"benchmark verification failed for {lock_path}:\n{detail}")
+
+
+def _frame_index(path: str | Path) -> dict[str, Path]:
+    """Read frame_index.json: manifest basename -> absolute image path."""
+    payload = _load_json(path)
+    frames = payload.get("frames")
+    if not isinstance(frames, dict):
+        raise ValueError(f"{path}: frames: expected an object, got {frames!r}")
+    index: dict[str, Path] = {}
+    for name, value in frames.items():
+        if not isinstance(value, str) or not value:
+            raise ValueError(
+                f"{path}: frames.{name}: expected a path string, "
+                f"got {value!r}")
+        index[name] = Path(value)
+    return index
+
+
+def _split_basenames(lock: dict, split: str, lock_path) -> list[str]:
+    """The lock's basenames for one split (pilot + sealed for "all")."""
+    section = lock.get("split")
+    if not isinstance(section, dict):
+        raise ValueError(
+            f"{lock_path}: split: expected an object, got {section!r}")
+    parts = ("pilot", "sealed") if split == "all" else (split,)
+    names: list[str] = []
+    for part in parts:
+        values = section.get(part)
+        if not isinstance(values, list):
+            raise ValueError(
+                f"{lock_path}: split.{part}: expected a list, got {values!r}")
+        for value in values:
+            if not isinstance(value, str):
+                raise ValueError(
+                    f"{lock_path}: split.{part}: expected strings, "
+                    f"got {value!r}")
+        names.extend(values)
+    return names
+
+
+def _frame(name: str, index: dict[str, Path], frame_index_path) -> Frame:
+    path = index.get(name)
+    if path is None:
+        raise ValueError(f"frame {name!r}: missing from {frame_index_path}")
+    return Frame(name=name, path=path)
+
+
+def _frames_from_file(path: Path, index: dict[str, Path],
+                      frame_index_path) -> list[Frame]:
+    """One frame per line, basename or path, kept in the file's order."""
+    try:
+        # utf-8-sig tolerates the BOM PowerShell writes by default.
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError as exc:
+        raise ValueError(f"{path}: cannot read frames file: {exc}") from exc
+    frames: list[Frame] = []
+    for lineno, line in enumerate(lines, 1):
+        text = line.strip()
+        if not text:
+            continue
+        where = f"{path}:{lineno}"
+        candidate = Path(text)
+        if candidate.name == text:
+            frames.append(_frame(text, index, frame_index_path))
+        elif candidate.is_file():
+            frames.append(Frame(name=candidate.name, path=candidate.resolve()))
+        else:
+            raise ValueError(f"{where}: frame file not found: {candidate}")
+    if not frames:
+        raise ValueError(f"{path}: no frames listed")
+    return frames
+
+
+def resolve_frames(*, split: str, lock_path, frame_index_path, manifest_path,
+                   frames_file=None) -> list[Frame]:
+    """Resolve the frames to run, deterministically and in order.
+
+    Split frames keep the gold manifest's order (the order predictions are
+    written in); an explicit frames file keeps its own line order. A bare
+    basename resolves through frame_index.json, a path is used as given.
+    """
+    if split not in SPLITS:
+        raise ValueError(
+            f"split: expected one of {', '.join(SPLITS)}, got {split!r}")
+    index = _frame_index(frame_index_path)
+    if frames_file is not None:
+        return _frames_from_file(Path(frames_file), index, frame_index_path)
+
+    lock = _load_json(lock_path)
+    wanted = set(_split_basenames(lock, split, lock_path))
+    manifest = _load_json(manifest_path)
+    entries = manifest.get("frames")
+    if not isinstance(entries, list):
+        raise ValueError(
+            f"{manifest_path}: frames: expected a list, got {entries!r}")
+    names: list[str] = []
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(
+                entry.get("image"), str):
+            raise ValueError(
+                f"{manifest_path}: frames: expected objects with an "
+                f"'image' string, got {entry!r}")
+        names.append(entry["image"])
+    names = list(dict.fromkeys(names))  # manifest order, no repeats
+
+    missing = sorted(wanted - set(names))
+    if missing:
+        raise ValueError(
+            f"{lock_path}: split {split!r} names frames not in "
+            f"{manifest_path}: {', '.join(missing)}")
+    return [_frame(name, index, frame_index_path)
+            for name in names if name in wanted]
+
+
+def build_plan(*, arm_path, split="pilot", frames_file=None,
+               lock_path=DEFAULT_LOCK, gold_dir=DEFAULT_GOLD_DIR,
+               frame_index_path=DEFAULT_FRAME_INDEX,
+               manifest_path=DEFAULT_MANIFEST) -> Plan:
+    """Load the arm, verify the benchmark lock, then resolve its frames."""
+    config, config_sha256 = load_arm_config(arm_path)
+    verify_lock(lock_path, gold_dir)
+    frames = resolve_frames(
+        split=split, frames_file=frames_file, lock_path=lock_path,
+        frame_index_path=frame_index_path, manifest_path=manifest_path)
+    recorded_split = CUSTOM_SPLIT if frames_file is not None else split
+    return Plan(config=config, config_sha256=config_sha256,
+                split=recorded_split, frames=tuple(frames))
+
+
+def format_plan(plan: Plan) -> list[str]:
+    """Dry-run text: the stage DAG in config order, then the frame list."""
+    dag = " -> ".join(stage.stage for stage in plan.config.stages)
+    lines = [
+        f"arm {plan.config.arm} ({plan.config.name}) "
+        f"seed {plan.config.seed}",
+        f"split {plan.split}",
+        f"stages: {dag}",
+        f"frames ({len(plan.frames)}):",
+    ]
+    lines.extend(f"  {frame.name}" for frame in plan.frames)
+    return lines
+
+
+def make_run_id(arm: str, split: str, *, wall: datetime | None = None,
+                suffix: str | None = None) -> str:
+    """Plan format: 20261209T140322Z__A3__pilot__ab12cd."""
+    moment = datetime.now(timezone.utc) if wall is None else wall
+    stamp = moment.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    tail = uuid.uuid4().hex[:6] if suffix is None else suffix
+    return f"{stamp}__{arm}__{split}__{tail}"
+
+
+def _stamp(moment: datetime) -> str:
+    """Plan timestamp format: 2026-12-09T14:03:22Z."""
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _git_sha() -> str:
+    """HEAD of this repo; empty when git is unavailable (never fatal)."""
+    try:
+        done = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+            text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+# --- Registry ----------------------------------------------------------------
+
+def _real_registry() -> Mapping[str, object]:
+    """The real stage registry; it does not exist before Phase 3."""
+    from experiment.arms.registry import STAGE_REGISTRY
+
+    return STAGE_REGISTRY
+
+
+def load_registry(registry=None) -> Mapping[str, object]:
+    """Return the injected registry, or the real one if it exists yet.
+
+    Phases 2-3 build the real registry; until then a run without an
+    injected registry is refused with a clear error instead of inventing
+    stages.
+    """
+    if registry is not None:
+        return registry
+    try:
+        return _real_registry()
+    except ImportError as exc:
+        raise RuntimeError(
+            "no stage registry is available: experiment.arms.registry "
+            "does not exist yet (Phases 2-3); pass "
+            "registry={stage_name: callable}") from exc
+
+
+def _require_stages(config: ArmConfig, registry: Mapping) -> None:
+    """Refuse an arm whose DAG names a stage the registry lacks."""
+    missing = [stage.stage for stage in config.stages
+               if stage.stage not in registry]
+    if missing:
+        raise ValueError(
+            f"registry: no callable for stage {missing[0]!r}; arm "
+            f"{config.arm} needs {', '.join(missing)}")
+
+
+# --- Execution ---------------------------------------------------------------
+
+class _Events:
+    """Append-only events.jsonl writer with its own increasing sequence."""
+
+    def __init__(self, store: RunStore, clock):
+        self.store = store
+        self.clock = clock
+        self.seq = 0
+
+    def emit(self, level: str, stage: str | None, message: str) -> None:
+        self.store.append_event({
+            "seq": self.seq,
+            "ts": _stamp(self.clock.wall()),
+            "level": level,
+            "stage": stage,
+            "message": message,
+        })
+        self.seq += 1
+
+
+def _checked_boxes(stage: str, produced) -> list[Box]:
+    """Enforce the Stage contract: a list of Box, nothing else."""
+    if not isinstance(produced, list):
+        raise TypeError(
+            f"stage {stage!r}: expected a list of Box, "
+            f"got {type(produced).__name__}")
+    for box in produced:
+        if not isinstance(box, Box):
+            raise TypeError(f"stage {stage!r}: expected Box, got {box!r}")
+    return produced
+
+
+def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
+              registry: Mapping[str, object],
+              clock) -> tuple[list[Box], dict, dict]:
+    """Run the arm's stages in config order on one frame.
+
+    Returns (boxes, timing_ms, stage_counts). Stage counts are what the
+    runner can observe without inventing stage internals: in/out box
+    counts. A stage exception is re-raised as ``StageFailed`` with the
+    stage name, so the run can attribute it in events.jsonl.
+    """
+    boxes: list[Box] = []
+    timing: dict[str, float] = {}
+    counts: dict[str, dict] = {}
+    for stage_config in stages:
+        name = stage_config.stage
+        function = registry[name]
+        count_in = len(boxes)
+        started = clock.monotonic()
+        try:
+            produced = function(ctx, boxes)
+            boxes = _checked_boxes(name, produced)
+        except Exception as exc:
+            raise StageFailed(name, ctx.frame_path.name, exc) from exc
+        elapsed = clock.monotonic() - started
+        timing[name] = round(max(elapsed, 0.0) * 1000.0, 3)
+        counts[name] = {"in": count_in, "out": len(boxes)}
+    timing["total"] = round(sum(timing.values()), 3)
+    return boxes, timing, counts
+
+
+def _drain(sampler: SamplerThread, store: RunStore) -> float:
+    """Write queued stats rows; return the peak VRAM seen in them."""
+    peak = 0.0
+    while True:
+        try:
+            row = sampler.queue.get_nowait()
+        except Empty:
+            return peak
+        store.append_stats(row)
+        if row["gpu"] is not None:
+            peak = max(peak, row["gpu"]["mem_used_mb"])
+
+
+def run_arm(
+        arm_path, *, split="pilot", frames_file=None,
+        out_root=DEFAULT_OUT_ROOT, dry_run=False, run_id=None,
+        registry=None, services=None, service_labels=None, clock=None,
+        probe=None, background_sampler=False, size_probe=None, git_sha=None,
+        lock_path=DEFAULT_LOCK, gold_dir=DEFAULT_GOLD_DIR,
+        frame_index_path=DEFAULT_FRAME_INDEX,
+        manifest_path=DEFAULT_MANIFEST) -> RunResult | Plan:
+    """Plan one arm and either return the plan (dry run) or execute it.
+
+    Dry runs create nothing and touch no registry or service: the caller
+    formats the returned ``Plan``. A real run creates one immutable run
+    directory and always finishes it with a summary, even when a stage
+    raises. Stats are sampled once per frame inline (deterministic with an
+    injected clock and probe); ``background_sampler=True`` additionally
+    runs the real ``SamplerThread`` at its 2 s cadence.
+    """
+    plan = build_plan(
+        arm_path=arm_path, split=split, frames_file=frames_file,
+        lock_path=lock_path, gold_dir=gold_dir,
+        frame_index_path=frame_index_path, manifest_path=manifest_path)
+    if dry_run:
+        return plan
+
+    clock = SystemClock() if clock is None else clock
+    registry = load_registry(registry)
+    _require_stages(plan.config, registry)
+    if run_id is None:
+        run_id = make_run_id(
+            plan.config.arm, plan.split, wall=clock.wall())
+
+    store = RunStore.create(out_root, run_id, {
+        "arm": plan.config.arm,
+        "config_sha256": plan.config_sha256,
+        "git_sha": _git_sha() if git_sha is None else git_sha,
+        "split": plan.split,
+        "frames": [frame.name for frame in plan.frames],
+        "benchmark_lock_sha256": hashlib.sha256(
+            Path(lock_path).read_bytes()).hexdigest(),
+        "services": dict(service_labels or {}),
+        "started_at": _stamp(clock.wall()),
+        "host": platform.node() or "unknown",
+    })
+
+    events = _Events(store, clock)
+    events.emit(
+        "info", None,
+        f"run {run_id}: {len(plan.frames)} frame(s), arm {plan.config.arm}, "
+        f"split {plan.split}")
+    sampler = (None if probe is None
+               else SamplerThread(probe, clock=clock,
+                                  frames_total=len(plan.frames)))
+    stage_ms = {stage.stage: 0.0 for stage in plan.config.stages}
+    frames_done = 0
+    peak_vram = 0.0
+    sampler_errors = 0
+    status = "ok"
+    started = clock.monotonic()
+    thread_started = False
+    try:
+        if sampler is not None and background_sampler:
+            sampler.start()
+            thread_started = True
+        for index, frame in enumerate(plan.frames):
+            context = FrameContext(
+                frame_path=frame.path, arm=plan.config.arm,
+                seed=plan.config.seed, services=services,
+                size_probe=size_probe)
+            frame_started = clock.monotonic()
+            if sampler is not None:
+                sampler.set_frame(
+                    index, len(plan.frames), plan.config.stages[0].stage)
+                if not background_sampler:
+                    # The sampler's whole per-tick behavior; no thread runs
+                    # here, so the row is deterministic.
+                    sampler._tick()
+                    peak_vram = max(peak_vram, _drain(sampler, store))
+            boxes, timing, counts = run_frame(
+                context, plan.config.stages, registry, clock)
+            store.append_prediction({
+                "frame": frame.name,
+                "arm": plan.config.arm,
+                "seed": plan.config.seed,
+                "boxes": [box_to_record(box) for box in boxes],
+                "timing_ms": timing,
+                "stages": counts,
+            })
+            if sampler is not None:
+                sampler.record_frame(clock.monotonic() - frame_started)
+                if background_sampler:
+                    peak_vram = max(peak_vram, _drain(sampler, store))
+            frames_done += 1
+            for name, milliseconds in timing.items():
+                if name in stage_ms:
+                    stage_ms[name] += milliseconds
+    except StageFailed as exc:
+        status = "failed"
+        events.emit("error", exc.stage, traceback.format_exc())
+    except Exception:
+        status = "failed"
+        events.emit("error", None, traceback.format_exc())
+    finally:
+        if sampler is not None:
+            sampler.stop()
+            if thread_started:
+                sampler.join(timeout=sampler.interval + 1.0)
+            peak_vram = max(peak_vram, _drain(sampler, store))
+            sampler_errors = sampler.errors
+            if sampler_errors:
+                events.emit(
+                    "warning", None,
+                    f"stats sampler swallowed {sampler_errors} "
+                    "probe error(s)")
+        summary = {
+            "schema": RUN_SCHEMA_VERSION,
+            "run_id": run_id,
+            "frames_total": len(plan.frames),
+            "frames_done": frames_done,
+            # GPU-seconds are not measurable before the services exist
+            # (Phase 2); the field stays 0.0 rather than a guess.
+            "gpu_s_total": 0.0,
+            "wall_s_total": max(clock.monotonic() - started, 0.0),
+            "peak_vram_mb": peak_vram,
+            "stage_ms": stage_ms,
+            "per_class": {},
+            "exit_status": 0 if status == "ok" else 1,
+        }
+        events.emit("info", None, f"run finished: {status}")
+        store.write_summary(summary)
+
+    return RunResult(
+        run_id=run_id, run_dir=store.run_dir, exit_status=status,
+        exit_code=0 if status == "ok" else 1,
+        frames_total=len(plan.frames), frames_done=frames_done,
+        sampler_errors=sampler_errors, summary=summary)
+
+
+# --- CLI ---------------------------------------------------------------------
+
+class SystemProbe:
+    """Minimal live probe until the dashboard's probe (Task 6.2) lands.
+
+    GPU is always None: NVML is not wired here, and plan 7.4 forbids faking
+    a reading. CPU/RAM come from psutil; an unavailable psutil is a sampler
+    error, counted and surfaced, never a crash.
+    """
+
+    def gpu(self) -> dict | None:
+        return None
+
+    def cpu_pct(self) -> float:
+        import psutil
+
+        return psutil.cpu_percent(interval=None)
+
+    def ram(self) -> tuple[float, float]:
+        import psutil
+
+        memory = psutil.virtual_memory()
+        return memory.used / 1e6, memory.total / 1e6
+
+
+def _parse_args(argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arm", required=True, help="arm config JSON file")
+    parser.add_argument("--split", choices=SPLITS, default="pilot")
+    parser.add_argument(
+        "--frames-file",
+        help="explicit frames, one per line (basename or path); "
+             "overrides --split")
+    parser.add_argument("--out-root", default=str(DEFAULT_OUT_ROOT))
+    parser.add_argument(
+        "--run-id", help="run directory name (generated when omitted)")
+    parser.add_argument(
+        "--dry-run", action="store_true",
+        help="print the resolved stage DAG and frames; create nothing")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Thin CLI: parse, plan (verifying the lock), then dry-run or execute."""
+    args = _parse_args(argv)
+    try:
+        result = run_arm(
+            args.arm, split=args.split, frames_file=args.frames_file,
+            out_root=args.out_root, dry_run=args.dry_run,
+            run_id=args.run_id, registry=None, services=None, clock=None,
+            probe=None if args.dry_run else SystemProbe(),
+            background_sampler=True, lock_path=DEFAULT_LOCK,
+            gold_dir=DEFAULT_GOLD_DIR,
+            frame_index_path=DEFAULT_FRAME_INDEX,
+            manifest_path=DEFAULT_MANIFEST)
+    except (BenchmarkLockError, RunExistsError, ValueError,
+            RuntimeError, OSError) as exc:
+        print(f"run_arm: {exc}", file=sys.stderr)
+        return 2
+    if isinstance(result, Plan):
+        for line in format_plan(result):
+            print(line)
+        return 0
+    print(f"run {result.run_id}: {result.exit_status} "
+          f"({result.frames_done}/{result.frames_total} frames)")
+    return result.exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
