@@ -40,17 +40,6 @@ def _jsonl(path):
             path.read_text(encoding="utf-8").splitlines()]
 
 
-def _complete_jsonl(path):
-    """Parse every line, skipping a torn one left by a simulated crash."""
-    rows = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return rows
-
-
 def _stats(seq, **overrides):
     row = {
         "seq": seq,
@@ -215,8 +204,25 @@ def test_reopen_tolerates_a_half_written_last_line(tmp_path):
     reopened = RunStore.open(store.run_dir)
     reopened.append_stats(_stats(8))
 
-    assert [row["seq"] for row in
-            _complete_jsonl(store.run_dir / "stats.jsonl")] == [7, 8]
+    # The torn fragment was dropped, so every remaining line parses and the
+    # repaired stream can be reopened strictly.
+    assert [row["seq"] for row in _jsonl(store.run_dir / "stats.jsonl")] == [
+        7, 8]
+    RunStore.open(store.run_dir).append_stats(_stats(9))
+
+
+def test_corrupt_middle_line_raises_with_its_line_number(tmp_path):
+    from experiment.record import RunStore
+
+    store = _create(tmp_path)
+    store.append_stats(_stats(1))
+    with open(store.run_dir / "stats.jsonl", "a", encoding="utf-8",
+              newline="\n") as handle:
+        handle.write("{not json\n")
+    store.append_stats(_stats(3))
+
+    with pytest.raises(ValueError, match=":2:"):
+        RunStore.open(store.run_dir)
 
 
 def test_stats_allows_null_eta_and_null_gpu(tmp_path):
@@ -322,3 +328,105 @@ def test_jsonl_output_is_canonical_and_lf_only(tmp_path):
     line = raw.decode("utf-8").splitlines()[0]
     assert line == json.dumps(json.loads(line), sort_keys=True)
     assert line.startswith('{"level":')
+
+
+@pytest.mark.parametrize("run_id", ["..\\escaped", "../escaped", "has space"])
+def test_create_rejects_an_escaping_run_id(tmp_path, run_id):
+    from experiment.record import RunStore
+
+    with pytest.raises(ValueError, match="run_id"):
+        RunStore.create(tmp_path / "runs", run_id, dict(RUN_META))
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_create_rejects_an_absolute_run_id(tmp_path):
+    from experiment.record import RunStore
+
+    with pytest.raises(ValueError, match="run_id"):
+        RunStore.create(tmp_path / "runs", str(tmp_path / "absolute"),
+                        dict(RUN_META))
+
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_appends_are_rejected_after_summary(tmp_path):
+    from experiment.record import RunStore
+
+    store = _create(tmp_path)
+    store.write_summary(_summary())
+
+    with pytest.raises(RuntimeError, match="finalized"):
+        store.append_prediction(_prediction())
+    with pytest.raises(RuntimeError, match="finalized"):
+        store.append_stats(_stats(1))
+    with pytest.raises(RuntimeError, match="finalized"):
+        store.append_event(_event(1))
+
+    # A freshly opened store sees the summary on disk, not just in memory.
+    reopened = RunStore.open(store.run_dir)
+    with pytest.raises(RuntimeError, match="finalized"):
+        reopened.append_stats(_stats(1))
+
+    assert (store.run_dir / "stats.jsonl").read_bytes() == b""
+    assert (store.run_dir / "predictions.jsonl").read_bytes() == b""
+    assert (store.run_dir / "events.jsonl").read_bytes() == b""
+
+
+def test_score_outside_unit_interval_is_rejected(tmp_path):
+    store = _create(tmp_path)
+
+    for score in (1.2, -0.1):
+        record = _prediction()
+        record["boxes"][0]["score"] = score
+        with pytest.raises(ValueError, match="score"):
+            store.append_prediction(record)
+
+
+def test_summary_frames_done_cannot_exceed_total(tmp_path):
+    store = _create(tmp_path)
+
+    with pytest.raises(ValueError, match="frames_done"):
+        store.write_summary(_summary(frames_done=21, frames_total=20))
+
+    assert not (store.run_dir / "summary.json").exists()
+
+
+def test_failed_create_cleans_up_and_a_retry_succeeds(tmp_path, monkeypatch):
+    from experiment import record
+
+    def failing_write(path, payload):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(record, "_write_json", failing_write)
+    with pytest.raises(OSError, match="disk full"):
+        record.RunStore.create(tmp_path / "runs", RUN_ID, dict(RUN_META))
+    assert not (tmp_path / "runs" / RUN_ID).exists()
+
+    monkeypatch.undo()
+    store = record.RunStore.create(tmp_path / "runs", RUN_ID, dict(RUN_META))
+    assert (store.run_dir / "run.json").is_file()
+
+
+def test_constructor_rejects_a_non_run_directory(tmp_path):
+    from experiment.record import RunStore
+
+    bogus = tmp_path / "bogus"
+    bogus.mkdir()
+
+    with pytest.raises(FileNotFoundError):
+        RunStore(bogus)
+    with pytest.raises(FileNotFoundError):
+        RunStore.open(bogus)
+    assert list(bogus.iterdir()) == []
+
+
+def test_constructor_rejects_a_corrupt_run_json(tmp_path):
+    from experiment.record import RunStore
+
+    bogus = tmp_path / "bogus"
+    bogus.mkdir()
+    (bogus / "run.json").write_text("{not json", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="invalid JSON"):
+        RunStore(bogus)

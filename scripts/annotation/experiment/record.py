@@ -13,11 +13,18 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
+import shutil
 from pathlib import Path
 
 # --- Schema constants (Section 6.1 of the plan) -----------------------------
 
 RUN_SCHEMA_VERSION = 1
+
+# Run ids name one directory under out_root. The dashboard accepts the same
+# grammar when it takes a run id from a query string, so writer and reader
+# must agree on it.
+RUN_ID_PATTERN = re.compile(r"^[0-9A-Za-z_-]+$")
 
 # run.json: exact top-level fields, no others.
 RUN_FIELDS = (
@@ -96,8 +103,8 @@ def _integer(where: str, value: object, minimum: int | None = 0) -> int:
     return value
 
 
-def _number(where: str, value: object,
-            minimum: float | None = None) -> float:
+def _number(where: str, value: object, minimum: float | None = None,
+            maximum: float | None = None) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{where}: expected a number, got {value!r}")
     if not math.isfinite(value):
@@ -105,6 +112,9 @@ def _number(where: str, value: object,
     if minimum is not None and value < minimum:
         raise ValueError(
             f"{where}: expected a number >= {minimum}, got {value!r}")
+    if maximum is not None and value > maximum:
+        raise ValueError(
+            f"{where}: expected a number <= {maximum}, got {value!r}")
     return value
 
 
@@ -169,7 +179,7 @@ def validate_prediction(record: dict) -> dict:
                 f"{where}.box_xyxy: expected 4 numbers, got {len(xyxy)}")
         for axis, value in enumerate(xyxy):
             _number(f"{where}.box_xyxy[{axis}]", value)
-        _number(f"{where}.score", box["score"], minimum=0.0)
+        _number(f"{where}.score", box["score"], minimum=0.0, maximum=1.0)
         for src_index, source in enumerate(
                 _list(f"{where}.sources", box["sources"])):
             _text(f"{where}.sources[{src_index}]", source)
@@ -227,8 +237,13 @@ def validate_summary(summary: dict) -> dict:
     _object("summary.json", summary, SUMMARY_FIELDS)
     _integer("summary.json.schema", summary["schema"], minimum=1)
     _text("summary.json.run_id", summary["run_id"])
-    _integer("summary.json.frames_total", summary["frames_total"])
-    _integer("summary.json.frames_done", summary["frames_done"])
+    frames_total = _integer(
+        "summary.json.frames_total", summary["frames_total"])
+    frames_done = _integer("summary.json.frames_done", summary["frames_done"])
+    if frames_done > frames_total:
+        raise ValueError(
+            "summary.json.frames_done: expected <= frames_total "
+            f"({frames_total}), got {frames_done}")
     _number("summary.json.gpu_s_total", summary["gpu_s_total"], minimum=0.0)
     _number("summary.json.wall_s_total", summary["wall_s_total"], minimum=0.0)
     _number("summary.json.peak_vram_mb", summary["peak_vram_mb"], minimum=0.0)
@@ -256,51 +271,92 @@ def _write_json(path: Path, payload: dict) -> None:
         handle.write(_canonical(payload) + "\n")
 
 
+def _write_json_atomic(path: Path, payload: dict) -> None:
+    """Write JSON through a same-directory tmp file and ``os.replace``.
+
+    The handle is closed before the replace: on Windows a file cannot be
+    renamed while it is open.
+    """
+    tmp = path.with_name(path.name + ".tmp")
+    _write_json(tmp, payload)
+    os.replace(tmp, path)
+
+
 def _ends_with_lf(path: Path) -> bool:
     with open(path, "rb") as handle:
         handle.seek(-1, os.SEEK_END)
         return handle.read(1) == b"\n"
 
 
+def _drop_torn_tail(path: Path) -> None:
+    """Remove an incomplete final line: it was never a complete record."""
+    data = path.read_bytes()
+    with open(path, "r+b") as handle:
+        handle.truncate(data.rfind(b"\n") + 1)
+
+
 def _append_line(path: Path, payload: dict) -> None:
     """Append one canonical JSON line to a JSONL stream."""
+    if path.exists() and path.stat().st_size and not _ends_with_lf(path):
+        # A crash left a torn final line: drop it rather than gluing the next
+        # record onto it (which would make it an unparsable middle line).
+        _drop_torn_tail(path)
     with open(path, "a", encoding="utf-8", newline="\n") as handle:
-        if path.stat().st_size and not _ends_with_lf(path):
-            # A crash left a torn final line without its newline: separate it
-            # instead of gluing the next record onto it.
-            handle.write("\n")
         handle.write(_canonical(payload) + "\n")
 
 
 def _last_seq(path: Path) -> int:
     """Last complete ``seq`` in a JSONL stream, or -1 when there is none.
 
-    A half-written final line (a crash during append) is skipped, not fatal.
+    Only an unparsable FINAL line is tolerated: a crash during append can
+    leave one torn line. Anything corrupt before it is an error, reported
+    with its line number.
     """
     if not path.exists():
         return -1
+    lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
+    last_index = max(
+        (index for index, line in enumerate(lines) if line.strip()),
+        default=-1)
     last = -1
-    with open(path, encoding="utf-8", errors="replace") as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
+    for index, line in enumerate(lines):
+        if not line.strip():
+            continue
+        where = f"{path}:{index + 1}"
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            if index == last_index:
                 continue
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            seq = row.get("seq") if isinstance(row, dict) else None
-            if (isinstance(seq, int) and not isinstance(seq, bool)
-                    and seq > last):
-                last = seq
+            raise ValueError(f"{where}: invalid JSON: {exc}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"{where}: expected an object, got {row!r}")
+        seq = row.get("seq")
+        if isinstance(seq, bool) or not isinstance(seq, int):
+            raise ValueError(
+                f"{where}: expected an integer 'seq', got {seq!r}")
+        if seq > last:
+            last = seq
     return last
 
 
 class RunStore:
-    """One run directory: metadata, append-only streams, one summary."""
+    """One run directory: metadata, append-only streams, one summary.
 
-    def __init__(self, run_dir: Path):
+    The store assumes a single writer thread or process per run; it is not
+    built for concurrent appenders.
+    """
+
+    def __init__(self, run_dir: Path | str):
         self.run_dir = Path(run_dir)
+        run_json = self.run_dir / "run.json"
+        if not run_json.is_file():
+            raise FileNotFoundError(f"{run_json}: not a run directory")
+        try:
+            run_meta = json.loads(run_json.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"{run_json}: invalid JSON: {exc}") from exc
+        validate_run_meta(run_meta)
         self._last_seq = {
             "stats.jsonl": _last_seq(self.run_dir / "stats.jsonl"),
             "events.jsonl": _last_seq(self.run_dir / "events.jsonl"),
@@ -316,9 +372,10 @@ class RunStore:
         ``run_id``, which are set here. An existing run directory is refused
         with ``RunExistsError``: a run is never reopened for creation.
         """
-        if not isinstance(run_id, str) or not run_id:
+        if not isinstance(run_id, str) or not RUN_ID_PATTERN.fullmatch(run_id):
             raise ValueError(
-                f"run_id: expected a non-empty string, got {run_id!r}")
+                f"run_id: expected to match {RUN_ID_PATTERN.pattern!r}, "
+                f"got {run_id!r}")
         if not isinstance(run_meta, dict):
             raise ValueError(
                 f"run_meta: expected an object, got {run_meta!r}")
@@ -329,36 +386,51 @@ class RunStore:
         payload = {"schema": RUN_SCHEMA_VERSION, "run_id": run_id, **run_meta}
         validate_run_meta(payload)
 
-        out_root = Path(out_root)
+        out_root = Path(out_root).resolve()
+        run_dir = (out_root / run_id).resolve()
+        # The allowlist already forbids separators and dot segments; this is
+        # the belt-and-braces check that the run really lands under out_root.
+        try:
+            run_dir.relative_to(out_root)
+        except ValueError:
+            raise ValueError(
+                f"run_id: {run_id!r} escapes out_root {out_root}") from None
         out_root.mkdir(parents=True, exist_ok=True)
-        run_dir = out_root / run_id
         try:
             run_dir.mkdir()
         except FileExistsError as exc:
             raise RunExistsError(
                 f"{run_dir}: run directory already exists") from exc
 
-        _write_json(run_dir / "run.json", payload)
-        for name in STREAMS:
-            (run_dir / name).touch()
+        try:
+            _write_json_atomic(run_dir / "run.json", payload)
+            for name in STREAMS:
+                (run_dir / name).touch()
+        except Exception:
+            # Never leave a half-created run behind: a retry would hit
+            # RunExistsError on a directory that is not a usable run.
+            shutil.rmtree(run_dir, ignore_errors=True)
+            raise
         return cls(run_dir)
 
     @classmethod
     def open(cls, run_dir: Path | str) -> "RunStore":
         """Reopen an existing run directory, e.g. to keep appending."""
-        run_dir = Path(run_dir)
-        if not (run_dir / "run.json").is_file():
-            raise FileNotFoundError(
-                f"{run_dir / 'run.json'}: not a run directory")
         return cls(run_dir)
 
     def append_prediction(self, record: dict) -> None:
-        """Append one frame's predictions (manifest order, no seq)."""
+        """Append one frame's predictions (no seq).
+
+        ``run_arm.py`` owns the "one line per frame, in manifest order"
+        invariant; the store does not check it.
+        """
+        self._require_writable()
         validate_prediction(record)
         _append_line(self.run_dir / "predictions.jsonl", record)
 
     def append_stats(self, row: dict) -> None:
         """Append one sampler row; its ``seq`` must strictly increase."""
+        self._require_writable()
         validate_stats(row)
         self._require_seq("stats.jsonl", row["seq"])
         _append_line(self.run_dir / "stats.jsonl", row)
@@ -366,10 +438,17 @@ class RunStore:
 
     def append_event(self, event: dict) -> None:
         """Append one log event; its ``seq`` must strictly increase."""
+        self._require_writable()
         validate_event(event)
         self._require_seq("events.jsonl", event["seq"])
         _append_line(self.run_dir / "events.jsonl", event)
         self._last_seq["events.jsonl"] = event["seq"]
+
+    def _require_writable(self) -> None:
+        """A run is final once summary.json exists: nothing may be appended."""
+        if self._summary_written or (self.run_dir / "summary.json").exists():
+            raise RuntimeError(
+                f"{self.run_dir}: run is finalized (summary.json exists)")
 
     def _require_seq(self, name: str, seq: int) -> None:
         last = self._last_seq[name]
@@ -383,7 +462,5 @@ class RunStore:
         final = self.run_dir / "summary.json"
         if self._summary_written or final.exists():
             raise RuntimeError(f"{final}: summary was already written")
-        tmp = self.run_dir / "summary.json.tmp"
-        _write_json(tmp, summary)
-        os.replace(tmp, final)
+        _write_json_atomic(final, summary)
         self._summary_written = True
