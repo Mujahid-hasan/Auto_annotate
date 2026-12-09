@@ -288,36 +288,48 @@ def _ends_with_lf(path: Path) -> bool:
         return handle.read(1) == b"\n"
 
 
-def _drop_torn_tail(path: Path) -> None:
-    """Remove an incomplete final line: it was never a complete record."""
+def _repair_tail(path: Path) -> bool:
+    """Handle a final line that has no newline; True means it was kept.
+
+    A tail that parses as JSON is a complete record missing only its
+    newline: keep it and let the caller write a separator. A tail that does
+    not parse is a torn write - it was never a complete record - so drop it.
+    """
     data = path.read_bytes()
-    with open(path, "r+b") as handle:
-        handle.truncate(data.rfind(b"\n") + 1)
+    tail = data[data.rfind(b"\n") + 1:]
+    try:
+        json.loads(tail.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        with open(path, "r+b") as handle:
+            handle.truncate(len(data) - len(tail))
+        return False
+    return True
 
 
 def _append_line(path: Path, payload: dict) -> None:
     """Append one canonical JSON line to a JSONL stream."""
+    separator = False
     if path.exists() and path.stat().st_size and not _ends_with_lf(path):
-        # A crash left a torn final line: drop it rather than gluing the next
-        # record onto it (which would make it an unparsable middle line).
-        _drop_torn_tail(path)
+        separator = _repair_tail(path)
     with open(path, "a", encoding="utf-8", newline="\n") as handle:
+        if separator:
+            handle.write("\n")
         handle.write(_canonical(payload) + "\n")
 
 
 def _last_seq(path: Path) -> int:
     """Last complete ``seq`` in a JSONL stream, or -1 when there is none.
 
-    Only an unparsable FINAL line is tolerated: a crash during append can
-    leave one torn line. Anything corrupt before it is an error, reported
-    with its line number.
+    Only a final line WITHOUT its newline is tolerated: that is a torn write
+    from a crash mid-append. A newline-terminated line is complete, so a
+    corrupt one is an error, reported with its line number - it is never
+    silently dropped.
     """
     if not path.exists():
         return -1
-    lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
-    last_index = max(
-        (index for index, line in enumerate(lines) if line.strip()),
-        default=-1)
+    text = path.read_text(encoding="utf-8", errors="replace")
+    lines = text.split("\n")
+    torn_index = len(lines) - 1 if text and not text.endswith("\n") else -1
     last = -1
     for index, line in enumerate(lines):
         if not line.strip():
@@ -326,7 +338,7 @@ def _last_seq(path: Path) -> int:
         try:
             row = json.loads(line)
         except json.JSONDecodeError as exc:
-            if index == last_index:
+            if index == torn_index:
                 continue
             raise ValueError(f"{where}: invalid JSON: {exc}") from exc
         if not isinstance(row, dict):

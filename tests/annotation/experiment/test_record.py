@@ -225,6 +225,39 @@ def test_corrupt_middle_line_raises_with_its_line_number(tmp_path):
         RunStore.open(store.run_dir)
 
 
+def test_valid_unterminated_tail_is_preserved_on_append(tmp_path):
+    from experiment.record import RunStore
+
+    store = _create(tmp_path)
+    store.append_stats(_stats(1))
+    # A complete record that lost only its trailing newline must not be
+    # deleted by the next append.
+    with open(store.run_dir / "stats.jsonl", "a", encoding="utf-8",
+              newline="\n") as handle:
+        handle.write(json.dumps(_stats(2), sort_keys=True))
+
+    reopened = RunStore.open(store.run_dir)
+    reopened.append_stats(_stats(3))
+
+    assert [row["seq"] for row in _jsonl(store.run_dir / "stats.jsonl")] == [
+        1, 2, 3]
+
+
+def test_newline_terminated_garbage_tail_raises_on_open(tmp_path):
+    from experiment.record import RunStore
+
+    store = _create(tmp_path)
+    store.append_stats(_stats(1))
+    # With its newline this is a COMPLETE line, not a torn write: it is an
+    # error, never silently dropped.
+    with open(store.run_dir / "stats.jsonl", "a", encoding="utf-8",
+              newline="\n") as handle:
+        handle.write("{not json\n")
+
+    with pytest.raises(ValueError, match=":2:"):
+        RunStore.open(store.run_dir)
+
+
 def test_stats_allows_null_eta_and_null_gpu(tmp_path):
     store = _create(tmp_path)
     store.append_stats(_stats(1, eta_s=None, gpu=None))
