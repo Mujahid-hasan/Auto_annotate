@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-09T04:04:36Z",
-  "headline": "Phase 0 complete - Phase 1 (experiment core) starting",
+  "updated_at": "2026-12-09T06:21:50Z",
+  "headline": "Phase 1 - Task 1.1 complete, Task 1.2 (run store) starting",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
-    {"id": "1", "title": "Experiment core", "status": "current", "note": "Task 1.1 running: config schema + validation"},
+    {"id": "1", "title": "Experiment core", "status": "current", "note": "1.1 config schema done | 1.2 run store running"},
     {"id": "2", "title": "Service adapters", "status": "todo", "note": "Endpoints discovered first in docs/experiments/services.md - never guessed"},
     {"id": "3", "title": "Stages", "status": "todo", "note": "tile, detect, nms, tighten, verify, find_all, track, fuse - each pure + tested"},
     {"id": "4", "title": "Arms", "status": "todo", "note": "configs A0-A5 and 2-frame integration per arm"},
@@ -13,7 +13,7 @@
   ],
   "gates": [
     {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
-    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1/0.2/0.3 approved"},
+    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1/0.2/0.3/1.1 approved"},
     {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
     {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
     {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
@@ -22,8 +22,8 @@
     {"id": "0.1", "title": "Lock benchmark", "status": "done", "note": "sha256 of the 3 gold files + CLI verifier"},
     {"id": "0.2", "title": "Stratified pilot/sealed split", "status": "done", "note": "10 pilot / 20 sealed, seed 20261209"},
     {"id": "0.3", "title": "Frame index", "status": "done", "note": "basename -> absolute path, 30/30 resolve"},
-    {"id": "1.1", "title": "Config schema + validation", "status": "current", "note": "ArmConfig, validate_arm_config, a1_detector.json"},
-    {"id": "1.2", "title": "Run store (immutable artifacts)", "status": "todo", "note": "run.json, predictions/stats/events JSONL, atomic summary"},
+    {"id": "1.1", "title": "Config schema + validation", "status": "done", "note": "ArmConfig, validate_arm_config, terminal fuse; 11 tests, 2 review rounds"},
+    {"id": "1.2", "title": "Run store (immutable artifacts)", "status": "current", "note": "run.json, predictions/stats/events JSONL, atomic summary"},
     {"id": "1.3", "title": "Stats sampler + ETA", "status": "todo", "note": "injectable probes, median-of-recent ETA"},
     {"id": "1.4", "title": "run_arm CLI", "status": "todo", "note": "--arm, --split, --dry-run, per-stage timing"},
     {"id": "2.1", "title": "Service discovery", "status": "todo", "note": "docs/experiments/services.md with real request/response"},
