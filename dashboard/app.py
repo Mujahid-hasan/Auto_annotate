@@ -16,6 +16,7 @@ from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
 from dashboard.events import append_event, read_events
+from dashboard import experiment_progress
 
 app = FastAPI(title="Auto-Annotate Control Panel")
 app.mount("/static", StaticFiles(directory=config.DASHBOARD_DIR / "static"), name="static")
@@ -269,6 +270,18 @@ def api_operator_summary():
 @app.get("/api/progress")
 def api_progress(planned: int = Query(config.PLANNED_FRAMES, ge=1, le=100000)):
     return state.progress_from_file(planned=planned)
+
+
+# Status-only preview of the long experiment plan. Kept under /api/experiment/*
+# because /api/progress is the existing frame-ETA endpoint and must not change.
+@app.get("/api/experiment/progress")
+def api_experiment_progress():
+    return experiment_progress.load()
+
+
+@app.get("/experiment/progress", response_class=HTMLResponse, include_in_schema=False)
+def experiment_progress_page():
+    return HTMLResponse(experiment_progress.render_html(experiment_progress.load()))
 
 
 @app.get("/api/metrics")
