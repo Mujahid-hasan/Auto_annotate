@@ -217,3 +217,50 @@ def test_unknown_class_fails_nonzero(tmp_path):
     assert proc.returncode != 0
     assert "not found" in proc.stderr
     assert not (out / "split_manifest.json").exists()
+
+
+# --- content-addressed dedupe and grouped folds, imported directly ---------
+
+sys.path.insert(0, str(REPO / "scripts" / "model_comparison"))
+
+import hashlib  # noqa: E402
+
+from build_dataset import attach_folds, dedupe_by_content  # noqa: E402
+
+
+def _write(path, data: bytes):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
+
+
+def test_dedupe_keeps_first_by_sorted_path_and_reports_drops(tmp_path):
+    a = _write(tmp_path / "g1" / "x.jpg", b"same")
+    b = _write(tmp_path / "g2" / "y.jpg", b"same")
+    c = _write(tmp_path / "g1" / "z.jpg", b"other")
+    kept, dropped = dedupe_by_content([b, c, a])  # order must not matter
+    assert sorted(p.name for p in kept) == ["x.jpg", "z.jpg"]
+    assert dropped == [{"path": str(b), "sha256": hashlib.sha256(b"same").hexdigest(),
+                        "kept": str(a)}]
+
+
+def test_attach_folds_adds_folds_and_makes_fold_zero_the_top_level():
+    manifest = {"groups": ["a", "b", "c", "d", "e"], "train": [], "val": [], "test": []}
+    out = attach_folds(manifest, k=5)
+    assert len(out["folds"]) == 5
+    assert out["train"] == out["folds"][0]["train"]
+    assert out["fold_id"] == "fold-0"
+
+
+def test_attach_folds_reads_groups_from_the_splits_shape():
+    manifest = {"splits": {
+        "train": {"groups": ["a", "b"]},
+        "val": {"groups": ["c"]},
+        "test": {"groups": ["d", "e"]},
+    }}
+    out = attach_folds(manifest, k=5)
+    assert len(out["folds"]) == 5
+    used = set()
+    for fold in out["folds"]:
+        used |= set(fold["train_groups"]) | set(fold["val_groups"]) | set(fold["test_groups"])
+    assert used == {"a", "b", "c", "d", "e"}

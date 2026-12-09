@@ -355,7 +355,7 @@ def harness_commit() -> str:
     return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else "not recorded"
 
 
-def load_frozen(frozen_dir: Path, cls: str) -> tuple[dict, dict, str]:
+def load_frozen(frozen_dir: Path, cls: str, fold: int = 0) -> tuple[dict, dict, str]:
     try:
         manifest = json.loads((frozen_dir / "split_manifest.json").read_text(encoding="utf-8"))
         negatives = json.loads((frozen_dir / "negative_set.json").read_text(encoding="utf-8"))
@@ -369,6 +369,18 @@ def load_frozen(frozen_dir: Path, cls: str) -> tuple[dict, dict, str]:
         raise BenchmarkError(f"frozen artifacts are for {manifest.get('class')!r}, not {cls!r}")
     if not manifest.get("split_id") or "test" not in manifest.get("splits", {}):
         raise BenchmarkError("frozen split manifest is incomplete")
+    # A manifest without folds is a single fold: fold 0 is a no-op. With folds,
+    # only the group lists are re-partitioned in memory - the frozen counts stay
+    # as they are (dry-run stub; no data is re-counted here).
+    folds = manifest.get("folds")
+    if folds is None:
+        if fold != 0:
+            raise BenchmarkError("unknown fold")
+    else:
+        if fold < 0 or fold >= len(folds):
+            raise BenchmarkError("unknown fold")
+        for part in ("train", "val", "test"):
+            manifest["splits"][part]["groups"] = list(folds[fold][f"{part}_groups"])
     raw = (frozen_dir / "split_manifest.json").read_bytes() + (frozen_dir / "negative_set.json").read_bytes()
     return manifest, negatives, hashlib.sha256(raw).hexdigest()
 
@@ -911,7 +923,8 @@ def run(args, command, commit) -> int:
         if args.backend == "real" and not args.dry_run:
             real_decision = validate_launch_decision(
                 args.launch_decision, args.class_name)
-        manifest, negatives, source_sha256 = load_frozen(args.frozen_dir, args.class_name)
+        manifest, negatives, source_sha256 = load_frozen(
+            args.frozen_dir, args.class_name, args.fold)
         labels, keys, sites = evaluation_set(manifest, negatives)
         val_labels, val_keys, val_groups = validation_set(manifest, negatives)
         scores_map = None
@@ -1149,6 +1162,8 @@ def main(argv=None) -> int:
                         help="local launch_decision.json from safe_execution.py; required for a real launch")
     parser.add_argument("--scores-file", type=Path, default=None,
                         help="scores.json from score_real.py; replaces stub scores in every row")
+    parser.add_argument("--fold", type=int, default=0,
+                        help="grouped fold index from the frozen manifest; 0 is the canonical split")
     parser.add_argument("--dry-run", action="store_true",
                         help="local artifacts only; no GPU, network or remote writes")
     args = parser.parse_args(argv)

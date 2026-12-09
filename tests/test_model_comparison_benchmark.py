@@ -217,3 +217,20 @@ def test_scored_output_is_deterministic_across_runs(tmp_path):
     b = read_json(second / "results.json")
     for field in ("rows", "pr_curves", "confusion_matrices", "latency", "vram", "test_prevalence"):
         assert a[field] == b[field], field
+
+
+def test_load_frozen_rejects_unknown_fold(tmp_path):
+    frozen = tmp_path / "frozen_with_folds"
+    shutil.copytree(FROZEN, frozen)
+    manifest_path = frozen / "split_manifest.json"
+    manifest = read_json(manifest_path)
+    manifest["folds"] = [
+        {"fold": i, "train_groups": [f"train-{i}"], "val_groups": [f"val-{i}"],
+         "test_groups": [f"test-{i}"]}
+        for i in range(5)
+    ]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8", newline="\n")
+    proc, class_dir = run_benchmark(tmp_path, "--fold", "99", frozen=frozen)
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "unknown fold" in proc.stderr
+    assert not (class_dir / "results.json").exists()

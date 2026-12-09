@@ -23,6 +23,8 @@ import json
 import sys
 from pathlib import Path
 
+from folds import FoldError, assign_folds
+
 SCHEMA_VERSION = 1
 SEED = 1337
 NEG_PER_POS = 1.5
@@ -153,7 +155,50 @@ def assign_groups(groups: set[str], cls: str) -> dict[str, str]:
     return assignment
 
 
-def build(dataset_root: Path, cls: str, out_dir: Path) -> dict:
+def dedupe_by_content(paths):
+    """Drop byte-identical crops; the first sorted path wins. Returns (kept, dropped)."""
+    kept, dropped, seen = [], [], {}
+    for path in sorted((Path(p) for p in paths), key=lambda p: str(p)):
+        content = path.read_bytes()
+        digest_hex = hashlib.sha256(content).hexdigest()
+        if digest_hex in seen:
+            dropped.append({"path": str(path), "sha256": digest_hex,
+                            "kept": seen[digest_hex]})
+            continue
+        seen[digest_hex] = str(path)
+        kept.append(path)
+    return kept, dropped
+
+
+def attach_folds(manifest: dict, k: int = 5) -> dict:
+    """Add the grouped folds; fold 0 is the canonical comparable split.
+
+    Accepts both manifest shapes: top-level ``groups`` or the frozen
+    ``splits.{train,val,test}.groups``. Each stored fold carries its partitions
+    under ``{part}_groups`` and the short ``{part}`` alias, so the top-level
+    partitions and ``folds[0]`` always agree.
+    """
+    groups = manifest.get("groups")
+    if not groups:
+        splits = manifest.get("splits") or {}
+        groups = sorted({
+            group
+            for part in ("train", "val", "test")
+            for group in (splits.get(part) or {}).get("groups", [])
+        })
+    folds = assign_folds(groups, k)
+    for fold in folds:
+        for name in ("train", "val", "test"):
+            fold[name] = fold[f"{name}_groups"]
+    manifest["folds"] = folds
+    manifest["fold_id"] = "fold-0"
+    for name in ("train", "val", "test"):
+        manifest[name] = folds[0][f"{name}_groups"]
+    return manifest
+
+
+def build(dataset_root: Path, cls: str, out_dir: Path, *, dedupe: bool = False,
+          folds_k: int = 0) -> dict:
     folders = class_folders(dataset_root)
     if cls not in {folder.name for folder in folders}:
         raise BuildError(f"class {cls!r} not found under {dataset_root}")
@@ -225,6 +270,25 @@ def build(dataset_root: Path, cls: str, out_dir: Path) -> dict:
          "splits": {split: counts[split]["groups"] for split in SPLITS}}
     ))
 
+    # Both integrations are opt-in: with the flags off the default artifacts
+    # stay byte-identical to the committed frozen ones.
+    if dedupe:
+        crop_paths = [
+            path
+            for folder in folders
+            for status in ("good", "bad")
+            if (folder / "crops" / status).is_dir()
+            for path in (folder / "crops" / status).rglob("*")
+            if path.is_file()
+        ]
+        kept, dropped = dedupe_by_content(crop_paths)
+        manifest["dedupe"] = {"kept": len(kept), "dropped": dropped}
+    if folds_k:
+        try:
+            attach_folds(manifest, folds_k)
+        except FoldError as exc:
+            raise BuildError(f"cannot attach folds: {exc}") from exc
+
     negative_set = {
         "schema_version": SCHEMA_VERSION,
         "class": cls,
@@ -249,10 +313,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dataset-root", required=True, type=Path, help="parent of the class folders")
     parser.add_argument("--out-dir", required=True, type=Path, help="local artifact directory")
     parser.add_argument("--dry-run", action="store_true", help="local artifacts only; no GPU/network/remote writes")
+    parser.add_argument("--dedupe", action="store_true",
+                        help="also report byte-identical crop files (content-addressed); off by default")
+    parser.add_argument("--folds", type=int, default=0, metavar="K",
+                        help="also attach K grouped folds to the manifest; 0 (default) leaves it unchanged")
     args = parser.parse_args(argv)
     cls = getattr(args, "class")
     try:
-        manifest = build(args.dataset_root, cls, args.out_dir)
+        manifest = build(args.dataset_root, cls, args.out_dir,
+                         dedupe=args.dedupe, folds_k=args.folds)
     except (BuildError, KeyError, OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
