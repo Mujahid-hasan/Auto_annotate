@@ -1,21 +1,21 @@
 {
-  "updated_at": "2026-12-09T03:26:37+00:00",
-  "headline": "Phase 0 - benchmark lockdown in progress",
+  "updated_at": "2026-12-09T04:01:00Z",
+  "headline": "Phase 0 complete - Phase 1 (experiment core) starting",
   "phases": [
-    {"id": "0", "title": "Benchmark lockdown", "status": "current", "note": "Task 0.1+0.2: hash lock + stratified split (implementer running)"},
-    {"id": "1", "title": "Experiment core", "status": "todo", "note": "config, run store, stats/ETA, run_arm CLI"},
-    {"id": "2", "title": "Service adapters", "status": "todo", "note": "endpoints discovered first in docs/experiments/services.md"},
-    {"id": "3", "title": "Stages", "status": "todo", "note": "tile, detect, nms, tighten, verify, find_all, track, fuse"},
-    {"id": "4", "title": "Arms", "status": "todo", "note": "configs A0-A5 and 2-frame integration"},
-    {"id": "5", "title": "Scoring and decision", "status": "todo", "note": "matching, bootstrap CIs, DECISION.md"},
-    {"id": "6", "title": "Dashboard", "status": "todo", "note": "full P1/P2/P3 live pages - this status page is a preview"},
+    {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
+    {"id": "1", "title": "Experiment core", "status": "current", "note": "Next Task 1.1: config schema + validation, then run store, stats/ETA, run_arm CLI"},
+    {"id": "2", "title": "Service adapters", "status": "todo", "note": "Endpoints discovered first in docs/experiments/services.md - never guessed"},
+    {"id": "3", "title": "Stages", "status": "todo", "note": "tile, detect, nms, tighten, verify, find_all, track, fuse - each pure + tested"},
+    {"id": "4", "title": "Arms", "status": "todo", "note": "configs A0-A5 and 2-frame integration per arm"},
+    {"id": "5", "title": "Scoring and decision", "status": "todo", "note": "greedy matching, bootstrap CIs, bars, DECISION.md"},
+    {"id": "6", "title": "Dashboard", "status": "todo", "note": "full P1/P2/P3 live pages - this status page is the preview"},
     {"id": "7", "title": "Verification and real run", "status": "todo", "note": "pilot dry run at G2; sealed run needs explicit go-ahead"}
   ],
   "gates": [
-    {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09"},
-    {"id": "G1", "status": "todo", "note": "per-task spec + quality review"},
-    {"id": "G2", "status": "todo", "note": "pilot dry-run review"},
-    {"id": "G3", "status": "todo", "note": "sealed-run checklist"},
-    {"id": "G4", "status": "todo", "note": "results review"}
+    {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
+    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1/0.2/0.3 approved"},
+    {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
+    {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
+    {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
   ]
 }
