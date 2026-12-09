@@ -34,7 +34,7 @@ from typing import Callable, Mapping, Sequence
 from experiment.config import ArmConfig, StageConfig, validate_arm_config
 from experiment.record import (
     RUN_ID_PATTERN, RUN_SCHEMA_VERSION, RunExistsError, RunStore)
-from experiment.stats import SamplerThread, SystemClock
+from experiment.stats import SamplerThread, SystemClock, iso_z
 from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
 from lock_benchmark import DEFAULT_OUT as DEFAULT_LOCK
 from verify_benchmark import check as check_benchmark
@@ -161,6 +161,8 @@ def _load_json(path: str | Path) -> dict:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
     except OSError as exc:
         raise ValueError(f"{path}: cannot read JSON: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path}: not UTF-8 text: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"{path}: invalid JSON: {exc}") from exc
     if not isinstance(payload, dict):
@@ -246,6 +248,8 @@ def _frames_from_file(path: Path, index: dict[str, Path],
         lines = path.read_text(encoding="utf-8-sig").splitlines()
     except OSError as exc:
         raise ValueError(f"{path}: cannot read frames file: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path}: not UTF-8 text: {exc}") from exc
     frames: list[Frame] = []
     seen: dict[str, int] = {}
     for lineno, line in enumerate(lines, 1):
@@ -359,11 +363,6 @@ def make_run_id(arm: str, split: str, *, wall: datetime | None = None,
     return f"{stamp}__{arm}__{split}__{tail}"
 
 
-def _stamp(moment: datetime) -> str:
-    """Plan timestamp format: 2026-12-09T14:03:22Z."""
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def _git_sha() -> str:
     """HEAD of this repo; empty when git is unavailable (never fatal)."""
     try:
@@ -384,22 +383,35 @@ def _real_registry() -> Mapping[str, Stage]:
     return STAGE_REGISTRY
 
 
+REGISTRY_MODULE = "experiment.arms.registry"
+
+
+def _missing_registry() -> RuntimeError:
+    return RuntimeError(
+        "no stage registry is available: experiment.arms.registry "
+        "does not exist yet (Phases 2-3); pass "
+        "registry={stage_name: callable}")
+
+
 def load_registry(registry=None) -> Mapping[str, Stage]:
     """Return the injected registry, or the real one if it exists yet.
 
     Phases 2-3 build the real registry; until then a run without an
     injected registry is refused with a clear error instead of inventing
-    stages.
+    stages. Only a missing registry module itself means "not built yet":
+    an import error raised inside an existing registry is a real error and
+    surfaces unchanged.
     """
     if registry is not None:
         return registry
     try:
         return _real_registry()
-    except ImportError as exc:
-        raise RuntimeError(
-            "no stage registry is available: experiment.arms.registry "
-            "does not exist yet (Phases 2-3); pass "
-            "registry={stage_name: callable}") from exc
+    except ModuleNotFoundError as exc:
+        name = exc.name or ""
+        if name and (REGISTRY_MODULE == name
+                     or REGISTRY_MODULE.startswith(name + ".")):
+            raise _missing_registry() from exc
+        raise
 
 
 def _require_stages(config: ArmConfig, registry: Mapping[str, Stage]) -> None:
@@ -425,7 +437,7 @@ class _Events:
     def emit(self, level: str, stage: str | None, message: str) -> None:
         self.store.append_event({
             "seq": self.seq,
-            "ts": _stamp(self.clock.wall()),
+            "ts": iso_z(self.clock.wall()),
             "level": level,
             "stage": stage,
             "message": message,
@@ -500,6 +512,16 @@ def _drain(sampler: SamplerThread, store: RunStore) -> float:
             peak = max(peak, row["gpu"]["mem_used_mb"])
 
 
+def _interrupt_code(exc: BaseException) -> int:
+    """Process code for an interrupt: 130 for Ctrl-C, else SystemExit's."""
+    if isinstance(exc, KeyboardInterrupt):
+        return 130
+    code = getattr(exc, "code", 1)
+    if isinstance(code, int) and not isinstance(code, bool) and code >= 0:
+        return code
+    return 1
+
+
 def run_arm(
         arm_path, *, split="pilot", frames_file=None,
         out_root=DEFAULT_OUT_ROOT, dry_run=False, run_id=None,
@@ -540,7 +562,7 @@ def run_arm(
         "benchmark_lock_sha256": hashlib.sha256(
             Path(lock_path).read_bytes()).hexdigest(),
         "services": dict(service_labels or {}),
-        "started_at": _stamp(clock.wall()),
+        "started_at": iso_z(clock.wall()),
         "host": platform.node() or "unknown",
     })
 
@@ -557,6 +579,8 @@ def run_arm(
     peak_vram = 0.0
     sampler_errors = 0
     status = "ok"
+    exit_code = 0
+    pending: BaseException | None = None
     started = clock.monotonic()
     thread_started = False
     try:
@@ -599,9 +623,18 @@ def run_arm(
                     stage_ms[name] += milliseconds
     except StageFailed as exc:
         status = "failed"
+        exit_code = 1
         events.emit("error", exc.stage, traceback.format_exc())
+    except (KeyboardInterrupt, SystemExit) as exc:
+        # The finally below still records the failure, then the interrupt
+        # is re-raised: an interrupted run never claims success.
+        status = "failed"
+        exit_code = _interrupt_code(exc)
+        pending = exc
+        events.emit("error", None, traceback.format_exc())
     except Exception:
         status = "failed"
+        exit_code = 1
         events.emit("error", None, traceback.format_exc())
     finally:
         if sampler is not None:
@@ -626,18 +659,23 @@ def run_arm(
             "wall_s_total": max(clock.monotonic() - started, 0.0),
             "peak_vram_mb": peak_vram,
             "stage_ms": stage_ms,
+            # Per-class candidate/accepted counts need stage side outputs;
+            # the Stage signature returns boxes only, so Phase 3 may add a
+            # channel for them before this map is filled.
             "per_class": {},
             "exit_status": status,
-            "exit_code": 0 if status == "ok" else 1,
+            "exit_code": exit_code,
         }
         events.emit(
             "info", None,
             f"run finished: {status} (exit {summary['exit_code']})")
         store.write_summary(summary)
 
+    if pending is not None:
+        raise pending
     return RunResult(
         run_id=run_id, run_dir=store.run_dir, exit_status=status,
-        exit_code=summary["exit_code"],
+        exit_code=exit_code,
         frames_total=len(plan.frames), frames_done=frames_done,
         sampler_errors=sampler_errors, summary=summary)
 
@@ -697,8 +735,7 @@ def main(argv: list[str] | None = None) -> int:
             gold_dir=DEFAULT_GOLD_DIR,
             frame_index_path=DEFAULT_FRAME_INDEX,
             manifest_path=DEFAULT_MANIFEST)
-    except (BenchmarkLockError, RunExistsError, ValueError,
-            RuntimeError, OSError) as exc:
+    except (RunExistsError, ValueError, RuntimeError, OSError) as exc:
         print(f"run_arm: {exc}", file=sys.stderr)
         return 2
     if isinstance(result, Plan):

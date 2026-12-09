@@ -58,7 +58,7 @@ class Probe(Protocol):
         """(used, total) RAM in megabytes."""
 
 
-def _iso_z(moment: datetime) -> str:
+def iso_z(moment: datetime) -> str:
     """Format wall time as the plan's timestamp: 2026-12-09T14:03:22Z."""
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -97,7 +97,7 @@ def sample(seq, probe, frame_idx, frames_total, stage, *,
     ram_used_mb, ram_total_mb = probe.ram()
     return {
         "seq": seq,
-        "ts": _iso_z(clock.wall()),
+        "ts": iso_z(clock.wall()),
         "mono_s": mono_s,
         "frame_idx": frame_idx,
         "frames_total": frames_total,

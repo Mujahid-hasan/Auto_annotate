@@ -8,6 +8,7 @@ stage registry is a dict of fake callables, so no service is touched.
 import hashlib
 import json
 import sys
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -312,6 +313,58 @@ def test_stage_exception_marks_run_failed_with_traceback(tmp_path, bench):
     assert _jsonl(result.run_dir / "predictions.jsonl") == []
 
 
+@pytest.mark.parametrize("exc, expected_code", [
+    (KeyboardInterrupt(), 130),
+    (SystemExit(3), 3),
+])
+def test_interrupt_fails_the_summary_and_propagates(
+        tmp_path, bench, exc, expected_code):
+    """An interrupt must never leave summary.json claiming success."""
+
+    def _interrupt(ctx, boxes):
+        raise exc
+
+    with pytest.raises(type(exc)):
+        _run(tmp_path, bench,
+             registry={"detect": _interrupt, "fuse": _fuse})
+
+    run_dir = tmp_path / "runs" / RUN_ID
+    summary = json.loads(
+        (run_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["exit_status"] == "failed"
+    assert summary["exit_code"] == expected_code
+    assert summary["frames_done"] == 0
+    events = _jsonl(run_dir / "events.jsonl")
+    assert any(event["level"] == "error" for event in events)
+
+
+def test_failure_on_the_second_frame_keeps_the_first_prediction(
+        tmp_path, bench):
+    from run_arm import Box
+
+    frames_file = tmp_path / "frames.txt"
+    frames_file.write_text(f"{bench.pilot[0]}\n{bench.pilot[1]}\n",
+                           encoding="utf-8")
+    calls = []
+
+    def _fail_second(ctx, boxes):
+        calls.append(ctx.frame_path)
+        if len(calls) == 2:
+            raise RuntimeError("boom on the second frame")
+        return [Box("person", (1.0, 2.0, 3.0, 4.0), 0.9, ("detect",))]
+
+    result = _run(tmp_path, bench, frames_file=frames_file,
+                  registry={"detect": _fail_second, "fuse": _fuse})
+
+    assert result.exit_status == "failed"
+    predictions = _jsonl(result.run_dir / "predictions.jsonl")
+    assert len(predictions) == 1
+    assert predictions[0]["frame"] == bench.pilot[0]
+    summary = _summary(result)
+    assert summary["frames_done"] == 1
+    assert summary["frames_total"] == 2
+
+
 def test_cli_exits_nonzero_when_a_stage_raises(tmp_path, bench, monkeypatch):
     import run_arm
 
@@ -334,6 +387,18 @@ def test_cli_exits_nonzero_when_a_stage_raises(tmp_path, bench, monkeypatch):
         (out_root / RUN_ID / "summary.json").read_text(encoding="utf-8"))
     assert summary["exit_status"] == "failed"
     assert summary["exit_code"] == 1
+
+
+def test_cli_exits_2_on_a_bad_arm_config(tmp_path, capsys):
+    import run_arm
+
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+
+    code = run_arm.main(["--arm", str(bad), "--dry-run"])
+
+    assert code == 2
+    assert "run_arm:" in capsys.readouterr().err
 
 
 # --- Benchmark lock gate ---------------------------------------------------
@@ -416,6 +481,35 @@ def test_frames_file_duplicate_frame_is_rejected(tmp_path, bench):
     with pytest.raises(ValueError, match=name):
         resolve_frames(
             split="pilot", frames_file=frames_file, lock_path=bench.lock,
+            frame_index_path=bench.frame_index,
+            manifest_path=bench.manifest)
+
+
+def test_frames_file_with_non_utf8_encoding_names_the_file(
+        tmp_path, bench):
+    """PowerShell writes UTF-16 by default: never a bare codec error."""
+    from run_arm import resolve_frames
+
+    frames_file = tmp_path / "frames.txt"
+    frames_file.write_text(f"{bench.pilot[0]}\n", encoding="utf-16")
+
+    with pytest.raises(ValueError, match="frames.txt"):
+        resolve_frames(
+            split="pilot", frames_file=frames_file, lock_path=bench.lock,
+            frame_index_path=bench.frame_index,
+            manifest_path=bench.manifest)
+
+
+def test_frame_index_with_non_utf8_encoding_names_the_file(
+        tmp_path, bench):
+    from run_arm import resolve_frames
+
+    bench.frame_index.write_text(
+        json.dumps({"frames": {}}), encoding="utf-16")
+
+    with pytest.raises(ValueError, match="frame_index.json"):
+        resolve_frames(
+            split="pilot", lock_path=bench.lock,
             frame_index_path=bench.frame_index,
             manifest_path=bench.manifest)
 
@@ -516,6 +610,39 @@ def test_sampler_errors_are_surfaced_as_an_event(tmp_path, bench):
     assert _jsonl(result.run_dir / "stats.jsonl") == []
 
 
+def test_background_sampler_writes_stats_and_stops(tmp_path, bench):
+    """The CLI's real-run path: thread start, drain and clean join."""
+    from experiment.record import validate_stats
+
+    sampled = threading.Event()
+
+    class SignalingProbe(FakeProbe):
+        def gpu(self):
+            sampled.set()
+            return super().gpu()
+
+    def _wait_for_sampler(ctx, boxes):
+        # The sampler thread samples immediately; wait for that first row
+        # instead of racing a fast fake frame loop.
+        assert sampled.wait(timeout=5.0)
+        return boxes
+
+    frames_file = tmp_path / "frames.txt"
+    frames_file.write_text(f"{bench.pilot[0]}\n{bench.pilot[1]}\n",
+                           encoding="utf-8")
+
+    result = _run(
+        tmp_path, bench, frames_file=frames_file,
+        registry={"detect": _wait_for_sampler, "fuse": _fuse},
+        probe=SignalingProbe(), background_sampler=True)
+
+    assert result.exit_status == "ok"
+    stats = _jsonl(result.run_dir / "stats.jsonl")
+    assert stats
+    for row in stats:
+        validate_stats(row)
+
+
 def test_missing_stage_in_registry_is_rejected_before_the_run_dir(
         tmp_path, bench):
     with pytest.raises(ValueError, match="fuse"):
@@ -523,16 +650,32 @@ def test_missing_stage_in_registry_is_rejected_before_the_run_dir(
     assert not (tmp_path / "runs").exists()
 
 
-def test_load_registry_explains_the_missing_real_registry(monkeypatch):
+@pytest.mark.parametrize("missing", [
+    "experiment.arms.registry", "experiment.arms", "experiment"])
+def test_load_registry_explains_the_missing_real_registry(
+        monkeypatch, missing):
     import run_arm
 
     def _missing():
-        raise ImportError("no module named experiment.arms.registry")
+        raise ModuleNotFoundError(
+            f"No module named {missing!r}", name=missing)
 
     monkeypatch.setattr(run_arm, "_real_registry", _missing)
     with pytest.raises(RuntimeError, match="registry"):
         run_arm.load_registry()
     assert run_arm.load_registry(FAKE_REGISTRY) is FAKE_REGISTRY
+
+
+def test_load_registry_does_not_mask_inner_import_errors(monkeypatch):
+    """A missing dependency inside an existing registry is a real error."""
+    import run_arm
+
+    def _broken():
+        raise ModuleNotFoundError("No module named 'httpx'", name="httpx")
+
+    monkeypatch.setattr(run_arm, "_real_registry", _broken)
+    with pytest.raises(ModuleNotFoundError, match="httpx"):
+        run_arm.load_registry()
 
 
 def test_frame_context_matches_the_section_6_2_shape():
