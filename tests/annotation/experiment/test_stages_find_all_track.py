@@ -61,13 +61,18 @@ class FakeFinder:
 class FakeWarper:
     """Injected frame warper: one fixed affine (or None), calls recorded."""
 
-    def __init__(self, affine=None):
+    def __init__(self, affine=None, cc=1.0):
         self.affine = affine
+        self.cc = cc
         self.calls = []
 
     def __call__(self, previous_path, current_path):
+        from experiment.stages.track import Warp
+
         self.calls.append((previous_path, current_path))
-        return self.affine
+        if self.affine is None:
+            return None
+        return Warp(self.affine, self.cc)
 
 
 SHIFT_100 = (1.0, 0.0, 100.0, 0.0, 1.0, 0.0)
@@ -497,6 +502,60 @@ def test_track_reset_forgets_the_previous_frame():
     assert stage(_ctx(), []) == []
 
 
+def test_track_clamps_a_propagated_box_to_the_current_frame():
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None)
+    stage(_ctx(), [_box("telehandler", (0, 0, 3000, 3000))])
+
+    assert stage(_ctx(), [])[0].xyxy == (0, 0, 2048, 1536)
+
+
+def test_track_drops_a_propagated_box_clamped_away_without_a_warp():
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None)
+    stage(_ctx(), [_box("telehandler", (3000, 3000, 3100, 3100))])
+    ctx = _ctx()
+
+    assert stage(ctx, []) == []
+    assert ctx.stage_counts["track"]["dropped"] == 1
+
+
+def test_track_does_not_propagate_across_a_frame_size_change():
+    """A different frame size is a different coordinate space: a previous
+    box from 15224x5583 says nothing about a 7571x2619 frame."""
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None)
+    stage(_ctx(image_size=(15224, 5583)),
+          [_box("telehandler", (14000, 5000, 15224, 5583))])
+    ctx = _ctx(image_size=(7571, 2619))
+
+    assert stage(ctx, []) == []
+    assert ctx.stage_counts["track"]["size_changed"] == 1
+    assert ctx.stage_counts["track"]["propagated"] == 0
+
+
+def test_track_keeps_every_box_inside_a_mixed_size_frame():
+    """Plan Section 8.1: boxes stay inside image bounds after every stage."""
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None)
+    stage(_ctx(image_size=(15224, 5583)),
+          [_box("telehandler", (14000, 5000, 15224, 5583))])
+    current = _box("person", (10, 10, 100, 100))
+    ctx = _ctx(image_size=(7571, 2619))
+
+    out = stage(ctx, [current])
+
+    width, height = ctx.image_size
+    for box in out:
+        x1, y1, x2, y2 = box.xyxy
+        assert 0 <= x1 <= x2 <= width
+        assert 0 <= y1 <= y2 <= height
+
+
 # --- track: warping ---------------------------------------------------------
 
 def test_track_matches_after_the_warp_moves_the_previous_box():
@@ -556,6 +615,62 @@ def test_track_counts_a_failed_warp_and_propagates_unwarped():
     assert ctx.stage_counts["track"]["warped"] == 0
 
 
+def test_track_records_the_ecc_correlation_score():
+    from experiment.stages.track import make_track
+
+    stage = make_track(
+        warper=FakeWarper(affine=SHIFT_100, cc=0.42), min_cc=0.0)
+    stage(_ctx(), [_box("telehandler", (0, 0, 100, 100))])
+    ctx = _ctx()
+
+    stage(ctx, [])
+
+    assert ctx.stage_counts["track"]["warp_cc"] == pytest.approx(0.42)
+    assert ctx.stage_counts["track"]["warped"] == 1
+
+
+def test_track_rejects_a_warp_below_min_cc():
+    from experiment.stages.track import make_track
+
+    stage = make_track(
+        warper=FakeWarper(affine=SHIFT_100, cc=0.2), min_cc=0.5)
+    stage(_ctx(), [_box("telehandler", (0, 0, 100, 100))])
+    ctx = _ctx()
+
+    out = stage(ctx, [])
+
+    assert out[0].xyxy == (0, 0, 100, 100)  # unwarped fallback
+    assert ctx.stage_counts["track"]["warp_cc"] == pytest.approx(0.2)
+    assert ctx.stage_counts["track"]["warped"] == 0
+    assert ctx.stage_counts["track"]["warp_rejected"] == 1
+
+
+def test_track_default_min_cc_rejects_a_meaningless_warp():
+    """The default is conservative: a near-zero correlation must not move
+    boxes, a perfect one must."""
+    from experiment.stages.track import make_track
+
+    rejected = make_track(warper=FakeWarper(affine=SHIFT_100, cc=0.0))
+    accepted = make_track(warper=FakeWarper(affine=SHIFT_100, cc=1.0))
+    for stage in (rejected, accepted):
+        stage(_ctx(), [_box("telehandler", (0, 0, 100, 100))])
+    rejected_ctx, accepted_ctx = _ctx(), _ctx()
+
+    rejected(rejected_ctx, [])
+    accepted(accepted_ctx, [])
+
+    assert rejected_ctx.stage_counts["track"]["warped"] == 0
+    assert accepted_ctx.stage_counts["track"]["warped"] == 1
+
+
+@pytest.mark.parametrize("bad", [True, "0.5", float("nan"), 2.0])
+def test_track_rejects_a_bad_min_cc(bad):
+    from experiment.stages.track import make_track
+
+    with pytest.raises(ValueError, match="min_cc"):
+        make_track(warper=None, min_cc=bad)
+
+
 def test_track_drops_a_warped_box_clamped_away():
     from experiment.stages.track import make_track
 
@@ -580,8 +695,8 @@ def test_track_counts():
     stage(ctx, [_box("telehandler", (0, 0, 100, 100))])
 
     assert ctx.stage_counts["track"] == {
-        "matched": 1, "propagated": 1, "warped": 1,
-        "warp_failed": 0, "dropped": 0}
+        "matched": 1, "propagated": 1, "warped": 1, "warp_failed": 0,
+        "warp_rejected": 0, "warp_cc": 1.0, "dropped": 0, "size_changed": 0}
 
 
 def test_track_counts_exist_with_no_previous_frame():
@@ -592,8 +707,8 @@ def test_track_counts_exist_with_no_previous_frame():
     make_track(warper=None)(ctx, [])
 
     assert ctx.stage_counts["track"] == {
-        "matched": 0, "propagated": 0, "warped": 0,
-        "warp_failed": 0, "dropped": 0}
+        "matched": 0, "propagated": 0, "warped": 0, "warp_failed": 0,
+        "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0, "size_changed": 0}
 
 
 @pytest.mark.parametrize("bad", [0, -0.1, 1.5, True])
@@ -636,6 +751,31 @@ def test_ecc_warper_returns_none_without_cv2(monkeypatch):
     assert track_module.ecc_warper(Path("a.jpg"), Path("b.jpg")) is None
 
 
+def test_ecc_warper_returns_none_on_a_frame_size_mismatch(monkeypatch):
+    """The two frames are different coordinate spaces: never resize one to
+    the other and report the resulting warp as if it were in-frame."""
+    from types import SimpleNamespace
+
+    import experiment.stages.track as track_module
+
+    class FakeImage:
+        def __init__(self, shape):
+            self.shape = shape
+
+    resizes = []
+    fake = SimpleNamespace(
+        IMREAD_GRAYSCALE=0,
+        imread=lambda path, flag: FakeImage(
+            (480, 640, 3) if str(path) == "prev.jpg" else (240, 320, 3)),
+        resize=lambda *args: resizes.append(args),
+        findTransformECC=lambda *args: pytest.fail("ECC must not run"),
+    )
+    monkeypatch.setattr(track_module, "_cv2", lambda: fake)
+
+    assert track_module.ecc_warper(Path("prev.jpg"), Path("cur.jpg")) is None
+    assert resizes == []
+
+
 def test_ecc_warper_estimates_a_translation(tmp_path):
     cv2 = pytest.importorskip("cv2")
     numpy = pytest.importorskip("numpy")
@@ -650,10 +790,11 @@ def test_ecc_warper_estimates_a_translation(tmp_path):
     cv2.imwrite(str(previous), image)
     cv2.imwrite(str(current), shifted)
 
-    affine = ecc_warper(previous, current)
+    estimate = ecc_warper(previous, current)
 
-    assert affine is not None
-    assert warp_box((100, 100, 200, 200), affine) == pytest.approx(
+    assert estimate is not None
+    assert 0.9 < estimate.cc <= 1.0
+    assert warp_box((100, 100, 200, 200), estimate.affine) == pytest.approx(
         (107, 95, 207, 195), abs=2)
 
 
@@ -709,13 +850,15 @@ def test_stage_counts_merge_into_the_prediction_stages_map():
 
     assert counts1["find_all"]["added"] == 1
     assert counts1["track"] == {
-        "matched": 0, "propagated": 0, "warped": 0,
-        "warp_failed": 0, "dropped": 0, "in": 1, "out": 1}
+        "matched": 0, "propagated": 0, "warped": 0, "warp_failed": 0,
+        "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0,
+        "size_changed": 0, "in": 1, "out": 1}
     # Frame 2: the auditor found nothing, the tracker carried frame 1's box.
     assert counts2["find_all"]["added"] == 0
     assert counts2["track"] == {
-        "matched": 0, "propagated": 1, "warped": 0,
-        "warp_failed": 0, "dropped": 0, "in": 0, "out": 1}
+        "matched": 0, "propagated": 1, "warped": 0, "warp_failed": 0,
+        "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0,
+        "size_changed": 0, "in": 0, "out": 1}
     assert counts2["fuse"] == {"in": 1, "out": 1}  # no count pollution
     assert [box.sources for box in boxes2] == [("find_all", "track")]
     validate_prediction({
