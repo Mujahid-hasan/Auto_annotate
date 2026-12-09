@@ -1,9 +1,10 @@
 """VLM verifier client (Task 2.4).
 
 Written first (TDD RED): ``experiment.services.vlm_client`` did not exist
-when this file was written. The model replies are recorded text fixtures -
-messy LLM output, never a live call - and the network seam is injected, so
-no test here touches the network. Contract:
+when this file was written. The model replies are synthetic fixtures -
+messy LLM-style output written by hand, not recorded from a server (the
+VLM is not reachable) - and the network seam is injected, so no test here
+touches the network. Contract:
 ``docs/experiments/services.md`` section 3 (the VLM call path in
 ``scripts/annotation/vlm.py``).
 """
@@ -18,6 +19,9 @@ from PIL import Image
 from conftest import REPO
 
 sys.path.insert(0, str(REPO / "scripts" / "annotation"))
+
+# Synthetic messy replies (the VLM server is unreachable; nothing here is
+# recorded live).
 
 # The six yes/no questions of the yaml's feature_question.
 FEATURE_KEYS = (
@@ -122,6 +126,52 @@ def test_first_object_wins_over_later_prose_braces():
     assert parse_answers(reply) == {"chassis_visible": True}
 
 
+def test_object_after_a_balanced_prose_brace_still_parses():
+    from experiment.services.vlm_client import parse_answers
+
+    reply = 'The tip looks like {forks} to me.\n{"chassis_visible": "yes"}'
+
+    assert parse_answers(reply) == {"chassis_visible": True}
+
+
+def test_object_after_an_unbalanced_prose_brace_still_parses():
+    from experiment.services.vlm_client import parse_answers
+
+    reply = 'The tip is {forks\n{"chassis_visible": "yes"}'
+
+    assert parse_answers(reply) == {"chassis_visible": True}
+
+
+def test_echoed_schema_template_does_not_hide_the_answer():
+    from experiment.services.vlm_client import parse_answers
+
+    reply = (
+        'The schema was {"chassis_visible": true|false, '
+        '"arm_attached_to_vehicle": true|false} and the answer is '
+        '{"chassis_visible": "yes", "arm_attached_to_vehicle": "no"}')
+
+    assert parse_answers(reply) == {
+        "chassis_visible": True, "arm_attached_to_vehicle": False}
+
+
+def test_keys_prefer_an_object_that_answers_them():
+    from experiment.services.vlm_client import parse_answers
+
+    reply = '{"note": "yes"}\n{"chassis_visible": "yes"}'
+
+    assert parse_answers(reply, keys=["chassis_visible"]) == {
+        "chassis_visible": True}
+
+
+def test_braces_inside_a_string_do_not_end_the_object():
+    from experiment.services.vlm_client import parse_answers
+
+    reply = '{"tip": "bucket {wide} and }", "chassis_visible": "yes"}'
+
+    assert parse_answers(reply, keys=["chassis_visible"]) == {
+        "chassis_visible": True}
+
+
 def test_keys_limits_parsing_to_the_requested_questions():
     from experiment.services.vlm_client import parse_answers
 
@@ -134,6 +184,24 @@ def test_non_yes_no_answer_is_unparseable():
 
     with pytest.raises(VlmParseError, match="tip"):
         parse_answers(TIP_REPLY)
+
+
+@pytest.mark.parametrize("value", [2, None, "Yes, clearly visible"])
+def test_non_yes_no_answer_values_are_rejected(value):
+    from experiment.services.vlm_client import VlmParseError, parse_answers
+
+    with pytest.raises(VlmParseError):
+        parse_answers('{"q": %s}' % json.dumps(value))
+
+
+@pytest.mark.parametrize("reply", [
+    '["chassis_visible", "yes"]', "{1, 2}", "42",
+])
+def test_non_object_json_reply_is_unparseable(reply):
+    from experiment.services.vlm_client import VlmParseError, parse_answers
+
+    with pytest.raises(VlmParseError):
+        parse_answers(reply)
 
 
 @pytest.mark.parametrize("reply", [
@@ -199,7 +267,8 @@ def test_verify_sends_the_crop_and_returns_parsed_answers(crop):
 
     call = FakeCall(FENCED_REPLY)
 
-    answers = VlmVerifier(call=call).verify(crop, "FEATURE QUESTION")
+    answers = VlmVerifier(call=call).verify(
+        crop, "FEATURE QUESTION", FEATURE_KEYS)
 
     assert answers["chassis_visible"] is True
     assert answers["front_mast"] is False
@@ -209,6 +278,24 @@ def test_verify_sends_the_crop_and_returns_parsed_answers(crop):
     assert Image.open(io.BytesIO(sent)).size == (7, 5)
 
 
+def test_verify_forwards_keys_to_the_parser(crop):
+    from experiment.services.vlm_client import VlmVerifier
+
+    # The tip answer is not yes/no: parsing it would raise, so a returned
+    # answer proves keys reached the parser.
+    answers = VlmVerifier(call=FakeCall(TIP_REPLY)).verify(
+        crop, "Q", ["chassis_visible"])
+
+    assert answers == {"chassis_visible": True}
+
+
+def test_verify_requires_keys(crop):
+    from experiment.services.vlm_client import VlmVerifier
+
+    with pytest.raises(TypeError):
+        VlmVerifier(call=FakeCall(CLEAN_REPLY)).verify(crop, "Q")
+
+
 def test_verify_reply_without_content_is_unparseable(crop):
     from experiment.services.vlm_client import VlmParseError, VlmVerifier
 
@@ -216,7 +303,7 @@ def test_verify_reply_without_content_is_unparseable(crop):
         return {"choices": []}, 0.1
 
     with pytest.raises(VlmParseError):
-        VlmVerifier(call=call).verify(crop, "Q")
+        VlmVerifier(call=call).verify(crop, "Q", FEATURE_KEYS)
 
 
 def test_verify_does_not_swallow_service_errors(crop):
@@ -226,7 +313,7 @@ def test_verify_does_not_swallow_service_errors(crop):
         raise ConnectionError("vlm down")
 
     with pytest.raises(ConnectionError):
-        VlmVerifier(call=call).verify(crop, "Q")
+        VlmVerifier(call=call).verify(crop, "Q", FEATURE_KEYS)
 
 
 def test_default_call_is_the_shared_vlm_call_path(crop, monkeypatch):
@@ -240,7 +327,7 @@ def test_default_call_is_the_shared_vlm_call_path(crop, monkeypatch):
 
     monkeypatch.setattr(vlm_client, "call_vlm", fake_call)
 
-    answers = vlm_client.VlmVerifier().verify(crop, "Q")
+    answers = vlm_client.VlmVerifier().verify(crop, "Q", FEATURE_KEYS)
 
     assert seen == ["Q"]
     assert answers["telescopic_arm"] is True

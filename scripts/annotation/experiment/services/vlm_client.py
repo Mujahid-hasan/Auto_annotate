@@ -18,7 +18,7 @@ from __future__ import annotations
 import ast
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from PIL import Image
@@ -43,22 +43,20 @@ def encode_image(path: str | Path) -> str:
 
     Any image PIL can read is accepted and re-encoded as JPEG, so the
     ``data:image/jpeg;base64,...`` payload ``call_vlm`` builds is always
-    truthful about its format.
+    truthful about its format. Crop sizing is the caller's contract: no
+    MAX_PIXELS guard is applied here.
     """
     with Image.open(path) as image:
         return encode_jpeg(image.convert("RGB"))
 
 
-def _object_span(text: str) -> str:
-    """The first balanced ``{...}`` block in ``text``.
+def _balanced_span(text: str, start: int) -> str | None:
+    """The balanced ``{...}`` block opening at ``start``, if it closes.
 
     Braces inside JSON strings do not count, so a tip like
-    ``"bucket {wide}"`` cannot end the block early, and prose after the
-    object is ignored.
+    ``"bucket {wide}"`` cannot end the block early. An unbalanced block
+    returns None, leaving later ``{`` positions to be tried.
     """
-    start = text.find("{")
-    if start == -1:
-        raise VlmParseError(f"no JSON object in reply: {text[:120]!r}")
     depth = 0
     in_string = False
     escaped = False
@@ -79,17 +77,15 @@ def _object_span(text: str) -> str:
             depth -= 1
             if depth == 0:
                 return text[start:index + 1]
-    raise VlmParseError(
-        f"unterminated JSON object in reply: {text[start:start + 120]!r}")
+    return None
 
 
-def _load_object(text: str) -> dict:
-    """Parse the reply's first object; fences and prose are just skipped.
+def _parse_object(block: str) -> dict[str, object] | None:
+    """One object from one span, or None.
 
     JSON is tried first, then the same text with trailing commas removed,
     then Python-literal syntax (single quotes, ``True``/``False``).
     """
-    block = _object_span(text)
     for candidate in (block, _TRAILING_COMMA.sub(r"\1", block)):
         try:
             obj = json.loads(candidate)
@@ -100,7 +96,35 @@ def _load_object(text: str) -> dict:
                 continue
         if isinstance(obj, dict):
             return obj
-    raise VlmParseError(f"reply is not a JSON object: {block[:120]!r}")
+    return None
+
+
+def _load_object(text: str, keys: Sequence[str] | None = None
+                 ) -> dict[str, object]:
+    """First parseable object in the reply; fences and prose are skipped.
+
+    Every ``{`` is tried in order, so a prose brace or an echoed schema
+    template before the real answer does not hide it. With ``keys``, the
+    first object containing a requested key wins over an earlier object
+    that parses but answers none of them.
+    """
+    fallback = None
+    for start, char in enumerate(text):
+        if char != "{":
+            continue
+        span = _balanced_span(text, start)
+        if span is None:
+            continue
+        obj = _parse_object(span)
+        if obj is None:
+            continue
+        if keys is None or any(key in obj for key in keys):
+            return obj
+        if fallback is None:
+            fallback = obj
+    if fallback is not None:
+        return fallback
+    raise VlmParseError(f"no JSON object in reply: {text[:120]!r}")
 
 
 def _as_bool(key: str, value) -> bool:
@@ -122,9 +146,10 @@ def parse_answers(text: str, keys: Sequence[str] | None = None
                   ) -> dict[str, bool]:
     """Parse the feature answers out of one messy model reply.
 
-    The first complete JSON object is extracted (markdown fences and prose
-    around it are ignored) and every yes/no answer is normalized to a
-    bool: ``yes``/``y``/``true``/``1`` -> True,
+    Every ``{`` in the reply is tried in order and the first complete
+    object that parses is used (markdown fences and prose around it are
+    ignored); every yes/no answer is normalized to a bool:
+    ``yes``/``y``/``true``/``1`` -> True,
     ``no``/``n``/``false``/``0`` -> False.
 
     With ``keys``, only those questions are parsed and an absent one is
@@ -134,7 +159,7 @@ def parse_answers(text: str, keys: Sequence[str] | None = None
     complete object, or an answer that is not yes/no, raises
     ``VlmParseError``.
     """
-    obj = _load_object(text)
+    obj = _load_object(text, keys)
     if keys is None:
         keys = list(obj)
     answers: dict[str, bool] = {}
@@ -156,7 +181,7 @@ def is_machine(answers: Mapping[str, bool],
     return all(answers.get(key) for key in required)
 
 
-def _reply_text(out) -> str:
+def _reply_text(out: dict) -> str:
     """The assistant text out of one chat-completions response."""
     try:
         content = out["choices"][0]["message"]["content"]
@@ -178,18 +203,21 @@ class VlmVerifier:
     default. Tests inject a fake, so no test touches the server.
     """
 
-    def __init__(self, call=None):
+    def __init__(self, call: Callable[[str, str], tuple[dict, float]]
+                 | None = None):
         self._call = call_vlm if call is None else call
 
     def verify(self, image_path: str | Path, prompt: str,
-               keys: Sequence[str] | None = None) -> dict[str, bool]:
+               keys: Sequence[str]) -> dict[str, bool]:
         """Ask the feature questions about one crop; return the answers.
 
         ``prompt`` is the feature-question text (the yaml's
         ``feature_question``) and ``image_path`` any image PIL can read.
-        ``keys`` is forwarded to ``parse_answers``. A transport error from
-        the call propagates unchanged: it is a service failure, not an
-        unparseable answer.
+        ``keys`` is required - the questions to parse - because the yaml
+        also asks a non-boolean ``tip`` question that must be skipped; it
+        is forwarded to ``parse_answers``. A transport error from the call
+        propagates unchanged: it is a service failure, not an unparseable
+        answer.
         """
         image_b64 = encode_image(image_path)
         out, _seconds = self._call(image_b64, prompt)
