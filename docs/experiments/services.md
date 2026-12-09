@@ -10,6 +10,9 @@ Method:
 - 8090 dashboard: live HTTP probes from this Windows machine (`curl.exe`), its served
   frontend (`/` and `/static/vd-app.js`), and its server source read over read-only SSH
   (`ssh 192.168.55.23`, user `muja`; app runs as `miraz` from `/home/miraz/ai-research`).
+- SAM3 8091 instance (ours): live HTTP probes from this Windows machine
+  (`curl.exe`) and its README read over read-only SSH (`ssh 192.168.55.23`, user
+  `muja`; `/home/muja/sam3-ours`).
 - Detector: the old 9090 ML backend was searched for on this machine (code, the
   Label Studio registration database read-only) and probed (down, §2 history);
   our replacement service was probed live on `192.168.55.23:8092`
@@ -343,8 +346,9 @@ content-match one day; it was not needed).
 
 **Still blocked:** the smoke generation holds no gold frame, so tightening a
 gold frame is not possible today - the client raises the error above and its
-live test skips with that reason. The owner can put gold frames into a
-generation on 8091 or add an upload route.
+live test skips after finding the frame absent from the generation's frame list
+(only that absence is a skip; HTTP, auth, transport and contract errors fail).
+The owner can put gold frames into a generation on 8091 or add an upload route.
 
 ### Endpoints
 

@@ -23,9 +23,11 @@ HTTP goes through ``urllib.request`` like the rest of the annotation
 scripts. Every call carries the ``X-Annotator`` identity header (one name
 is one annotate session). Exactly one retry is made on a connection
 error: a timeout or an HTTP error is a service failure, not a flaky
-socket, and is never retried. Both endpoints write nothing, so a retry
-cannot duplicate work. Transport and protocol failures surface as
-``ServiceError`` naming the URL.
+socket, and is never retried. ``/api/sam`` and ``/api/find_all`` write
+nothing, and ``/api/nav`` only moves this annotator's session position,
+so a retry cannot duplicate work. Transport and protocol failures surface
+as ``ServiceError`` naming the URL; a mask larger than its prompt raises
+``GrownMaskError`` (a model outcome, not a transport failure).
 """
 from __future__ import annotations
 
@@ -54,6 +56,20 @@ DEFAULT_ANNOTATOR = "autoannot-experiment"
 
 # One retry after a dropped connection, with a short pause first.
 _RETRY_BACKOFF_S = 0.5
+
+
+class GrownMaskError(ServiceError):
+    """SAM3 answered with a mask LARGER than the prompt box.
+
+    A model outcome, not a transport failure, so the message names the two
+    boxes and never the service URL. The tighten stage counts it as a
+    failed refinement and keeps the original box - a "tighten" must never
+    enlarge or merge a good detection.
+    """
+
+
+def _area(xyxy: tuple[float, float, float, float]) -> float:
+    return (xyxy[2] - xyxy[0]) * (xyxy[3] - xyxy[1])
 
 
 class _Frame(NamedTuple):
@@ -145,16 +161,34 @@ def _object(payload: object, url: str) -> dict:
     return payload
 
 
+def _count(raw: object) -> int | None:
+    """A JSON integer as an int, or None.
+
+    ``int(True)`` is 1 and ``int(0.9)`` is 0 - both would silently point
+    at the wrong frame or size - so bools, fractions and non-finite
+    numbers are rejected instead of coerced.
+    """
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return None
+    value = float(raw)
+    if not math.isfinite(value) or value != int(value):
+        return None
+    return int(value)
+
+
 def _frame_of(payload: object, url: str) -> _Frame:
     """The frame fields of a /api/state or /api/nav reply."""
     data = _object(payload, url)
-    try:
-        return _Frame(int(data["image_idx"]), str(data["image_key"]),
-                      int(data["src_w"]), int(data["src_h"]))
-    except (KeyError, TypeError, ValueError):
+    idx = _count(data.get("image_idx"))
+    w = _count(data.get("src_w"))
+    h = _count(data.get("src_h"))
+    key = data.get("image_key")
+    if (idx is None or w is None or h is None or w <= 0 or h <= 0
+            or not isinstance(key, str) or not key):
         raise ServiceError(
             f"sam3 {url}: reply has no usable frame "
-            f"(image_idx, image_key, src_w, src_h)") from None
+            f"(image_idx, image_key, src_w, src_h)")
+    return _Frame(idx, key, w, h)
 
 
 def _mask_box(payload: object, url: str
@@ -280,7 +314,14 @@ class Sam3Client:
         mask as a ``Box`` whose class is the prompt's (a client answer
         never changes identity) and whose geometry is the mask's, tagged
         ``sources=("tighten",)``. ``cls`` is not sent: ``/api/sam``'s box
-        prompt carries no class. Raises ``ServiceError`` on any failure.
+        prompt carries no class.
+
+        A mask covering MORE area than the prompt raises
+        ``GrownMaskError`` instead of being returned: the stage then keeps
+        the original box, so a grown mask can never enlarge or merge a
+        good detection. The reply's ``grew`` flag is not used - its exact
+        semantics are undocumented - the area comparison is the rule.
+        ``ServiceError`` is raised on a service failure.
         """
         frame = self._frame(image_path)
         reply = self._post_json(self.sam_url, {
@@ -291,6 +332,12 @@ class Sam3Client:
             "window": None,
         })
         xyxy, score = _mask_box(reply, self.sam_url)
+        prompt_area, mask_area = _area(box.xyxy), _area(xyxy)
+        if mask_area > prompt_area:
+            raise GrownMaskError(
+                f"sam3 mask {list(xyxy)} (area {mask_area:g}) is larger "
+                f"than the prompt box {list(box.xyxy)} "
+                f"(area {prompt_area:g})")
         return Box(cls, xyxy, score, ("tighten",))
 
     def find_all(self, image_path: str | Path, concept: str,
@@ -309,6 +356,13 @@ class Sam3Client:
         if not isinstance(concept, str) or not concept.strip():
             raise ValueError("concept must be a non-empty string")
         text = concept.strip()
+        try:
+            threshold = float(min_score)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f"min_score must be a number, not {min_score!r}") from None
+        if not math.isfinite(threshold):
+            raise ValueError(f"min_score must be finite, not {min_score!r}")
         frame = self._frame(image_path)
         reply = self._post_json(self.find_all_url, {
             "image_idx": frame.idx,
@@ -316,7 +370,7 @@ class Sam3Client:
             "area": [0, 0, frame.w, frame.h],
             "text": text,
         })
-        return _found_boxes(reply, self.find_all_url, text, min_score)
+        return _found_boxes(reply, self.find_all_url, text, threshold)
 
     def _frame(self, image_path: str | Path) -> _Frame:
         """Resolve a local frame path to the server frame it names.

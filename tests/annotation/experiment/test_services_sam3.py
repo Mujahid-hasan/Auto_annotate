@@ -22,6 +22,7 @@ import os
 import sys
 import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -119,6 +120,21 @@ FIND_ALL_RESPONSE = {
     "text": "excavator",
     "tiles": 27,
     "used": "\u201cexcavator\u201d",
+}
+
+# SYNTHETIC - no grown mask was recorded from 8091, so this is built from
+# the documented /api/sam response shape: the mask box is larger than the
+# prompt box it would answer ([100,100,200,200], area 10000).
+GROWN_SAM_RESPONSE = {
+    "cached": False,
+    "decode_ms": 20.0,
+    "encode_ms": 0.0,
+    "grew": True,
+    "masks": [{"area": 18200, "box": [90, 90, 220, 230],
+               "polygons": [], "score": 0.8, "touches": []}],
+    "model": "sam3.pt",
+    "total_ms": 20.0,
+    "window": [0, 0, 512, 512],
 }
 
 
@@ -224,6 +240,29 @@ def test_tighten_area_never_exceeds_the_input_box_area(urlopen):
         return (xyxy[2] - xyxy[0]) * (xyxy[3] - xyxy[1])
 
     assert area(out.xyxy) <= area(box.xyxy)
+
+
+def test_tighten_raises_when_the_best_mask_is_larger_than_the_prompt(urlopen):
+    """A grown mask must never replace a box: raise, so the stage keeps it.
+
+    The fixture is synthetic (no grown reply was recorded from 8091); the
+    error is a model outcome, so it names the boxes, not the service URL.
+    """
+    from experiment.services import ServiceError
+    from experiment.services.sam3 import GrownMaskError
+
+    urlopen.side_effect = FakeServer(
+        **{"/api/state": STATE_FRAME0, "/api/sam": GROWN_SAM_RESPONSE})
+
+    with pytest.raises(GrownMaskError) as excinfo:
+        _client().tighten(FRAME0, _box(xyxy=(100.0, 100.0, 200.0, 200.0)),
+                          "telehandler")
+
+    assert isinstance(excinfo.value, ServiceError)
+    message = str(excinfo.value)
+    assert "larger than the prompt box" in message
+    assert BASE not in message
+
 
 
 def test_tighten_sends_the_recorded_box_prompt(urlopen):
@@ -369,6 +408,29 @@ def test_find_all_can_filter_at_a_min_score(urlopen):
     assert [box.score for box in boxes] == [0.9741, 0.961, 0.9331]
 
 
+def test_find_all_coerces_a_numeric_min_score(urlopen):
+    urlopen.side_effect = FakeServer(**{
+        "/api/state": STATE_FRAME0,
+        "/api/find_all": FIND_ALL_RESPONSE,
+    })
+
+    boxes = _client().find_all(FRAME0, "excavator", min_score="0.9")
+
+    assert [box.score for box in boxes] == [0.9741, 0.961, 0.9331]
+
+
+@pytest.mark.parametrize("min_score", [
+    float("nan"), float("inf"), "high", None,
+], ids=["nan", "inf", "string", "none"])
+def test_find_all_rejects_a_bad_min_score(urlopen, min_score):
+    """A NaN threshold would silently filter everything: reject it."""
+    with pytest.raises(ValueError) as excinfo:
+        _client().find_all(FRAME0, "excavator", min_score=min_score)
+
+    assert "min_score" in str(excinfo.value)
+    urlopen.assert_not_called()
+
+
 def test_find_all_without_the_found_key_is_a_service_error(urlopen):
     from experiment.services import ServiceError
 
@@ -486,6 +548,44 @@ def test_a_frame_the_server_does_not_hold_is_a_service_error(urlopen):
     assert "not_on_the_server.jpg" in message
     assert BASE in message
     assert "/api/sam" not in server.paths
+
+
+def test_navigation_landing_on_another_frame_is_a_service_error(urlopen):
+    """The frame list and the session moved apart: never prompt the wrong one."""
+    from experiment.services import ServiceError
+
+    urlopen.side_effect = FakeServer(**{
+        "/api/state": STATE_FRAME0,
+        "/api/frames": FRAMES_RESPONSE,
+        "/api/nav": {**NAV_RESPONSE, "image_idx": 0},
+    })
+
+    with pytest.raises(ServiceError) as excinfo:
+        _client().tighten(FRAME1, _box(), "telehandler")
+
+    assert "asked for image 2" in str(excinfo.value)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("image_idx", True),
+    ("image_idx", 0.9),
+    ("src_w", float("inf")),
+    ("src_h", "2619"),
+    ("image_key", ""),
+], ids=["bool-index", "fractional-index", "inf-width", "string-height",
+        "empty-key"])
+def test_a_malformed_state_frame_field_is_a_service_error(
+        urlopen, field, value):
+    """int(True) is 1 and int(0.9) is 0: they must be rejected, not coerced."""
+    from experiment.services import ServiceError
+
+    urlopen.side_effect = FakeServer(
+        **{"/api/state": {**STATE_FRAME0, field: value}})
+
+    with pytest.raises(ServiceError) as excinfo:
+        _client().tighten(FRAME0, _box(), "telehandler")
+
+    assert "no usable frame" in str(excinfo.value)
 
 
 def test_no_open_generation_is_a_service_error(urlopen):
@@ -617,17 +717,20 @@ def test_connection_error_after_the_retry_raises_service_error(
 def test_live_tighten_on_a_gold_frame():
     """Tighten one known gold box on our own instance.
 
-    In this environment it skips: the 8091 smoke generation holds two
-    copied frames (20260205_001024__2078298.jpg,
-    20260205_043124__2079859.jpg) that are not in the gold set, and the
-    server has no upload route - the client raises ServiceError naming the
-    gold frame, and that message becomes the skip reason. It runs as soon
-    as the server holds the frame.
+    Only a frame the server genuinely lacks is a skip: the open
+    generation's frame list is queried first, and in this environment it
+    holds two copied frames (20260205_001024__2078298.jpg,
+    20260205_043124__2079859.jpg) that are not in the gold set, so the
+    gold frame is absent and the test skips naming it. Transport, HTTP,
+    contract and auth errors are NOT caught: once the frame exists, a
+    500, a 401, a timeout or a down server fails the test instead of
+    hiding as a skip.
     """
-    from experiment.services import ServiceError
     from experiment.services.sam3 import Sam3Client
     from experiment.stages import Box
 
+    server = "http://192.168.55.23:8091"
+    annotator = "experiment-dev"
     index = json.loads(
         (REPO / "reports" / "annotation" / "gold_set" / "frame_index.json")
         .read_text(encoding="utf-8"))
@@ -638,11 +741,14 @@ def test_live_tighten_on_a_gold_frame():
     annotation = gold["annotation"]["frames"][name]["boxes"][0]
     box = Box(annotation["class"], tuple(annotation["box_xyxy"]), 1.0)
 
-    try:
-        out = Sam3Client("http://192.168.55.23:8091",
-                         annotator="experiment-dev",
-                         timeout_s=60.0).tighten(Path(path), box, box.cls)
-    except ServiceError as exc:
-        pytest.skip(str(exc))
+    request = urllib.request.Request(
+        server + "/api/frames", headers={"X-Annotator": annotator})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        rows = json.loads(response.read())["rows"]
+    if name not in {row.get("name") for row in rows}:
+        pytest.skip(f"gold frame {name!r} is not on {server}")
+
+    out = Sam3Client(server, annotator=annotator,
+                     timeout_s=60.0).tighten(Path(path), box, box.cls)
     assert isinstance(out, Box)
     assert out.xyxy[2] > out.xyxy[0] and out.xyxy[3] > out.xyxy[1]
