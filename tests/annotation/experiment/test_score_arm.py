@@ -133,7 +133,7 @@ def _prediction(frame, boxes):
     }
 
 
-def _make_run(tmp_path, bench, *, frames, predictions, split="pilot",
+def _make_run(tmp_path, bench, *, frames, predictions, split="custom",
               run_id=RUN_ID, gpu_s_total=12.0, wall_s_total=24.0,
               peak_vram_mb=2048.0, exit_status="ok", summary=True):
     from experiment.record import RunStore
@@ -182,6 +182,17 @@ def _score(tmp_path, bench, run_dir, **overrides):
     )
     kwargs.update(overrides)
     return score_run(run_dir, **kwargs)
+
+
+def _split_frames(bench, part):
+    return json.loads(bench.lock.read_text(encoding="utf-8"))["split"][part]
+
+
+def _relock(bench):
+    """Re-hash deliberately modified gold files so the lock check passes."""
+    from lock_benchmark import write_lock
+
+    write_lock(bench.gold_dir, bench.lock, seed=SEED)
 
 
 GOLDEN_FRAMES = ["frame_00.jpg"]
@@ -241,7 +252,8 @@ def test_hand_computed_fixture(tmp_path, bench):
 
     assert results["iou_threshold"] == 0.5
     assert results["arm"] == "A1"
-    assert results["split"] == "pilot"
+    # A crafted frame list is an explicit "custom" run, not a benchmark split.
+    assert results["split"] == "custom"
     assert results["run_id"] == RUN_ID
 
     # B5's mean IoU is exactly on its bar (0.65 >= 0.65) but the tightness
@@ -445,8 +457,11 @@ def test_predictions_sidecar_hash_is_verified(tmp_path, bench):
 
 
 def test_sealed_run_requires_the_predictions_hash(tmp_path, bench):
-    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
-                        predictions=GOLDEN_PREDICTIONS, split="sealed")
+    sealed = _split_frames(bench, "sealed")
+    run_dir = _make_run(tmp_path, bench, frames=sealed,
+                        predictions=[_prediction(frame, [])
+                                     for frame in sealed],
+                        split="sealed")
 
     with pytest.raises(ValueError, match="predictions.sha256"):
         _score(tmp_path, bench, run_dir)
@@ -501,6 +516,160 @@ def test_a_failed_run_is_refused(tmp_path, bench):
 
     with pytest.raises(ValueError, match="failed"):
         _score(tmp_path, bench, run_dir)
+
+
+# --- Locked inputs, not just the CLI defaults ------------------------------
+
+def test_an_identical_manifest_copy_is_accepted(tmp_path, bench):
+    """Overrides are allowed - unverified ones are not."""
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+    copy = tmp_path / "manifest_copy.json"
+    copy.write_bytes(bench.manifest.read_bytes())
+
+    _score(tmp_path, bench, run_dir, manifest_path=copy)
+
+
+@pytest.mark.parametrize("kind", ["manifest", "references"])
+def test_an_override_outside_the_lock_is_rejected(tmp_path, bench, kind):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+    source = bench.manifest if kind == "manifest" else bench.references
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    if kind == "manifest":
+        payload["frames"][0]["states"]["person"] = "unannotated"
+    else:
+        payload["person"]["frame_00.jpg"].append(
+            {"box_xyxy": [500.0, 500.0, 510.0, 510.0],
+             "status": "good", "drawn": True})
+    modified = tmp_path / f"modified_{kind}.json"
+    modified.write_text(json.dumps(payload), encoding="utf-8")
+
+    override = ({"manifest_path": modified} if kind == "manifest"
+                else {"references_path": modified})
+    with pytest.raises(ValueError, match=f"modified_{kind}"):
+        _score(tmp_path, bench, run_dir, **override)
+
+
+# --- The run's split claim -------------------------------------------------
+
+@pytest.mark.parametrize("split, parts", [
+    ("pilot", ("pilot",)),
+    ("sealed", ("sealed",)),
+    ("all", ("pilot", "sealed")),
+])
+def test_a_run_must_cover_its_locked_split(tmp_path, bench, split, parts):
+    frames = [name for part in parts for name in _split_frames(bench, part)]
+    run_dir = _make_run(tmp_path, bench, frames=frames,
+                        predictions=[_prediction(frame, [])
+                                     for frame in frames],
+                        split=split)
+    if split == "sealed":
+        digest = hashlib.sha256(
+            (run_dir / "predictions.jsonl").read_bytes()).hexdigest()
+        (run_dir / "predictions.sha256").write_text(
+            f"{digest}  predictions.jsonl\n", encoding="utf-8")
+
+    results = _score(tmp_path, bench, run_dir)
+
+    assert results["split"] == split
+
+
+def test_a_sealed_claim_over_pilot_frames_is_rejected(tmp_path, bench):
+    pilot = _split_frames(bench, "pilot")
+    run_dir = _make_run(tmp_path, bench, frames=pilot,
+                        predictions=[_prediction(frame, [])
+                                     for frame in pilot],
+                        split="sealed")
+
+    with pytest.raises(ValueError, match="split"):
+        _score(tmp_path, bench, run_dir)
+
+
+# --- Sidecar encoding ------------------------------------------------------
+
+def test_a_bom_prefixed_predictions_sidecar_is_read(tmp_path, bench):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+    digest = hashlib.sha256(
+        (run_dir / "predictions.jsonl").read_bytes()).hexdigest()
+    # PowerShell's default on Windows: UTF-8 with a BOM.
+    (run_dir / "predictions.sha256").write_text(
+        f"{digest}  predictions.jsonl\n", encoding="utf-8-sig")
+
+    _score(tmp_path, bench, run_dir)
+
+
+def test_an_undecodable_predictions_sidecar_names_the_file(tmp_path, bench):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+    (run_dir / "predictions.sha256").write_bytes(
+        b"\xff\xfe" + "hash  predictions.jsonl\n".encode("utf-16-le"))
+
+    with pytest.raises(ValueError, match="predictions.sha256"):
+        _score(tmp_path, bench, run_dir)
+
+
+# --- Value validation ------------------------------------------------------
+
+@pytest.mark.parametrize("rate", [float("nan"), float("inf"), -1.0])
+def test_an_invalid_usd_rate_is_rejected(tmp_path, bench, rate):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    with pytest.raises(ValueError, match="usd_per_gpu_hour"):
+        _score(tmp_path, bench, run_dir, usd_per_gpu_hour=rate)
+
+
+def test_a_non_numeric_bar_minimum_is_rejected(tmp_path, bench):
+    bars = json.loads(bench.bars.read_text(encoding="utf-8"))
+    bars["bars"]["B1"]["per_class_min"]["person"] = "0.85"
+    bench.bars.write_text(json.dumps(bars), encoding="utf-8")
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    with pytest.raises(ValueError, match="per_class_min"):
+        _score(tmp_path, bench, run_dir)
+
+
+@pytest.mark.parametrize("field, value", [("drawn", "false"), ("status", 1)])
+def test_reference_field_types_are_checked(tmp_path, bench, field, value):
+    payload = json.loads(bench.references.read_text(encoding="utf-8"))
+    payload["person"]["frame_00.jpg"][0][field] = value
+    bench.references.write_text(json.dumps(payload), encoding="utf-8")
+    _relock(bench)
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    with pytest.raises(ValueError, match=field):
+        _score(tmp_path, bench, run_dir)
+
+
+def test_a_non_finite_reference_coordinate_is_rejected(tmp_path, bench):
+    payload = json.loads(bench.references.read_text(encoding="utf-8"))
+    payload["person"]["frame_00.jpg"][0]["box_xyxy"] = [
+        0.0, 0.0, float("nan"), 10.0]
+    bench.references.write_text(json.dumps(payload), encoding="utf-8")
+    _relock(bench)
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    with pytest.raises(ValueError, match="box_xyxy"):
+        _score(tmp_path, bench, run_dir)
+
+
+# --- One read for parsing and hashing --------------------------------------
+
+def test_read_predictions_returns_the_bytes_it_parsed(tmp_path, bench):
+    from score_arm import read_predictions
+
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    records, raw = read_predictions(run_dir / "predictions.jsonl")
+
+    assert raw == (run_dir / "predictions.jsonl").read_bytes()
+    assert [record["frame"] for record in records] == GOLDEN_FRAMES
 
 
 # --- CLI -------------------------------------------------------------------

@@ -3,8 +3,9 @@
 
 Reads a finished run directory (``run.json`` + ``predictions.jsonl`` +
 ``summary.json``) and the locked benchmark inputs, verifies every input
-against the benchmark lock (the lock's own hashes, the lock hash recorded in
-``run.json``, and the sealed ``predictions.sha256`` when present), matches
+against the benchmark lock (the lock's own hashes - including any
+``--manifest``/``--references`` override - the lock hash and split recorded
+in ``run.json``, and the sealed ``predictions.sha256`` when present), matches
 predictions to gold boxes per class (greedy one-to-one, IoU >= 0.5) and
 writes ``results.json`` with the Section 5.1 metrics, the Section 5.2 bars
 pass/fail and the hashes of every consumed input.
@@ -23,7 +24,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import statistics
 import sys
 from dataclasses import dataclass, field
@@ -122,12 +125,22 @@ def load_manifest(path: str | Path) -> tuple[list[str], dict[str, dict[str, str]
     return order, states
 
 
+def _finite_number(where: str, value: object) -> float:
+    """A finite number, rejecting booleans (record._number's contract)."""
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(value)):
+        raise ValueError(f"{where}: expected a finite number, got {value!r}")
+    return float(value)
+
+
 def load_gold_references(path: str | Path) -> dict[str, dict[str, list[Det]]]:
     """Read gold_references.json as class -> frame -> human gold boxes.
 
     A reference is gold when the human marked it ``good`` and it is not a
-    merged detector box (``drawn`` is false). The merged detector boxes are
-    the B1 baseline, never ground truth.
+    merged detector box (``drawn`` is false; a missing ``drawn`` is human
+    shorthand). The merged detector boxes are the B1 baseline, never ground
+    truth. Field types are validated so a malformed reference can never be
+    silently counted as gold.
     """
     payload = _read_json(path, "references")
     unknown = sorted(set(payload) - set(CLASSES))
@@ -153,26 +166,42 @@ def load_gold_references(path: str | Path) -> dict[str, dict[str, list[Det]]]:
                     raise ValueError(
                         f"{where}: expected an object, got {box!r}")
                 xyxy = box.get("box_xyxy")
-                if (not isinstance(xyxy, list) or len(xyxy) != 4
-                        or not all(
-                            isinstance(value, (int, float))
-                            and not isinstance(value, bool)
-                            for value in xyxy)):
+                if not isinstance(xyxy, list) or len(xyxy) != 4:
                     raise ValueError(
                         f"{where}.box_xyxy: expected 4 numbers, "
                         f"got {xyxy!r}")
-                if box.get("status") == "good" and box.get("drawn") is not False:
-                    kept.append(Det(cls, tuple(float(value) for value in xyxy)))
+                coords = tuple(
+                    _finite_number(f"{where}.box_xyxy[{axis}]", value)
+                    for axis, value in enumerate(xyxy))
+                status = box.get("status")
+                if not isinstance(status, str) or not status:
+                    raise ValueError(
+                        f"{where}.status: expected a non-empty string, "
+                        f"got {status!r}")
+                drawn = box.get("drawn", True)
+                if not isinstance(drawn, bool):
+                    raise ValueError(
+                        f"{where}.drawn: expected a boolean, got {drawn!r}")
+                if status == "good" and drawn:
+                    kept.append(Det(cls, coords))
             gold[cls][frame] = kept
     return gold
 
 
-def read_predictions(path: str | Path) -> list[dict]:
-    """Read predictions.jsonl, validating every record against the schema."""
+def read_predictions(path: str | Path) -> tuple[list[dict], bytes]:
+    """Read predictions.jsonl once; returns (records, the raw bytes read).
+
+    Parsing and hashing share this single read, so the sealed predictions
+    hash is checked against exactly the bytes that were scored.
+    """
     try:
-        text = Path(path).read_text(encoding="utf-8")
+        raw = Path(path).read_bytes()
     except OSError as exc:
         raise ValueError(f"{path}: cannot read predictions: {exc}") from exc
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path}: not UTF-8 text: {exc}") from exc
     records: list[dict] = []
     for lineno, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -186,7 +215,7 @@ def read_predictions(path: str | Path) -> list[dict]:
         except ValueError as exc:
             raise ValueError(f"{path}:{lineno}: {exc}") from exc
         records.append(record)
-    return records
+    return records, raw
 
 
 def _check_prediction_frames(run_frames: list[str],
@@ -215,9 +244,13 @@ def _check_prediction_frames(run_frames: list[str],
 def _sidecar_hash(path: Path) -> str:
     """The hex digest from a sha256sum-style file: '<hex>  predictions.jsonl'."""
     try:
-        text = path.read_text(encoding="utf-8")
+        # utf-8-sig: PowerShell writes UTF-8 with a BOM by default (the same
+        # convention run_arm.py follows for its text inputs).
+        text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise ValueError(f"{path}: cannot read: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{path}: not UTF-8 text: {exc}") from exc
     tokens = text.split()
     token = tokens[0].lower() if tokens else ""
     if len(token) != 64 or any(
@@ -227,23 +260,110 @@ def _sidecar_hash(path: Path) -> str:
     return token
 
 
-def _check_predictions_hash(run_dir: Path, predictions_path: Path,
+def _check_predictions_hash(run_dir: Path, predictions_digest: str,
                             run_meta: dict) -> None:
-    """Verify the sealed predictions hash; a sealed run must have one."""
+    """Verify the sealed predictions hash; a sealed run must have one.
+
+    ``predictions_digest`` is the sha256 of the exact bytes that were parsed,
+    never a re-read of the file.
+    """
     sidecar = run_dir / "predictions.sha256"
-    actual = sha256_of(predictions_path)["sha256"]
     if sidecar.is_file():
         recorded = _sidecar_hash(sidecar)
-        if recorded != actual:
+        if recorded != predictions_digest:
             raise ValueError(
                 f"{sidecar}: predictions.sha256 mismatch: recorded "
-                f"{recorded}, actual {actual} - the predictions changed "
-                "after they were hashed (plan 5.5)")
+                f"{recorded}, actual {predictions_digest} - the predictions "
+                "changed after they were hashed (plan 5.5)")
         return
     if run_meta["split"] == "sealed":
         raise ValueError(
             f"{run_dir}: sealed run without predictions.sha256 - hash the "
             "predictions before scoring (plan 5.5)")
+
+
+# --- Locked-input checks ---------------------------------------------------
+
+# The benchmark split each recorded run split must cover. "custom" is an
+# explicit frame list (--frames-file) and is not tied to a benchmark split.
+SPLIT_PARTS = {"pilot": ("pilot",), "sealed": ("sealed",),
+               "all": ("pilot", "sealed")}
+
+
+def _check_run_split(run_meta: dict, lock: dict, run_json_path: Path,
+                     lock_path: Path) -> None:
+    """A run claiming a benchmark split must cover exactly that split.
+
+    Without this a run.json claiming ``sealed`` over pilot (or arbitrary)
+    frames would flow into the decision.
+    """
+    split = run_meta["split"]
+    if split == "custom":
+        return
+    parts = SPLIT_PARTS.get(split)
+    if parts is None:
+        raise ValueError(
+            f"{run_json_path}: split {split!r} is not one of "
+            f"{', '.join(SPLIT_PARTS)}, custom")
+    section = lock.get("split")
+    if not isinstance(section, dict):
+        raise ValueError(
+            f"{lock_path}: split: expected an object, got {section!r}")
+    declared: set[str] = set()
+    for part in parts:
+        names = section.get(part)
+        if not isinstance(names, list) or not all(
+                isinstance(name, str) for name in names):
+            raise ValueError(
+                f"{lock_path}: split.{part}: expected a list of frame "
+                f"names, got {names!r}")
+        declared.update(names)
+    frames = set(run_meta["frames"])
+    if frames != declared:
+        missing = sorted(declared - frames)
+        extra = sorted(frames - declared)
+        raise ValueError(
+            f"{run_json_path}: split {split!r} does not match {lock_path}: "
+            f"run has {len(frames)} frame(s), the locked split "
+            f"{len(declared)}; missing {missing[:3]}, unexpected {extra[:3]}")
+
+
+def _check_locked_override(name: str, path: Path, lock: dict,
+                           lock_path: Path) -> None:
+    """A scorer input must be the locked file, wherever the CLI points it.
+
+    The benchmark check verifies ``<gold-dir>/<name>``, but --manifest and
+    --references can point elsewhere: the actual path is re-hashed against
+    the lock so an override can never bypass it.
+    """
+    files = lock.get("files")
+    entry = files.get(name) if isinstance(files, dict) else None
+    if not isinstance(entry, dict) or not isinstance(entry.get("sha256"), str):
+        raise ValueError(f"{lock_path}: files.{name}: missing from the lock")
+    actual = sha256_of(path)["sha256"]
+    if actual != entry["sha256"]:
+        raise ValueError(
+            f"{path}: sha256 {actual} does not match the hash locked in "
+            f"{lock_path} ({entry['sha256']}) - a scorer input was "
+            "overridden or modified")
+
+
+def _check_rate(usd_per_gpu_hour):
+    """The USD rate must be a finite non-negative number (or None).
+
+    NaN/inf would land in results.json as non-standard JSON and break every
+    strict reader (the dashboard included).
+    """
+    if usd_per_gpu_hour is None:
+        return None
+    if (isinstance(usd_per_gpu_hour, bool)
+            or not isinstance(usd_per_gpu_hour, (int, float))
+            or not math.isfinite(usd_per_gpu_hour)
+            or usd_per_gpu_hour < 0):
+        raise ValueError(
+            "usd_per_gpu_hour: expected a finite number >= 0, "
+            f"got {usd_per_gpu_hour!r}")
+    return float(usd_per_gpu_hour)
 
 
 # --- Scoring ---------------------------------------------------------------
@@ -351,6 +471,12 @@ def evaluate_bars(*, per_class: dict, micro: dict, mean_iou_value,
                 if cls not in per_class:
                     raise ValueError(
                         f"bars.{bar_id}.per_class_min: unknown class {cls!r}")
+                if (isinstance(minimum, bool)
+                        or not isinstance(minimum, (int, float))
+                        or not math.isfinite(minimum)):
+                    raise ValueError(
+                        f"bars.{bar_id}.per_class_min.{cls}: expected a "
+                        f"finite number, got {minimum!r}")
                 value = per_class[cls][metric]
                 per[cls] = {"value": value, "min": minimum,
                             "pass": value is not None and value >= minimum}
@@ -437,9 +563,10 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
     """Score one finished run and write its results.json; returns the payload.
 
     Every input is verified before a single number is computed: the gold files
-    against the benchmark lock, the lock against the hash run.json recorded,
-    and the predictions against their sealed sidecar hash when one exists.
-    Any mismatch raises ValueError naming the file.
+    against the benchmark lock (the actual paths read, not only the gold-dir
+    defaults), the lock hash and split claim recorded in run.json, and the
+    predictions against their sealed sidecar hash when one exists. Any
+    mismatch raises ValueError naming the file.
     """
     run_dir = Path(run_dir)
     gold_dir = Path(gold_dir)
@@ -451,6 +578,7 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
                        else gold_dir / "gold_references.json")
     bars_path = Path(bars_path)
     out = _results_path(run_dir, out_path)
+    usd_per_gpu_hour = _check_rate(usd_per_gpu_hour)
 
     # 1. The run itself: a complete, successful run against a locked benchmark.
     run_json_path = run_dir / "run.json"
@@ -489,9 +617,17 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
             f"{run_json_path}: benchmark_lock_sha256 "
             f"{run_meta['benchmark_lock_sha256']!r} does not match "
             f"{lock_path} ({lock_digest})")
+    _check_run_split(run_meta, lock, run_json_path, lock_path)
+    # The benchmark check above verified <gold-dir>; the paths actually read
+    # may be CLI overrides, so seal them against the lock too.
+    _check_locked_override(
+        "gold_manifest.json", manifest_path, lock, lock_path)
+    _check_locked_override(
+        "gold_references.json", references_path, lock, lock_path)
 
     predictions_path = run_dir / "predictions.jsonl"
-    predictions = read_predictions(predictions_path)
+    predictions, predictions_raw = read_predictions(predictions_path)
+    predictions_digest = hashlib.sha256(predictions_raw).hexdigest()
     by_frame = _check_prediction_frames(run_meta["frames"], predictions)
 
     summary_path = run_dir / "summary.json"
@@ -515,7 +651,7 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
             f"does not cover the {len(run_meta['frames'])} frame(s) in "
             "run.json")
 
-    _check_predictions_hash(run_dir, predictions_path, run_meta)
+    _check_predictions_hash(run_dir, predictions_digest, run_meta)
 
     # 2. The benchmark: locked manifest states + human gold references.
     _, states = load_manifest(manifest_path)
@@ -592,15 +728,16 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
         tightness_values=overall["tightness"], config=bars_config)
 
     inputs = {
-        name: sha256_of(path) for name, path in (
-            ("run_json", run_json_path),
-            ("predictions_jsonl", predictions_path),
-            ("summary_json", summary_path),
-            ("gold_manifest_json", manifest_path),
-            ("gold_references_json", references_path),
-            ("benchmark_lock_json", lock_path),
-            ("bars_json", bars_path),
-        )}
+        "run_json": sha256_of(run_json_path),
+        # The digest of the bytes that were parsed and scored, not a re-read.
+        "predictions_jsonl": {"sha256": predictions_digest,
+                              "bytes": len(predictions_raw)},
+        "summary_json": sha256_of(summary_path),
+        "gold_manifest_json": sha256_of(manifest_path),
+        "gold_references_json": sha256_of(references_path),
+        "benchmark_lock_json": sha256_of(lock_path),
+        "bars_json": sha256_of(bars_path),
+    }
 
     results = {
         "schema": RESULTS_SCHEMA_VERSION,
