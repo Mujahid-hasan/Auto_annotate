@@ -342,6 +342,49 @@ def parse_gpu_sample(stdout, host, now_ts=None, path=None, limit=None):
                          path=path, limit=limit)
 
 
+_AGENT_NUMERIC_FIELDS = ("total_mib", "used_mib", "util_pct", "util_mem_pct",
+                        "power_w", "temp_c")
+
+
+def parse_agent_status(body, host, now_ts=None, path=None, limit=None):
+    """Parse the HTTP agent's JSON into the same stored sample schema.
+
+    Measurements come from the agent; every card still passes the same
+    plausibility gate as the SSH CSV path, and the sample is stamped with
+    the store's clock, not the agent's.
+    """
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    if not isinstance(body, dict):
+        raise ValueError("agent payload must be a JSON object")
+    raw = body.get("gpus")
+    if not isinstance(raw, list):
+        raise ValueError("agent payload has no gpus list")
+    gpus = []
+    for row in raw:
+        if not isinstance(row, dict):
+            raise ValueError("agent gpus entry must be an object")
+        try:
+            index = int(row.get("index"))
+        except (TypeError, ValueError):
+            continue
+        if index not in HOSTS[host]["gpu_indices"]:
+            continue  # outside the measured inventory
+        card = {"index": index, "name": row.get("name") or None}
+        for field in _AGENT_NUMERIC_FIELDS:
+            value = row.get(field)
+            card[field] = (value if isinstance(value, (int, float))
+                           and not isinstance(value, bool) else None)
+        card["mib"] = card["used_mib"]
+        if not _card_is_valid(card, host):
+            raise ValueError(f"implausible agent row for GPU {index} on {host}")
+        gpus.append(card)
+    if not gpus:
+        raise ValueError("agent returned no GPUs from the measured inventory")
+    return append_sample({"ts": now_ts or now(), "host": host, "gpus": gpus},
+                         path=path, limit=limit)
+
+
 def record_failure(host, reason, path=None):
     """A failed probe is recorded honestly: timestamped, zero rows, with error."""
     if host not in HOSTS:

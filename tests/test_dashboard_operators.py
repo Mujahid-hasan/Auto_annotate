@@ -339,3 +339,35 @@ def test_unknown_host_is_refused(paths):
         operators.ssh_sample_allowed("evil-host", state_path=paths / "s.json")
     with pytest.raises(ValueError):
         operators.record_ssh_attempt("evil-host", False, state_path=paths / "s.json")
+
+AGENT_BODY = {"ts": "2026-12-10T00:00:00+00:00", "hostname": "megabeast",
+              "gpus": [{"index": 0, "name": "NVIDIA RTX A5000", "total_mib": 24564,
+                        "used_mib": 1, "util_pct": 0, "util_mem_pct": 2,
+                        "power_w": 24.15, "temp_c": 32}]}
+
+
+def test_parse_agent_sample_stores_the_same_schema(paths):
+    sample = operators.parse_agent_status(
+        AGENT_BODY, "megabeast", now_ts="2026-12-10T00:00:01+00:00")
+    assert sample["host"] == "megabeast"
+    assert sample["ts"] == "2026-12-10T00:00:01+00:00"  # one clock: the store's
+    assert sample["gpus"][0]["mib"] == 1                 # legacy field name kept
+    assert operators.history("megabeast")[-1] == sample
+
+
+def test_parse_agent_sample_keeps_only_the_measured_inventory(paths):
+    body = {"gpus": [dict(AGENT_BODY["gpus"][0], index=9),
+                     AGENT_BODY["gpus"][0]]}
+    sample = operators.parse_agent_status(body, "megabeast")
+    assert [g["index"] for g in sample["gpus"]] == [0]
+
+
+def test_parse_agent_sample_rejects_bad_payloads(paths):
+    for body in ([], {}, {"gpus": []}, {"gpus": "nope"},
+                 {"gpus": [{"index": 0, "used_mib": -5}]},
+                 {"gpus": [{"index": 0, "total_mib": 100, "used_mib": 200}]},
+                 {"gpus": [{"index": 0, "util_pct": 150}]}):
+        with pytest.raises(ValueError):
+            operators.parse_agent_status(body, "megabeast")
+    with pytest.raises(ValueError):
+        operators.parse_agent_status(AGENT_BODY, "evil-host")
