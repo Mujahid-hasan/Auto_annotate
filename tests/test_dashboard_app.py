@@ -415,6 +415,27 @@ def test_classifier_endpoint_serves_real_chart_payloads(monkeypatch, tmp_path):
 
 # --- Operator-console endpoints (hermetic: no SSH, no network) ----------------
 
+def test_operator_hosts_rows_carry_a_one_line_strip():
+    """The shell strip reads this payload: plain words, never an internal value."""
+    hosts = client.get("/api/operator/hosts").json()
+    assert hosts
+    for row in hosts:
+        strip = row["strip"]
+        assert set(strip) == {"name", "state", "detail"}
+        assert strip["name"] == row["name"]
+        assert strip["state"] in ("reachable", "unreachable")
+        text = strip["name"] + strip["detail"]
+        for banned in ("null", "not_measured", "MiB", " W"):
+            assert banned not in text, (banned, text)
+
+
+def test_operator_hosts_strip_omits_unknown_values():
+    hosts = client.get("/api/operator/hosts").json()
+    # No samples in this hermetic run: nothing may be invented for the GPUs.
+    assert all(row["strip"]["detail"] == "" for row in hosts), hosts
+    assert all(row["strip"]["state"] == "unreachable" for row in hosts), hosts
+
+
 def test_operator_hosts_registry_and_connect_disconnect():
     hosts = client.get("/api/operator/hosts").json()
     assert [h["name"] for h in hosts] == ["megabeast", "bigbeast"]
@@ -526,5 +547,18 @@ def test_operator_job_and_summary_wording():
     assert summary["job"] == job
     assert summary["attention"]["text"].startswith("No host")
     assert len(summary["recent_runs"]) <= 3
+
+
+def test_operator_summary_adds_the_formatted_overview_without_null_values():
+    summary = client.get("/api/operator/summary").json()
+    assert set(summary) == {"job", "hosts", "attention", "recent_runs", "overview"}
+    view = summary["overview"]
+    assert set(view) == {"attention", "job", "runs"}
+    assert view["attention"]["tone"] in ("ok", "warning")
+    assert view["job"]["state"] == "idle"
+    assert isinstance(view["runs"], list)
+    text = json.dumps(view)
+    for banned in ("null", "not_measured", "NaN", "undefined"):
+        assert banned not in text
 
 

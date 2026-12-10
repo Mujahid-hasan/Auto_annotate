@@ -10,8 +10,8 @@ code, pre, .num, .val { font-variant-numeric: tabular-nums; }
 .muted { color: var(--dim); }
 
 .shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr); min-height: 100vh; }
-.shell-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px;
+  grid-template-rows: auto auto minmax(0, 1fr); min-height: 100vh; }
+.shell-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px;
   border-bottom: 2px solid var(--edge); background: var(--surface); padding: 6px 14px; }
 .shell-top-label { color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
 .collapse-top { padding: 2px 10px; min-width: 34px; }
@@ -21,10 +21,11 @@ code, pre, .num, .val { font-variant-numeric: tabular-nums; }
    let the widget overflow over the header and navigation. */
 .shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }
 .shell.is-collapsed .rail { display: none; }
-.shell.is-collapsed .canvas { grid-column: 1; grid-row: 2; }
+.shell.is-collapsed .canvas { grid-column: 1; grid-row: 3; }
 .rail {
-  grid-column: 1; grid-row: 2; border-right: 2px solid var(--edge); background: var(--surface);
-  padding: 18px 12px; position: sticky; top: 0; height: calc(100vh - 42px); overflow: auto;
+  grid-column: 1; grid-row: 3; border-right: 2px solid var(--edge); background: var(--surface);
+  padding: 18px 12px; position: sticky; top: 0; height: auto;
+  max-height: calc(100vh - 72px); overflow: auto;
 }
 .brand { font: 600 15px/1.2 var(--font-display); letter-spacing: .02em; }
 .nav-group { color: var(--dim); font-size: 11px; text-transform: uppercase;
@@ -33,19 +34,34 @@ code, pre, .num, .val { font-variant-numeric: tabular-nums; }
   border-bottom: 1px solid var(--edge); color: var(--text); text-decoration: none; }
 .nav-row:hover { background: var(--raised); }
 .nav-row[aria-current="page"] { background: var(--high); outline: 2px solid var(--accent); }
-.nav-row .n { color: var(--dim); font-size: 11px; }
 .nav-row .state { margin-left: auto; font-size: 10px; color: var(--dim); }
 .session-meta { margin-top: 18px; border-top: 2px solid var(--edge); padding-top: 8px; }
 .theme-toggle { width: 100%; margin-top: 10px; }
 
 /* Explicit columns: hiding .rail must not let .canvas auto-place into column 1. */
-.canvas { grid-column: 2; grid-row: 2; min-width: 0; padding: 22px 26px 32px;
-  display: grid; grid-template-columns: minmax(0, 1fr) 330px;
+.canvas { grid-column: 2; grid-row: 3; min-width: 0; padding: 22px 26px 32px;
+  display: grid; grid-template-columns: minmax(0, 1fr);
   column-gap: 20px; align-content: start; }
 .page-head { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: flex-start; justify-content: space-between;
   gap: 20px; border-bottom: 2px solid var(--text); padding-bottom: 14px; margin-bottom: 20px; }
-#compute-host { grid-column: 2; grid-row: 2; min-width: 0; }
 #page { grid-column: 1; grid-row: 2; min-width: 0; }
+
+/* Global GPU strip: one compact line per connected host, on every page.
+   The detail lives on the Compute page; this must never grow into a panel. */
+.gpu-strip { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center;
+  gap: 16px; min-width: 0; padding: 4px 14px; border-bottom: 1px solid var(--edge);
+  background: var(--surface); font-size: 12px; }
+.gpu-strip-hosts { display: flex; flex-wrap: wrap; gap: 0 18px; flex: 1 1 auto; min-width: 0; }
+.gpu-strip-host { display: block; min-width: 0; max-width: 100%; line-height: 17px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gpu-strip-name { font-weight: 600; }
+.gpu-strip-dot { color: var(--rose); }
+.gpu-strip-dot[data-state="reachable"] { color: var(--emerald); }
+.gpu-strip-detail { color: var(--dim); font-variant-numeric: tabular-nums; }
+.gpu-strip-link { margin-left: auto; color: var(--accent); white-space: nowrap;
+  text-decoration: none; }
+.gpu-strip-link:hover { text-decoration: underline; }
+.gpu-strip-empty { color: var(--dim); line-height: 17px; }
 .head-title { min-width: 0; }
 .eyebrow { color: var(--dim); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; }
 h1 { font-size: 36px; line-height: 1.05; letter-spacing: -.03em; margin: 4px 0 6px; }
@@ -88,25 +104,65 @@ h1 { font-size: 36px; line-height: 1.05; letter-spacing: -.03em; margin: 4px 0 6
 .state-token[data-state="free"] .shape { color: var(--emerald); }
 .state-token[data-state="occupied"] .shape { color: var(--amber); }
 .state-token[data-state="blocked"] .shape { color: var(--amber); }
+.state-token[data-state="stalled"] .shape { color: var(--amber); }
 .state-token[data-state="stale"] .shape,
 .state-token[data-state="disconnected"] .shape { color: var(--rose); }
 .state-token[data-state="idle"] .shape { color: var(--dim); }
 
-/* Decision-first Overview. */
+/* Overview: the arrival page. Attention, one job block, recent runs.
+   Two columns at desktop, one below the shell's own 900px breakpoint. */
+#overview-panel { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: 28px; align-items: start; }
+#attention-host { grid-column: 1 / -1; }
+#job-host { grid-column: 1; min-width: 0; border-top: 2px solid var(--text); padding-top: 12px; }
+#runs-host { grid-column: 2; min-width: 0; border-top: 2px solid var(--text); padding-top: 12px; }
+#job-host h2, #runs-host h2 { font-size: 12px; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; margin: 0 0 10px; color: var(--dim); }
 .attention-line { border-left: 4px solid var(--amber); background: var(--raised);
-  padding: 8px 12px; margin: 0 0 16px; }
-.attention-line a { color: var(--text); }
-.job-block, #job-host { border-top: 2px solid var(--text); padding: 12px 0; margin-bottom: 18px; }
-#job-host h2, #runs-host h2 { font-size: 16px; margin: 0 0 10px; }
-.job-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px 16px; margin: 10px 0; }
-.job-stat { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--edge); }
-.job-stat .k { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
-.job-stat .v { font-size: 15px; }
+  padding: 8px 12px; margin: 0 0 18px; }
+.attention-line[data-tone="ok"] { border-left-color: var(--emerald); }
+.attention-line .attention-word { font-weight: 600; }
+.attention-line .attention-detail { color: var(--dim); }
+.attention-line .attention-action { margin-left: 6px; color: var(--text); }
+.job-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 10px; }
+.job-headline { font: 600 18px/1.2 var(--font-display); }
+.job-idle { margin: 0 0 10px; font: 600 18px/1.2 var(--font-display); }
+.job-progress { display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; margin: 0 0 6px; }
+.job-frames { font-size: 15px; }
+.job-pct { font-size: 15px; color: var(--dim); }
+.job-bar { background: var(--raised); border: 1px solid var(--edge); height: 10px; }
+.job-bar-fill { height: 100%; background: var(--accent); }
+.job-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px 16px; margin: 14px 0; }
+.job-stat { display: flex; flex-direction: column; gap: 2px;
+  border-bottom: 1px solid var(--edge); padding-bottom: 4px; }
+.job-stat .k { color: var(--dim); font-size: 10px; text-transform: uppercase;
+  letter-spacing: .1em; }
+.job-stat .v { font-size: 16px; }
+.job-stat .v[data-tone="warning"] { color: var(--amber); }
+.job-stat .v[data-tone="ok"] { color: var(--emerald); }
+.job-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.overview-action { color: var(--accent); text-decoration: none; }
+.overview-action:hover { text-decoration: underline; }
 .run-list { list-style: none; padding: 0; margin: 0; }
-.run-list li { border-bottom: 1px solid var(--edge); padding: 6px 0; }
-.run-list a { color: var(--text); text-decoration: none; }
-.run-list a:hover { background: var(--raised); }
+.run-list li { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  border-bottom: 1px solid var(--edge); padding: 8px 0; }
+.run-when { color: var(--dim); font-size: 11px; min-width: 72px; }
+.run-link { color: var(--text); text-decoration: none; }
+.run-link:hover { background: var(--raised); }
+.run-outcome { margin-left: auto; font-size: 10px; letter-spacing: .06em;
+  text-transform: uppercase; border: 1px solid var(--edge); padding: 1px 6px;
+  white-space: nowrap; }
+.run-outcome[data-tone="ok"] { color: var(--emerald); border-color: var(--emerald); }
+.run-outcome[data-tone="error"] { color: var(--rose); border-color: var(--rose); }
+.run-outcome[data-tone="warning"] { color: var(--amber); border-color: var(--amber); }
+@media (max-width: 900px) {
+  #overview-panel { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  #attention-host, #job-host, #runs-host { grid-column: 1; }
+  #runs-host { margin-top: 18px; }
+}
 .view-select { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .view-select label { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 .view-select select { display: block; margin-top: 4px; background: var(--raised);
@@ -194,14 +250,10 @@ tr[data-baseline="true"] td:first-child { border-left: 4px solid var(--violet); 
 }
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
-  .rail { position: static; height: auto; border-right: 0; border-bottom: 2px solid var(--edge); }
-  .canvas { grid-column: 1; grid-row: 3; grid-template-columns: 1fr; padding: 14px; }
+  .rail { position: static; height: auto; max-height: none; border-right: 0; border-bottom: 2px solid var(--edge); }
+  .canvas { grid-column: 1; grid-row: 4; grid-template-columns: 1fr; padding: 14px; }
   .page-head { grid-column: 1; grid-row: 1; }
-  #compute-host, #page { grid-column: 1; }
-  /* Title first, content second, widget last: on narrow screens the widget
-     must never own a row above the title or the first content panel. */
-  #page { grid-row: 2; }
-  #compute-host { grid-row: 3; }
+  #page { grid-column: 1; grid-row: 2; }
   .compute-widget { max-height: none; }
   .kpi-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pulse-band, .settings-results { grid-template-columns: 1fr; }

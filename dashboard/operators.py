@@ -410,13 +410,25 @@ RUN_ACTIONS = ("start_annotate", "stop_annotate", "launch_gpu", "release_gpu",
 
 
 def recent_runs(events_path=None, limit=3):
-    """At most three timestamped run links for the Overview arrival order."""
+    """At most three timestamped run links for the Overview arrival order.
+
+    The action gateway records one ``execute`` event whose ``target`` is the
+    run action; older event files recorded the action name directly. Both
+    shapes are accepted, so the arrival page is not permanently empty on the
+    real audit trail.
+    """
     from dashboard.events import read_events
 
-    rows = [e for e in read_events(_events(events_path), 100)
-            if e.get("action") in RUN_ACTIONS]
-    return [{"ts": e.get("ts"), "action": e.get("action"),
-             "result": e.get("result"), "href": "/controls"} for e in rows[-limit:]]
+    rows = []
+    for event in read_events(_events(events_path), 100):
+        action = event.get("action")
+        if action == "execute":
+            action = event.get("target")
+        if action not in RUN_ACTIONS:
+            continue
+        rows.append({"ts": event.get("ts"), "action": action,
+                     "result": event.get("result"), "href": "/controls"})
+    return rows[-limit:]
 
 
 def attention_line(job, hosts, now_ts=None):
@@ -427,7 +439,7 @@ def attention_line(job, hosts, now_ts=None):
     connected = [h for h in hosts if h.get("connected")]
     if not connected:
         return {"text": "No host connected — connect one to see live GPUs.",
-                "label": "Connect a host", "action": "#compute-widget"}
+                "label": "Open Compute", "action": "/compute"}
     # Every connected host gets an attention check: a stale second host must
     # not be hidden behind a fresh first one.
     for host in connected:
@@ -444,5 +456,5 @@ def attention_line(job, hosts, now_ts=None):
         if is_occupied(card):
             return {"text": f"Selected GPU {selected['index']} on "
                              f"{host['name']} is occupied.",
-                    "label": "Review selection", "action": "#compute-widget"}
+                    "label": "Review selection", "action": "/compute"}
     return None

@@ -1,0 +1,844 @@
+[
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 233,
+    "y": 194,
+    "width": 1645,
+    "height": 53,
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GPU selection."
+   },
+   "job": {
+    "x": 233,
+    "y": 247,
+    "width": 970,
+    "height": 197,
+    "text": "CURRENT JOB\n\nIdle \u2014 no job running\n\nA job appears here while the annotation runner holds its lock or writes progress. Start annotation from Controls and its progress, throughput and ETA show up here.\n\nOpen Controls to start a job \u2192"
+   },
+   "runs": {
+    "x": 1231,
+    "y": 247,
+    "width": 647,
+    "height": 165,
+    "text": "RECENT RUNS\n\nNo runs yet. A run is one workflow action \u2014 start, stop, cancel, launch or release a GPU. Each one you run from Controls is listed here.\n\nOpen Controls \u2192"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 0,
+   "teachingEmptyStates": 2,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 1905,
+   "height": 26,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GP"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": null
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-desktop.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1256,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 15,
+    "y": 809,
+    "width": 730,
+    "height": 53,
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GPU selection."
+   },
+   "job": {
+    "x": 15,
+    "y": 862,
+    "width": 730,
+    "height": 197,
+    "text": "CURRENT JOB\n\nIdle \u2014 no job running\n\nA job appears here while the annotation runner holds its lock or writes progress. Start annotation from Controls and its progress, throughput and ETA show up here.\n\nOpen Controls to start a job \u2192"
+   },
+   "runs": {
+    "x": 15,
+    "y": 1076,
+    "width": 730,
+    "height": 165,
+    "text": "RECENT RUNS\n\nNo runs yet. A run is one workflow action \u2014 start, stop, cancel, launch or release a GPU. Each one you run from Controls is listed here.\n\nOpen Controls \u2192"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 0,
+   "teachingEmptyStates": 2,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 760,
+   "height": 43,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GP"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": null
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-narrow.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 233,
+    "y": 194,
+    "width": 1645,
+    "height": 53,
+    "text": "No host connected \u2014 connect one to see live GPUs. Open Compute"
+   },
+   "job": {
+    "x": 233,
+    "y": 247,
+    "width": 970,
+    "height": 197,
+    "text": "CURRENT JOB\n\nIdle \u2014 no job running\n\nA job appears here while the annotation runner holds its lock or writes progress. Start annotation from Controls and its progress, throughput and ETA show up here.\n\nOpen Controls to start a job \u2192"
+   },
+   "runs": {
+    "x": 1231,
+    "y": 247,
+    "width": 647,
+    "height": 165,
+    "text": "RECENT RUNS\n\nNo runs yet. A run is one workflow action \u2014 start, stop, cancel, launch or release a GPU. Each one you run from Controls is listed here.\n\nOpen Controls \u2192"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 0,
+   "teachingEmptyStates": 2,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 1905,
+   "height": 26,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No host connected \u2014 connect one to see live GPUs. Open Compu"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": null
+  },
+  "state": "all-empty",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-state-all-empty-desktop.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1256,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 15,
+    "y": 809,
+    "width": 730,
+    "height": 53,
+    "text": "No host connected \u2014 connect one to see live GPUs. Open Compute"
+   },
+   "job": {
+    "x": 15,
+    "y": 862,
+    "width": 730,
+    "height": 197,
+    "text": "CURRENT JOB\n\nIdle \u2014 no job running\n\nA job appears here while the annotation runner holds its lock or writes progress. Start annotation from Controls and its progress, throughput and ETA show up here.\n\nOpen Controls to start a job \u2192"
+   },
+   "runs": {
+    "x": 15,
+    "y": 1076,
+    "width": 730,
+    "height": 165,
+    "text": "RECENT RUNS\n\nNo runs yet. A run is one workflow action \u2014 start, stop, cancel, launch or release a GPU. Each one you run from Controls is listed here.\n\nOpen Controls \u2192"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 0,
+   "teachingEmptyStates": 2,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 760,
+   "height": 43,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No host connected \u2014 connect one to see live GPUs. Open Compu"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": null
+  },
+  "state": "all-empty",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-state-all-empty-narrow.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 233,
+    "y": 194,
+    "width": 1645,
+    "height": 53,
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GPU selection."
+   },
+   "job": {
+    "x": 233,
+    "y": 247,
+    "width": 970,
+    "height": 197,
+    "text": "CURRENT JOB\n\nIdle \u2014 no job running\n\nA job appears here while the annotation runner holds its lock or writes progress. Start annotation from Controls and its progress, throughput and ETA show up here.\n\nOpen Controls to start a job \u2192"
+   },
+   "runs": {
+    "x": 1231,
+    "y": 247,
+    "width": 647,
+    "height": 151,
+    "text": "RECENT RUNS\njust now\nCancelled job\nFAILED\n10 min ago\nLaunched GPU\nSUCCEEDED\n20 min ago\nStarted annotation\nSUCCEEDED"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 3,
+   "teachingEmptyStates": 1,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 1905,
+   "height": 26,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GP"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Cancelled job"
+   }
+  },
+  "state": "all-well",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-state-all-well-desktop.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1242,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 15,
+    "y": 809,
+    "width": 730,
+    "height": 53,
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GPU selection."
+   },
+   "job": {
+    "x": 15,
+    "y": 862,
+    "width": 730,
+    "height": 197,
+    "text": "CURRENT JOB\n\nIdle \u2014 no job running\n\nA job appears here while the annotation runner holds its lock or writes progress. Start annotation from Controls and its progress, throughput and ETA show up here.\n\nOpen Controls to start a job \u2192"
+   },
+   "runs": {
+    "x": 15,
+    "y": 1076,
+    "width": 730,
+    "height": 151,
+    "text": "RECENT RUNS\njust now\nCancelled job\nFAILED\n10 min ago\nLaunched GPU\nSUCCEEDED\n20 min ago\nStarted annotation\nSUCCEEDED"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 3,
+   "teachingEmptyStates": 1,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 760,
+   "height": 43,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GP"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Cancelled job"
+   }
+  },
+  "state": "all-well",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-state-all-well-narrow.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 233,
+    "y": 194,
+    "width": 1645,
+    "height": 53,
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GPU selection."
+   },
+   "job": {
+    "x": 233,
+    "y": 247,
+    "width": 970,
+    "height": 219,
+    "text": "CURRENT JOB\n\u25b2\nRUNNING\nAnnotating frames\n307 / 680 frames\n45%\nETA\n24 min\nTHROUGHPUT\n123.4 tok/s\nERRORS\n0\nUPDATED\njust now\nOpen Progress \u2192\nStop job"
+   },
+   "runs": {
+    "x": 1231,
+    "y": 247,
+    "width": 647,
+    "height": 165,
+    "text": "RECENT RUNS\n\nNo runs yet. A run is one workflow action \u2014 start, stop, cancel, launch or release a GPU. Each one you run from Controls is listed here.\n\nOpen Controls \u2192"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 4,
+   "jobProgress": 1,
+   "runRows": 0,
+   "teachingEmptyStates": 1,
+   "stopControls": 1
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 1905,
+   "height": 26,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GP"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": null
+  },
+  "state": "running",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-state-running-desktop.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1278,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 15,
+    "y": 809,
+    "width": 730,
+    "height": 53,
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GPU selection."
+   },
+   "job": {
+    "x": 15,
+    "y": 862,
+    "width": 730,
+    "height": 219,
+    "text": "CURRENT JOB\n\u25b2\nRUNNING\nAnnotating frames\n307 / 680 frames\n45%\nETA\n24 min\nTHROUGHPUT\n123.4 tok/s\nERRORS\n0\nUPDATED\njust now\nOpen Progress \u2192\nStop job"
+   },
+   "runs": {
+    "x": 15,
+    "y": 1098,
+    "width": 730,
+    "height": 165,
+    "text": "RECENT RUNS\n\nNo runs yet. A run is one workflow action \u2014 start, stop, cancel, launch or release a GPU. Each one you run from Controls is listed here.\n\nOpen Controls \u2192"
+   }
+  },
+  "dom": {
+   "attentionLines": 1,
+   "jobHeadings": 1,
+   "jobStats": 4,
+   "jobProgress": 1,
+   "runRows": 0,
+   "teachingEmptyStates": 1,
+   "stopControls": 1
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 760,
+   "height": 43,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 38\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "All clear No stalled job, stale GPU telemetry or occupied GP"
+   },
+   "#job-host h2": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "CURRENT JOB"
+   },
+   ".run-list a": null
+  },
+  "state": "running",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\after\\after-state-running-narrow.png"
+ }
+]

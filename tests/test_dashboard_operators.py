@@ -234,6 +234,31 @@ def test_recent_runs_capped_at_three_and_timestamped(paths):
     assert all(r["ts"] and r["href"] == "/controls" for r in runs)
 
 
+def test_recent_runs_reads_the_executed_event_shape(paths):
+    events = paths / "events.jsonl"
+    operators.append_event(events, {"action": "preview", "target": "start_annotate"})
+    operators.append_event(events, {"action": "execute", "target": "start_annotate",
+                                    "result": "ok"})
+    operators.append_event(events, {"action": "execute",
+                                    "target": "gpu_status_megabeast",
+                                    "result": "ok"})
+    operators.append_event(events, {"action": "execute", "target": "cancel",
+                                    "result": "failed"})
+    runs = operators.recent_runs()
+    assert [r["action"] for r in runs] == ["start_annotate", "cancel"]
+    assert [r["result"] for r in runs] == ["ok", "failed"]
+
+
+def test_attention_actions_never_point_at_the_removed_widget(paths):
+    assert operators.attention_line({"state": "idle"}, [])["action"] == "/compute"
+    operators.parse_gpu_sample(CSV3, "bigbeast")
+    operators.connect("bigbeast")
+    operators.select_gpu("bigbeast", 1, confirm=True)
+    attention = operators.attention_line({"state": "idle"}, operators.hosts_snapshot())
+    assert "occupied" in attention["text"]
+    assert attention["action"] == "/compute"
+
+
 def test_attention_only_when_true(paths):
     operators.parse_gpu_sample(CSV2, "megabeast",
                                now_ts="2026-11-29T00:00:00+00:00")

@@ -1,27 +1,11 @@
 // dashboard/static/js/shell.js — the only SSE owner and the shared UI shell.
-// The shell is navigation plus a top collapse/theme control. Host/GPU state
-// lives in operator.js and is mounted top-right by mount().
+// Navigation comes from /api/nav (dashboard/routes.py is the one manifest);
+// host/GPU state lives in operator.js, which mounts the strip here and the full
+// widget only on the Compute page.
 (function () {
   "use strict";
 
-  const PAGES = [
-    { n: "01", label: "Overview", href: "/" },
-    { n: "02", label: "Progress", href: "/progress" },
-    { n: "03", label: "Crop Verification", href: "/crop-verification" },
-    { n: "04", label: "Full-image Annotation", href: "/annotation" },
-    { n: "05", label: "Single-image Inference", href: "/inference" },
-    { n: "06", label: "Classifier Results", href: "/classifier/results" },
-    { n: "07", label: "Classifier Analysis", href: "/classifier/analysis" },
-    { n: "08", label: "Export", href: "/export" },
-    { n: "09", label: "Logs", href: "/logs" },
-    { n: "10", label: "Controls", href: "/controls" },
-  ];
-  const GROUPS = [
-    ["Workflows", "03", "05"],
-    ["Results", "06", "08"],
-    ["Monitor", "01", "02"],
-    ["System", "09", "10"],
-  ];
+  let NAV = { groups: [], pages: [] };
 
   function escapeHtml(v) {
     return String(v == null ? "-" : v).replace(/[&<>"']/g, (c) => (
@@ -68,27 +52,47 @@
   function onSnapshot(fn) { subs.push(fn); if (last) fn(last); }
   function publish(s) { last = s; subs.forEach((fn) => fn(s)); }
 
-  function railHtml(current) {
-    const byNo = (n) => PAGES.find((p) => p.n === n);
-    let html = '<div class="brand">AUTO-ANNOTATE</div>';
-    for (const [name, from, to] of GROUPS) {
-      html += `<div class="nav-group">${escapeHtml(name)}</div>`;
-      for (let n = Number(from); n <= Number(to); n++) {
-        const page = byNo(String(n).padStart(2, "0"));
-        if (!page) continue;
-        const active = page.href === current ? ' aria-current="page"' : "";
-        html += `<a class="nav-row" href="${escapeHtml(page.href)}"${active}>` +
-          `<span class="n">${escapeHtml(page.n)}</span>` +
-          `<span>${escapeHtml(page.label)}</span></a>`;
+  // The manifest route for the current location ("/" for the root), so one
+  // entry is active and the title comes from the same source.
+  function currentRoute() {
+    const path = location.pathname.replace(/\/+$/, "");
+    return path || "/";
+  }
+
+  function titleFor(route) {
+    const page = NAV.pages.find((p) => p.route === route);
+    return page ? page.title : (document.body.dataset.page || "");
+  }
+
+  function navHtml(route) {
+    let html = "";
+    for (const group of NAV.groups) {
+      const pages = NAV.pages.filter((p) => p.group === group);
+      if (!pages.length) continue;
+      html += `<div class="nav-group">${escapeHtml(group)}</div>`;
+      for (const page of pages) {
+        const active = page.route === route ? ' aria-current="page"' : "";
+        html += `<a class="nav-row" href="${escapeHtml(page.route)}"${active}>` +
+          `${escapeHtml(page.title)}</a>`;
       }
     }
     return html;
   }
 
+  function loadNav() {
+    return getJson("/api/nav").then((nav) => {
+      if (!nav || !Array.isArray(nav.pages) || !Array.isArray(nav.groups)) return;
+      NAV = nav;
+      const route = currentRoute();
+      const navEl = document.getElementById("nav");
+      if (navEl) navEl.innerHTML = navHtml(route);
+      const title = document.querySelector(".head-title h1");
+      if (title) title.textContent = titleFor(route);
+    });
+  }
+
   function mount() {
     const page = document.body.dataset.page || "overview";
-    const current = PAGES.find((p) => p.href === location.pathname);
-    const title = current ? current.label : page;
     const root = document.getElementById("shell");
     root.classList.add("shell");
     if (collapsed) root.classList.add("is-collapsed");
@@ -100,11 +104,13 @@
       `<span class="shell-top-label">OPERATOR CONSOLE</span>` +
       `<button id="theme-toggle" class="theme-icon" type="button" ` +
       `aria-label="Toggle light or dark theme">${themeGlyph()}</button></div>` +
-      `<aside class="rail">${railHtml(location.pathname)}</aside>` +
+      `<section id="gpu-strip" class="gpu-strip" aria-label="GPU status"></section>` +
+      `<aside class="rail"><div class="brand">AUTO-ANNOTATE</div>` +
+      `<nav id="nav" aria-label="Pages"></nav></aside>` +
       `<div class="canvas"><header class="page-head"><div class="head-title">` +
       `<div class="eyebrow">FOUR WORKFLOWS · ONE DECISION</div>` +
-      `<h1>${escapeHtml(title)}</h1></div></header>` +
-      `<div id="compute-host"></div><main id="page"></main></div>`;
+      `<h1>${escapeHtml(titleFor(currentRoute()) || page)}</h1></div></header>` +
+      `<main id="page"></main></div>`;
     const panels = document.getElementById("page-panels");
     if (panels) document.getElementById("page").appendChild(panels);
 
@@ -131,7 +137,10 @@
     initTheme();
     initCollapse();
     mount();
-    if (window.Operator) window.Operator.mount(document.getElementById("compute-host"));
+    loadNav();
+    if (window.Operator) {
+      window.Operator.mountStrip(document.getElementById("gpu-strip"));
+    }
     getJson("/api/state").then((s) => { if (s) publish(s); });
     const es = new EventSource("/api/stream");
     es.onopen = () => { sseState = "LIVE"; renderStatus(last); };
@@ -142,7 +151,7 @@
     onSnapshot(renderStatus);
   }
 
-  window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot, PAGES };
+  window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot };
   window.Dash.onSnapshot = onSnapshot; // contract asserts the literal Dash.onSnapshot
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);

@@ -9,9 +9,9 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import (annotation_progress, charts, classifier, config, exporters, inference,
-                       logs, metrics, operators, settings as settings_mod, state,
-                       workflows as workflows_mod)
+from dashboard import (annotation_progress, charts, classifier, config, exporters, gpu_strip,
+                       inference, logs, metrics, operators, overview, routes,
+                       settings as settings_mod, state, workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -100,34 +100,11 @@ def api_gold_progress_post(payload: Any = Body(...)):
     return document
 
 
-@app.get("/")
-def index():
-    # Serve the real static/index.html when it exists; the shell below is only
-    # a fallback so the health check stays 200 if that file is missing.
-    path = config.DASHBOARD_DIR / "static" / "index.html"
-    if path.is_file():
-        return FileResponse(path)
-    return HTMLResponse("<!doctype html><html><body>Dashboard shell pending</body></html>")
-
-
-PAGE_FILES = {
-    "/progress": "progress.html",
-    "/crop-verification": "crop-verification.html",
-    "/annotation": "annotation.html",
-    "/inference": "inference.html",
-    "/classifier/results": "classifier/results.html",
-    "/classifier/analysis": "classifier/analysis.html",
-    "/export": "export.html",
-    "/logs": "logs.html",
-    "/controls": "controls.html",
-}
-
-
 _STATIC_DIR = config.DASHBOARD_DIR / "static"
 
 
 def _serve_page(filename):
-    if filename not in PAGE_FILES.values():
+    if filename not in routes.PAGE_FILES.values():
         raise ValueError("page not allowlisted")
     return FileResponse(_STATIC_DIR / filename)
 
@@ -142,9 +119,16 @@ def _page_route(filename):
     return endpoint
 
 
-for _route, _filename in PAGE_FILES.items():
+# Every page route, "/" included, is declared once in dashboard/routes.py.
+for _route, _filename in routes.PAGE_FILES.items():
     app.add_api_route(_route, _page_route(_filename), methods=["GET"],
                       include_in_schema=False)
+
+
+@app.get("/api/nav")
+def api_nav():
+    """The shell's navigation, straight from the manifest."""
+    return routes.nav_payload()
 
 
 @app.get("/api/state")
@@ -158,7 +142,9 @@ def api_state():
 
 @app.get("/api/operator/hosts")
 def api_operator_hosts():
-    return operators.hosts_snapshot()
+    # Each row carries its one-line strip entry (dashboard.gpu_strip), so the
+    # shell strip and the Compute widget read the same single payload.
+    return gpu_strip.decorate(operators.hosts_snapshot())
 
 
 @app.post("/api/operator/hosts/{host}/connect")
@@ -263,9 +249,13 @@ def api_operator_job():
 def api_operator_summary():
     job = state.active_job()
     hosts = operators.hosts_snapshot()
-    return {"job": job, "hosts": hosts,
-            "attention": operators.attention_line(job, hosts),
-            "recent_runs": operators.recent_runs()}
+    attention = operators.attention_line(job, hosts)
+    runs = operators.recent_runs()
+    return {"job": job, "hosts": hosts, "attention": attention,
+            "recent_runs": runs,
+            # The arrival page renders this formatted view; the raw keys above
+            # stay for existing API consumers.
+            "overview": overview.overview_payload(job, attention, runs)}
 
 
 @app.get("/api/progress")
@@ -466,7 +456,6 @@ async def api_workflow_execute(name: str, payload: dict):
             payload.get("confirm") is True, config.EVENTS_PATH)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-
 
 # --- Experiment dashboard pages (Phase 6, Task 6.4) -------------------------
 # The experiment views answer questions about one experiment, not about the

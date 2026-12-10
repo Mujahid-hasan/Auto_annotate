@@ -2,8 +2,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from dashboard import config
-from dashboard.app import PAGE_FILES, app
+from dashboard import config, routes
+from dashboard.app import app
+from dashboard.routes import PAGE_FILES
 
 STATIC = config.DASHBOARD_DIR / "static"
 JS = (STATIC / "js" / "shell.js").read_text(encoding="utf-8")
@@ -33,12 +34,15 @@ def test_shell_has_no_decorative_chips_or_legend():
     assert 'class="legend"' not in JS
 
 
-def test_nav_has_ten_rows_in_four_workflow_groups():
-    for n in ("01", "02", "03", "04", "05", "06", "07", "08", "09", "10"):
-        assert f'n: "{n}"' in JS
-    for group in ("Workflows", "Results", "Monitor", "System"):
-        assert f'["{group}"' in JS
-    assert 'holds:' not in JS and 'state: "READY"' not in JS
+def test_nav_is_rendered_from_the_manifest_not_hardcoded():
+    # One source of truth: the shell has no page list of its own; it renders
+    # what /api/nav returns, in that order.
+    assert "const PAGES" not in JS and "const GROUPS" not in JS
+    assert '"/api/nav"' in JS
+    assert "navHtml" in JS
+    assert "NAV.groups" in JS and "NAV.pages" in JS
+    # No sequence numbers are rendered: the order is meaningful by itself.
+    assert '<span class="n">' not in JS
 
 
 def test_collapse_is_at_the_top_and_persisted():
@@ -56,49 +60,68 @@ def test_theme_is_an_icon_and_writes_only_two_storage_keys():
         assert f'"{key}"' in JS
 
 
-def test_widget_is_mounted_top_right_and_never_in_the_sidebar():
-    assert 'id="compute-host"' in JS
-    assert JS.index("compute-host") > JS.index('<aside class="rail">')
-    assert "Operator.mount" in JS
-    assert 'id="compute-widget"' in OPERATOR_JS
-    assert ".rail" not in OPERATOR_JS
-    assert ".page-head" in CSS and "justify-content: space-between" in CSS
+def test_full_widget_lives_only_on_the_compute_page():
+    compute_html = (STATIC / "compute.html").read_text(encoding="utf-8")
+    compute_js = (STATIC / "js" / "pages" / "compute.js").read_text(encoding="utf-8")
+    assert "js/pages/compute.js" in compute_html
+    assert "Operator.mount(" in compute_js
+    # The shell itself only mounts the strip; the widget is a page concern.
+    assert "Operator.mount(" not in JS
+    assert "Operator.mountStrip(" in JS
+    for page in routes.PAGES:
+        text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+        if page["route"] == "/compute":
+            continue
+        assert "compute-widget" not in text, page["page_file"]
+        assert "compute.js" not in text, page["page_file"]
 
 
 def test_collapse_uses_explicit_grid_columns_for_both_cells():
     rail = CSS.split("\n.rail {", 1)[1].split("}", 1)[0]
     canvas = CSS.split("\n.canvas {", 1)[1].split("}", 1)[0]
-    assert "grid-column: 1" in rail and "grid-row: 2" in rail
-    assert "grid-column: 2" in canvas and "grid-row: 2" in canvas
+    assert "grid-column: 1" in rail and "grid-row: 3" in rail
+    assert "grid-column: 2" in canvas and "grid-row: 3" in canvas
     assert ".shell.is-collapsed .rail { display: none; }" in CSS
 
 
 def test_collapse_never_uses_a_zero_width_column():
     assert ".shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }" in CSS
-    assert ".shell.is-collapsed .canvas { grid-column: 1; grid-row: 2; }" in CSS
+    assert ".shell.is-collapsed .canvas { grid-column: 1; grid-row: 3; }" in CSS
     assert "grid-template-columns: 0 minmax(0, 1fr)" not in CSS
     assert ".page-head { grid-column: 1 / -1; grid-row: 1;" in CSS
 
 
-def test_narrow_layout_keeps_the_widget_below_content():
+def test_narrow_layout_stacks_strip_navigation_and_content():
     media = CSS.split("@media (max-width: 900px)", 1)[1]
-    assert "#page { grid-row: 2; }" in media
-    assert "#compute-host { grid-row: 3; }" in media
-    assert ".canvas { grid-column: 1; grid-row: 3;" in media
+    assert ".canvas { grid-column: 1; grid-row: 4;" in media
+    assert "#page { grid-column: 1; grid-row: 2; }" in media
 
 
 def test_sampling_ui_has_a_bounded_wait():
     assert "withTimeout" in OPERATOR_JS and "75000" in OPERATOR_JS
 
 
-def test_widget_is_out_of_the_flex_header_and_height_is_bounded():
+def test_strip_is_in_the_shell_and_the_widget_is_not():
     head = JS.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
-    assert "compute-host" not in head
-    assert JS.index("</header>") < JS.index('id="compute-host"') < JS.index('<main id="page">')
+    assert "gpu-strip" not in head
+    assert 'id="gpu-strip"' in JS
+    assert JS.index('id="gpu-strip"') < JS.index('<main id="page">')
     widget = CSS.split(".compute-widget {", 1)[1].split("}", 1)[0]
     assert "max-height:" in widget and "overflow: auto" in widget
-    assert "#compute-host { grid-column: 2" in CSS
     assert "#page { grid-column: 1" in CSS
+    assert "#compute-host" not in CSS and "compute-host" not in JS
+
+
+def test_strip_renders_only_server_formatted_values():
+    # Formatting (GiB, omissions, temperature) is dashboard/gpu_strip.py; the
+    # renderer must never reintroduce a null fallback or a MiB label.
+    strip_src = OPERATOR_JS.split("function renderStrip", 1)[1].split(
+        "function render", 1)[0]
+    assert "h.strip" in strip_src
+    assert '"/compute"' in strip_src
+    assert "mountStrip" in OPERATOR_JS
+    assert '"null"' not in strip_src
+    assert "MiB" not in strip_src
 
 
 def test_gpu_charts_have_real_axes_timestamps_values_and_one_legend():
@@ -176,9 +199,13 @@ def test_analysis_pr_chart_viewbox_tracks_its_container():
 
 
 def test_overview_is_an_arrival_order_not_an_inventory():
+    # Slice 2: the formatted arrival view is built by dashboard/overview.py;
+    # the page renders it and never formats or invents a value itself.
     assert "attention-host" in OVERVIEW_JS and "job-host" in OVERVIEW_JS
     assert "runs-host" in OVERVIEW_JS
+    assert "summary.overview" in OVERVIEW_JS
     assert "Idle — no job running" in OVERVIEW_JS
+    assert '"null"' not in OVERVIEW_JS
     assert "slice(0, 3)" in OVERVIEW_JS
     assert "/api/operator/summary" in OVERVIEW_JS
     for marker in ("kpi-band", "pulse-band", "detail-table", "sparkline",
@@ -199,7 +226,7 @@ def test_hover_changes_surface_neutrally_not_with_the_accent_hue():
 
 
 def test_shell_css_has_structural_rules():
-    for selector in (".shell", ".rail", ".shell-top", ".compute-widget",
+    for selector in (".shell", ".rail", ".shell-top", ".gpu-strip", ".compute-widget",
                      ".state-token", ".job-stats", ".run-list",
                      ".settings-results", "prefers-reduced-motion",
                      "max-width: 900px"):
@@ -217,31 +244,26 @@ def test_mount_applies_shell_class_to_the_grid_root():
 def test_only_the_shell_owns_main_page_and_panels_are_relocated():
     assert JS.count('<main id="page">') == 1
     assert 'getElementById("page-panels")' in JS
-    for name in ("index.html", "progress.html", "crop-verification.html",
-                 "annotation.html", "inference.html", "logs.html", "export.html",
-                 "controls.html", "classifier/results.html", "classifier/analysis.html"):
-        text = (STATIC / name).read_text(encoding="utf-8")
-        assert 'id="page-panels"' in text
-        assert '<main id="page">' not in text
-        assert "js/shell.js" in text and "js/operator.js" in text
+    for page in routes.PAGES:
+        text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+        assert 'id="page-panels"' in text, page["page_file"]
+        assert '<main id="page">' not in text, page["page_file"]
+        assert "js/shell.js" in text and "js/operator.js" in text, page["page_file"]
 
 
-def test_all_ten_page_files_exist_and_are_html():
-    pages = ["index.html", "progress.html", "crop-verification.html",
-             "annotation.html", "inference.html", "logs.html", "export.html",
-             "controls.html", "classifier/results.html", "classifier/analysis.html"]
-    for name in pages:
-        text = (STATIC / name).read_text(encoding="utf-8")
-        assert "<!doctype html>" in text.lower()
-        assert 'id="shell"' in text and 'id="page-panels"' in text
-        assert "css/tokens.css" in text and "css/shell.css" in text
-        if name != "index.html":
-            assert 'data-page="' in text
+def test_every_manifest_page_file_exists_and_is_html():
+    for page in routes.PAGES:
+        text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+        assert "<!doctype html>" in text.lower(), page["page_file"]
+        assert 'id="shell"' in text and 'id="page-panels"' in text, page["page_file"]
+        assert "css/tokens.css" in text and "css/shell.css" in text, page["page_file"]
+        assert f'data-page="{page["page"]}"' in text, page["page_file"]
 
 
 def test_each_page_loads_shell_then_operator_then_its_own_module():
     for name, module in (("progress.html", "progress.js"),
                          ("logs.html", "logs.js"),
+                         ("compute.html", "compute.js"),
                          ("classifier/results.html", "results.js"),
                          ("classifier/analysis.html", "analysis.js")):
         text = (STATIC / name).read_text(encoding="utf-8")

@@ -1,0 +1,200 @@
+[
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 233,
+    "y": 194,
+    "width": 1645,
+    "height": 0,
+    "text": ""
+   },
+   "job": {
+    "x": 233,
+    "y": 194,
+    "width": 1645,
+    "height": 164,
+    "text": "Current job\n\nIdle \u2014 no job running\n\nOpen Controls to start a job"
+   },
+   "runs": {
+    "x": 233,
+    "y": 376,
+    "width": 1645,
+    "height": 55,
+    "text": "Recent runs\n\nNo runs recorded."
+   }
+  },
+  "dom": {
+   "attentionLines": 0,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 0,
+   "teachingEmptyStates": 1,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 1905,
+   "height": 26,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 39\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": null,
+   "#job-host h2": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "16px",
+    "text": "Current job"
+   },
+   ".run-list a": null
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\before\\before-desktop.png"
+ },
+ {
+  "title": "OVERVIEW \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1074,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "regions": {
+   "attention": {
+    "x": 15,
+    "y": 809,
+    "width": 730,
+    "height": 0,
+    "text": ""
+   },
+   "job": {
+    "x": 15,
+    "y": 809,
+    "width": 730,
+    "height": 164,
+    "text": "Current job\n\nIdle \u2014 no job running\n\nOpen Controls to start a job"
+   },
+   "runs": {
+    "x": 15,
+    "y": 991,
+    "width": 730,
+    "height": 55,
+    "text": "Recent runs\n\nNo runs recorded."
+   }
+  },
+  "dom": {
+   "attentionLines": 0,
+   "jobHeadings": 1,
+   "jobStats": 0,
+   "jobProgress": 0,
+   "runRows": 0,
+   "teachingEmptyStates": 1,
+   "stopControls": 0
+  },
+  "strip": {
+   "x": 0,
+   "y": 45,
+   "width": 760,
+   "height": 43,
+   "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 39\u00b0C\nCompute \u2192"
+  },
+  "stripComputeLink": true,
+  "computeWidget": false,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Overview"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".nav-group": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "WORKFLOWS"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".attention-line": null,
+   "#job-host h2": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "16px",
+    "text": "Current job"
+   },
+   ".run-list a": null
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-overview\\before\\before-narrow.png"
+ }
+]

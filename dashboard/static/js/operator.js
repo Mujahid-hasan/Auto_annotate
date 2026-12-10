@@ -13,9 +13,11 @@
   const PAD = { l: 36, r: 38, t: 12, b: 20 };
 
   let hostEl = null;
+  let stripEl = null;
   let hosts = [];
   let history = [];
   let timer = null;
+  let loading = null;
   let lastChartWidth = 0;
 
   function postJson(path, body) {
@@ -192,6 +194,29 @@
       `ownership is informational. Occupied GPUs require explicit confirm.</p></details>`;
   }
 
+  // The strip is the only GPU surface on nine pages: one compact line per
+  // connected host, formatted server-side (dashboard.gpu_strip). Unknown
+  // values were already omitted there, so this renderer never invents one.
+  function renderStrip() {
+    if (!stripEl) return;
+    const lines = hosts.filter((h) => h.connected && h.strip).map((h) => h.strip);
+    const link = '<a class="gpu-strip-link" href="/compute">Compute →</a>';
+    if (!lines.length) {
+      stripEl.innerHTML =
+        '<span class="gpu-strip-hosts"><span class="gpu-strip-empty">' +
+        'No host connected</span></span>' + link;
+      return;
+    }
+    const rows = lines.map((line) =>
+      '<span class="gpu-strip-host">' +
+      `<span class="gpu-strip-name">${esc(line.name)}</span> ` +
+      `<span class="gpu-strip-dot" data-state="${esc(line.state)}" aria-hidden="true">●</span> ` +
+      `<span class="gpu-strip-state">${esc(line.state)}</span>` +
+      (line.detail ? ` <span class="gpu-strip-detail">· ${esc(line.detail)}</span>` : "") +
+      "</span>").join("");
+    stripEl.innerHTML = `<span class="gpu-strip-hosts">${rows}</span>` + link;
+  }
+
   function render() {
     if (!hostEl) return;
     const details = hostEl.querySelector("#widget-detail");
@@ -211,13 +236,19 @@
   }
 
   function load() {
-    return Promise.all([getJson(HOSTS_PATH), getJson(HISTORY_PATH + "?limit=120")])
+    // The strip and the Compute widget share this one fetch: both mount
+    // functions may call load() in the same tick, and one request serves both.
+    if (loading) return loading;
+    loading = Promise.all([getJson(HOSTS_PATH), getJson(HISTORY_PATH + "?limit=120")])
       .then(([h, sampleRows]) => {
         if (Array.isArray(h)) hosts = h;
         history = Array.isArray(sampleRows) ? sampleRows : [];
+        renderStrip();
         render();
         syncPolling();
-      });
+      })
+      .finally(() => { loading = null; });
+    return loading;
   }
 
   function withTimeout(promise, ms) {
@@ -289,6 +320,13 @@
     dot.dataset.state = live ? "up" : (sseState === "OFFLINE" ? "down" : "flight");
   }
 
+  function mountStrip(el) {
+    if (!el) return Promise.resolve();
+    stripEl = el;
+    renderStrip();
+    return load();
+  }
+
   function mount(el) {
     if (!el) return Promise.resolve();
     hostEl = el;
@@ -310,6 +348,6 @@
     return load();
   }
 
-  window.Operator = { mount: mount, refresh: refresh, onUpdate: onUpdate,
-                      postJson: postJson, token: token };
+  window.Operator = { mount: mount, mountStrip: mountStrip, refresh: refresh,
+                      onUpdate: onUpdate, postJson: postJson, token: token };
 })();
