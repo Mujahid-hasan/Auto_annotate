@@ -18,10 +18,18 @@ Unmatched previous boxes are PROPAGATED into the current frame: their
 geometry is the previous box's (warped when a warp is available), and their
 sources keep the origin's provenance and gain ``track``. Memory is one frame
 deep: a propagated box is never re-propagated, because the state is the
-boxes the pipeline produced for this frame, not the stage's output. On 30 s
-timelapse gaps that bounds drift to one step; the plan's ``require_anchor``
-intent (only detector-anchored boxes propagate) holds by construction,
-since a propagated box is never an input again.
+boxes the pipeline produced for this frame, not the stage's output.
+
+``require_anchor`` (A5) restricts propagation to boxes carrying a DETECTOR
+anchor in their sources (``detect``; a tightened or verified box keeps it):
+an unanchored box (e.g. a SAM3 ``find_all`` addition) may still be matched,
+but never propagated. It bounds drift, it does not make frames adjacent:
+the runner hands frames over in gold-manifest order, which is NOT temporal
+adjacency - consecutive entries may come from different scenes or times -
+and the stage cannot know whether two frames are really next to each other.
+One-frame memory plus the anchor is the honest bound: on 30 s timelapse
+gaps drift cannot accumulate, because a propagated box is never
+re-propagated and the next frame is detected from scratch.
 
 The optional ECC warp (:func:`ecc_warper`) aligns the previous frame to the
 current one so camera motion does not break association. It needs OpenCV;
@@ -38,10 +46,12 @@ dropped (``dropped``) - plan Section 8.1 keeps every box inside the image.
 
 Counts are the Stage's side output on ``ctx.stage_counts["track"]``:
 ``matched`` (previous boxes consumed by a current box), ``propagated``,
-``warped``/``warp_failed``/``warp_rejected`` (0/1: did the warp apply, was it
-unavailable, was its correlation below ``min_cc``), ``warp_cc`` (the ECC
-correlation, 0.0 when none was estimated), ``dropped`` (boxes clamped away)
-and ``size_changed`` (0/1: propagation cut by a frame-size change).
+``unanchored`` (unmatched previous boxes not propagated because
+``require_anchor`` found no detector anchor), ``warped``/``warp_failed``/
+``warp_rejected`` (0/1: did the warp apply, was it unavailable, was its
+correlation below ``min_cc``), ``warp_cc`` (the ECC correlation, 0.0 when none
+was estimated), ``dropped`` (boxes clamped away) and ``size_changed`` (0/1:
+propagation cut by a frame-size change).
 """
 from __future__ import annotations
 
@@ -57,6 +67,10 @@ from .tile import clamp_box
 # Plan threshold: 0.3 for same-class association.
 DEFAULT_IOU = 0.3
 SOURCE = "track"
+
+# The provenance tag of a detector-anchored box: the detector client tags its
+# boxes "detect", and every later stage keeps the tags it was given.
+ANCHOR_SOURCE = "detect"
 
 # ECC's normalized correlation is 1 for identical images and around 0 for
 # unrelated ones. Below half correlation the estimated warp explains less
@@ -121,6 +135,18 @@ def _min_cc(min_cc: float) -> float:
         raise ValueError(
             f"min_cc: expected a number in [-1, 1], got {min_cc!r}")
     return float(min_cc)
+
+
+def _require_anchor(value: bool) -> bool:
+    """The anchor switch, validated where it is bound.
+
+    Exactly a bool: ``"true"`` or ``1`` from a hand-edited config must not
+    silently mean something other than what the arm pre-registered.
+    """
+    if not isinstance(value, bool):
+        raise ValueError(
+            f"require_anchor: expected a boolean, got {value!r}")
+    return value
 
 
 def warp_box(box: XYXY, affine: Affine) -> XYXY:
@@ -209,10 +235,11 @@ class TrackStage:
     """
 
     def __init__(self, warper: Warper | None, iou_threshold: float,
-                 min_cc: float):
+                 min_cc: float, require_anchor: bool = False):
         self.warper = warper
         self.iou_threshold = _threshold(iou_threshold)
         self.min_cc = _min_cc(min_cc)
+        self.require_anchor = _require_anchor(require_anchor)
         self.reset()
 
     def reset(self) -> None:
@@ -222,15 +249,21 @@ class TrackStage:
         self.previous_size: tuple[int, int] | None = None
 
     def __call__(self, ctx: FrameContext, boxes: list[Box]) -> list[Box]:
-        counts = {"matched": 0, "propagated": 0, "warped": 0, "warp_failed": 0,
-                  "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0,
-                  "size_changed": 0}
+        counts = {"matched": 0, "propagated": 0, "unanchored": 0,
+                  "warped": 0, "warp_failed": 0, "warp_rejected": 0,
+                  "warp_cc": 0.0, "dropped": 0, "size_changed": 0}
         carried = self._carried(ctx, counts)
         matched = self._matched(carried, boxes)
         counts["matched"] = len(matched)
-        propagated = [
-            Box(box.cls, box.xyxy, box.score, _tagged(box.sources, SOURCE))
-            for index, box in enumerate(carried) if index not in matched]
+        propagated: list[Box] = []
+        for index, box in enumerate(carried):
+            if index in matched:
+                continue
+            if self.require_anchor and ANCHOR_SOURCE not in box.sources:
+                counts["unanchored"] += 1
+                continue
+            propagated.append(
+                Box(box.cls, box.xyxy, box.score, _tagged(box.sources, SOURCE)))
         counts["propagated"] = len(propagated)
         # The next frame associates against THIS frame's own boxes, never
         # against propagated ones: propagation is one frame deep.
@@ -301,15 +334,18 @@ class TrackStage:
 
 def make_track(warper: Warper | None = ecc_warper,
                *, iou_threshold: float = DEFAULT_IOU,
-               min_cc: float = DEFAULT_MIN_CC) -> TrackStage:
+               min_cc: float = DEFAULT_MIN_CC,
+               require_anchor: bool = False) -> TrackStage:
     """Build the ``track`` stage for a registry.
 
     ``warper`` defaults to the ECC warp; pass None to disable warping, or a
     fake in tests. ``min_cc`` is the ECC correlation gate: a warp below it is
     recorded (``warp_cc``) but not applied (``warp_rejected``), so boxes are
     associated and propagated on plain IoU instead. The default 0.5 is
-    conservative - see ``DEFAULT_MIN_CC``. The returned stage keeps one frame
-    of state - see :class:`TrackStage` - so build it once per run and reset it
-    between runs.
+    conservative - see ``DEFAULT_MIN_CC``. ``require_anchor`` restricts
+    propagation to boxes carrying a detector anchor in their sources (A5);
+    it does not make consecutive frames temporally adjacent - see the module
+    docstring. The returned stage keeps one frame of state - see
+    :class:`TrackStage` - so build it once per run and reset it between runs.
     """
-    return TrackStage(warper, iou_threshold, min_cc)
+    return TrackStage(warper, iou_threshold, min_cc, require_anchor)

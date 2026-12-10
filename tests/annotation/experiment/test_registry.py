@@ -218,6 +218,26 @@ def test_fuse_applies_the_rule_before_merging():
     assert ctx.stage_counts["fuse"] == {"rule_dropped": 1, "merged": 0}
 
 
+def test_fuse_verified_only_drops_a_box_kept_through_a_verify_error():
+    """E1 keeps an errored box untagged; verified_only treats it as unverified.
+
+    The terminal rule only keeps evidence the verifier produced - an error
+    is not a yes. The loss stays visible through the verify stage's
+    ``verify_error`` count, never as a silent drop.
+    """
+    from experiment.stages.fuse import make_fuse
+
+    errored = _box("person", (0, 0, 10, 10), sources=("detect",))
+    verified = _box("person", (100, 100, 110, 110),
+                    sources=("detect", "verify"))
+    ctx = _ctx()
+
+    out = make_fuse("verified_only")(ctx, [errored, verified])
+
+    assert out == [verified]
+    assert ctx.stage_counts["fuse"]["rule_dropped"] == 1
+
+
 # --- registry: per-run assembly --------------------------------------------
 
 def test_registry_builds_the_a1_dag_in_config_order():
@@ -316,6 +336,43 @@ def test_registry_binds_the_fuse_rule_from_the_config():
     unverified = _box("person", (100, 100, 110, 110), sources=("detect",))
 
     assert registry["fuse"](_ctx(), [unverified, verified]) == [verified]
+
+
+def test_registry_rejects_an_unbound_stage_param_naming_arm_stage_and_key():
+    """An arm config is a contract: a typo must not fall back to a default."""
+    from experiment.arms.registry import build_registry
+
+    config = _config([
+        {"stage": "nms", "params": {"ioul": 0.4}},
+        {"stage": "fuse", "params": {"rule": "all"}},
+    ], arm="A9")
+
+    with pytest.raises(ValueError, match="ioul") as exc:
+        build_registry(config, {})
+    message = str(exc.value)
+    assert "A9" in message
+    assert "nms" in message
+    assert "0.4" in message
+
+
+def test_registry_binds_the_detect_conf_as_a_score_floor():
+    from experiment.arms.registry import build_registry
+
+    detector = FakeDetector([
+        _box("person", (0, 0, 10, 10), score=0.9),
+        _box("person", (20, 20, 30, 30), score=0.1),
+    ])
+    config = _config([
+        {"stage": "tile", "params": {"tile": 2048, "overlap": 0.0}},
+        {"stage": "detect", "service": "yolo", "params": {"conf": 0.25}},
+        {"stage": "fuse", "params": {"rule": "all"}},
+    ])
+    registry = build_registry(
+        config, {"yolo": detector, "cropper": _tile_cropper})
+
+    out = registry["detect"](_ctx(), [])
+
+    assert [box.score for box in out] == [0.9]
 
 
 def test_registry_is_fresh_per_build_so_track_has_no_memory():

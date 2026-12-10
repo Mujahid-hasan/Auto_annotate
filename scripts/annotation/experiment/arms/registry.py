@@ -26,10 +26,14 @@ The service bundle
 
 Stage parameters come from the stage's own config entry: ``tile``'s tile
 size/overlap configure ``detect`` (the ``tile`` entry itself is an
-explicit passthrough - see :func:`_tile_stage`); ``nms.iou``,
-``fuse.rule``/``fuse.iou``, ``track.iou``/``track.min_cc``,
+explicit passthrough - see :func:`_tile_stage`); ``detect.conf`` is the
+detector score floor; ``nms.iou``, ``fuse.rule``/``fuse.iou``,
+``track.iou``/``track.min_cc``/``track.require_anchor``,
 ``verify.pad``/``verify.specs`` and ``find_all.concepts``/``max_new``
-bind the rest.
+bind the rest. ``STAGE_PARAMS`` is the complete allow-list per stage: an
+arm config is the pre-registered contract, so a key no builder consumes
+(a typo like ``ioul``) is rejected here instead of silently falling back
+to a default.
 """
 from __future__ import annotations
 
@@ -38,7 +42,7 @@ from typing import Mapping
 
 from ..config import ArmConfig, StageConfig
 from ..stages import Box, FrameContext, Stage
-from ..stages.detect import make_detect
+from ..stages.detect import DEFAULT_CONF, make_detect
 from ..stages.find_all import make_find_all
 from ..stages.fuse import DEFAULT_IOU as FUSE_IOU
 from ..stages.fuse import make_fuse
@@ -60,6 +64,20 @@ DEFAULT_TILE_OVERLAP = 0.2
 # Bundle keys that are local adapters, not external services.
 CROPPER = "cropper"
 WARPER = "warper"
+
+# The parameters each stage builder actually binds. This is the arm config's
+# parameter contract: anything outside it is a typo or a parameter nothing
+# consumes, and silently defaulting would corrupt the pre-registration.
+STAGE_PARAMS: dict[str, frozenset[str]] = {
+    "tile": frozenset({"tile", "overlap"}),
+    "detect": frozenset({"conf"}),
+    "nms": frozenset({"iou"}),
+    "tighten": frozenset(),
+    "verify": frozenset({"specs", "pad"}),
+    "find_all": frozenset({"concepts", "max_new"}),
+    "track": frozenset({"iou", "min_cc", "require_anchor"}),
+    "fuse": frozenset({"rule", "iou"}),
+}
 
 
 def _tile_stage() -> Stage:
@@ -146,13 +164,23 @@ def _build_stage(stage: StageConfig, config: ArmConfig,
     name = stage.stage
     arm = config.arm
     params = stage.params
+    allowed = STAGE_PARAMS.get(name)
+    if allowed is not None:
+        unknown = sorted(set(params) - allowed)
+        if unknown:
+            key = unknown[0]
+            raise ValueError(
+                f"arm {arm}: stage {name!r}: unknown parameter {key!r} "
+                f"(value {params[key]!r}); bound parameters: "
+                + (", ".join(sorted(allowed)) or "none"))
     if name == "tile":
         return _tile_stage()
     if name == "detect":
         return make_detect(
             _service(stage, services, arm),
             _collaborator(services, CROPPER, name, arm),
-            tile_size=tile[0], overlap=tile[1])
+            tile_size=tile[0], overlap=tile[1],
+            conf=params.get("conf", DEFAULT_CONF))
     if name == "nms":
         return make_nms(params.get("iou", NMS_IOU))
     if name == "tighten":
@@ -173,7 +201,8 @@ def _build_stage(stage: StageConfig, config: ArmConfig,
         warper = services[WARPER] if WARPER in services else ecc_warper
         return make_track(
             warper, iou_threshold=params.get("iou", TRACK_IOU),
-            min_cc=params.get("min_cc", DEFAULT_MIN_CC))
+            min_cc=params.get("min_cc", DEFAULT_MIN_CC),
+            require_anchor=params.get("require_anchor", False))
     if name == "fuse":
         return make_fuse(
             params.get("rule", "all"),

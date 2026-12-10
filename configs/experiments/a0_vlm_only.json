@@ -1,0 +1,15 @@
+{
+  "arm": "A0",
+  "name": "vlm_only",
+  "seed": 0,
+  "stages": [
+    {"stage": "tile", "params": {"tile": 1024, "overlap": 0.2}},
+    {"stage": "detect", "service": "vlm_propose", "params": {}},
+    {"stage": "nms", "params": {"iou": 0.5}},
+    {"stage": "fuse", "params": {"rule": "all"}}
+  ],
+  "thresholds": {
+    "nms_iou_0.4": {"nms": {"iou": 0.4}},
+    "nms_iou_0.6": {"nms": {"iou": 0.6}}
+  }
+}

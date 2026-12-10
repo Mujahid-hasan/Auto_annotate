@@ -10,6 +10,14 @@ The rule keeps boxes by provenance:
 * ``verified_only`` keeps only boxes whose ``sources`` contain ``verify``
   - a verifier confirmed them.
 
+``verified_only`` treats an unverified box as unverified even when the
+reason is a service error: ``verify`` follows error rule E1 and keeps an
+errored box unchanged (no ``verify`` tag, ``verify_error`` counted), so the
+terminal rule drops it here. That is fail-closed by design - the terminal
+rule never claims evidence the verifier did not produce - and the verify
+stage's ``verify_error`` count keeps the loss visible in the run's stage
+counts rather than silent.
+
 The rule is applied FIRST and duplicates are merged among the survivors:
 a box the rule rejected can never come back through a merge, and a
 rejected box's looser geometry can never become the kept one.

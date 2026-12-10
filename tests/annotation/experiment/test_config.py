@@ -53,7 +53,7 @@ def test_valid_a1_config_loads_into_arm_config():
         {"iou": 0.5},
         {"rule": "all"},
     ]
-    assert config.thresholds == {}
+    assert config.thresholds == raw["thresholds"]
 
 
 def test_thresholds_pass_through():

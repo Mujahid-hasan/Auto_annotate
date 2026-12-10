@@ -1,0 +1,16 @@
+{
+  "arm": "A2",
+  "name": "detector_tighten",
+  "seed": 0,
+  "stages": [
+    {"stage": "tile", "params": {"tile": 1024, "overlap": 0.2}},
+    {"stage": "detect", "service": "yolo11l", "params": {"conf": 0.25}},
+    {"stage": "nms", "params": {"iou": 0.5}},
+    {"stage": "tighten", "service": "sam3", "params": {}},
+    {"stage": "fuse", "params": {"rule": "all"}}
+  ],
+  "thresholds": {
+    "conf_0.15": {"detect": {"conf": 0.15}},
+    "conf_0.40": {"detect": {"conf": 0.4}}
+  }
+}

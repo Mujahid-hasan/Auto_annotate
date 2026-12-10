@@ -207,6 +207,54 @@ def test_detect_of_nothing_is_nothing():
     assert len(detector.calls) == 6  # every tile still ran
 
 
+# --- detect: conf is a score floor on the detector's boxes ------------------
+
+def _one_tile_ctx():
+    """A frame one tile covers, so each detector box is emitted once."""
+    return _ctx()
+
+
+ONE_TILE = dict(tile_size=2048, overlap=0.0)
+
+
+def test_detect_keeps_boxes_at_or_above_conf():
+    from experiment.stages.detect import make_detect
+
+    detector = FakeDetector(boxes=[
+        _box("person", (0, 0, 10, 10), 0.25),    # exactly conf: kept
+        _box("person", (20, 20, 30, 30), 0.24),  # below conf: dropped
+        _box("person", (40, 40, 50, 50), 0.9),
+    ])
+
+    boxes = make_detect(
+        detector, FakeCropper(), conf=0.25, **ONE_TILE)(_one_tile_ctx(), [])
+
+    assert [box.score for box in boxes] == [0.25, 0.9]
+
+
+def test_detect_without_conf_keeps_every_box():
+    """The default is 0: the service's own threshold is the only one."""
+    from experiment.stages.detect import make_detect
+
+    detector = FakeDetector(boxes=[
+        _box("person", (0, 0, 10, 10), 0.01),
+        _box("person", (20, 20, 30, 30), 0.9),
+    ])
+
+    boxes = make_detect(
+        detector, FakeCropper(), **ONE_TILE)(_one_tile_ctx(), [])
+
+    assert len(boxes) == 2
+
+
+@pytest.mark.parametrize("bad", [-0.1, 1.5, True, "0.3"])
+def test_detect_rejects_a_bad_conf(bad):
+    from experiment.stages.detect import make_detect
+
+    with pytest.raises(ValueError, match="conf"):
+        make_detect(FakeDetector(), FakeCropper(), conf=bad, **ONE_TILE)
+
+
 # --- tighten: per box, with failure accounting ------------------------------
 
 def test_tighten_applies_the_client_to_every_box():

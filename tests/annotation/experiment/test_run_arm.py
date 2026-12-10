@@ -666,6 +666,30 @@ def test_load_registry_explains_the_missing_real_registry(
     assert run_arm.load_registry(FAKE_REGISTRY) is FAKE_REGISTRY
 
 
+def test_load_registry_builds_the_real_registry_from_config_and_services():
+    """The real-registry path, called directly with a config and a bundle."""
+    import run_arm
+    from experiment.config import validate_arm_config
+
+    class FakeDetector:
+        def detect(self, image_path):
+            return []
+
+    config = validate_arm_config({
+        "arm": "A1", "name": "toy", "seed": 0,
+        "stages": [
+            {"stage": "detect", "service": "yolo"},
+            {"stage": "fuse", "params": {"rule": "all"}},
+        ]})
+    registry = run_arm.load_registry(
+        None, config=config,
+        services={"yolo": FakeDetector(),
+                  "cropper": lambda frame_path, tile: frame_path})
+
+    assert list(registry) == ["detect", "fuse"]
+    assert all(callable(stage) for stage in registry.values())
+
+
 def test_load_registry_does_not_mask_inner_import_errors(monkeypatch):
     """A missing dependency inside an existing registry is a real error."""
     import run_arm

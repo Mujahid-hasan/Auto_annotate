@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "iou_threshold": 0.5,
+  "bars": {
+    "B1": {
+      "metric": "recall",
+      "per_class_min": {"person": 0.85, "mixer": 0.85, "telehandler": 0.9}
+    },
+    "B2": {
+      "metric": "precision",
+      "per_class_min": {"person": 0.8, "mixer": 0.8, "telehandler": 0.8}
+    },
+    "B3": {"metric": "micro_f1", "min": 0.82},
+    "B5": {
+      "metric": "mean_iou",
+      "min": 0.65,
+      "tightness_range": [0.7, 1.4],
+      "tightness_min_share": 0.9
+    }
+  }
+}

@@ -696,7 +696,8 @@ def test_track_counts():
 
     assert ctx.stage_counts["track"] == {
         "matched": 1, "propagated": 1, "warped": 1, "warp_failed": 0,
-        "warp_rejected": 0, "warp_cc": 1.0, "dropped": 0, "size_changed": 0}
+        "warp_rejected": 0, "warp_cc": 1.0, "dropped": 0, "size_changed": 0,
+        "unanchored": 0}
 
 
 def test_track_counts_exist_with_no_previous_frame():
@@ -708,7 +709,8 @@ def test_track_counts_exist_with_no_previous_frame():
 
     assert ctx.stage_counts["track"] == {
         "matched": 0, "propagated": 0, "warped": 0, "warp_failed": 0,
-        "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0, "size_changed": 0}
+        "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0, "size_changed": 0,
+        "unanchored": 0}
 
 
 @pytest.mark.parametrize("bad", [0, -0.1, 1.5, True])
@@ -717,6 +719,65 @@ def test_track_rejects_a_bad_iou_threshold(bad):
 
     with pytest.raises(ValueError, match="iou_threshold"):
         make_track(warper=None, iou_threshold=bad)
+
+
+# --- track: the anchor requirement (A5) ------------------------------------
+
+def test_track_require_anchor_propagates_only_detector_anchored_boxes():
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None, require_anchor=True)
+    stage(_ctx(), [
+        _box("telehandler", (0, 0, 100, 100), sources=("detect",)),
+        _box("person", (500, 500, 600, 600), sources=("find_all",)),
+    ])
+    ctx = _ctx()
+
+    out = stage(ctx, [])
+
+    assert out == [
+        _box("telehandler", (0, 0, 100, 100), 0.5, ("detect", "track"))]
+    assert ctx.stage_counts["track"]["unanchored"] == 1
+
+
+def test_track_require_anchor_accepts_a_tightened_detector_box():
+    """tighten keeps the original provenance: the detector anchor survives."""
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None, require_anchor=True)
+    stage(_ctx(), [_box("telehandler", (0, 0, 100, 100),
+                        sources=("detect", "tighten"))])
+
+    assert len(stage(_ctx(), [])) == 1
+
+
+def test_track_require_anchor_still_matches_an_unanchored_box():
+    """Association is not propagation: a matched box adds nothing."""
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None, require_anchor=True)
+    stage(_ctx(), [_box("telehandler", (0, 0, 100, 100),
+                        sources=("find_all",))])
+    current = _box("telehandler", (0, 0, 100, 100))
+
+    assert stage(_ctx(), [current]) == [current]
+
+
+def test_track_without_require_anchor_propagates_every_box():
+    from experiment.stages.track import make_track
+
+    stage = make_track(warper=None)
+    stage(_ctx(), [_box("person", (0, 0, 10, 10), sources=("find_all",))])
+
+    assert len(stage(_ctx(), [])) == 1
+
+
+@pytest.mark.parametrize("bad", ["true", 1, 0, None])
+def test_track_rejects_a_non_bool_require_anchor(bad):
+    from experiment.stages.track import make_track
+
+    with pytest.raises(ValueError, match="require_anchor"):
+        make_track(warper=None, require_anchor=bad)
 
 
 # --- track: the ECC warp is optional ---------------------------------------
@@ -852,13 +913,13 @@ def test_stage_counts_merge_into_the_prediction_stages_map():
     assert counts1["track"] == {
         "matched": 0, "propagated": 0, "warped": 0, "warp_failed": 0,
         "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0,
-        "size_changed": 0, "in": 1, "out": 1}
+        "size_changed": 0, "unanchored": 0, "in": 1, "out": 1}
     # Frame 2: the auditor found nothing, the tracker carried frame 1's box.
     assert counts2["find_all"]["added"] == 0
     assert counts2["track"] == {
         "matched": 0, "propagated": 1, "warped": 0, "warp_failed": 0,
         "warp_rejected": 0, "warp_cc": 0.0, "dropped": 0,
-        "size_changed": 0, "in": 0, "out": 1}
+        "size_changed": 0, "unanchored": 0, "in": 0, "out": 1}
     assert counts2["fuse"] == {"in": 1, "out": 1}  # no count pollution
     assert [box.sources for box in boxes2] == [("find_all", "track")]
     validate_prediction({

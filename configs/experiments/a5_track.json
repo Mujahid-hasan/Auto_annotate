@@ -1,0 +1,34 @@
+{
+  "arm": "A5",
+  "name": "detector_verify_find_all_track",
+  "seed": 0,
+  "stages": [
+    {"stage": "tile", "params": {"tile": 1024, "overlap": 0.2}},
+    {"stage": "detect", "service": "yolo11l", "params": {"conf": 0.25}},
+    {"stage": "nms", "params": {"iou": 0.5}},
+    {"stage": "verify", "service": "vlm",
+     "params": {
+       "specs": {
+         "telehandler": "configs/discriminators_telehandler.yaml",
+         "person": "configs/discriminators_person.yaml"
+       },
+       "pad": 0.5
+     }},
+    {"stage": "find_all", "service": "sam3",
+     "params": {
+       "concepts": {
+         "person": "person",
+         "telehandler": "telehandler",
+         "concrete mixer truck": "mixer"
+       },
+       "max_new": 5
+     }},
+    {"stage": "track",
+     "params": {"iou": 0.3, "min_cc": 0.5, "require_anchor": true}},
+    {"stage": "fuse", "params": {"rule": "all"}}
+  ],
+  "thresholds": {
+    "min_cc_0.3": {"track": {"min_cc": 0.3}},
+    "min_cc_0.7": {"track": {"min_cc": 0.7}}
+  }
+}

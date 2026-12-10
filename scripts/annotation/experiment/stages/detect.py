@@ -8,6 +8,11 @@ with ``tile_to_frame``. The mapping clamps to the frame, so a detection is
 always inside the image bounds; a box that clamps away (zero area) is
 dropped - it is not a box.
 
+``conf`` is the arm's score floor: the detector service applies its own
+threshold, but the arm's pre-registered confidence must be the one that
+decides what enters the DAG, so a box below it is dropped here. The
+default 0 keeps everything the service returns.
+
 Merging is plain concatenation in tile order, then detector order:
 overlaps between neighbouring tiles are expected and the ``nms`` stage
 removes them. The cropper is injected (tests pass a fake that writes
@@ -23,6 +28,9 @@ from .tile import tile_to_frame, tile_windows
 
 Rect = tuple[int, int, int, int]
 
+# No extra filtering: the service's own threshold is the only one.
+DEFAULT_CONF = 0.0
+
 
 class Detector(Protocol):
     """The detector client this stage needs (Task 2.2)."""
@@ -37,21 +45,34 @@ class Cropper(Protocol):
     def __call__(self, frame_path: Path, tile: Rect) -> Path: ...
 
 
+def _checked_conf(conf: float) -> float:
+    """The score floor, validated where it is bound."""
+    if (isinstance(conf, bool) or not isinstance(conf, (int, float))
+            or not 0.0 <= conf <= 1.0):
+        raise ValueError(f"conf: expected a number in [0, 1], got {conf!r}")
+    return float(conf)
+
+
 def make_detect(detector: Detector, cropper: Cropper, *,
-                tile_size: int, overlap: float) -> Stage:
+                tile_size: int, overlap: float,
+                conf: float = DEFAULT_CONF) -> Stage:
     """Build the ``detect`` stage for a registry.
 
     ``tile_size``/``overlap`` come from the arm config; ``tile_windows``
-    validates them on every frame. ``cropper`` is injected so the stage stays
-    testable without touching the filesystem. The incoming boxes are
-    ignored: detect is a source stage.
+    validates them on every frame. ``conf`` is the arm's score floor on the
+    detector's boxes (see the module docstring). ``cropper`` is injected so
+    the stage stays testable without touching the filesystem. The incoming
+    boxes are ignored: detect is a source stage.
     """
+    conf = _checked_conf(conf)
 
     def detect_stage(ctx, _boxes):
         found: list[Box] = []
         for tile in tile_windows(ctx.image_size, tile_size, overlap):
             tile_path = cropper(ctx.frame_path, tile)
             for box in detector.detect(tile_path):
+                if box.score < conf:
+                    continue  # the arm's pre-registered floor
                 xyxy = tile_to_frame(box.xyxy, tile, ctx.image_size)
                 if xyxy[2] <= xyxy[0] or xyxy[3] <= xyxy[1]:
                     continue  # clamped away: zero area is not a box
