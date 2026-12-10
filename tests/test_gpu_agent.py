@@ -1,10 +1,12 @@
 """Hermetic tests for the read-only GPU agent."""
 
 import json
+import subprocess
 import threading
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from unittest import mock
 
 import gpu_agent
@@ -72,3 +74,16 @@ def test_http_status_is_read_only_json():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_deploy_script_plans_exactly_one_connection():
+    repo = Path(__file__).resolve().parent.parent
+    script = repo / "scripts" / "deploy_gpu_agent.ps1"
+    deploy = subprocess.run(["powershell", "-NoProfile", "-File", str(script), "-DryRun"],
+                            capture_output=True, text=True)
+    assert deploy.returncode == 0, deploy.stderr
+    assert deploy.stdout.count("ssh ") == 1
+    status = subprocess.run(["powershell", "-NoProfile", "-File", str(script),
+                             "-Status", "-DryRun"], capture_output=True, text=True)
+    assert status.returncode == 0, status.stderr
+    assert "ssh" not in status.stdout.lower()   # status is HTTP only
