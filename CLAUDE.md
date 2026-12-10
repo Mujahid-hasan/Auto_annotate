@@ -26,3 +26,6 @@ retry refreshes the block). This applies to every session in this project:
 - HTTP ports (`:9013`, `:9412`, `:80`, `:9014`) are not affected by the limiter; use them for status.
 - Long jobs go under tmux/nohup so a dropped SSH does not kill them.
 - Details: `docs/REMOTE_SERVERS.md` §3 and `docs/verification/RUNBOOK.md` §1.
+- Connection reuse: prefer one multiplexed OpenSSH master connection (`ControlMaster`/`ControlPersist`) so many operations share a single TCP connection instead of opening one each.
+- When several sessions work at once, serialize SSH operations (a shared lock) rather than opening connections simultaneously; retries and polling stay forbidden.
+- GPU discipline: start only the service a task needs, and stop it (release the GPU) as soon as the task finishes.
