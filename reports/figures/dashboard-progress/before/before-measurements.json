@@ -1,0 +1,110 @@
+[
+ {
+  "title": "PROGRESS \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 5812,
+  "banned": {
+   "null": 3,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "kpis": 8,
+  "svgCount": 48,
+  "charts": [],
+  "chartIds": [],
+  "provenance": "",
+  "allMetrics": null,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf unreachable\nCompute \u2192"
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf unre"
+   },
+   ".progress-kpi .k": null,
+   ".chart-question": null,
+   ".chart-caption": null,
+   ".chart-note": null
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-progress\\before\\before-desktop.png"
+ },
+ {
+  "title": "PROGRESS \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 6576,
+  "banned": {
+   "null": 3,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "kpis": 8,
+  "svgCount": 48,
+  "charts": [],
+  "chartIds": [],
+  "provenance": "",
+  "allMetrics": null,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf unreachable\nCompute \u2192"
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf unre"
+   },
+   ".progress-kpi .k": null,
+   ".chart-question": null,
+   ".chart-caption": null,
+   ".chart-note": null
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-progress\\before\\before-narrow.png"
+ }
+]

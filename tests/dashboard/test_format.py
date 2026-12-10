@@ -101,3 +101,45 @@ def test_fmt_pct100_takes_the_percent_scale():
 def test_fmt_rate_two_decimals():
     assert fmt.fmt_rate(0.4242) == "$0.42"
     assert fmt.fmt_rate(2) == "$2.00"
+
+
+def test_fmt_count_separators_and_unknowns():
+    assert fmt.fmt_count(1234) == "1,234"
+    assert fmt.fmt_count(0) == "0"
+    assert fmt.fmt_count(5.5) == "5.5"
+    for bad in (None, True, "12", float("nan"), float("inf")):
+        assert fmt.fmt_count(bad) is None
+
+
+def test_fmt_compact_si_suffixes():
+    assert fmt.fmt_compact(147578179) == "147.6M"
+    assert fmt.fmt_compact(1000) == "1K"
+    assert fmt.fmt_compact(999) == "999"
+    assert fmt.fmt_compact(1_500_000_000) == "1.5B"
+    for bad in (None, True, "12", float("nan")):
+        assert fmt.fmt_compact(bad) is None
+
+
+def test_fmt_latency_seconds_and_milliseconds():
+    assert fmt.fmt_latency(1.25) == "1.25 s"
+    assert fmt.fmt_latency(2) == "2.00 s"
+    assert fmt.fmt_latency(0.35) == "350 ms"
+    for bad in (None, -1, "2", True, float("nan")):
+        assert fmt.fmt_latency(bad) is None
+
+
+def test_fmt_eta_shortest_honest_duration():
+    assert fmt.fmt_eta(30) == "< 1 min"
+    assert fmt.fmt_eta(60) == "1 min"
+    assert fmt.fmt_eta(1440) == "24 min"
+    assert fmt.fmt_eta(3900) == "1 h 5 min"
+    for bad in (None, -5, "60", True, float("nan")):
+        assert fmt.fmt_eta(bad) is None
+
+
+def test_fmt_age_relative_and_invalid():
+    now = "2026-12-10T08:00:00+00:00"
+    assert fmt.fmt_age("2026-12-10T07:59:40+00:00", now) == "just now"
+    assert fmt.fmt_age("2026-12-10T05:00:00+00:00", now) == "3 h ago"
+    assert fmt.fmt_age(None, now) is None
+    assert fmt.fmt_age("not a date", now) is None

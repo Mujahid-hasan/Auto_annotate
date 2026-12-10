@@ -26,6 +26,13 @@ Percentages come on two scales, both explicit in the name: ``fmt_pct`` takes a
 already used by the probe and the stats rows (87 -> ``87.0%``). Rates
 (``fmt_rate``) are dollars per 1000 frames with two decimals, the unit being
 carried by the UI's column header.
+
+Counters and progress figures (``fmt_count``) use thousands separators;
+``fmt_compact`` shortens large counters with an SI suffix (``147578179`` ->
+``147.6M``). Latencies (``fmt_latency``) keep two decimals in seconds and switch
+to whole milliseconds below one second. ``fmt_eta`` prints the shortest honest
+duration and ``fmt_age`` a relative age; both return ``None`` for an unknown or
+invalid value so a caller can omit it instead of printing a placeholder.
 """
 from __future__ import annotations
 
@@ -92,3 +99,80 @@ def fmt_pct100(percent: float) -> str:
 def fmt_rate(dollars_per_1k_frames: float) -> str:
     """Dollars per 1000 frames -> ``"$0.42"`` (two decimals)."""
     return f"${dollars_per_1k_frames:.2f}"
+
+
+def _finite_number(value) -> bool:
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value))
+
+
+def fmt_count(value) -> str | None:
+    """``1234`` -> ``"1,234"``; None for anything that is not a finite number."""
+    if not _finite_number(value):
+        return None
+    return f"{int(value):,}" if float(value).is_integer() else f"{value:,.1f}"
+
+
+def fmt_compact(value) -> str | None:
+    """``147578179`` -> ``"147.6M"`` (SI suffix, one decimal, no trailing .0)."""
+    if not _finite_number(value):
+        return None
+    number = float(value)
+    for factor, suffix in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if abs(number) >= factor:
+            text = f"{number / factor:.1f}".rstrip("0").rstrip(".")
+            return f"{text}{suffix}"
+    return fmt_count(number)
+
+
+def fmt_latency(seconds) -> str | None:
+    """Seconds -> ``"1.25 s"``, or ``"350 ms"`` below one second."""
+    if not _finite_number(seconds) or seconds < 0:
+        return None
+    if seconds < 1:
+        return f"{seconds * 1000:.0f} ms"
+    return f"{seconds:.2f} s"
+
+
+def fmt_eta(seconds) -> str | None:
+    """Seconds -> the shortest honest duration (``< 1 min`` / ``24 min`` / ``1 h 5 min``)."""
+    if not _finite_number(seconds) or seconds < 0:
+        return None
+    minutes = round(seconds / 60)
+    if minutes < 1:
+        return "< 1 min"
+    if minutes < 60:
+        return f"{minutes} min"
+    hours, rest = divmod(minutes, 60)
+    return f"{hours} h" if rest == 0 else f"{hours} h {rest} min"
+
+
+def fmt_age(timestamp, now=None) -> str | None:
+    """ISO timestamp -> ``just now`` / ``5 min ago`` / ``2 h ago`` / ``3 d ago``."""
+    from datetime import datetime, timezone
+
+    def parse(value):
+        if not value:
+            return None
+        try:
+            parsed = datetime.fromisoformat(str(value))
+        except (TypeError, ValueError):
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+
+    parsed = parse(timestamp)
+    reference = parse(now) if now else datetime.now(timezone.utc)
+    if not parsed or not reference:
+        return None
+    seconds = (reference - parsed).total_seconds()
+    minutes = round(seconds / 60)
+    if minutes < 1:
+        return "just now"
+    if minutes < 60:
+        return f"{minutes} min ago"
+    hours = round(seconds / 3600)
+    if hours < 24:
+        return f"{hours} h ago"
+    return f"{round(seconds / 86400)} d ago"

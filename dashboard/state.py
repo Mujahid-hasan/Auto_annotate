@@ -303,8 +303,15 @@ def active_job(lock=None, tasks=None, progress=None, now_ts=None,
 
 
 def progress_from_file(path=config.LIVE_PROGRESS_PATH, planned=config.PLANNED_FRAMES,
-                       now_ts=None, stall_seconds=config.STALL_SECONDS):
-    """Normalise the configured live JSONL; never recompute a scored metric."""
+                       now_ts=None, stall_seconds=config.STALL_SECONDS, view_builder=None):
+    """Normalise the configured live JSONL; never recompute a scored metric.
+
+    ``view_builder`` is an optional pure formatter (dashboard.progress
+    .build_progress_view) that receives the rows and this snapshot and returns
+    the page view. Injecting it keeps this data module free of presentation
+    imports while the SSE snapshot carries the formatted view with no second
+    read of the log.
+    """
     path = Path(path)
     rows = read_jsonl(path)
     try:
@@ -316,4 +323,6 @@ def progress_from_file(path=config.LIVE_PROGRESS_PATH, planned=config.PLANNED_FR
     snap["source"] = str(path)
     snap["rate_basis"] = ("row timestamps" if any(r.get("ts") for r in rows)
                           else "file mtime only - rate unavailable")
+    if view_builder is not None:
+        snap["view"] = view_builder(rows, snap, now_ts=now_ts)
     return snap

@@ -7,7 +7,7 @@ import pytest
 from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 
-from dashboard import actions, classifier, config, operators, state
+from dashboard import actions, classifier, config, operators, progress as progress_mod, state
 from dashboard.app import app
 from dashboard.classifier import any_progress_running as real_any_progress_running
 from dashboard.classifier import load_results as real_load_results
@@ -108,6 +108,48 @@ def test_progress_endpoint():
     assert client.get("/api/progress", params={"planned": 0}).status_code == 422
     assert client.get("/api/progress", params={"planned": 100001}).status_code == 422
     assert client.get("/api/progress", params={"planned": 7}).json()["planned"] == 7
+
+
+def test_progress_endpoint_keeps_raw_keys_and_carries_the_view(monkeypatch):
+    # The Progress page reads the server-built view from the same payload; the
+    # raw keys other pages use must stay untouched.
+    view = progress_mod.build_progress_view(
+        [{"n_bad_status": 1, "bad_replies": []}, {"n_bad_status": 0, "bad_replies": []}],
+        {"done": 2, "planned": 4, "tokens": 330, "tiles_ok": 2, "tiles_expected": 2,
+         "errors": 1, "quarantine": 0, "last_frame": "f2.jpg"},
+        now_ts="2026-11-25T00:01:00+00:00")
+    fake = {"done": 2, "planned": 4, "eta_s": 60.0, "latency_p50": None,
+            "source": "fake://progress.jsonl", "view": view}
+    monkeypatch.setattr(state, "progress_from_file", lambda *a, **k: dict(fake))
+    data = client.get("/api/progress").json()
+    assert data["done"] == 2 and data["eta_s"] == 60.0
+    assert data["view"] == view
+    text = json.dumps(data["view"])
+    for banned in ("null", "not_measured", "NaN", "undefined"):
+        assert banned not in text, banned
+
+
+def test_progress_curves_endpoint_returns_two_quality_charts_and_catalog():
+    response = client.get("/api/progress/curves")
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert [c["id"] for c in data["charts"]] == ["false-accept", "false-reject"]
+    for chart in data["charts"]:
+        assert chart["kind"] == "line"
+        assert chart["question"].endswith("?")
+        assert chart["x"]["label"] == "Score threshold"
+        assert chart["y"]["ticks"] and chart["series"]
+        assert chart["legend"] and all(item["label"] for item in chart["legend"])
+    # The 1% decision line is drawn from the backend dial, never hardcoded UI copy.
+    assert data["charts"][0]["refs"] == [
+        {"value": 0.01, "label": "1% false-accept limit"}]
+    assert data["charts"][1]["refs"] == []
+    drill = data["drilldown"]
+    assert drill["cap"] == 12 and len(drill["entries"]) > drill["cap"]
+    assert set(drill["filters"]) == {"metric", "arm", "column"}
+    text = json.dumps(data)
+    for banned in ("null", "not_measured", "NaN", "undefined"):
+        assert banned not in text, banned
 
 def test_preview_and_confirm_refusal():
     p = client.post("/api/actions/preview", json={"action": "release_gpu"}).json()

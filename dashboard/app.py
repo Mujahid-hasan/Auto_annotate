@@ -10,7 +10,7 @@ from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import (annotation_progress, charts, classifier, config, exporters, gpu_strip,
-                       inference, logs, metrics, operators, overview, routes,
+                       inference, logs, metrics, operators, overview, progress, routes,
                        settings as settings_mod, state, workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
@@ -38,7 +38,9 @@ def snapshot():
         "lock": state.lock_snapshot(),
         "tasks": state.task_snapshot(),
         "metrics_available": sorted(config.SCORES_FILES),
-        "progress": state.progress_from_file(),
+        # The formatted Progress view rides the same read, so the page updates
+        # live from the SSE snapshot without formatting anything in JS.
+        "progress": state.progress_from_file(view_builder=progress.build_progress_view),
     }
 
 
@@ -260,7 +262,18 @@ def api_operator_summary():
 
 @app.get("/api/progress")
 def api_progress(planned: int = Query(config.PLANNED_FRAMES, ge=1, le=100000)):
-    return state.progress_from_file(planned=planned)
+    # Existing keys are unchanged; `view` is the formatted page view.
+    return state.progress_from_file(planned=planned,
+                                    view_builder=progress.build_progress_view)
+
+
+@app.get("/api/progress/curves")
+def api_progress_curves():
+    """The two per-arm quality charts and the on-demand drill-down catalog."""
+    curves = {key: metrics.load_curve(path) for key, path in config.CURVE_FILES.items()}
+    score_points = [point for path in config.SCORES_FILES.values()
+                    for point in metrics.load_scores(path)]
+    return progress.build_curve_view(curves, score_points)
 
 
 # Status-only preview of the long experiment plan. Kept under /api/experiment/*

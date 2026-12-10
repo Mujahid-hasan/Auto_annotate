@@ -293,10 +293,38 @@ def test_page_routes_refuse_client_filename_override(override):
 
 def test_progress_page_owns_only_progress_endpoints():
     js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
-    for path in ("/api/progress", "/api/metrics", "/api/curve", "/api/charts"):
-        assert f'"{path}"' in js
+    assert '"/api/progress"' in js
+    assert '"/api/progress/curves"' in js
+    for path in ("/api/metrics", "/api/curve", "/api/charts"):
+        assert f'"{path}"' not in js, path
     assert "/api/logs" not in js and "/api/classifier" not in js
-    assert "Wilson 95%" in js and "chart-axis" in js
+
+
+def test_progress_page_renders_the_server_view_and_formats_nothing():
+    # Slice 3: formatting, aggregation, axis ticks and tooltip strings live in
+    # dashboard/progress.py (unit-tested in tests/dashboard/test_progress.py).
+    js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
+    assert "progress.view" in js
+    assert "live.summary" in js and "live.provenance" in js
+    assert '"null"' not in js
+    for marker in ("toFixed", "Intl.NumberFormat", "NumberFormat(", "Math.round",
+                   "parseFloat", "%'"):
+        assert marker not in js, marker
+    # The default five are merged from the two server payloads by their order.
+    assert ".sort((a, b) => (a.order || 0) - (b.order || 0))" in js
+    for marker in ("chart-axis", "chart-band", "series.band", "chart-ref",
+                   "data-tip", "chart-question"):
+        assert marker in js, marker
+
+
+def test_progress_drilldown_is_on_demand_capped_and_filtered():
+    js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
+    for marker in ("progress-all", "filter-metric", "filter-arm", "filter-column",
+                   "progress-show-more", "slice(0, shown)", "shown = 12",
+                   "shown += 12"):
+        assert marker in js, marker
+    # Nothing is drawn until a filter is picked.
+    assert "hint.hidden = false" in js and "host.innerHTML = \"\"" in js
 
 
 def test_logs_page_filters_and_owns_its_endpoints():
