@@ -231,7 +231,9 @@
   function renderPipeline() {
     const host = document.getElementById("stage-pipeline");
     if (!host) return;
-    const finished = detail && detail.status !== "running";
+    // Only a finished run may show every stage as done: a failed run stopped
+    // wherever its last stage says, and a queued one has no stats at all.
+    const finished = detail && detail.status === "done";
     const stageMs = {};
     ((detail.display && detail.display.summary && detail.display.summary.stages) || [])
       .forEach((row) => { stageMs[row.stage] = row; });
@@ -387,8 +389,8 @@
         "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.in) +
         '</td><td class="num">' + esc(row.out) + "</td><td>" + esc(row.detail) +
         '</td><td class="num">' + esc(row.ms) + "</td></tr>").join("") +
-      '</tbody></table><p class="muted chart-note">last frame ' +
-      esc(last.frame) + "</p>";
+      '</tbody></table><p class="muted chart-note" id="stage-counts-frame">' +
+      "last frame " + esc(last.frame) + "</p>";
   }
 
   function stageTotalsTable(summary) {
@@ -448,6 +450,14 @@
         if (!image) return;
         image.src = base + "/preview/" + encodeURIComponent(select.value);
         image.alt = "Preview of " + select.value;
+        // Only the preview follows the selector: predictions are per frame and
+        // the API serves one row, so say which frame the counts belong to.
+        const note = document.getElementById("stage-counts-frame");
+        const last = lastPrediction();
+        if (note && last && select.value !== last.frame) {
+          note.textContent = "last frame " + last.frame +
+            " · stage counts are for the last processed frame, not the selection";
+        }
       });
     }
   }

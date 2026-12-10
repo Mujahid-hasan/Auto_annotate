@@ -535,9 +535,9 @@ def _stats_since(run_dir: Path, since: int) -> list[dict]:
 def api_runs() -> list[dict]:
     """The P1 run table, newest first (RunInfo already owns the ordering).
 
-    Every number is still here raw (the page sums elapsed seconds for its
-    GPU-hours card) and the ``display`` block carries the formatted strings
-    the table and chips print.
+    Every number is still here raw (the page sums ``gpu_s_total`` for its
+    GPU-hours card - GPU time, not wall time) and the ``display`` block
+    carries the formatted strings the table and chips print.
     """
     rows = []
     for info in experiment_store.list_runs(OUT_ROOT):

@@ -351,10 +351,14 @@ def check_two_hosts(browser, shot_dir):
 # read - and text matches case-insensitively.
 
 _EXPERIMENT_FRAME = "20260907_010840__3391786.jpg"
+_EXPERIMENT_FRAME_2 = "20260907_010940__3391798.jpg"
 _EXPERIMENT_RUN = "20261209T141500Z__A3__sealed__cc22dd"
 _EXPERIMENT_RUNS = (
-    ("20261209T140322Z__A1__sealed__aa11bb", "A1", 0.78, 40.0),
-    (_EXPERIMENT_RUN, "A3", 0.84, 61.7),
+    ("20261209T140322Z__A1__sealed__aa11bb", "A1", "sealed", 0.78, 40.0),
+    (_EXPERIMENT_RUN, "A3", "sealed", 0.84, 61.7),
+    # A pilot run that would dominate every sealed arm: the Pareto must ignore
+    # it (and say so), while the comparison tables still show it.
+    ("20261209T142000Z__A0__pilot__ee33ff", "A0", "pilot", 0.95, 10.0),
 )
 
 
