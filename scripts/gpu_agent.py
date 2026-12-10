@@ -57,3 +57,60 @@ def parse_csv(stdout):
         card["mib"] = card["used_mib"]  # legacy field name, same measurement
         cards.append(card)
     return cards
+
+
+def read_gpus(runner=subprocess.run):
+    proc = runner(NVIDIA_SMI, capture_output=True, text=True, timeout=10)
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or "nvidia-smi failed").strip()[:500])
+    return parse_csv(proc.stdout)
+
+
+def status_payload(runner=subprocess.run):
+    return {"ts": datetime.now(timezone.utc).isoformat(),
+            "hostname": socket.gethostname(),
+            "gpus": read_gpus(runner)}
+
+
+class Handler(BaseHTTPRequestHandler):
+    """GET only: /status. Query strings are ignored, never read."""
+
+    def do_GET(self):
+        if self.path.split("?", 1)[0] != "/status":
+            self._send(404, {"error": "not found"})
+            return
+        try:
+            body = status_payload()
+        except Exception as exc:  # nvidia-smi missing/failed: honest 503
+            self._send(503, {"error": str(exc)})
+            return
+        self._send(200, body)
+
+    def _send(self, status, body):
+        data = json.dumps(body).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, format, *args):
+        """Quiet: the tmux pane shows the startup line only."""
+
+
+def serve(bind="0.0.0.0", port=9014):
+    server = ThreadingHTTPServer((bind, port), Handler)
+    print(f"gpu_agent listening on {bind}:{port}")
+    server.serve_forever()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Read-only GPU telemetry agent")
+    parser.add_argument("--bind", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=9014)
+    args = parser.parse_args()
+    serve(args.bind, args.port)
+
+
+if __name__ == "__main__":
+    main()
