@@ -175,7 +175,7 @@ def test_a0_reuses_the_propose_prompt_tiling():
     tile = next(stage for stage in config.stages if stage.stage == "tile")
     detect = next(stage for stage in config.stages if stage.stage == "detect")
 
-    assert tile.params == {"tile": 1024, "overlap": 0.2}
+    assert tile.params == {"tile": 640, "overlap": 0.25}
     assert detect.service == "vlm_propose"
     assert detect.params == {}
 

@@ -48,7 +48,7 @@ def test_valid_a1_config_loads_into_arm_config():
     assert [stage.service for stage in config.stages] == [
         None, "yolo11l", None, None]
     assert [stage.params for stage in config.stages] == [
-        {"tile": 1024, "overlap": 0.2},
+        {"tile": 640, "overlap": 0.25},
         {"conf": 0.25},
         {"iou": 0.5},
         {"rule": "all"},

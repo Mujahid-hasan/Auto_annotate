@@ -3,7 +3,7 @@
   "name": "detector_only",
   "seed": 0,
   "stages": [
-    {"stage": "tile", "params": {"tile": 1024, "overlap": 0.2}},
+    {"stage": "tile", "params": {"tile": 640, "overlap": 0.25}},
     {"stage": "detect", "service": "yolo11l", "params": {"conf": 0.25}},
     {"stage": "nms", "params": {"iou": 0.5}},
     {"stage": "fuse", "params": {"rule": "all"}}
