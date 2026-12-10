@@ -1,0 +1,246 @@
+{
+  "favicon_ico": 200,
+  "favicon_svg": 200,
+  "routes": [
+    {
+      "route": "/",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 945,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/runs",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 945,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/progress",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 1338,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/crop-verification",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 1065,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/annotation",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 970,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/inference",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 1009,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/classifier/results",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 945,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/classifier/analysis",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 1044,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/export",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 945,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/compute",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 1324,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/logs",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 955,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/controls",
+      "viewport": "desktop",
+      "scrollWidth": 1905,
+      "clientWidth": 1905,
+      "height": 945,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1288,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/runs",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1398,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/progress",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 2460,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/crop-verification",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1915,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/annotation",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1889,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/inference",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1834,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/classifier/results",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 4161,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/classifier/analysis",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1866,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/export",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1784,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/compute",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 2812,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/logs",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1598,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    },
+    {
+      "route": "/controls",
+      "viewport": "narrow",
+      "scrollWidth": 760,
+      "clientWidth": 760,
+      "height": 1664,
+      "console_errors": [],
+      "bad_responses": [],
+      "favicon": "http://127.0.0.1:8123/static/favicon.svg"
+    }
+  ]
+}

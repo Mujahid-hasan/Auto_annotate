@@ -39,43 +39,9 @@ def test_attention_missing_fields_get_plain_fallbacks():
 
 
 # --- pure formatters --------------------------------------------------------
-
-def test_format_count():
-    assert overview.format_count(1234) == "1,234"
-    assert overview.format_count(0) == "0"
-    assert overview.format_count(5.5) == "5.5"
-    for bad in (None, True, "12", float("nan"), float("inf")):
-        assert overview.format_count(bad) is None
-
-
-def test_format_rate_omits_unknown_and_formats_known():
-    assert overview.format_rate(123.4) == "123.4 tok/s"
-    assert overview.format_rate(123.0) == "123 tok/s"
-    assert overview.format_rate(5.5) == "5.5 tok/s"
-    for bad in (None, -1, "12", True, float("nan")):
-        assert overview.format_rate(bad) is None
-
-
-def test_format_eta():
-    assert overview.format_eta(30) == "< 1 min"
-    assert overview.format_eta(60) == "1 min"
-    assert overview.format_eta(1440) == "24 min"
-    assert overview.format_eta(3600) == "1 h"
-    assert overview.format_eta(3900) == "1 h 5 min"
-    for bad in (None, -5, "60", True, float("nan")):
-        assert overview.format_eta(bad) is None
-
-
-def test_format_age():
-    assert overview.format_age("2026-12-10T07:59:40+00:00", NOW) == "just now"
-    assert overview.format_age("2026-12-10T07:55:00+00:00", NOW) == "5 min ago"
-    assert overview.format_age("2026-12-10T05:00:00+00:00", NOW) == "3 h ago"
-    assert overview.format_age("2026-12-07T08:00:00+00:00", NOW) == "3 d ago"
-    # 59.98 minutes must round up to an hour, never print "60 min ago".
-    assert overview.format_age("2026-12-10T07:00:01+00:00", NOW) == "1 h ago"
-    assert overview.format_age(None, NOW) is None
-    assert overview.format_age("not a date", NOW) is None
-
+# Slice 8: the formatters moved to dashboard/format.py and their assertions
+# moved with them (tests/dashboard/test_format.py). Overview keeps only its
+# own composition logic, tested below through the views it builds.
 
 def test_percent():
     assert overview.percent(307, 680) == 45

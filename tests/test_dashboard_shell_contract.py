@@ -320,7 +320,7 @@ def test_page_routes_serve_their_own_html(route, filename):
     assert "<title>" in response.text
 
 
-@pytest.mark.parametrize("override", ["../app.py", r"C:\Windows\win.ini", "static/app.js"])
+@pytest.mark.parametrize("override", ["../app.py", r"C:\Windows\win.ini", "js/shell.js"])
 def test_page_routes_refuse_client_filename_override(override):
     response = TestClient(app).get("/progress", params={"filename": override})
     assert response.status_code == 200

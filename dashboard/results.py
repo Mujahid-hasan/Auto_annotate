@@ -130,18 +130,8 @@ def _unique(values):
 
 def _clock(timestamp):
     """ISO timestamp -> ``"13:43:27"`` (UTC, the zone the logs store)."""
-    parsed = _parse_ts(timestamp)
+    parsed = fmt.parse_ts(timestamp)
     return None if parsed is None else parsed.strftime("%H:%M:%S")
-
-
-def _parse_ts(value):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value))
-    except (TypeError, ValueError):
-        return None
-    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
 
 
 def _age(timestamp, now):
@@ -1426,7 +1416,7 @@ def controls_page(runs_list, now, commands, display_only, classes=(), gates=()):
     """The Controls view: grouped actions, option lists and summarized history."""
     from dashboard.runs import run_row
 
-    now_dt = _parse_ts(now) or datetime.now(timezone.utc)
+    now_dt = fmt.parse_ts(now) or datetime.now(timezone.utc)
     history = []
     for run in (runs_list or [])[:6]:
         row = run_row(run, now_dt)

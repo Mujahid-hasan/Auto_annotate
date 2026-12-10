@@ -19,6 +19,8 @@ from __future__ import annotations
 import math
 from datetime import datetime, timezone
 
+from dashboard import format as fmt
+
 ALL_CLEAR = "All clear"
 ALL_CLEAR_DETAIL = ("No stalled job, stale GPU telemetry or occupied GPU selection.")
 
@@ -47,67 +49,9 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _parse_ts(value):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value))
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed
-
-
 def _finite(value) -> bool:
     return (isinstance(value, (int, float)) and not isinstance(value, bool)
             and math.isfinite(value))
-
-
-def format_count(value):
-    """``1234`` -> ``1,234``; None for anything that is not a finite number."""
-    if not _finite(value):
-        return None
-    return f"{int(value):,}" if float(value).is_integer() else f"{value:,.1f}"
-
-
-def format_rate(value):
-    """``5.5`` -> ``5.5 tok/s``; omit an unknown or negative rate."""
-    if not _finite(value) or value < 0:
-        return None
-    text = f"{value:.1f}".rstrip("0").rstrip(".")
-    return f"{text} tok/s"
-
-
-def format_eta(seconds):
-    """Seconds -> the shortest honest duration (``45 s``-scale is ``< 1 min``)."""
-    if not _finite(seconds) or seconds < 0:
-        return None
-    minutes = round(seconds / 60)
-    if minutes < 1:
-        return "< 1 min"
-    if minutes < 60:
-        return f"{minutes} min"
-    hours, rest = divmod(minutes, 60)
-    return f"{hours} h" if rest == 0 else f"{hours} h {rest} min"
-
-
-def format_age(ts, now_ts=None):
-    """ISO timestamp -> ``just now`` / ``5 min ago`` / ``2 h ago`` / ``3 d ago``."""
-    parsed = _parse_ts(ts)
-    reference = _parse_ts(now_ts) if now_ts else _parse_ts(now())
-    if not parsed or not reference:
-        return None
-    seconds = (reference - parsed).total_seconds()
-    minutes = round(seconds / 60)
-    if minutes < 1:
-        return "just now"
-    if minutes < 60:
-        return f"{minutes} min ago"
-    hours = round(seconds / 3600)
-    if hours < 24:
-        return f"{hours} h ago"
-    return f"{round(seconds / 86400)} d ago"
 
 
 def percent(done, planned):
@@ -173,8 +117,8 @@ def job_view(job, now_ts=None):
     done, planned = stats.get("frames_done"), stats.get("frames_planned")
     progress = None
     if _finite(done):
-        label = (f"{format_count(done)} / {format_count(planned)} frames"
-                 if _finite(planned) else f"{format_count(done)} frames done")
+        label = (f"{fmt.fmt_count(done)} / {fmt.fmt_count(planned)} frames"
+                 if _finite(planned) else f"{fmt.fmt_count(done)} frames done")
         progress = {"done": int(done), "label": label}
         if _finite(planned):
             progress["planned"] = int(planned)
@@ -184,11 +128,11 @@ def job_view(job, now_ts=None):
 
     errors = stats.get("errors")
     rows = [row for row in (
-        _stat("ETA", format_eta(stats.get("eta_s"))),
-        _stat("Throughput", format_rate(stats.get("tokens_per_s"))),
-        _stat("Errors", format_count(errors),
+        _stat("ETA", fmt.fmt_eta(stats.get("eta_s"))),
+        _stat("Throughput", fmt.fmt_tokens_per_s(stats.get("tokens_per_s"))),
+        _stat("Errors", fmt.fmt_count(errors),
               "warning" if _finite(errors) and errors > 0 else "ok"),
-        _stat("Updated", format_age(stats.get("last_update"), now_ts)),
+        _stat("Updated", fmt.fmt_age(stats.get("last_update"), now_ts)),
     ) if row]
 
     stalled = bool(job.get("stalled"))
@@ -210,7 +154,7 @@ def runs_view(runs, now_ts=None):
         if not label:
             continue
         row = {"label": label, "href": run.get("href") or "/controls"}
-        when = format_age(run.get("ts"), now_ts)
+        when = fmt.fmt_age(run.get("ts"), now_ts)
         if when:
             row["when"] = when
         outcome = run_outcome(run.get("result"))

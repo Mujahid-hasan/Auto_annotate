@@ -9,7 +9,7 @@ from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 
 from dashboard import (actions, classifier, config, exporters, operators,
-                        progress as progress_mod, runs, state)
+                        progress as progress_mod, routes, runs, state)
 from dashboard.app import app
 from dashboard.classifier import any_progress_running as real_any_progress_running
 from dashboard.classifier import load_results as real_load_results
@@ -27,10 +27,11 @@ def hermetic_dashboard(monkeypatch, tmp_path):
     schtasks via subprocess. The classifier reader and action gateway would
     otherwise read/writes files inside the repository.
     """
-    monkeypatch.setattr(
-        state, "server_snapshot",
-        lambda *a, **k: {"url": "http://testserver:9013", "healthy": True, "port": 9013},
-    )
+    # The real server_snapshot stays in the path; only the network probe is
+    # faked (and primed once), so its fields and age semantics are under test.
+    probe = state.ServerProbe(probe=lambda url: True, spawn=lambda fn: fn())
+    probe.check(config.SERVER_URL)
+    monkeypatch.setattr(state, "SERVER_PROBE", probe)
     monkeypatch.setattr(
         state, "task_snapshot",
         lambda *a, **k: {"annotate_full": {"state": "Absent"},
@@ -72,11 +73,55 @@ def test_health_and_static():
     assert client.get("/api/status").json()["ok"] is True
     assert client.get("/").status_code == 200
 
+
+def test_favicon_is_served_and_linked_from_every_page():
+    # Slice 8: no page load 404s on the icon.
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/static/favicon.svg").status_code == 200
+    for page in routes.PAGES:
+        html = (config.DASHBOARD_DIR / "static" / page["page_file"]).read_text(
+            encoding="utf-8")
+        assert 'rel="icon"' in html, page["page_file"]
+        assert "/static/favicon.svg" in html, page["page_file"]
+
 def test_state_and_metrics_endpoints():
-    state = client.get("/api/state").json()
-    assert "lock" in state and "server" in state and "gpu" in state
+    state_payload = client.get("/api/state").json()
+    assert "lock" in state_payload and "server" in state_payload and "gpu" in state_payload
     metrics = client.get("/api/metrics").json()
     assert "crop-verification/telehandler" in metrics
+
+
+def test_state_server_status_carries_its_age():
+    # Slice 8: the probe is cached, so the payload states when it was checked.
+    server = client.get("/api/state").json()["server"]
+    assert set(server) == {"url", "port", "healthy", "checked_at", "age_s", "stale"}
+    assert server["url"] == config.SERVER_URL and server["port"] == config.SERVER_PORT
+    assert server["healthy"] is True
+    assert server["checked_at"] and server["age_s"] >= 0
+    assert server["stale"] is False
+
+
+def test_state_server_status_labels_a_stale_answer(monkeypatch):
+    clock = {"now": "2026-12-10T07:00:00+00:00"}
+    probe = state.ServerProbe(probe=lambda url: False, spawn=lambda fn: fn(),
+                              now=lambda: clock["now"])
+    probe.check(config.SERVER_URL)  # one answer, stamped in the past
+    clock["now"] = "2026-12-10T08:00:00+00:00"
+    monkeypatch.setattr(state, "SERVER_PROBE", probe)
+    server = client.get("/api/state").json()["server"]
+    assert server["healthy"] is False      # the last answer is still shown ...
+    assert server["stale"] is True         # ... and labelled as old
+    assert server["age_s"] > state.PROBE_TTL_S
+
+
+def test_state_server_status_never_guesses_before_the_first_answer(monkeypatch):
+    queued = []
+    probe = state.ServerProbe(probe=lambda url: True, spawn=queued.append)
+    monkeypatch.setattr(state, "SERVER_PROBE", probe)
+    server = client.get("/api/state").json()["server"]
+    assert server["healthy"] is None and server["checked_at"] is None
+    assert server["age_s"] is None and server["stale"] is True
+    assert len(queued) == 1  # exactly one background probe was started
 
 def test_classifier_endpoint():
     data = client.get("/api/classifier").json()

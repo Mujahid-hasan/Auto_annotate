@@ -759,9 +759,9 @@ def main():
                 # clicks can be slow. Extend waits without weakening any assertion.
                 page.set_default_timeout(60000)
                 page.set_default_navigation_timeout(60000)
-                # The browser asks for /favicon.ico on its own; the dashboard has
-                # no favicon. Swallow only that browser-generated request.
-                page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+                # The browser asks for /favicon.ico on its own; since slice 8
+                # the dashboard serves it (and every page links the SVG), so
+                # the request is no longer swallowed here.
                 for route, selector, text in ROUTES:
                     print("checking route", route)
                     page.goto(BASE + route, wait_until="domcontentloaded")

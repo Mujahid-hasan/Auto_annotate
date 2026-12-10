@@ -1,10 +1,11 @@
 import json
 import os
 import subprocess
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from dashboard import config
+from dashboard import config, format as fmt
 
 
 def now():
@@ -115,18 +116,109 @@ def write_gpu_snapshot(stdout, state_path=config.STATE_PATH, now_ts=None):
     return data["gpu"]
 
 
-def server_snapshot(probe=None, url=config.SERVER_URL):
-    probe = probe or _http_ok
-    return {"url": url, "healthy": bool(probe(url)), "port": config.SERVER_PORT}
+def server_snapshot(probe=None, url=config.SERVER_URL, cache=None, now_ts=None):
+    """The vLLM server status: cached, aged and never a blocking network wait.
+
+    ``probe`` is injectable for tests and runs once, synchronously, exactly like
+    the old adapter. Without it the shared ``SERVER_PROBE`` cache answers from
+    its last check and refreshes in the background (see ``ServerProbe``).
+    """
+    if probe is not None:
+        return {"url": url, "port": config.SERVER_PORT, "healthy": bool(probe(url)),
+                "checked_at": now_ts or now(), "age_s": 0.0, "stale": False}
+    cache = SERVER_PROBE if cache is None else cache
+    return {"url": url, "port": config.SERVER_PORT, **cache.check(url, now_ts=now_ts)}
 
 
-def _http_ok(url):
+# One check per TTL, shared by every reader, refreshed off the request thread.
+PROBE_TTL_S = 15.0
+PROBE_TIMEOUT_S = 0.25
+
+
+def _spawn_daemon(fn):
+    threading.Thread(target=fn, daemon=True, name="server-probe").start()
+
+
+class ServerProbe:
+    """One cached, background-refreshed ``/health`` answer per URL.
+
+    ``/api/state`` and the SSE loop ask for the server status every 2 s. A fresh
+    HTTP probe with a multi-second timeout made a down server cost that timeout
+    on every request. This cache serves the last answer immediately, starts at
+    most one bounded probe on a daemon thread when the answer is older than
+    ``ttl``, and reports ``checked_at`` / ``age_s`` / ``stale`` so an old answer
+    is labelled instead of pretending to be current. Before the first answer
+    ``healthy`` is ``None`` - a state that was never measured is never guessed.
+    """
+
+    def __init__(self, probe=None, ttl=PROBE_TTL_S, spawn=None, now=now):
+        self._probe = probe or _http_ok
+        self._ttl = ttl
+        self._spawn = spawn or _spawn_daemon
+        self._now = now
+        self._lock = threading.Lock()
+        self._answers = {}   # url -> {"healthy": bool, "checked_at": iso}
+        self._in_flight = set()
+
+    def check(self, url, now_ts=None):
+        """The last answer (with its age) and, when stale, one background refresh."""
+        now_ts = now_ts or self._now()
+        with self._lock:
+            answer = self._answers.get(url)
+            age = _age_s(answer, now_ts) if answer else None
+            stale = answer is None or age is None or age > self._ttl
+            start = stale and url not in self._in_flight
+            if start:
+                self._in_flight.add(url)
+            if answer is None:
+                result = {"healthy": None, "checked_at": None, "age_s": None,
+                          "stale": True}
+            else:
+                result = {"healthy": answer["healthy"],
+                          "checked_at": answer["checked_at"], "age_s": age,
+                          "stale": stale}
+        if start:
+            # Outside the lock: a synchronous spawn (tests) must not deadlock.
+            try:
+                self._spawn(lambda target=url: self._refresh(target))
+            except Exception:  # no thread means no refresh; never wedge the URL
+                with self._lock:
+                    self._in_flight.discard(url)
+        return result
+
+    def _refresh(self, url):
+        healthy = None
+        try:
+            healthy = bool(self._probe(url))
+        except Exception:  # a broken probe is no answer, never an invented "down"
+            healthy = None
+        finally:
+            with self._lock:
+                if healthy is not None:
+                    self._answers[url] = {"healthy": healthy,
+                                          "checked_at": self._now()}
+                self._in_flight.discard(url)
+
+
+def _age_s(answer, now_ts):
+    """Whole tenths of seconds between the check and ``now_ts``, or None."""
+    checked = fmt.parse_ts(answer.get("checked_at"))
+    reference = fmt.parse_ts(now_ts)
+    if not checked or not reference:
+        return None
+    return round(max((reference - checked).total_seconds(), 0.0), 1)
+
+
+def _http_ok(url, timeout=PROBE_TIMEOUT_S):
     import urllib.request
     try:
-        with urllib.request.urlopen(f"{url}/health", timeout=3) as response:
+        with urllib.request.urlopen(f"{url}/health", timeout=timeout) as response:
             return response.status == 200
     except Exception:
         return False
+
+
+SERVER_PROBE = ServerProbe()
 
 
 def task_snapshot(query=None, tasks=config.TASKS):
@@ -187,18 +279,6 @@ def _as_float(value):
         return None
 
 
-def _parse_ts(value):
-    if not value:
-        return None
-    try:
-        parsed = datetime.fromisoformat(str(value))
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed
-
-
 def progress_snapshot(rows, planned, now_ts=None,
                       stall_seconds=config.STALL_SECONDS, last_write_ts=None):
     now_ts = now_ts or now()
@@ -227,8 +307,8 @@ def progress_snapshot(rows, planned, now_ts=None,
                      for r in rows)
 
     last = (rows[-1].get("ts") if rows and rows[-1].get("ts") else None) or last_write_ts
-    now_parsed = _parse_ts(now_ts)
-    last_parsed = _parse_ts(last)
+    now_parsed = fmt.parse_ts(now_ts)
+    last_parsed = fmt.parse_ts(last)
     stalled = False
     if last:
         stalled = (not now_parsed or not last_parsed
@@ -239,8 +319,8 @@ def progress_snapshot(rows, planned, now_ts=None,
     stamps = [r.get("ts") for r in rows if r.get("ts")]
     if len(stamps) >= 2:
         try:
-            first = _parse_ts(stamps[0])
-            final = _parse_ts(stamps[-1])
+            first = fmt.parse_ts(stamps[0])
+            final = fmt.parse_ts(stamps[-1])
             if first and final:
                 span = (final - first).total_seconds()
                 if span > 0:
@@ -278,8 +358,8 @@ def active_job(lock=None, tasks=None, progress=None, now_ts=None,
     now_ts = now_ts or now()
     held = str((lock or {}).get("state")) == "held"
     last = (progress or {}).get("last_write")
-    parsed_last = _parse_ts(last)
-    parsed_now = _parse_ts(now_ts)
+    parsed_last = fmt.parse_ts(last)
+    parsed_now = fmt.parse_ts(now_ts)
     age = None
     if parsed_last and parsed_now:
         age = round((parsed_now - parsed_last).total_seconds(), 1)

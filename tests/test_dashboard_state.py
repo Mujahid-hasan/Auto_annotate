@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 import pytest
 
 from dashboard import config
-from dashboard.state import (active_job, lock_snapshot, parse_gpu_csv, server_snapshot,
+from dashboard.state import (PROBE_TIMEOUT_S, ServerProbe, _http_ok, active_job,
+                             lock_snapshot, parse_gpu_csv, server_snapshot,
                              task_snapshot, progress_snapshot, progress_from_file,
                              read_jsonl)
 
@@ -278,4 +279,111 @@ def test_active_job_running_from_fresh_progress_without_lock():
                      now_ts="2026-11-29T00:01:05+00:00")
     assert job["state"] == "running"
     assert job["stats"]["tokens_per_s"] is None  # unmeasured stays null
+
+
+# --- the cached server probe (slice 8) ---------------------------------------
+
+PROBE_NOW = "2026-12-10T08:00:00+00:00"
+
+
+def test_server_probe_never_guesses_before_the_first_answer():
+    calls = []
+    probe = ServerProbe(probe=lambda url: calls.append(url) or True,
+                        spawn=lambda fn: fn(), now=lambda: PROBE_NOW)
+    snap = probe.check("http://vllm", now_ts=PROBE_NOW)
+    assert snap == {"healthy": None, "checked_at": None, "age_s": None,
+                    "stale": True}
+    assert calls == ["http://vllm"]  # exactly one bounded probe was started
+
+
+def test_server_probe_serves_the_answer_within_the_ttl():
+    calls = []
+    probe = ServerProbe(probe=lambda url: calls.append(url) or True,
+                        spawn=lambda fn: fn(), now=lambda: PROBE_NOW)
+    probe.check("http://vllm", now_ts=PROBE_NOW)
+    snap = probe.check("http://vllm", now_ts=PROBE_NOW)
+    assert snap == {"healthy": True, "checked_at": PROBE_NOW, "age_s": 0.0,
+                    "stale": False}
+    assert calls == ["http://vllm"]  # no second probe inside the ttl
+
+
+def test_server_probe_marks_an_old_answer_stale_and_refreshes_once():
+    clock = {"now": PROBE_NOW}
+    queued = []
+    probe = ServerProbe(probe=lambda url: True, ttl=15.0,
+                        spawn=queued.append, now=lambda: clock["now"])
+    assert probe.check("http://vllm")["healthy"] is None
+    assert len(queued) == 1
+    queued.pop()()
+    assert probe.check("http://vllm")["healthy"] is True
+
+    clock["now"] = "2026-12-10T08:01:00+00:00"
+    stale = probe.check("http://vllm")
+    assert stale["healthy"] is True       # the old answer is still shown ...
+    assert stale["stale"] is True         # ... but labelled
+    assert stale["age_s"] == 60.0
+    assert len(queued) == 1               # one refresh queued
+    assert probe.check("http://vllm")["stale"] is True
+    assert len(queued) == 1               # nothing queued while it is in flight
+
+
+def test_server_probe_keeps_urls_apart():
+    probe = ServerProbe(probe=lambda url: url.endswith(":9013"),
+                        spawn=lambda fn: fn(), now=lambda: PROBE_NOW)
+    probe.check("http://a:9013", now_ts=PROBE_NOW)
+    probe.check("http://b:9014", now_ts=PROBE_NOW)
+    assert probe.check("http://a:9013", now_ts=PROBE_NOW)["healthy"] is True
+    assert probe.check("http://b:9014", now_ts=PROBE_NOW)["healthy"] is False
+
+
+def test_server_probe_a_raising_probe_is_not_an_answer():
+    def broken(url):
+        raise OSError("probe crashed")
+    probe = ServerProbe(probe=broken, spawn=lambda fn: fn(), now=lambda: PROBE_NOW)
+    assert probe.check("http://vllm", now_ts=PROBE_NOW)["healthy"] is None
+    assert probe.check("http://vllm", now_ts=PROBE_NOW)["healthy"] is None
+
+
+def test_server_probe_survives_a_spawn_failure():
+    def broken_spawn(fn):
+        raise RuntimeError("cannot start a thread")
+    probe = ServerProbe(probe=lambda url: True, spawn=broken_spawn,
+                        now=lambda: PROBE_NOW)
+    assert probe.check("http://vllm", now_ts=PROBE_NOW)["healthy"] is None
+    # The URL is not wedged: the next read may start a refresh again.
+    probe._spawn = lambda fn: fn()
+    probe.check("http://vllm", now_ts=PROBE_NOW)  # refresh runs inline
+    assert probe.check("http://vllm", now_ts=PROBE_NOW)["healthy"] is True
+
+
+def test_server_snapshot_injected_probe_reports_age_fields():
+    snap = server_snapshot(lambda url: False, "http://vllm", now_ts=PROBE_NOW)
+    assert snap == {"url": "http://vllm", "port": config.SERVER_PORT,
+                    "healthy": False, "checked_at": PROBE_NOW,
+                    "age_s": 0.0, "stale": False}
+
+
+def test_server_snapshot_reads_the_shared_cache():
+    cache = ServerProbe(probe=lambda url: True, spawn=lambda fn: fn(),
+                        now=lambda: PROBE_NOW)
+    cache.check("http://vllm", now_ts=PROBE_NOW)  # warm it once
+    snap = server_snapshot(url="http://vllm", cache=cache, now_ts=PROBE_NOW)
+    assert snap["healthy"] is True and snap["stale"] is False
+    assert snap["checked_at"] == PROBE_NOW and snap["age_s"] == 0.0
+
+
+def test_http_ok_probe_uses_the_short_timeout(monkeypatch):
+    import urllib.request
+
+    seen = {}
+
+    def fake_urlopen(url, timeout=None):
+        seen.update(url=url, timeout=timeout)
+        raise OSError("unreachable")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    assert _http_ok("http://vllm:9013") is False
+    assert seen == {"url": "http://vllm:9013/health",
+                    "timeout": PROBE_TIMEOUT_S}
+    assert PROBE_TIMEOUT_S <= 0.3  # a down host cannot hold a request for long
 

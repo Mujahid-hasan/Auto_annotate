@@ -25,7 +25,8 @@ Percentages come on two scales, both explicit in the name: ``fmt_pct`` takes a
 *fraction* (0.456 -> ``45.6%``) while ``fmt_pct100`` takes the 0-100 scale
 already used by the probe and the stats rows (87 -> ``87.0%``). Rates
 (``fmt_rate``) are dollars per 1000 frames with two decimals, the unit being
-carried by the UI's column header.
+carried by the UI's column header; ``fmt_tokens_per_s`` is the model
+throughput rate in tokens per second.
 
 Counters and progress figures (``fmt_count``) use thousands separators;
 ``fmt_compact`` shortens large counters with an SI suffix (``147578179`` ->
@@ -33,10 +34,16 @@ Counters and progress figures (``fmt_count``) use thousands separators;
 to whole milliseconds below one second. ``fmt_eta`` prints the shortest honest
 duration and ``fmt_age`` a relative age; both return ``None`` for an unknown or
 invalid value so a caller can omit it instead of printing a placeholder.
+
+Chart-axis helpers (``fmt_pct_short``, ``fmt_seconds``) trim trailing zeros so a
+tick reads ``2%`` / ``1.5 s`` instead of ``2.0%`` / ``1.50 s``; they expect an
+already numeric value. ``parse_ts`` is the one timestamp parser every module
+shares (naive timestamps are UTC, like the logs store them).
 """
 from __future__ import annotations
 
 import math
+from datetime import datetime, timezone
 
 # Size ladder: (factor in bytes, label). Labels are the conventional binary
 # names even though every factor is 1024-based.
@@ -96,9 +103,25 @@ def fmt_pct100(percent: float) -> str:
     return f"{percent:.1f}%"
 
 
+def fmt_pct_short(fraction: float) -> str:
+    """Axis/tooltip percent without a trailing .0: 0.02 -> ``2%``, 0.025 -> ``2.5%``."""
+    text = f"{fraction * 100:.1f}"
+    if text.endswith(".0"):
+        text = text[:-2]
+    return f"{text}%"
+
+
 def fmt_rate(dollars_per_1k_frames: float) -> str:
     """Dollars per 1000 frames -> ``"$0.42"`` (two decimals)."""
     return f"${dollars_per_1k_frames:.2f}"
+
+
+def fmt_tokens_per_s(value) -> str | None:
+    """``123.4`` -> ``"123.4 tok/s"``; trailing zeros trimmed, unknowns omitted."""
+    if not _finite_number(value) or value < 0:
+        return None
+    text = f"{value:.1f}".rstrip("0").rstrip(".")
+    return f"{text} tok/s"
 
 
 def _finite_number(value) -> bool:
@@ -134,6 +157,25 @@ def fmt_latency(seconds) -> str | None:
     return f"{seconds:.2f} s"
 
 
+def fmt_seconds(value) -> str:
+    """Axis seconds with trailing zeros trimmed: 2 -> ``"2 s"``, 1.5 -> ``"1.5 s"``."""
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return f"{text} s"
+
+
+def parse_ts(value):
+    """ISO timestamp -> aware datetime (naive means UTC), or None."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
 def fmt_eta(seconds) -> str | None:
     """Seconds -> the shortest honest duration (``< 1 min`` / ``24 min`` / ``1 h 5 min``)."""
     if not _finite_number(seconds) or seconds < 0:
@@ -149,21 +191,8 @@ def fmt_eta(seconds) -> str | None:
 
 def fmt_age(timestamp, now=None) -> str | None:
     """ISO timestamp -> ``just now`` / ``5 min ago`` / ``2 h ago`` / ``3 d ago``."""
-    from datetime import datetime, timezone
-
-    def parse(value):
-        if not value:
-            return None
-        try:
-            parsed = datetime.fromisoformat(str(value))
-        except (TypeError, ValueError):
-            return None
-        if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
-        return parsed
-
-    parsed = parse(timestamp)
-    reference = parse(now) if now else datetime.now(timezone.utc)
+    parsed = parse_ts(timestamp)
+    reference = parse_ts(now) if now else datetime.now(timezone.utc)
     if not parsed or not reference:
         return None
     seconds = (reference - parsed).total_seconds()

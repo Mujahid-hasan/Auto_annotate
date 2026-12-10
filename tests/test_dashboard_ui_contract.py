@@ -82,6 +82,17 @@ def test_no_page_references_the_dead_monolith():
         assert "static/styles.css" not in text, html
 
 
+def test_dead_monolith_files_are_gone_and_unreferenced():
+    # Slice 8: the two unreferenced duplicates were deleted. If either file or
+    # a reference to it comes back, this fails.
+    for name in ("app.js", "styles.css"):
+        assert not (STATIC / name).exists(), name
+    for path in [*STATIC.rglob("*.html"), *STATIC.rglob("*.js")]:
+        text = path.read_text(encoding="utf-8")
+        assert "static/app.js" not in text, path
+        assert "static/styles.css" not in text, path
+
+
 # --- Replaces test_spec_4_6_classifier_chart_sections -------------------------
 
 def test_classifier_chart_sections():

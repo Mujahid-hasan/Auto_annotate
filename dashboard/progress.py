@@ -130,28 +130,6 @@ def source_label(key):
     return words[:1].upper() + words[1:] if words else "Source"
 
 
-def _pct(fraction):
-    """Axis/tooltip percentage without a trailing .0: 0.02 -> ``2%``, 0.025 -> ``2.5%``."""
-    text = f"{fraction * 100:.1f}"
-    if text.endswith(".0"):
-        text = text[:-2]
-    return f"{text}%"
-
-
-def _seconds(value):
-    text = f"{value:.2f}".rstrip("0").rstrip(".")
-    return f"{text} s"
-
-
-def _rate(value):
-    """Tokens per second in plain words, or None when not measured."""
-    number = _num(value)
-    if number is None or number < 0:
-        return None
-    text = f"{number:.1f}".rstrip("0").rstrip(".")
-    return f"{text} tok/s"
-
-
 def _nice_ticks(high, target=4):
     """Round tick values from 0 to at least ``high`` (1/2/2.5/5 x 10^k steps)."""
     high = _num(high) or 0
@@ -255,7 +233,7 @@ def overall_chart(progress):
     caption = (f"{fmt.fmt_count(done)} of {fmt.fmt_count(planned)} frames done "
                f"({pct}%)")
     eta = fmt.fmt_eta(progress.get("eta_s"))
-    rate = _rate(progress.get("tokens_per_s"))
+    rate = fmt.fmt_tokens_per_s(_num(progress.get("tokens_per_s")))
     if eta:
         caption += f" · ETA {eta}"
     if rate:
@@ -348,7 +326,7 @@ def latency_chart(rows):
         "latency", 5, "Is it slowing down?",
         "Cumulative p50 / p95 by processed frame", "Frame", 0, len(rows),
         _nice_ticks(len(rows)), fmt.fmt_count, "Latency", ticks,
-        lambda v: _seconds(v), series)
+        lambda v: fmt.fmt_seconds(v), series)
 
 
 # --- summary strip and provenance -----------------------------------------
@@ -397,7 +375,7 @@ def provenance_line(progress, now_ts=None):
     frame = progress.get("last_frame")
     if frame:
         parts.append(f"Latest frame {str(frame).replace(chr(92), '/').rsplit('/', 1)[-1]}")
-    rate = _rate(progress.get("tokens_per_s"))
+    rate = fmt.fmt_tokens_per_s(_num(progress.get("tokens_per_s")))
     if rate:
         parts.append(f"Throughput {rate}")
     else:
@@ -427,7 +405,7 @@ def decision_lines(score_points):
         match = re.search(r"/dial/decision_(\d+(?:\.\d+)?)pct/false_accept$", path)
         if match:
             percent = float(match.group(1))
-            return [{"value": percent / 100, "label": f"{_pct(percent / 100)} false-accept limit"}]
+            return [{"value": percent / 100, "label": f"{fmt.fmt_pct_short(percent / 100)} false-accept limit"}]
     return []
 
 
@@ -455,9 +433,9 @@ def _quality_series(curves_by_source, metric, column):
                 hi = _num(row.get(f"{metric}_wilson_hi"))
                 numerator = _num(row.get(f"{metric}_num"))
                 denominator = _num(row.get(f"{metric}_den"))
-                tip = f"Threshold {_pct(x)} · {_pct(y)}"
+                tip = f"Threshold {fmt.fmt_pct_short(x)} · {fmt.fmt_pct_short(y)}"
                 if lo is not None and hi is not None:
-                    tip += f" ({_pct(lo)}–{_pct(hi)})"
+                    tip += f" ({fmt.fmt_pct_short(lo)}–{fmt.fmt_pct_short(hi)})"
                 if numerator is not None and denominator is not None:
                     tip += f" · {fmt.fmt_count(numerator)} of {fmt.fmt_count(denominator)}"
                 point = {"x": x, "y": y, "tip": tip}
@@ -497,7 +475,7 @@ def quality_chart(chart_id, order, metric, curves_by_source, refs=()):
         chart_id, order, question,
         f"{METRIC_LABELS[metric]} rate per arm · {column_label(PRIMARY_COLUMN)} · Wilson 95% band",
         "Score threshold", 0, max(highest_x, 1.0), _threshold_ticks(highest_x),
-        _pct, f"{METRIC_LABELS[metric]} rate", ticks, _pct, series, refs=refs)
+        fmt.fmt_pct_short, f"{METRIC_LABELS[metric]} rate", ticks, fmt.fmt_pct_short, series, refs=refs)
 
 
 def _drilldown_chart(metric, arm, column, source, rows):
@@ -517,8 +495,8 @@ def _drilldown_chart(metric, arm, column, source, rows):
     highest_x = max(max(p["x"] for p in s["points"]) for s in series)
     chart = _line_chart(f"{source}|{metric}|{arm}|{column}", 0, question, context,
                         "Score threshold", 0, max(highest_x, 1.0),
-                        _threshold_ticks(highest_x), _pct,
-                        f"{METRIC_LABELS[metric]} rate", ticks, _pct, series)
+                        _threshold_ticks(highest_x), fmt.fmt_pct_short,
+                        f"{METRIC_LABELS[metric]} rate", ticks, fmt.fmt_pct_short, series)
     return chart
 
 

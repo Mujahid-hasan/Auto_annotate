@@ -138,6 +138,12 @@ for _route, _filename in routes.PAGE_FILES.items():
                       include_in_schema=False)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """The icon browsers request by convention; every page also links it."""
+    return FileResponse(_STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
+
+
 @app.get("/api/nav")
 def api_nav():
     """The shell's navigation, straight from the manifest."""
