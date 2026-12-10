@@ -19,6 +19,7 @@
       "name": "vllm-vlm",
       "workdir": "/home/muja/auto-annotate",
       "match": ["9013"],
+      "pid_command": ["pgrep", "-f", "vllm serve"],
       "log": "/tmp/vllm_verification.log",
       "port": 9013,
       "gpus": [2, 3],
