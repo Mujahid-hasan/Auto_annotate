@@ -1,9 +1,11 @@
 """Number formatters: the dashboard's single source of number strings (Task 6.2).
 
 Exact strings come from plan 7.4 / the Task 6.2 checklist. The edge cases pin
-the documented rules: a 1024-based unit ladder for sizes, truncating
-``HH:MM:SS`` durations whose hour field widens past 99, nearest-integer
-temperatures and one-decimal percentages of a fraction.
+the documented rules: a 1024-based unit ladder for sizes (re-selected after
+rounding, finite values only), truncating ``HH:MM:SS`` durations whose hour
+field widens past 99, half-away-from-zero temperatures, one-decimal
+percentages - and the two percent scales: ``fmt_pct`` takes a fraction while
+``fmt_pct100`` takes the 0-100 scale the probe and stats rows emit.
 """
 
 import pytest
@@ -28,6 +30,20 @@ def test_fmt_bytes_binary_ladder(value, expected):
     assert fmt.fmt_bytes(value) == expected
 
 
+@pytest.mark.parametrize("value,expected", [
+    (1024**2 - 1, "1.0 MB"),   # rounds to 1024.0 KB -> promoted, not "1024.0 KB"
+    (1024**3 - 1, "1.0 GB"),
+])
+def test_fmt_bytes_reselects_the_unit_after_rounding(value, expected):
+    assert fmt.fmt_bytes(value) == expected
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_fmt_bytes_rejects_non_finite(value):
+    with pytest.raises(ValueError):
+        fmt.fmt_bytes(value)
+
+
 def test_fmt_bytes_rejects_negative():
     with pytest.raises(ValueError):
         fmt.fmt_bytes(-1)
@@ -35,6 +51,10 @@ def test_fmt_bytes_rejects_negative():
 
 def test_fmt_duration_plan_example():
     assert fmt.fmt_duration(3725) == "01:02:05"
+
+
+def test_fmt_duration_zero():
+    assert fmt.fmt_duration(0) == "00:00:00"
 
 
 def test_fmt_duration_truncates_fractional_seconds():
@@ -54,12 +74,15 @@ def test_fmt_temp_plan_example():
     assert fmt.fmt_temp(71.4) == "71 °C"
 
 
-def test_fmt_temp_rounds_to_nearest_integer():
-    assert fmt.fmt_temp(71.6) == "72 °C"
-
-
-def test_fmt_temp_keeps_negative_temperatures():
-    assert fmt.fmt_temp(-5.2) == "-5 °C"
+@pytest.mark.parametrize("value,expected", [
+    (0.5, "1 °C"),       # half away from zero, not banker's (round(0.5) == 0)
+    (2.5, "3 °C"),       # banker's would give 2
+    (-2.5, "-3 °C"),
+    (71.6, "72 °C"),
+    (-5.2, "-5 °C"),
+])
+def test_fmt_temp_rounds_half_away_from_zero(value, expected):
+    assert fmt.fmt_temp(value) == expected
 
 
 def test_fmt_pct_plan_example():
@@ -68,6 +91,11 @@ def test_fmt_pct_plan_example():
 
 def test_fmt_pct_full_scale():
     assert fmt.fmt_pct(1.0) == "100.0%"
+
+
+def test_fmt_pct100_takes_the_percent_scale():
+    assert fmt.fmt_pct100(87) == "87.0%"
+    assert fmt.fmt_pct100(45.6) == "45.6%"
 
 
 def test_fmt_rate_two_decimals():

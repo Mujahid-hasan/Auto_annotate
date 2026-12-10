@@ -75,6 +75,9 @@ class FakeProbe:
     def ram(self):
         return self._ram
 
+    def close(self):
+        """The real probe releases NVML at exit; the fake has nothing to release."""
+
 
 def _detect(ctx, boxes):
     from run_arm import Box

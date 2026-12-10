@@ -2,10 +2,10 @@
 
 The sampler runs beside the frame loop, so it reads hardware only through
 the ``Probe`` protocol and time only through the ``Clock`` protocol; the
-concrete NVML/psutil probe belongs to the dashboard (Task 6.2) and tests
-inject fakes. Rows go to a bounded queue: on overflow the oldest row is
-dropped, because a stale sample is worth less than the newest one and the
-frame loop must never block on the writer.
+concrete NVML/psutil probe lives in ``dashboard/system_probe.py`` (Task 6.2)
+and tests inject fakes. Rows go to a bounded queue: on overflow the oldest
+row is dropped, because a stale sample is worth less than the newest one and
+the frame loop must never block on the writer.
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ class Probe(Protocol):
         """CPU load percentage."""
 
     def ram(self) -> tuple[float, float]:
-        """(used, total) RAM in megabytes."""
+        """(used, total) RAM in mebibytes (MiB: bytes / 1024**2)."""
 
 
 def iso_z(moment: datetime) -> str:

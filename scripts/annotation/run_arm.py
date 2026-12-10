@@ -19,6 +19,7 @@ symbolic outcome ("ok" | "failed") and ``exit_code`` the process exit code.
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import platform
@@ -42,6 +43,13 @@ from lock_benchmark import DEFAULT_OUT as DEFAULT_LOCK
 from verify_benchmark import check as check_benchmark
 
 ROOT = Path(__file__).resolve().parents[2]
+# This script is launched from scripts/annotation, so the repo root - where
+# the dashboard package lives - is not on sys.path; add it for the probe.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from dashboard.system_probe import SystemProbe  # noqa: E402
+
 DEFAULT_FRAME_INDEX = DEFAULT_GOLD_DIR / "frame_index.json"
 DEFAULT_MANIFEST = DEFAULT_GOLD_DIR / "gold_manifest.json"
 DEFAULT_OUT_ROOT = ROOT / "reports" / "experiments"
@@ -676,29 +684,6 @@ def run_arm(
 
 # --- CLI ---------------------------------------------------------------------
 
-class SystemProbe:
-    """Minimal live probe until the dashboard's probe (Task 6.2) lands.
-
-    GPU is always None: NVML is not wired here, and plan 7.4 forbids faking
-    a reading. CPU/RAM come from psutil; an unavailable psutil is a sampler
-    error, counted and surfaced, never a crash.
-    """
-
-    def gpu(self) -> dict | None:
-        return None
-
-    def cpu_pct(self) -> float:
-        import psutil
-
-        return psutil.cpu_percent(interval=None)
-
-    def ram(self) -> tuple[float, float]:
-        import psutil
-
-        memory = psutil.virtual_memory()
-        return memory.used / 1e6, memory.total / 1e6
-
-
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arm", required=True, help="arm config JSON file")
@@ -719,12 +704,16 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """Thin CLI: parse, plan (verifying the lock), then dry-run or execute."""
     args = _parse_args(argv)
+    probe = None if args.dry_run else SystemProbe()
+    if probe is not None:
+        # NVML's init is reference-counted; release it at interpreter exit.
+        atexit.register(probe.close)
     try:
         result = run_arm(
             args.arm, split=args.split, frames_file=args.frames_file,
             out_root=args.out_root, dry_run=args.dry_run,
             run_id=args.run_id, registry=None, services=None, clock=None,
-            probe=None if args.dry_run else SystemProbe(),
+            probe=probe,
             background_sampler=True, lock_path=DEFAULT_LOCK,
             gold_dir=DEFAULT_GOLD_DIR,
             frame_index_path=DEFAULT_FRAME_INDEX,
