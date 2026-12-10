@@ -349,3 +349,88 @@ Rationale for the default set: columns 1 answers *state*, 2–3 answer *quality*
 > Method, for every slice: (1) write the rationale, (2) implement, (3) add/update unit + API contract + UI contract tests and keep the dashboard suite green, (4) run the dashboard locally and drive it with Playwright in a real browser for each affected route, (5) capture before/after screenshots at desktop and narrow widths, check overflow and contrast, (6) report with evidence: rationale, files, test output, screenshot paths, before/after measurements. Do not claim anything works without the output or screenshot that proves it.
 >
 > Start with slice 1: shell + IA + GPU strip (remove the per-page Compute panel, keep one-line GPU status, single source of truth for routes). Then Overview as the reference page.
+
+---
+
+## 13. Detailed plan — Slice 1: shell, IA and the GPU strip
+
+**Why this section exists:** §11 is a brief (mission, rules, order), not a task plan. This is the first fully specified slice: each element has a rationale, a design, its tests, its browser check and acceptance criteria. Later slices get their detailed plan at their start (just-in-time), because their details depend on what earlier slices actually change; the brief and the element template below keep them consistent.
+
+**Outcome when the slice is done:**
+- Navigation comes from one manifest; no page numbers; no nav item that contradicts its own order.
+- No page mounts the full Compute widget except the new Compute page.
+- Every page shows a one-line GPU status strip that never renders `null`, never overflows, and links to Compute.
+- Dashboard test suite green, with the 5 stale UI contract tests replaced by tests of the current architecture.
+
+**Non-goals (later slices):** visual restyle (type scale, tokens), GPU history redesign, content of the other pages, deleting dead files, `/api/state` probe latency, favicon.
+
+### Element template
+
+Every element is a task with: **rationale** (the user question it answers), **design**, **files**, **tests** (unit / API contract / UI contract), **browser check**, **acceptance**, **evidence**.
+
+### 1.1 Route manifest (single source of truth)
+
+- **Rationale:** the nav is defined in three places (`app.py` `PAGE_FILES`, `shell.js` `PAGES`/`GROUPS`, each HTML's `data-page`) and already contradicts itself: the displayed order is 03–08, 01–02, 09–10 while the numbers claim a sequence. A user cannot trust a nav that disagrees with itself, and a developer adds a page in one place and silently breaks the other two.
+- **Design:** one manifest of entries `{ route, title, group, page_file }`, consumed by `app.py` (serving + `PAGE_FILES`) and by `shell.js` (nav rendering). Each HTML keeps `data-page` only as a mount hint, validated against the manifest.
+- **Tests:**
+  - manifest ↔ static page files is a bijection (no orphan HTML, no manifest entry without a file);
+  - every route registered in `app.py` appears exactly once in the manifest;
+  - every HTML's `data-page` is a manifest entry;
+  - no duplicate route or title.
+- **Browser check:** for every route, the nav lists all manifest entries in manifest order and marks exactly one as active.
+- **Acceptance:** adding a route requires touching the manifest and its page file only; no duplicate nav item; tests green.
+
+### 1.2 Nav presentation
+
+- **Rationale:** the `01`–`10` numbers imply a sequence the layout violates, and group nouns mix kinds (content type, output, activity, domain), so a newcomer cannot predict where a page lives. The target IA is in §7, but regrouping before Home/Runs/Compute exist would just reshuffle names.
+- **Design:** drop the numbers; order and group strictly by the manifest; keep the current grouping as the starting point and move pages only in the slice that creates their destination page (Home in slice 2, Runs in slice 5, Compute in this slice). Group labels must describe *what the user is doing there*, not the backend subsystem.
+- **Tests:** UI contract test on the rendered nav: no item text matches `/^\d{2}\s/`; every item belongs to exactly one group; group order equals manifest order.
+- **Browser check:** on each route, no numeric prefixes in the nav; the active item is visually distinct; keyboard focus reaches every item.
+- **Acceptance:** nav contains no numbers; a first-time reader can say what each group is for without prior knowledge.
+
+### 1.3 GPU status strip
+
+- **Rationale:** the full Compute widget is the loudest element on every page and repeats the same data everywhere. A user working on Progress does not need a chart legend; they need "which GPU is free, right now". The current widget also shows contradictory copy ("no timestamped samples yet · updated 36.3s ago"), `24564 MiB` instead of `24.0 GiB`, watts to two decimals, and the literal string `null`. Each of those costs trust on every page.
+- **Design:** a fixed-height strip (≤ 32px) in the shell, one line per host:
+
+  `bigbeast ● reachable · GPU0 free 23.9/24 GiB · GPU1 free 23.9/24 GiB · 36°C · Compute →`
+
+  Rules:
+  - unknown values are **omitted**, never printed (`null`, `not_measured`, `MiB` for a GiB card are banned strings);
+  - VRAM in GiB, one decimal; free/total, not used/total;
+  - watts stay out of the strip; temperature appears only when known;
+  - state is a word (`reachable` / `unreachable`), the dot only supports it;
+  - the link navigates to `/compute`.
+- **Files:** `operator.js` keeps ownership of host data and polling; it renders two views (strip everywhere, full widget on Compute) so there is one data owner and no duplicated polling. The strip mount point comes from the shell.
+- **Tests:**
+  - unit tests for the pure formatter: no host, disconnected host, host with no GPUs, GPU with no sample, multi-GPU, partial fields;
+  - API contract test for the `/api/operator/hosts` fields the strip reads;
+  - a UI contract test asserting the strip source contains no `"null"` fallback and no `MiB` label.
+- **Browser check:** at 1905×945 and 760×900, on every route: strip renders in one line, height ≤ 32px, `document.documentElement.scrollWidth === clientWidth`, no `null`/`not_measured` text, clicking Compute navigates to the Compute page. Repeat with the host disconnected if that state can be produced locally; otherwise note it as covered by unit tests only.
+- **Acceptance:** strip present on all pages, no overflow at both widths, zero banned strings in any state covered by tests.
+
+### 1.4 Compute page
+
+- **Rationale:** the widget is real functionality; removing it from nine pages is only honest if it gets one home with a stated purpose. The user question it answers: "Which GPU can I use, and what happened on it?"
+- **Design:** a `/compute` route in the manifest hosting the existing widget unchanged in this slice (VRAM bars, history range and selection UX are slice 4). Page title states the job in plain words.
+- **Tests:** route serves with 200; widget mounts; the existing operator test suite still passes unchanged.
+- **Browser check:** open `/compute`; hosts render; the details section opens; no console errors; no horizontal overflow at both widths.
+- **Acceptance:** every widget capability that exists today is reachable there; nothing was lost, only moved.
+
+### 1.5 Remove the per-page mounts
+
+- **Rationale:** today the widget is mounted identically on all ten pages; that is the noise being removed. This element proves nothing else depended on it.
+- **Design:** remove the widget mount from every page except Compute; add the strip mount to the shell; keep SSE/polling behavior unchanged; do not reorder script tags blindly.
+- **Tests:** UI contract test: only the Compute page references the full widget; every page references the strip.
+- **Browser check:** per route: `#compute-widget` absent, strip present, console clean (checks include order: a page that lost a script must not throw).
+- **Acceptance:** no JS errors on any route; strip updates as host data changes.
+
+### 1.6 Regression gate and evidence
+
+- Full dashboard pytest run green; the 5 stale UI contract tests are rewritten to assert the current architecture (or deleted and replaced by equivalent real assertions). Each rewritten test must fail if its behavior regresses.
+- Playwright walkthrough of all 11 routes (10 existing + `/compute`) with screenshots at both widths.
+- Evidence pack in the slice report: pytest output, screenshots (paths), per-route DOM measurements (strip height, scroll width), and a before/after note per element.
+
+**Definition of done for slice 1:** all six elements accepted; suite green; every affected route walked in a real browser; no claim without its output or screenshot.
+
+**Risks and rollback:** removing the widget may break tests or selectors that still reference it (mitigated by 1.5's contract test and the browser console check); script include order may matter (mitigated by walking every route); host polling could double if both views mount timers (mitigated by one data owner). Each element is one commit, so any element can be reverted alone.
