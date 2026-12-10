@@ -391,6 +391,76 @@ def _fixture_stats():
     } for seq in range(1, 7)]
 
 
+def _results_payload(run_id, arm, split, f1, gpu_s):
+    """A scored results.json: per-class, micro with CI, cost and bars."""
+    return {
+        "schema": 1, "run_id": run_id, "arm": arm, "split": split,
+        "iou_threshold": 0.5,
+        "classes": ["mixer", "person", "telehandler"],
+        "per_class": {
+            "person": {"precision": 0.9, "recall": 0.8, "f1": 0.85,
+                       "tp": 8, "fp": 1, "fn": 2, "mean_iou": 0.7,
+                       "ci": {"f1": {"interval": [0.7, 0.9]}}},
+            "telehandler": {"precision": 0.7, "recall": 0.6, "f1": 0.64,
+                            "tp": 3, "fp": 2, "fn": 2, "mean_iou": 0.6,
+                            "ci": {"f1": {"interval": [0.4, 0.8]}}},
+        },
+        "micro": {"precision": 0.88, "recall": 0.8, "f1": f1,
+                  "ci": {"f1": {"interval": [round(f1 - 0.1, 2),
+                                             round(f1 + 0.1, 2)]}}},
+        "mean_iou": 0.71,
+        "tightness": {"median": 1.02, "p90": 1.3,
+                      "in_range_share": 0.93, "range": [0.7, 1.4]},
+        "cost": {"gpu_s_per_frame": gpu_s, "wall_s_per_frame": 228.35,
+                 "peak_vram_mb": 15234, "usd_per_1k_frames": 0.42,
+                 "usd_rate_per_gpu_hour": 1.5},
+        "bars": {"B1": {"pass": True}, "B2": {"pass": True},
+                 "B3": {"pass": True}, "B5": {"pass": False}},
+        "inputs": {},
+    }
+
+
+def _write_running_run(root, run_id, arm="A2", split="pilot"):
+    """A run that is still writing: no summary.json, no results.json yet."""
+    run_dir = root / "experiments" / run_id
+    run_dir.mkdir(parents=True)
+    (run_dir / "run.json").write_text(json.dumps({
+        "schema": 1, "run_id": run_id, "arm": arm, "split": split,
+        "config_sha256": "c" * 64, "git_sha": "d" * 40,
+        "frames": [_EXPERIMENT_FRAME, _EXPERIMENT_FRAME_2],
+        "started_at": "2026-12-09T14:30:00Z",
+        "services": {"detector": "yolo11l@9090"}, "host": "ws-01"}),
+        encoding="utf-8")
+    (run_dir / "stats.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in _fixture_stats()),
+        encoding="utf-8")
+    (run_dir / "events.jsonl").write_text(json.dumps({
+        "seq": 0, "ts": "2026-12-09T14:30:00Z", "level": "info",
+        "stage": "detect", "message": "run started"}) + "\n", encoding="utf-8")
+    (run_dir / "predictions.jsonl").write_text(json.dumps({
+        "frame": _EXPERIMENT_FRAME, "arm": arm, "seed": 0, "boxes": [],
+        "timing_ms": {"detect": 410, "total": 413},
+        "stages": {"detect": {"candidates": 1}}}) + "\n", encoding="utf-8")
+    return run_dir
+
+
+class _ChangingProbe:
+    """A probe whose GPU utilisation moves: a frozen card becomes detectable."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def snapshot(self):
+        self.calls += 1
+        return {
+            "gpu": {"util_pct": 40 + self.calls, "mem_used_mb": 1024.0,
+                    "mem_total_mb": 24564.0, "temp_c": 60,
+                    "power_w": 100.0},
+            "ram": {"used_mb": 1024.0, "total_mb": 2048.0},
+            "cpu_pct": 10.0,
+        }
+
+
 def _write_experiment_fixture(root):
     """Fabricate two scored sealed runs and the gold inputs in a tmp dir."""
     from PIL import Image
@@ -441,37 +511,20 @@ def _write_experiment_fixture(root):
                        "score": 0.91, "sources": ["detect"]}],
             "timing_ms": {"detect": 410, "total": 413},
             "stages": {"detect": {"candidates": 1}}}) + "\n", encoding="utf-8")
-        (run_dir / "results.json").write_text(json.dumps({
-            "schema": 1, "run_id": run_id, "arm": arm, "split": split,
-            "iou_threshold": 0.5,
-            "classes": ["mixer", "person", "telehandler"],
-            "per_class": {
-                "person": {"precision": 0.9, "recall": 0.8, "f1": 0.85,
-                           "tp": 8, "fp": 1, "fn": 2, "mean_iou": 0.7,
-                           "ci": {"f1": {"interval": [0.7, 0.9]}}},
-                "telehandler": {"precision": 0.7, "recall": 0.6, "f1": 0.64,
-                                "tp": 3, "fp": 2, "fn": 2, "mean_iou": 0.6,
-                                "ci": {"f1": {"interval": [0.4, 0.8]}}},
-            },
-            "micro": {"precision": 0.88, "recall": 0.8, "f1": f1,
-                      "ci": {"f1": {"interval": [round(f1 - 0.1, 2),
-                                                 round(f1 + 0.1, 2)]}}},
-            "mean_iou": 0.71,
-            "tightness": {"median": 1.02, "p90": 1.3,
-                          "in_range_share": 0.93, "range": [0.7, 1.4]},
-            "cost": {"gpu_s_per_frame": gpu_s, "wall_s_per_frame": 228.35,
-                     "peak_vram_mb": 15234, "usd_per_1k_frames": 0.42,
-                     "usd_rate_per_gpu_hour": 1.5},
-            "bars": {"B1": {"pass": True}, "B2": {"pass": True},
-                     "B3": {"pass": True}, "B5": {"pass": False}},
-            "inputs": {}}), encoding="utf-8")
+        (run_dir / "results.json").write_text(
+            json.dumps(_results_payload(run_id, arm, split, f1, gpu_s)),
+            encoding="utf-8")
 
     for run_id, arm, split, f1, gpu_s in _EXPERIMENT_RUNS:
         write_run(run_id, arm, split, f1, gpu_s)
 
 
-def _start_fixture_server(root):
-    """Run the real dashboard in-process over the fixture; returns (base, stop)."""
+def _start_fixture_server(root, probe=None):
+    """Run the real dashboard in-process over the fixture; returns (base, stop).
+
+    ``probe`` replaces the hardware source (default: a static fake); tests that
+    need to see a value change pass one that moves on every call.
+    """
     import threading
     import time
 
@@ -488,7 +541,7 @@ def _start_fixture_server(root):
     experiment_api.OUT_ROOT = root / "experiments"
     experiment_api.FRAME_INDEX_PATH = root / "gold" / "frame_index.json"
     experiment_api.GOLD_REFERENCES_PATH = root / "gold" / "gold_references.json"
-    experiment_api.PROBE = _FakeProbe()
+    experiment_api.PROBE = probe or _FakeProbe()
     server = uvicorn.Server(uvicorn.Config(
         app, host="127.0.0.1", port=0, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -584,27 +637,108 @@ def check_experiment_pages(browser, shot_dir):
         shutil.rmtree(root, ignore_errors=True)
 
 
+def check_experiment_fallback(browser, shot_dir):
+    """Polling fallback: the probe owns the GPU card, timers stop, panels follow.
+
+    The SSE endpoint is aborted, so the page must fall back to 1 s polling. The
+    probe moves on every call, so a GPU card that stops following it is a real
+    failure that a wait can see. The run then finishes on disk while the page
+    watches: the header chip, the summary tables and the recall chart must
+    re-render, and the pollers must stop once nothing is running.
+    """
+    import shutil
+    import tempfile
+
+    from playwright.sync_api import expect
+
+    run_id = "20261209T143000Z__A2__pilot__ff44aa"
+    root = Path(tempfile.mkdtemp(prefix="experiment-fallback-"))
+    base = stop = context = None
+    try:
+        _write_experiment_fixture(root)
+        run_dir = _write_running_run(root, run_id)
+        base, stop = _start_fixture_server(root, probe=_ChangingProbe())
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        context.add_init_script("localStorage.setItem('ls-theme', 'light');")
+        page = context.new_page()
+        page.set_default_timeout(60000)
+        page.set_default_navigation_timeout(60000)
+        page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+        page.route("**/stream", lambda route: route.abort())
+        stats_requests = []
+        page.on("request", lambda request: stats_requests.append(request.url)
+                if "/stats?since=" in request.url else None)
+
+        print("checking experiment fallback")
+        page.goto(base + "/experiment/run?run=" + run_id,
+                  wait_until="domcontentloaded")
+        gpu_value = page.locator("#gpu-value")
+        expect(gpu_value).to_be_visible(timeout=10_000)
+        # Let polling start, then pin the value: the probe must keep moving it.
+        page.wait_for_timeout(1500)
+        frozen = gpu_value.inner_text()
+        expect(gpu_value).not_to_have_text(frozen, timeout=10_000)
+
+        # Finish the run on disk (a failed one, to also prove the chip tone).
+        (run_dir / "summary.json").write_text(json.dumps({
+            "schema": 1, "run_id": run_id, "frames_total": 6,
+            "frames_done": 6, "gpu_s_total": 300.0, "wall_s_total": 900.0,
+            "peak_vram_mb": 8000,
+            "stage_ms": {"tile": 240, "detect": 8200},
+            "per_class": {"person": {"candidates": 4, "accepted": 2}},
+            "exit_status": "failed", "exit_code": 1}), encoding="utf-8")
+        (run_dir / "results.json").write_text(
+            json.dumps(_results_payload(run_id, "A2", "pilot", 0.8, 50.0)),
+            encoding="utf-8")
+
+        # A failed run is a down chip, not a green one.
+        expect(page.locator("#run-tags .chip[data-state='down']")
+               ).to_be_visible(timeout=15_000)
+        # The detail-derived panels re-render from the polled detail.
+        expect(page.locator("#stage-totals")).to_be_visible(timeout=15_000)
+        expect(page.locator("#chart-recall .recall-row").first
+               ).to_be_visible(timeout=15_000)
+        # Nothing is running any more: both pollers must be gone.
+        seen = len(stats_requests)
+        page.wait_for_timeout(3000)
+        assert len(stats_requests) == seen, (seen, len(stats_requests))
+        print("fallback OK: probe kept the GPU card live, panels followed the "
+              "detail, pollers stopped after the run ended")
+    finally:
+        if context is not None:
+            context.close()
+        if stop is not None:
+            stop()
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def experiment_main():
-    """--experiment-only: just the hermetic P1/P2/P3 check."""
+    """--experiment-only: the hermetic P1/P2/P3 and fallback checks."""
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=CHROME)
         try:
             shot_dir = Path(__file__).resolve().parent.parent / "reports" / "figures"
             shot_dir.mkdir(parents=True, exist_ok=True)
             check_experiment_pages(browser, shot_dir)
+            check_experiment_fallback(browser, shot_dir)
         finally:
             browser.close()
 
 
 def main():
+    # The live sampling and host-click sections need a reachable GPU host over
+    # SSH. --routes-only keeps the read-only route sweep runnable on a machine
+    # where a host is down; it never weakens the sweep's assertions.
+    routes_only = "--routes-only" in sys.argv[1:]
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=CHROME)
         try:
             check_failed_gold_save(browser)
             shot_dir = Path(__file__).resolve().parent.parent / "reports" / "figures"
             shot_dir.mkdir(parents=True, exist_ok=True)
-            check_live_values(browser, shot_dir)
-            check_two_hosts(browser, shot_dir)
+            if not routes_only:
+                check_live_values(browser, shot_dir)
+                check_two_hosts(browser, shot_dir)
             for width in (1440, 800):
                 context = browser.new_context(viewport={"width": width, "height": 900})
                 context.add_init_script("localStorage.setItem('ls-theme', 'light');")

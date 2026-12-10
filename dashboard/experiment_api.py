@@ -159,34 +159,45 @@ def _finite(value: object) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _non_negative(value: object) -> float | None:
+    """Like ``_finite`` but a negative is invalid: the formatters reject it.
+
+    A corrupt artifact (a negative elapsed time, size or count) must degrade
+    to the em dash, never raise and take the whole endpoint down.
+    """
+    number = _finite(value)
+    return number if number is not None and number >= 0 else None
+
+
 def _duration(seconds: object) -> str:
-    value = _finite(seconds)
+    value = _non_negative(seconds)
     return fmt.fmt_duration(value) if value is not None else DASH
 
 
 def _seconds(value: object) -> str:
-    number = _finite(value)
+    number = _non_negative(value)
     return f"{number:.1f} s" if number is not None else DASH
 
 
 def _pct100(percent: object) -> str:
-    value = _finite(percent)
+    value = _non_negative(percent)
     return fmt.fmt_pct100(value) if value is not None else DASH
 
 
 def _pct(fraction: object) -> str:
-    value = _finite(fraction)
+    value = _non_negative(fraction)
     return fmt.fmt_pct(value) if value is not None else DASH
 
 
 def _temp(celsius: object) -> str:
+    """Temperatures keep their sign: below zero Celsius is a real reading."""
     value = _finite(celsius)
     return fmt.fmt_temp(value) if value is not None else DASH
 
 
 def _memory(mb: object) -> str:
     """MiB (the store and probe unit) as a human size: the plan's GB is GiB."""
-    value = _finite(mb)
+    value = _non_negative(mb)
     return fmt.fmt_bytes(value * 1024**2) if value is not None else DASH
 
 
@@ -203,7 +214,7 @@ def _fill(used: object, total: object) -> str:
 
 
 def _power(watts: object) -> str:
-    value = _finite(watts)
+    value = _non_negative(watts)
     return f"{value:.0f} W" if value is not None else DASH
 
 

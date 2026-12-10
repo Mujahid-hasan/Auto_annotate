@@ -164,5 +164,11 @@
   getJson(COMPARE_PATH).then((payload) => {
     rows = Array.isArray(payload) ? payload : [];
     paint();
+  }).catch((error) => {
+    // Never leave "Loading comparison…" behind a rendering exception.
+    panel.classList.remove("pending");
+    panel.innerHTML = '<p class="empty-state" id="compare-error">' +
+      "Comparison could not be rendered: " +
+      esc(error && error.message ? error.message : error) + "</p>";
   });
 })();

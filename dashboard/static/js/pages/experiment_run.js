@@ -21,6 +21,13 @@
   }
 
   const base = "/api/experiment/runs/" + encodeURIComponent(runId);
+  const SSE_RETRY_MS = 10_000;
+  const LIVE_MS = 2_000;
+  const POLL_MS = 1_000;
+  // Charts and tables only ever need a window, and a long run must not grow
+  // the browser's memory without bound.
+  const MAX_ROWS = 600;
+
   let detail = null;
   let stats = [];
   let events = [];
@@ -29,7 +36,17 @@
   let source = null;
   let pollTimer = null;
   let liveTimer = null;
+  let sseRetryTimer = null;
+  let sseFailed = false;
   let level = "";
+  // One explicit owner for the GPU card: the stats display while the SSE
+  // stream delivers rows, the live probe while polling. Two writers with an
+  // implicit priority is exactly how the card used to freeze.
+  let gpuOwner = "probe";
+  let lastStatsDisplay = null;
+  let liveGpu = null;
+  let liveGpuDisplay = null;
+  let renderPending = false;
 
   function num(value) {
     return typeof value === "number" && isFinite(value) ? value : null;
@@ -121,7 +138,7 @@
     document.getElementById("run-tags").innerHTML =
       Ex.chip("arm " + (detail.arm || DASH), "verdict") +
       Ex.chip(detail.split || DASH, "verdict") +
-      Ex.chip(detail.status, detail.status === "running" ? "flight" : "up");
+      Ex.chip(detail.status, Ex.statusState(detail.status));
     document.getElementById("run-header-stats").innerHTML = [
       ["started", display.started_at],
       ["elapsed", display.elapsed],
@@ -158,9 +175,13 @@
     if (temp) temp.dataset.level = gpu.temp_level;
   }
 
-  function renderProbe(hardware) {
+  function renderProbe(hardware, rawGpu) {
     if (!hardware) return;
-    if (!stats.length) renderGpuCard(hardware.gpu);
+    if (rawGpu !== undefined) liveGpu = rawGpu;
+    liveGpuDisplay = hardware.gpu;
+    // The probe only draws the GPU card while it owns it (polling mode); a
+    // streamed stats display is the better source and keeps ownership.
+    if (gpuOwner === "probe") renderGpuCard(hardware.gpu);
     setText("ram-value", hardware.ram ? hardware.ram.text : DASH);
     setWidth("ram-fill", hardware.ram ? hardware.ram.fill : "0.0%");
     setText("cpu-value", hardware.cpu ? hardware.cpu.text : DASH);
@@ -286,6 +307,21 @@
     return num(row.mono_s) != null ? row.mono_s : num(row.elapsed_s) || 0;
   }
 
+  function vramAxisInfo(vram) {
+    // The label and the scale must come from the same reading: the last
+    // streamed stats row, else the live probe, else the data itself.
+    const last = stats.length ? stats[stats.length - 1] : null;
+    const lastTotal = last && last.gpu ? num(last.gpu.mem_total_mb) : null;
+    if (lastTotal != null && lastStatsDisplay && lastStatsDisplay.gpu) {
+      return { total: lastTotal, label: lastStatsDisplay.gpu.vram_total };
+    }
+    if (liveGpu && num(liveGpu.mem_total_mb) != null && liveGpuDisplay) {
+      return { total: num(liveGpu.mem_total_mb), label: liveGpuDisplay.vram_total };
+    }
+    const values = vram.filter((value) => value != null);
+    return { total: values.length ? Math.max.apply(null, values) : 1, label: DASH };
+  }
+
   function renderCharts() {
     if (!stats.length) return;
     const width = 420;
@@ -295,21 +331,17 @@
     const plotH = height - pad.t - pad.b;
     const util = stats.map((row) => num(row.gpu && row.gpu.util_pct));
     const vram = stats.map((row) => num(row.gpu && row.gpu.mem_used_mb));
-    const total = num(stats[stats.length - 1].gpu &&
-      stats[stats.length - 1].gpu.mem_total_mb) ||
-      num(detail.last_stats && detail.last_stats.gpu &&
-        detail.last_stats.gpu.mem_total_mb) || 1;
+    const vramAxis = vramAxisInfo(vram);
+    const total = vramAxis.total;
     const temp = stats.map((row) => num(row.gpu && row.gpu.temp_c));
     const throughput = throughputSeries();
-    const vramTotal = detail.display && detail.display.hardware.gpu
-      ? detail.display.hardware.gpu.vram_total : DASH;
 
     chartFrame("chart-gpu", width, height, gridLines(pad, plotW, plotH) +
       '<text class="chart-axis" x="1" y="' + (pad.t + 4) + '">100%</text>' +
       '<text class="chart-axis" x="1" y="' + (pad.t + plotH / 2 + 4) + '">50%</text>' +
       '<text class="chart-axis" x="1" y="' + (pad.t + plotH) + '">0%</text>' +
       '<text class="chart-axis" x="' + (width - pad.r + 3) + '" y="' + (pad.t + 4) + '">' +
-      esc(vramTotal) + "</text>" +
+      esc(vramAxis.label) + "</text>" +
       '<text class="chart-axis" x="' + (width - pad.r + 3) + '" y="' +
       (pad.t + plotH) + '">0</text>' +
       '<g transform="translate(' + pad.l + "," + pad.t + ')">' +
@@ -451,12 +483,14 @@
         image.src = base + "/preview/" + encodeURIComponent(select.value);
         image.alt = "Preview of " + select.value;
         // Only the preview follows the selector: predictions are per frame and
-        // the API serves one row, so say which frame the counts belong to.
+        // the API serves one row, so say which frame the counts belong to -
+        // and reset the note when the selection is that frame again.
         const note = document.getElementById("stage-counts-frame");
         const last = lastPrediction();
-        if (note && last && select.value !== last.frame) {
+        if (note && last) {
           note.textContent = "last frame " + last.frame +
-            " · stage counts are for the last processed frame, not the selection";
+            (select.value === last.frame ? ""
+              : " · stage counts are for the last processed frame, not the selection");
         }
       });
     }
@@ -488,24 +522,43 @@
 
   // --- Data flow -------------------------------------------------------------
 
+  function trim(rows) {
+    if (rows.length > MAX_ROWS) rows.splice(0, rows.length - MAX_ROWS);
+    return rows;
+  }
+
+  function scheduleRender() {
+    // One repaint per animation frame, however many rows arrive in a drain.
+    if (renderPending) return;
+    renderPending = true;
+    window.requestAnimationFrame(() => {
+      renderPending = false;
+      renderPipeline();
+      renderCharts();
+      renderCardRanges();
+      renderSparks();
+    });
+  }
+
   function applyStats(row, display) {
     const seq = typeof row.seq === "number" ? row.seq : null;
     if (seq != null) {
       if (seq <= lastSeq) return; // a reconnect replays: never double-count
       lastSeq = seq;
     }
-    stats.push(row);
+    trim(stats).push(row);
     if (display) {
-      if (display.gpu) renderGpuCard(display.gpu);
+      // Streaming owns the GPU card; a stats row with gpu:null says
+      // "unavailable" on purpose and the probe must not overwrite it.
+      lastStatsDisplay = display;
+      gpuOwner = "stats";
+      renderGpuCard(display.gpu || null);
       setText("last-sample", "sample " + clock(display.ts) +
         " · stage " + display.stage + " · frame " + display.frame +
         " · CPU " + display.cpu + " · RAM " + display.ram +
         " · elapsed " + display.elapsed + " · ETA " + display.eta);
     }
-    renderPipeline();
-    renderCharts();
-    renderCardRanges();
-    renderSparks();
+    scheduleRender();
   }
 
   function applyEvent(row) {
@@ -514,49 +567,109 @@
       if (seq <= lastEventSeq) return; // same replay rule as stats
       lastEventSeq = seq;
     }
-    events.push(row);
+    trim(events).push(row);
     renderLog();
   }
 
+  // --- Detail-derived panels -------------------------------------------------
+
+  function renderDetail() {
+    renderHeader();
+    renderPipeline();
+    renderStageOutput();
+  }
+
+  function refreshCompare() {
+    getJson("/api/experiment/compare").then(renderRecall);
+  }
+
+  function setDetail(next) {
+    const previous = detail ? detail.status : null;
+    detail = next;
+    renderDetail();
+    if (previous !== detail.status) refreshCompare();
+    syncTimers();
+  }
+
+  // --- One owner for every timer ---------------------------------------------
+
+  function syncTimers() {
+    const visible = !document.hidden;
+    const running = !detail || detail.status === "running";
+
+    const wantLive = visible && running;
+    if (wantLive && !liveTimer) {
+      liveTimer = window.setInterval(refreshLive, LIVE_MS);
+    } else if (!wantLive && liveTimer) {
+      window.clearInterval(liveTimer);
+      liveTimer = null;
+    }
+
+    // Polling is only the fallback for a failed stream, never a second reader.
+    const wantPoll = visible && running && sseFailed && !source;
+    if (wantPoll && !pollTimer) {
+      pollTimer = window.setInterval(pollOnce, POLL_MS);
+    } else if (!wantPoll && pollTimer) {
+      window.clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    // SSE is retried while nothing else is streaming: seq dedupe makes a
+    // replay safe, and the fallback keeps the page current in the meantime.
+    const wantRetry = visible && running && sseFailed && !source;
+    if (wantRetry && !sseRetryTimer) {
+      sseRetryTimer = window.setTimeout(() => {
+        sseRetryTimer = null;
+        connect();
+      }, SSE_RETRY_MS);
+    } else if (!wantRetry && sseRetryTimer) {
+      window.clearTimeout(sseRetryTimer);
+      sseRetryTimer = null;
+    }
+  }
+
+  function pollOnce() {
+    getJson(base + "/stats?since=" + lastSeq).then((rows) => {
+      (rows || []).forEach((row) => applyStats(row));
+    });
+    getJson(base + "/events?since=" + lastEventSeq).then((rows) => {
+      (rows || []).forEach(applyEvent);
+    });
+    getJson(base).then((next) => { if (next) setDetail(next); });
+  }
+
   function connect() {
-    if (source || pollTimer) return;
+    if (source) return;
     source = new EventSource(base + "/stream");
+    source.onopen = () => {
+      sseFailed = false; // the stream is back: polling and its retry can stop
+      syncTimers();
+    };
     source.onmessage = (event) => {
       let payload;
       try { payload = JSON.parse(event.data); } catch (e) { return; }
       if (payload.type === "stats") applyStats(payload.row, payload.display);
       else if (payload.type === "event") applyEvent(payload.row);
       else if (payload.type === "done" && source) {
+        // EventSource reconnects and replays after the server closes; close
+        // on done instead, and let the detail refresh report the final status.
         source.close();
         source = null;
+        getJson(base).then((next) => { if (next) setDetail(next); });
+        syncTimers();
       }
     };
     source.onerror = () => {
-      // The server ends the stream after done; EventSource would reconnect
-      // and replay. Fall back to polling only while the run is unfinished.
       if (source) { source.close(); source = null; }
-      startPolling();
+      sseFailed = true;
+      gpuOwner = "probe"; // no stream: the probe is the live GPU source again
+      syncTimers();
     };
-  }
-
-  function startPolling() {
-    if (pollTimer || (detail && detail.status !== "running")) return;
-    pollTimer = window.setInterval(() => {
-      getJson(base + "/stats?since=" + lastSeq).then((rows) => {
-        (rows || []).forEach((row) => applyStats(row));
-      });
-      getJson(base + "/events?since=" + lastEventSeq).then((rows) => {
-        (rows || []).forEach(applyEvent);
-      });
-      getJson(base).then((next) => {
-        if (next) { detail = next; renderHeader(); }
-      });
-    }, 1000);
   }
 
   function refreshLive() {
     getJson("/api/system/live").then((payload) => {
-      if (payload && payload.display) renderProbe(payload.display);
+      if (payload && payload.display) renderProbe(payload.display, payload.gpu);
     });
   }
 
@@ -568,23 +681,21 @@
           ' could not be loaded. <a href="/experiment">Back to the overview</a>.</p>';
         return;
       }
-      detail = payload;
-      renderHeader();
+      setDetail(payload);
       renderProbe(payload.display && payload.display.hardware);
-      renderPipeline();
-      renderStageOutput();
       renderLog();
-      getJson("/api/experiment/compare").then(renderRecall);
       connect();
     });
   }
 
   load();
   refreshLive();
-  liveTimer = window.setInterval(refreshLive, 2000);
+  syncTimers();
+  document.addEventListener("visibilitychange", syncTimers);
   window.addEventListener("beforeunload", () => {
     if (source) source.close();
     if (pollTimer) window.clearInterval(pollTimer);
     if (liveTimer) window.clearInterval(liveTimer);
+    if (sseRetryTimer) window.clearTimeout(sseRetryTimer);
   });
 })();

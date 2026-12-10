@@ -40,6 +40,12 @@
     return (seconds / 3600).toFixed(1) + " h";
   }
 
+  // One status vocabulary for every experiment page: the run store's status
+  // decides the chip tone (running is in flight, failed is down, never green).
+  function statusState(status) {
+    return { running: "flight", done: "up", failed: "down" }[status] || "verdict";
+  }
+
   function chip(word, state) {
     return '<span class="chip" data-state="' + esc(state) + '">' +
       '<span class="shape" aria-hidden="true">' + esc(chipShape(state)) + "</span>" +
@@ -77,6 +83,6 @@
   }
 
   window.Experiment = {
-    DASH, fmtPct100, fmtTemp, fmtMemory, fmtHours, chip, plot, mean,
+    DASH, fmtPct100, fmtTemp, fmtMemory, fmtHours, statusState, chip, plot, mean,
   };
 })();

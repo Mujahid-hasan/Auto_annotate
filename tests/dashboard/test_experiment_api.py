@@ -339,15 +339,52 @@ def test_runs_rows_carry_display_strings(run):
 
 
 def test_display_never_leaks_nan_or_none():
-    """Malformed rows degrade to an em dash, never "nan%" or "None"."""
+    """Malformed rows degrade to an em dash, never "nan%", "None" or a raise."""
     display = experiment_api._stats_display({
-        "seq": 1, "gpu": {"util_pct": float("nan"), "mem_used_mb": None},
-        "cpu_pct": None, "ram_used_mb": "x", "elapsed_s": None})
+        "seq": 1,
+        "gpu": {"util_pct": float("nan"), "mem_used_mb": None,
+                "mem_total_mb": -1, "temp_c": 71, "power_w": -5},
+        "cpu_pct": None, "ram_used_mb": "x", "elapsed_s": None,
+        "eta_s": -10})
     text = json.dumps(display)
     assert "nan" not in text.lower() and "None" not in text
     assert display["gpu"]["util"] == "—"
     assert display["gpu"]["vram"] == "— / —"
+    assert display["gpu"]["power"] == "—"
+    assert display["gpu"]["temp"] == "71 °C"  # negative temperatures are real
     assert display["elapsed"] == "—"
+    assert display["eta"] == "—"
+
+
+def test_negative_summary_values_do_not_500_the_run_list(make_run):
+    """A corrupt summary must not break every row of the P1 table."""
+    fixture = make_run()
+    (fixture.run_dir / "summary.json").write_text(json.dumps(_summary(
+        gpu_s_total=-1, wall_s_total=-2, peak_vram_mb=-3)), encoding="utf-8")
+
+    response = client.get("/api/experiment/runs")
+
+    assert response.status_code == 200
+    [row] = response.json()
+    assert row["display"]["gpu_time"] == "—"
+    assert row["display"]["elapsed"] == "—"
+    assert row["gpu_s_total"] == -1  # the raw value is unchanged
+
+
+def test_negative_stats_values_do_not_break_the_stream(run):
+    """The SSE drain formats every row; a corrupt one must not raise."""
+    _append(run.run_dir / "stats.jsonl", json.dumps(_stats(
+        4, gpu={"util_pct": -1, "mem_used_mb": -2, "mem_total_mb": -3,
+                "temp_c": -4, "power_w": -5},
+        cpu_pct=-6, ram_used_mb=-7, ram_total_mb=-8, elapsed_s=-9)) + "\n")
+    with client.stream(
+            "GET", f"/api/experiment/runs/{RUN_ID}/stream") as response:
+        payloads = [json.loads(line[len("data:"):].strip())
+                    for line in response.iter_lines() if line.startswith("data:")]
+    last = [payload for payload in payloads if payload["type"] == "stats"][-1]
+    assert last["display"]["gpu"]["util"] == "—"
+    assert last["display"]["gpu"]["temp"] == "-4 °C"
+    assert last["display"]["elapsed"] == "—"
 
 
 def test_run_detail_returns_run_json_last_stats_and_summary(run):

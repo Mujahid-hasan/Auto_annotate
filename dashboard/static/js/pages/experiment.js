@@ -17,8 +17,7 @@
   let split = "";
 
   function statusChip(status) {
-    const state = { running: "flight", done: "up", failed: "down" }[status] || "verdict";
-    return Ex.chip(status, state);
+    return Ex.chip(status, Ex.statusState(status));
   }
 
   function card(label, value) {
@@ -44,10 +43,13 @@
     const sealed = compare.filter((row) => row.split === "sealed" && row.micro_f1 != null)
       .sort((a, b) => b.micro_f1 - a.micro_f1);
     const best = sealed.length ? sealed[0].display.micro_f1 : Ex.DASH;
-    return '<div class="kpi-band exp-cards" id="experiment-cards">' +
-      card("Active runs", String(active)) +
+    return card("Active runs", String(active)) +
       card("GPU-hours this week", Ex.fmtHours(weekSeconds)) +
-      card("Best sealed micro-F1", best) + "</div>";
+      card("Best sealed micro-F1", best);
+  }
+
+  function distinct(field) {
+    return Array.from(new Set(runs.map((run) => run[field]).filter(Boolean))).sort();
   }
 
   function options(values, selected) {
@@ -58,11 +60,9 @@
   }
 
   function filtersHtml() {
-    const arms = Array.from(new Set(runs.map((run) => run.arm).filter(Boolean))).sort();
-    const splits = Array.from(new Set(runs.map((run) => run.split).filter(Boolean))).sort();
     return '<div class="exp-filters">' +
-      '<label>Arm <select id="arm-filter">' + options(arms, arm) + "</select></label>" +
-      '<label>Split <select id="split-filter">' + options(splits, split) + "</select></label>" +
+      '<label>Arm <select id="arm-filter"></select></label>' +
+      '<label>Split <select id="split-filter"></select></label>' +
       '<a class="exp-link" id="compare-link" href="/experiment/compare">Compare arms →</a>' +
       "</div>";
   }
@@ -101,20 +101,41 @@
       "</tbody></table>";
   }
 
+  function paintTable() {
+    const host = document.getElementById("runs-host");
+    if (host) host.innerHTML = tableHtml();
+  }
+
   function paint() {
     panel.classList.remove("pending");
-    panel.innerHTML = cardsHtml() + filtersHtml() +
-      '<div id="runs-host">' + tableHtml() + "</div>";
+    if (!document.getElementById("runs-host")) {
+      panel.innerHTML =
+        '<div class="kpi-band exp-cards" id="experiment-cards"></div>' +
+        filtersHtml() + '<div id="runs-host"></div>';
+      document.getElementById("arm-filter").addEventListener("change", (event) => {
+        arm = event.target.value;
+        paintTable();
+      });
+      document.getElementById("split-filter").addEventListener("change", (event) => {
+        split = event.target.value;
+        paintTable();
+      });
+    }
+    document.getElementById("experiment-cards").innerHTML = cardsHtml();
+    // Update the option lists in place: the live <select> elements (and the
+    // user's focus) survive the 5 s repaint.
     const armFilter = document.getElementById("arm-filter");
     const splitFilter = document.getElementById("split-filter");
-    armFilter.addEventListener("change", () => {
-      arm = armFilter.value;
-      document.getElementById("runs-host").innerHTML = tableHtml();
-    });
-    splitFilter.addEventListener("change", () => {
-      split = splitFilter.value;
-      document.getElementById("runs-host").innerHTML = tableHtml();
-    });
+    const armOptions = options(distinct("arm"), arm);
+    const splitOptions = options(distinct("split"), split);
+    if (armFilter.innerHTML !== armOptions) armFilter.innerHTML = armOptions;
+    if (splitFilter.innerHTML !== splitOptions) splitFilter.innerHTML = splitOptions;
+    paintTable();
+  }
+
+  function errorState(error) {
+    return '<p class="empty-state" id="runs-error">Runs could not be loaded: ' +
+      esc(error && error.message ? error.message : error) + "</p>";
   }
 
   function refresh() {
@@ -123,6 +144,13 @@
         runs = Array.isArray(runRows) ? runRows : [];
         compare = Array.isArray(compareRows) ? compareRows : [];
         paint();
+      })
+      .catch((error) => {
+        // A rendering bug must not leave the page stuck on "Loading runs…".
+        panel.classList.remove("pending");
+        const host = document.getElementById("runs-host");
+        if (host) host.innerHTML = errorState(error);
+        else panel.innerHTML = errorState(error);
       });
   }
 
