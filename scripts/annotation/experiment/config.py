@@ -18,6 +18,14 @@ TERMINAL_STAGE = "fuse"
 # Top-level keys an arm config may contain.
 ALLOWED_KEYS = ("arm", "name", "seed", "stages", "thresholds")
 
+# Keys one stage entry may contain.
+ALLOWED_STAGE_KEYS = ("stage", "service", "params")
+
+# Stages that talk to a service. Every other stage must not name one:
+# tile/nms/track/fuse have no service client (track takes a warper
+# collaborator instead, which is not a service).
+SERVICE_STAGES = frozenset({"detect", "tighten", "verify", "find_all"})
+
 
 @dataclass(frozen=True)
 class StageConfig:
@@ -60,10 +68,16 @@ def _validate_params(where: str, params: dict) -> None:
         raise ValueError(f"{where}.conf: expected a number in [0, 1], got {conf!r}")
 
 
-def _validate_stage(index: int, raw: object) -> StageConfig:
+def _validate_stage(index: int, raw: object, arm: str) -> StageConfig:
     where = f"stages[{index}]"
     if not isinstance(raw, dict):
         raise ValueError(f"{where}: expected an object, got {raw!r}")
+    unknown = sorted(set(raw) - set(ALLOWED_STAGE_KEYS))
+    if unknown:
+        key = unknown[0]
+        raise ValueError(
+            f"arm {arm}: {where}.{key}: unknown stage key "
+            f"(value {raw[key]!r}); allowed: {', '.join(ALLOWED_STAGE_KEYS)}")
     stage = raw.get("stage")
     if stage not in STAGES:
         raise ValueError(
@@ -73,6 +87,10 @@ def _validate_stage(index: int, raw: object) -> StageConfig:
     if service is not None and (not isinstance(service, str) or not service):
         raise ValueError(
             f"{where}.service: expected a non-empty string, got {service!r}")
+    if service is not None and stage not in SERVICE_STAGES:
+        raise ValueError(
+            f"arm {arm}: {where}.service: stage {stage!r} does not use a "
+            f"service, got {service!r}")
     params = raw.get("params", {})
     if not isinstance(params, dict):
         raise ValueError(f"{where}.params: expected an object, got {params!r}")
@@ -107,7 +125,7 @@ def validate_arm_config(raw: dict) -> ArmConfig:
     stages: list[StageConfig] = []
     seen: set[str] = set()
     for index, stage_raw in enumerate(stages_raw):
-        stage = _validate_stage(index, stage_raw)
+        stage = _validate_stage(index, stage_raw, arm)
         if stage.stage in seen:
             raise ValueError(
                 f"stages[{index}].stage: duplicate stage {stage.stage!r}")
@@ -125,3 +143,48 @@ def validate_arm_config(raw: dict) -> ArmConfig:
     return ArmConfig(
         arm=arm, name=name, seed=seed, stages=stages,
         thresholds=dict(thresholds))
+
+
+def apply_thresholds(config: ArmConfig, variant: str) -> ArmConfig:
+    """The arm config with one pre-declared threshold variant applied.
+
+    ``config.thresholds`` maps a variant name to ``{stage: params}``
+    overrides (plan 5.3: at most two variants are pre-declared per arm).
+    The returned config merges each override into that stage's params and
+    keeps the variant map, so it still records where it came from.
+
+    Structural errors are rejected here - an unknown variant, a stage the
+    arm does not have, a non-mapping override. Parameter names and values
+    are validated by the registry that binds them: rebuild it from the
+    applied config before running (a typo or an out-of-range value fails
+    there, never silently).
+    """
+    if variant not in config.thresholds:
+        raise ValueError(
+            f"thresholds: unknown variant {variant!r}; declared: "
+            + (", ".join(config.thresholds) or "none"))
+    overrides = config.thresholds[variant]
+    if not isinstance(overrides, dict) or not overrides:
+        raise ValueError(
+            f"thresholds[{variant!r}]: expected a non-empty object of "
+            f"stage -> params, got {overrides!r}")
+    stages = {stage.stage: stage for stage in config.stages}
+    merged = {name: dict(stage.params) for name, stage in stages.items()}
+    for stage_name, params in overrides.items():
+        if stage_name not in stages:
+            raise ValueError(
+                f"thresholds[{variant!r}]: stage {stage_name!r} is not in "
+                f"arm {config.arm}")
+        if not isinstance(params, dict) or not params:
+            raise ValueError(
+                f"thresholds[{variant!r}].{stage_name}: expected a non-empty "
+                f"object, got {params!r}")
+        merged[stage_name].update(params)
+    return ArmConfig(
+        arm=config.arm, name=config.name, seed=config.seed,
+        stages=[
+            StageConfig(stage=stage.stage, service=stage.service,
+                        params=merged[stage.stage])
+            for stage in config.stages
+        ],
+        thresholds=dict(config.thresholds))

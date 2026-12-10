@@ -247,6 +247,20 @@ def test_detect_without_conf_keeps_every_box():
     assert len(boxes) == 2
 
 
+def test_detect_counts_boxes_below_conf():
+    from experiment.stages.detect import make_detect
+
+    detector = FakeDetector(boxes=[
+        _box("person", (0, 0, 10, 10), 0.1),
+        _box("person", (20, 20, 30, 30), 0.9),
+    ])
+    ctx = _one_tile_ctx()
+
+    make_detect(detector, FakeCropper(), conf=0.25, **ONE_TILE)(ctx, [])
+
+    assert ctx.stage_counts["detect"] == {"below_conf": 1}
+
+
 @pytest.mark.parametrize("bad", [-0.1, 1.5, True, "0.3"])
 def test_detect_rejects_a_bad_conf(bad):
     from experiment.stages.detect import make_detect

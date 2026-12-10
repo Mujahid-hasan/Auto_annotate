@@ -10,7 +10,8 @@
      "params": {
        "specs": {
          "telehandler": "configs/discriminators_telehandler.yaml",
-         "person": "configs/discriminators_person.yaml"
+         "person": "configs/discriminators_person.yaml",
+         "mixer": "configs/discriminators_mixer.yaml"
        },
        "pad": 0.5
      }},

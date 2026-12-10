@@ -150,6 +150,26 @@ def test_unknown_top_level_key_is_rejected():
     assert "{'person': 0.5}" in message
 
 
+def test_unknown_stage_key_is_rejected():
+    """A typo on the stage object must not fall back to defaults."""
+    raw = _valid_raw()
+    raw["stages"][2] = {
+        "stage": "nms", "servcie": "yolo11l", "params": {"iou": 0.5}}
+
+    message = _rejection(raw, "stages[2].servcie")
+
+    assert "servcie" in message
+
+
+def test_service_on_a_stage_that_does_not_use_one_is_rejected():
+    raw = _valid_raw()
+    raw["stages"][2]["service"] = "yolo11l"  # nms talks to no service
+
+    message = _rejection(raw, "stages[2].service")
+
+    assert "nms" in message
+
+
 def test_missing_seed_is_rejected():
     raw = _valid_raw()
     del raw["seed"]

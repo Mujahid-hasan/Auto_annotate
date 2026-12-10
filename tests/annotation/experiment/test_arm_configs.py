@@ -20,7 +20,6 @@ stricter than "the JSON parses":
 """
 import json
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -39,6 +38,7 @@ ARM_FILES = (
 )
 TELEHANDLER_YAML = REPO / "configs" / "discriminators_telehandler.yaml"
 PERSON_YAML = REPO / "configs" / "discriminators_person.yaml"
+MIXER_YAML = REPO / "configs" / "discriminators_mixer.yaml"
 
 # The arm table (plan Section 4) as a DAG: A2-A5 each add one Phase 3 stage.
 EXPECTED_STAGES = {
@@ -151,14 +151,16 @@ def test_every_arm_has_at_most_two_threshold_configs(filename):
 
 @pytest.mark.parametrize("filename", [
     "a3_verify.json", "a4_find_all.json", "a5_track.json"])
-def test_verify_arms_bind_the_discriminators_they_can_verify(filename):
-    """verify.specs names a yaml whose meta.class is the box class."""
+def test_verify_arms_bind_a_discriminator_for_every_class(filename):
+    """verify.specs covers all three classes; mixer's yaml names the dataset
+    class (concrete_mixer_truck), reconciled by the registry's alias map."""
     config = _config(filename)
     verify = next(stage for stage in config.stages if stage.stage == "verify")
 
     assert verify.params["specs"] == {
         "telehandler": str(TELEHANDLER_YAML.relative_to(REPO)).replace("\\", "/"),
         "person": str(PERSON_YAML.relative_to(REPO)).replace("\\", "/"),
+        "mixer": str(MIXER_YAML.relative_to(REPO)).replace("\\", "/"),
     }
 
 
@@ -179,10 +181,72 @@ def test_a0_reuses_the_propose_prompt_tiling():
 
 
 def test_a5_track_requires_a_detector_anchor():
+    from experiment.arms.registry import build_registry
+
     config = _config("a5_track.json")
     track = next(stage for stage in config.stages if stage.stage == "track")
 
     assert track.params["require_anchor"] is True
+    assert build_registry(config, SERVICES)["track"].require_anchor is True
+
+
+# --- threshold variants are real, applicable configs ------------------------
+
+@pytest.mark.parametrize("filename", ARM_FILES)
+def test_every_threshold_variant_applies_and_rebuilds(filename):
+    from experiment.arms.registry import build_registry
+    from experiment.config import apply_thresholds
+
+    config = _config(filename)
+    for variant in config.thresholds:
+        applied = apply_thresholds(config, variant)
+        build_registry(applied, SERVICES)  # allow-list and value checks
+        overrides = config.thresholds[variant]
+        for stage in applied.stages:
+            base = next(s for s in config.stages if s.stage == stage.stage)
+            assert stage.params == {
+                **base.params, **overrides.get(stage.stage, {})}
+
+
+def test_apply_thresholds_rejects_an_unknown_variant():
+    from experiment.config import apply_thresholds
+
+    with pytest.raises(ValueError, match="nope"):
+        apply_thresholds(_config("a1_detector.json"), "nope")
+
+
+def test_apply_thresholds_rejects_a_stage_not_in_the_arm():
+    from experiment.config import apply_thresholds, validate_arm_config
+
+    raw = _raw("a1_detector.json")
+    raw["thresholds"]["track"] = {"track": {"iou": 0.2}}
+
+    with pytest.raises(ValueError, match="track"):
+        apply_thresholds(validate_arm_config(raw), "track")
+
+
+def test_a_threshold_variant_with_a_bad_value_fails_when_rebuilt():
+    from experiment.arms.registry import build_registry
+    from experiment.config import apply_thresholds, validate_arm_config
+
+    raw = _raw("a1_detector.json")
+    raw["thresholds"]["broken"] = {"detect": {"conf": 1.5}}
+
+    with pytest.raises(ValueError, match="conf"):
+        build_registry(
+            apply_thresholds(validate_arm_config(raw), "broken"), SERVICES)
+
+
+def test_a_threshold_variant_with_a_typo_key_fails_when_rebuilt():
+    from experiment.arms.registry import build_registry
+    from experiment.config import apply_thresholds, validate_arm_config
+
+    raw = _raw("a1_detector.json")
+    raw["thresholds"]["typo"] = {"detect": {"cnof": 0.25}}
+
+    with pytest.raises(ValueError, match="cnof"):
+        build_registry(
+            apply_thresholds(validate_arm_config(raw), "typo"), SERVICES)
 
 
 # --- bars.json: Section 5.2, verbatim ---------------------------------------

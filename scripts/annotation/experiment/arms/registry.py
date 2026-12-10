@@ -41,6 +41,7 @@ from pathlib import Path
 from typing import Mapping
 
 from ..config import ArmConfig, StageConfig
+from ..services.detector import CANONICAL_MAP
 from ..stages import Box, FrameContext, Stage
 from ..stages.detect import DEFAULT_CONF, make_detect
 from ..stages.find_all import make_find_all
@@ -135,9 +136,29 @@ def _collaborator(
     return value
 
 
+def _canonical_class(name: str) -> str:
+    """The canonical class for a config key or a yaml ``meta.class``.
+
+    The discriminator yamls name classes in the dataset vocabulary
+    (``concrete_mixer_truck``) while the experiment's boxes use the
+    canonical names (``mixer``). ``services.detector.CANONICAL_MAP`` is the
+    one place that raw -> canonical translation is written down, so it is
+    reused here rather than copied.
+    """
+    key = name.strip().lower()
+    return CANONICAL_MAP.get(key, key)
+
+
 def _verify_specs(
         stage: StageConfig, arm: str) -> dict[str, DiscriminatorSpec]:
-    """Load ``params.specs``: box class -> discriminator yaml path."""
+    """Load ``params.specs``: box class -> discriminator yaml path.
+
+    A yaml's ``meta.class`` may use the dataset vocabulary; both sides are
+    canonicalized before they are compared (see :func:`_canonical_class`),
+    and the spec is stored under the canonical class the stage looks up.
+    Two entries for one canonical class are rejected: only one could ever
+    be used.
+    """
     raw = stage.params.get("specs")
     if not isinstance(raw, Mapping) or not raw:
         raise ValueError(
@@ -145,16 +166,24 @@ def _verify_specs(
             "box class -> discriminator yaml path")
     specs: dict[str, DiscriminatorSpec] = {}
     for cls, path in raw.items():
+        if not isinstance(cls, str) or not cls.strip():
+            raise ValueError(
+                f"arm {arm}: verify spec class is not a name: {cls!r}")
         if not isinstance(path, (str, Path)):
             raise ValueError(
                 f"arm {arm}: verify spec for class {cls!r} is not a path: "
                 f"{path!r}")
         spec = load_discriminator_spec(path)
-        if spec.cls != cls:
+        canonical = _canonical_class(cls)
+        if _canonical_class(spec.cls) != canonical:
             raise ValueError(
                 f"arm {arm}: verify spec for class {cls!r} is for "
                 f"{spec.cls!r} ({path})")
-        specs[cls] = spec
+        if canonical in specs:
+            raise ValueError(
+                f"arm {arm}: verify specs name class {canonical!r} twice "
+                f"({path})")
+        specs[canonical] = spec
     return specs
 
 

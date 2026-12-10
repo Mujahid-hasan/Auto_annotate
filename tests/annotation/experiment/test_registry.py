@@ -24,7 +24,10 @@ sys.path.insert(0, str(REPO / "scripts" / "annotation"))
 
 A1_CONFIG = REPO / "configs" / "experiments" / "a1_detector.json"
 TELEHANDLER_YAML = REPO / "configs" / "discriminators_telehandler.yaml"
+MIXER_YAML = REPO / "configs" / "discriminators_mixer.yaml"
 FRAME = (2048, 1536)
+
+from experiment.arms.registry import STAGE_PARAMS  # noqa: E402
 
 
 def _box(cls="person", xyxy=(0, 0, 100, 100), score=0.5, sources=()):
@@ -418,3 +421,67 @@ def test_registry_loads_verify_specs_from_the_config_params():
     registry = build_registry(config, {"vlm": object()})
 
     assert callable(registry["verify"])
+
+
+def test_registry_accepts_a_spec_named_in_the_dataset_vocabulary():
+    """The mixer yaml says concrete_mixer_truck; canonical boxes say mixer."""
+    from experiment.arms.registry import build_registry
+
+    config = _config([
+        {"stage": "verify", "service": "vlm",
+         "params": {"specs": {"mixer": str(MIXER_YAML)}}},
+        {"stage": "fuse", "params": {"rule": "all"}},
+    ])
+
+    registry = build_registry(config, {"vlm": object()})
+
+    assert callable(registry["verify"])
+
+
+def test_registry_rejects_a_spec_for_a_different_class():
+    from experiment.arms.registry import build_registry
+
+    config = _config([
+        {"stage": "verify", "service": "vlm",
+         "params": {"specs": {"person": str(TELEHANDLER_YAML)}}},
+        {"stage": "fuse", "params": {"rule": "all"}},
+    ])
+
+    with pytest.raises(ValueError, match="person"):
+        build_registry(config, {"vlm": object()})
+
+
+def test_registry_rejects_two_specs_for_the_same_canonical_class():
+    from experiment.arms.registry import build_registry
+
+    config = _config([
+        {"stage": "verify", "service": "vlm",
+         "params": {"specs": {"mixer": str(MIXER_YAML),
+                              "concrete_mixer_truck": str(MIXER_YAML)}}},
+        {"stage": "fuse", "params": {"rule": "all"}},
+    ])
+
+    with pytest.raises(ValueError, match="twice"):
+        build_registry(config, {"vlm": object()})
+
+
+# --- the parameter contract never goes stale -------------------------------
+
+def test_stage_params_cover_every_schema_stage():
+    from experiment.config import STAGES
+
+    assert set(STAGE_PARAMS) == set(STAGES)
+
+
+@pytest.mark.parametrize("stage", sorted(STAGE_PARAMS))
+def test_every_implemented_stage_rejects_an_unknown_param(stage):
+    from experiment.arms.registry import build_registry
+
+    stages = [{"stage": stage, "params": {"not_a_param": 1}}]
+    if stage != "fuse":
+        stages.append({"stage": "fuse", "params": {"rule": "all"}})
+    config = _config(stages, arm="A9")
+
+    with pytest.raises(ValueError, match="not_a_param") as exc:
+        build_registry(config, {})
+    assert stage in str(exc.value)

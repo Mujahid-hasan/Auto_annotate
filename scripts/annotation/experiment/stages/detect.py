@@ -68,15 +68,18 @@ def make_detect(detector: Detector, cropper: Cropper, *,
 
     def detect_stage(ctx, _boxes):
         found: list[Box] = []
+        below_conf = 0
         for tile in tile_windows(ctx.image_size, tile_size, overlap):
             tile_path = cropper(ctx.frame_path, tile)
             for box in detector.detect(tile_path):
                 if box.score < conf:
+                    below_conf += 1
                     continue  # the arm's pre-registered floor
                 xyxy = tile_to_frame(box.xyxy, tile, ctx.image_size)
                 if xyxy[2] <= xyxy[0] or xyxy[3] <= xyxy[1]:
                     continue  # clamped away: zero area is not a box
                 found.append(Box(box.cls, xyxy, box.score, box.sources))
+        ctx.stage_counts["detect"] = {"below_conf": below_conf}
         return found
 
     return detect_stage
