@@ -100,6 +100,50 @@ def _snapshot(run_dir):
     }
 
 
+class _RecordingHandle:
+    """Binary file wrapper that records how many bytes each read returned."""
+
+    def __init__(self, handle, reads):
+        self._handle = handle
+        self._reads = reads
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._handle.close()
+
+    def read(self, size=-1):
+        data = self._handle.read(size)
+        self._reads.append(len(data))
+        return data
+
+    def seek(self, *args):
+        return self._handle.seek(*args)
+
+    def tell(self):
+        return self._handle.tell()
+
+
+def _record_reads(monkeypatch):
+    """Shadow ``open`` inside experiment_store; returns the recorded sizes.
+
+    Only the store's own binary opens go through it (run.json and summary.json
+    are read with Path.read_text), so the list is exactly the stats bytes read.
+    """
+    reads = []
+    real_open = open
+
+    def opener(path, mode="r", *args, **kwargs):
+        handle = real_open(path, mode, *args, **kwargs)
+        if "b" in mode and "r" in mode:
+            return _RecordingHandle(handle, reads)
+        return handle
+
+    monkeypatch.setattr(experiment_store, "open", opener, raising=False)
+    return reads
+
+
 # --- Run listing ------------------------------------------------------------
 
 def test_list_runs_newest_first_by_recorded_started_at(tmp_path):
@@ -197,6 +241,73 @@ def test_read_run_on_a_non_run_directory_is_none(tmp_path):
     assert experiment_store.read_run(tmp_path / "empty-dir") is None
 
 
+def test_unreadable_summary_is_failed(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    (run_dir / "summary.json").write_text("{not json", encoding="utf-8")
+
+    assert experiment_store.read_run(run_dir).status == "failed"
+
+
+def test_summary_without_exit_status_is_failed(tmp_path):
+    summary = _summary()
+    del summary["exit_status"]
+    run_dir = _run(tmp_path, "run-1", summary=summary)
+
+    assert experiment_store.read_run(run_dir).status == "failed"
+
+
+def test_run_json_with_a_bom_is_read(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    (run_dir / "run.json").write_text(
+        "\ufeff" + json.dumps(meta), encoding="utf-8")
+
+    assert experiment_store.read_run(run_dir).run_id == "run-1"
+
+
+# --- Bounded reads ----------------------------------------------------------
+
+def test_read_run_skips_stats_when_a_summary_exists(tmp_path, monkeypatch):
+    run_dir = _run(tmp_path, "run-1", summary=_summary())
+    _append_stats(run_dir, _stats(1))
+    reads = _record_reads(monkeypatch)
+
+    info = experiment_store.read_run(run_dir)
+
+    assert info.status == "done"
+    assert reads == []
+
+
+def test_last_stats_row_reads_only_a_bounded_tail(tmp_path, monkeypatch):
+    run_dir = _run(tmp_path, "run-1")
+    _append_stats(run_dir, *[_stats(seq) for seq in range(1, 2001)])
+    assert (run_dir / "stats.jsonl").stat().st_size > 10 * (
+        experiment_store.TAIL_CHUNK)
+    reads = _record_reads(monkeypatch)
+
+    info = experiment_store.read_run(run_dir)
+
+    assert info.stage == "verify"
+    assert reads, "the stats file was never read"
+    assert sum(reads) <= experiment_store.TAIL_CHUNK
+
+
+def test_last_stats_row_falls_back_for_a_pathologically_long_line(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    long_stage = "s" * (3 * experiment_store.TAIL_CHUNK)
+    _append_stats(run_dir, _stats(1, stage=long_stage))
+
+    assert experiment_store.read_run(run_dir).stage == long_stage
+
+
+def test_last_stats_row_ignores_a_torn_tail(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    _append_stats(run_dir, _stats(1, stage="detect"))
+    _append(run_dir / "stats.jsonl", '{"seq": 2, "ts":')
+
+    assert experiment_store.read_run(run_dir).stage == "detect"
+
+
 # --- Stats tailing ----------------------------------------------------------
 
 def test_read_stats_since_seq(tmp_path):
@@ -224,6 +335,56 @@ def test_stats_tailer_reads_only_new_bytes(tmp_path):
     assert [row["seq"] for row in tailer.read()] == [3]
     assert tailer.offset == stats_path.stat().st_size > first_offset
     assert tailer.read() == []
+
+
+def test_two_tailers_keep_independent_offsets(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    _append_stats(run_dir, _stats(1))
+    first = experiment_store.StatsTailer(run_dir)
+    second = experiment_store.StatsTailer(run_dir)
+
+    assert [row["seq"] for row in first.read()] == [1]
+    _append_stats(run_dir, _stats(2))
+
+    assert [row["seq"] for row in first.read()] == [2]
+    assert [row["seq"] for row in second.read()] == [1, 2]
+
+
+def test_crlf_lines_are_read(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    with open(run_dir / "stats.jsonl", "w", encoding="utf-8",
+              newline="") as handle:
+        handle.write(json.dumps(_stats(1)) + "\r\n")
+        handle.write(json.dumps(_stats(2)) + "\r\n")
+
+    assert [row["seq"] for row in
+            experiment_store.read_stats_since(run_dir, 0)] == [1, 2]
+    assert experiment_store.read_run(run_dir).frames_done == 7
+
+
+def test_stats_file_with_a_bom_keeps_its_first_row(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    _append(run_dir / "stats.jsonl", "\ufeff" + json.dumps(_stats(1)) + "\n")
+    _append_stats(run_dir, _stats(2))
+
+    assert [row["seq"] for row in
+            experiment_store.read_stats_since(run_dir, 0)] == [1, 2]
+
+
+def test_multibyte_character_split_across_writes(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    payload = json.dumps(
+        _stats(1, stage="vérify"), ensure_ascii=False).encode("utf-8")
+    cut = payload.index("é".encode("utf-8")) + 1  # inside é's two bytes
+    tailer = experiment_store.StatsTailer(run_dir)
+
+    with open(run_dir / "stats.jsonl", "ab") as handle:
+        handle.write(payload[:cut])
+    assert tailer.read() == []
+
+    with open(run_dir / "stats.jsonl", "ab") as handle:
+        handle.write(payload[cut:] + b"\n")
+    assert [row["stage"] for row in tailer.read()] == ["vérify"]
 
 
 def test_half_written_last_line_is_ignored_then_returned(tmp_path):

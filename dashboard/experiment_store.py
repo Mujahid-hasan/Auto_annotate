@@ -17,10 +17,17 @@ cannot express.
 Ordering: runs are listed newest first by the ``started_at`` recorded in
 ``run.json`` - never by directory mtime - with ties broken by run id
 descending, so the order is deterministic.
+
+Tailing: ``stats.jsonl`` and ``events.jsonl`` are seq streams read through
+byte-offset tailers (``JsonlTailer`` / ``StatsTailer``). Their seqs start
+differently - stats at 1 (the sampler owns seq 1 upward), events at 0 (the
+runner's first event is seq 0) - so an ``events?since=`` endpoint must
+default to ``-1``, never ``0``, or it silently drops the first event.
 """
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,15 +38,25 @@ STATS_FILE = "stats.jsonl"
 
 # The lifecycle states a run directory can express (P1 chips minus the
 # controller-only "queued" and "dropped").
-RUN_STATUSES = ("running", "done", "failed")
+STATUS_RUNNING = "running"
+STATUS_DONE = "done"
+STATUS_FAILED = "failed"
+
+# Bytes read from the end of a stats file to find its last complete row.
+TAIL_CHUNK = 8192
 
 
 # --- Small tolerant readers -------------------------------------------------
 
 def _read_json_object(path: Path) -> dict | None:
-    """One JSON object, or None when it is missing, unreadable or not one."""
+    """One JSON object, or None when it is missing, unreadable or not one.
+
+    ``utf-8-sig``: a BOM is tolerated (the repo convention for files that may
+    be edited or produced by Windows tools); JSON written by the run store has
+    none.
+    """
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
     return payload if isinstance(payload, dict) else None
@@ -76,13 +93,18 @@ def _moment(value: str | None) -> datetime | None:
 
 @dataclass(frozen=True)
 class RunInfo:
-    """One run directory as the dashboard sees it (a P1 table row)."""
+    """One run directory as the dashboard sees it (a P1 table row).
+
+    ``run_id`` is the directory name - the run's identity on disk, which is
+    what a request maps back to a directory - not the copy stored in
+    ``run.json``.
+    """
 
     run_id: str
     run_dir: Path
     arm: str
     split: str
-    status: str                     # one of RUN_STATUSES
+    status: str                     # one of STATUS_*
     started_at: str | None
     frames_done: int
     frames_total: int
@@ -92,31 +114,87 @@ class RunInfo:
     exit_code: int | None
 
 
+def _last_line(path: Path) -> bytes | None:
+    """The last newline-terminated line of a file, read from its end.
+
+    Reads one bounded ``TAIL_CHUNK`` window and grows it only when that
+    window holds no full line (a pathologically long line), so a large log
+    costs a few KB, not a full parse. Returns None for a missing file or a
+    file with no complete line.
+    """
+    try:
+        with open(path, "rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            size = handle.tell()
+            window = min(TAIL_CHUNK, size)
+            while window:
+                start = size - window
+                handle.seek(start)
+                data = handle.read(window)
+                end = data.rfind(b"\n")
+                if end >= 0:
+                    begin = data.rfind(b"\n", 0, end)
+                    if begin >= 0:
+                        return data[begin + 1:end]
+                    if start == 0:
+                        return data[:end]
+                if start == 0:
+                    return None
+                window = min(window * 2, size)
+    except OSError:
+        return None
+    return None
+
+
 def _last_stats_row(run_dir: Path) -> dict | None:
-    """The last complete stats row, or None; a torn tail is ignored."""
+    """The last complete stats row, without reading the whole file.
+
+    The final line is parsed from a bounded tail; only when it is corrupt (or
+    the file is one huge line) does this fall back to the tolerant forward
+    scan of ``JsonlTailer``.
+    """
+    line = _last_line(run_dir / STATS_FILE)
+    if line is not None:
+        try:
+            row = json.loads(line.decode("utf-8-sig"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            row = None
+        if isinstance(row, dict):
+            return row
     rows = JsonlTailer(run_dir / STATS_FILE).read()
     return rows[-1] if rows else None
 
 
 def _status(summary: dict | None) -> str:
+    """The P1 status; only an explicit ``ok`` summary is ``done``.
+
+    The run store's enum is ok|failed and ``score_arm.py`` gates on exactly
+    ``ok``, so a summary with a failed, missing or unknown exit_status never
+    shows a done chip.
+    """
     if summary is None:
-        return "running"
-    return "done" if summary.get("exit_status") == "ok" else "failed"
+        return STATUS_RUNNING
+    return STATUS_DONE if summary.get("exit_status") == "ok" else STATUS_FAILED
 
 
 def read_run(run_dir: Path | str) -> RunInfo | None:
     """Read one run directory; None when it is not a run (no usable run.json).
 
-    A summary, when present, wins over the live stats row: it carries the
-    final counts and the exit code. While the run is still writing, the last
-    stats row supplies frames done/total, elapsed, ETA and current stage.
+    A summary, when present, wins over the live stats row and the stats file
+    is not read at all: the summary carries the final counts and exit code.
+    While the run is still writing, the last stats row supplies frames
+    done/total, elapsed, ETA and current stage. A summary that exists but
+    cannot be read is reported ``failed``: the run ended, but nothing claims
+    it succeeded.
     """
     run_dir = Path(run_dir)
     meta = _read_json_object(run_dir / RUN_FILE)
     if meta is None:
         return None
-    summary = _read_json_object(run_dir / SUMMARY_FILE)
-    last = _last_stats_row(run_dir) or {}
+    summary_path = run_dir / SUMMARY_FILE
+    summary = _read_json_object(summary_path)
+    summary_unreadable = summary is None and summary_path.exists()
+    last = {} if summary is not None else (_last_stats_row(run_dir) or {})
     frames = meta.get("frames")
 
     frames_total = len(frames) if isinstance(frames, list) else 0
@@ -152,7 +230,7 @@ def read_run(run_dir: Path | str) -> RunInfo | None:
         run_dir=run_dir,
         arm=_text(meta.get("arm")) or "",
         split=_text(meta.get("split")) or "",
-        status=_status(summary),
+        status=STATUS_FAILED if summary_unreadable else _status(summary),
         started_at=_text(meta.get("started_at")),
         frames_done=frames_done,
         frames_total=frames_total,
@@ -199,7 +277,15 @@ class JsonlTailer:
     read, so it is returned once complete. A newline-terminated line that is
     not valid JSON is skipped instead of failing the whole stream. Lines are
     decoded only after being completed, so a multi-byte character split
-    across two writes is still read correctly.
+    across two writes is still read correctly; ``\\r\\n`` endings and a BOM are
+    tolerated (``utf-8-sig`` per line).
+
+    Assumes the file only grows. The run store may repair a torn tail by
+    truncating it (``record._repair_tail``): if that happens after this
+    tailer consumed the torn bytes, the buffered fragment never completes
+    and the one row it would have become is lost - the stream does not
+    repeat or corrupt later rows. Not thread-safe: keep one tailer per
+    poller (one per SSE client or request loop).
     """
 
     def __init__(self, path: Path | str):
@@ -225,7 +311,7 @@ class JsonlTailer:
             if not raw.strip():
                 continue
             try:
-                row = json.loads(raw.decode("utf-8"))
+                row = json.loads(raw.decode("utf-8-sig"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 continue
             if isinstance(row, dict):
@@ -238,7 +324,13 @@ class StatsTailer:
 
     Wraps one :class:`JsonlTailer` over ``stats.jsonl``: a poller keeps the
     object and each ``read`` returns only rows appended since the last one,
-    filtered by the run store's seq semantics (strictly increasing per run).
+    filtered by the run store's seq semantics (strictly increasing per run,
+    starting at 1). ``since`` defaults to -1 so every row is returned.
+
+    For the ``stats?since=`` endpoint (Task 6.3): keep one StatsTailer per
+    run (per poller) in the router and read it on each request, instead of
+    calling :func:`read_stats_since` - that helper starts at byte 0 every
+    time. One tailer per poller, never shared (see JsonlTailer).
     """
 
     def __init__(self, run_dir: Path | str, since: int = -1):
@@ -261,5 +353,10 @@ class StatsTailer:
 
 
 def read_stats_since(run_dir: Path | str, seq: int) -> list[dict]:
-    """All stats rows with ``seq`` greater than ``seq`` (one-shot read)."""
+    """All stats rows with ``seq`` greater than ``seq`` (one-shot read).
+
+    Re-reads the file from byte 0, so it is for one-off requests only: the
+    polling endpoint must hold a :class:`StatsTailer` per run instead (see
+    its docstring).
+    """
     return StatsTailer(run_dir, since=seq).read()
