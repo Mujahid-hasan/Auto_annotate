@@ -115,7 +115,8 @@ def _checks(workflow, options):
     return checks
 
 
-def preview(workflow, action, options=None, events_path=config.EVENTS_PATH):
+def preview(workflow, action, options=None, events_path=config.EVENTS_PATH,
+            view_builder=None):
     _check_workflow_action(workflow, action)
     if action in actions.COMMANDS or action in DISPLAY_ONLY:
         return actions.preview(action, options=options, events_path=events_path)
@@ -125,6 +126,11 @@ def preview(workflow, action, options=None, events_path=config.EVENTS_PATH):
         "argv": resolve(action, options), "options": options,
         "checks": _checks(workflow, options), "answer_file": None,
     }
+    # A display-only summary is part of the confirmed payload on purpose: it is
+    # derived from argv/options, so it can never describe a different command,
+    # and the hash that execute re-validates covers it too.
+    if view_builder is not None:
+        payload["summary"] = view_builder(workflow, payload)
     payload["preview_sha256"] = _digest(payload)
     append_event(events_path, {"action": "preview", "target": action,
                                "workflow": workflow,

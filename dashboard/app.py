@@ -11,9 +11,10 @@ from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import (annotation_progress, charts, classifier, compute, config,
-                       exporters, gpu_strip, inference, logs, metrics, operators,
-                       overview, progress, routes, runs, settings as settings_mod,
-                       state, workflows as workflows_mod)
+                       exporters, forms, gpu_strip, inference, logs, metrics,
+                       operators, overview, progress, routes, runs,
+                       settings as settings_mod, state,
+                       workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -31,6 +32,14 @@ GOLD_SET_DIR = config.REPORTS / "annotation" / "gold_set"
 if GOLD_SET_DIR.is_dir():
     app.mount("/gold", StaticFiles(directory=GOLD_SET_DIR), name="gold")
 app.mount("/Datasets", StaticFiles(directory=config.REPO / "Datasets"), name="datasets")
+
+# The existing static mounts, as repo-relative roots: the only places an
+# inference input image can be served from. The form preview never invents a URL.
+def _image_mounts():
+    mounts = [{"url": "/Datasets", "root": "Datasets"}]
+    if GOLD_SET_DIR.is_dir():
+        mounts.append({"url": "/gold", "root": "reports/annotation/gold_set"})
+    return mounts
 
 
 def snapshot():
@@ -358,6 +367,35 @@ def api_run_artifact(run_id: str, artifact_id: str):
     return FileResponse(path, filename=path.name)
 
 
+# --- Workflow forms: the formatted view of the three workflow pages ----------
+# Labels, help, units, groups, defaults, the what-will-run summary, result
+# views and history rows are all built in dashboard/forms.py; the page modules
+# render them. The existing action endpoints keep their exact semantics.
+
+@app.get("/api/forms/{workflow}")
+def api_forms(workflow: str):
+    """Everything /annotation, /crop-verification and /inference render on load."""
+    if workflow not in forms.WORKFLOWS:
+        raise HTTPException(status_code=400,
+                            detail=f"workflow {workflow!r} is not allowlisted")
+    try:
+        settings_payload = settings_mod.get_settings(workflow)
+        defaults_payload = settings_mod.defaults(workflow)
+        all_runs = _current_runs()
+        mine = [run for run in all_runs if run["workflow"] == workflow]
+        now = runs.parse_ts(state.now())
+        entries = [{"row": runs.run_row(run, now, file_size=_file_size),
+                    "events": [item["raw"] for item in run["events"]]}
+                   for run in mine]
+        artifacts = (runs.collect_artifacts(mine[0], file_size=_file_size)
+                     if mine else [])
+        return forms.page_view(workflow, settings_payload, defaults_payload,
+                               entries=entries, artifacts=artifacts,
+                               class_choices=config.CLASSES)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @app.get("/api/progress/curves")
 def api_progress_curves():
     """The two per-arm quality charts and the on-demand drill-down catalog."""
@@ -404,16 +442,38 @@ def api_classifier():
     return classifier.classifier_payload()
 
 
+@app.post("/api/infer/{target}/preview")
+def api_infer_preview(target: str, payload: dict):
+    """What the request would send, in plain words - no model call, no audit row."""
+    if target not in ("crop", "full"):
+        raise HTTPException(status_code=400,
+                            detail=f"inference target {target!r} is not allowlisted")
+    options = payload.get("options") if isinstance(payload, dict) else None
+    allowed = inference.CROP_FIELDS if target == "crop" else inference.FULL_FIELDS
+    try:
+        validated = inference.validate(options or {}, allowed, target)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    options_out, prompt, digest, image_path = validated
+    return forms.inference_summary(target, options_out, prompt, digest,
+                                   image_path, mounts=_image_mounts(),
+                                   image_exists=image_path.is_file())
+
+
 @app.post("/api/infer/crop")
 async def api_infer_crop(payload: Any = Body(...)):
     options, prompt, digest, image_path = inference.prepare(payload, inference.CROP_FIELDS, "crop")
     try:
         raw = await asyncio.to_thread(inference.call, options, prompt, image_path)
     except Exception as exc:
-        return inference.failure("crop", options, digest, str(exc))
+        response = inference.failure("crop", options, digest, str(exc))
+        response["view"] = forms.inference_result_view("crop", response)
+        return response
     result_rows = inference.rows("crop", raw, inference.provenance(options, digest))
     inference.record("crop", options, digest, "ok", len(result_rows))
-    return {"status": "ok", "rows": result_rows, "warning": None}
+    response = {"status": "ok", "rows": result_rows, "warning": None}
+    response["view"] = forms.inference_result_view("crop", response)
+    return response
 
 
 @app.post("/api/infer/full")
@@ -422,12 +482,16 @@ async def api_infer_full(payload: Any = Body(...)):
     try:
         raw = await asyncio.to_thread(inference.call, options, prompt, image_path)
     except Exception as exc:
-        return inference.failure("full", options, digest, str(exc))
+        response = inference.failure("full", options, digest, str(exc))
+        response["view"] = forms.inference_result_view("full", response)
+        return response
     result_rows = inference.rows("full", raw, inference.provenance(options, digest))
     if options["save_crops"]:
         await asyncio.to_thread(inference.save_crops, result_rows, image_path, digest)
     inference.record("full", options, digest, "ok", len(result_rows))
-    return {"status": "ok", "rows": result_rows, "warning": None}
+    response = {"status": "ok", "rows": result_rows, "warning": None}
+    response["view"] = forms.inference_result_view("full", response)
+    return response
 
 
 @app.post("/api/export/preview")
@@ -539,8 +603,9 @@ def api_workflow_preview(name: str, payload: dict):
     if not isinstance(options, dict):
         raise HTTPException(status_code=400, detail="options must be a dict")
     try:
-        return workflows_mod.preview(name, action, options=options,
-                                     events_path=config.EVENTS_PATH)
+        return workflows_mod.preview(
+            name, action, options=options, events_path=config.EVENTS_PATH,
+            view_builder=forms.preview_summary if name in forms.WORKFLOWS else None)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -555,11 +620,15 @@ async def api_workflow_execute(name: str, payload: dict):
     if guard:
         raise HTTPException(status_code=409, detail=guard)
     try:
-        return await asyncio.to_thread(
+        record = await asyncio.to_thread(
             workflows_mod.execute, name, preview,
             payload.get("confirm") is True, config.EVENTS_PATH)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    # Additive display view; the record's own keys are unchanged.
+    if isinstance(record, dict) and name in forms.WORKFLOWS:
+        record["view"] = forms.result_view(name, record)
+    return record
 
 # --- Experiment dashboard pages (Phase 6, Task 6.4) -------------------------
 # The experiment views answer questions about one experiment, not about the

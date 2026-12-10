@@ -1,20 +1,35 @@
-// dashboard/static/js/pages/crop-verification.js — settings, preview/confirm, verdicts.
+// dashboard/static/js/pages/crop-verification.js - verify crops: form, preview, result.
+// Every label, help line, unit, default, summary and state string is built by
+// dashboard/forms.py (served on /api/forms/crop-verification); this module only
+// renders it and posts the same preview -> confirm payloads as before.
 (function () {
   "use strict";
-  const { escapeHtml: esc, chip, getJson } = window.Dash;
-  const SETTINGS_PATH = "/api/settings/crop-verification";
-  const PREVIEW_PATH = "/api/workflows/crop-verification/preview";
-  const EXECUTE_PATH = "/api/workflows/crop-verification/execute";
-  const LABELS = {
-    annotations: "annotations path", crops_dir: "crops directory",
-    vllm_url: "vLLM URL", model: "model", classes: "classes",
-    prompt_mode: "prompt mode", prompt_file: "prompt file (used only in file mode)",
-    manifest: "manifest", limit: "limit", output: "output (allowlisted path)"
-  };
-  const NULLABLE_PATHS = ["prompt_file", "manifest"];
-  const el = document.getElementById("crop-verification-panel");
+  const { getJson } = window.Dash;
+  const { renderForm, collect, renderPreview, renderResult, renderLast,
+          renderHistory, state } = window.FormUI;
+  const FORMS = "/api/forms/crop-verification";
+  const PREVIEW = "/api/workflows/crop-verification/preview";
+  const EXECUTE = "/api/workflows/crop-verification/execute";
+  const panel = document.getElementById("crop-verification-panel");
 
-  function cell(value) { return value == null ? "null" : esc(value); }
+  panel.innerHTML =
+    '<div class="form-page">' +
+    '<div class="form-column"><h2 class="form-page-title" id="cv-title"></h2>' +
+    '<p class="form-job" id="cv-job"></p>' +
+    '<div id="cv-form-host" class="form-host"></div></div>' +
+    '<div class="result-column"><h2 class="form-page-title">Result</h2>' +
+    '<div id="cv-preview-host" class="preview-host"></div>' +
+    '<div id="cv-fresh-host" class="result-host"></div>' +
+    '<div id="cv-result-host" class="result-host"></div>' +
+    '<details class="form-history" id="cv-history-host" hidden>' +
+    '<summary id="cv-history-summary">History</summary>' +
+    '<div id="cv-history-list"></div></details></div></div>';
+
+  let form = null;
+  let previewRecord = null;
+  let confirmButton = null;
+
+  const host = (id) => document.getElementById(id);
 
   function postJson(path, body) {
     return fetch(path, {
@@ -24,162 +39,92 @@
       .catch(() => ({ ok: false, body: null }));
   }
 
-  function renderState(word, state, shape) {
-    document.getElementById("cv-state").innerHTML = chip(word, state, shape);
+  function invalidate() {
+    previewRecord = null;
+    if (confirmButton) confirmButton.disabled = true;
   }
 
-  // Optional dataset tool: counts are derived only from rows the run actually
-  // returned. Nothing is guessed and nothing appears unless opened.
-  function renderDatasetDetail(summary) {
-    const rows = Array.isArray(summary && summary.rows) ? summary.rows : [];
-    const count = (field) => {
-      const out = {};
-      rows.forEach((r) => {
-        const key = r && r[field] != null ? String(r[field]) : "null";
-        out[key] = (out[key] || 0) + 1;
+  function mount(view) {
+    form = view.forms[0];
+    document.getElementById("cv-title").textContent = view.title;
+    document.getElementById("cv-job").textContent = view.job;
+    const formHost = host("cv-form-host");
+    renderForm(formHost, form);
+    confirmButton = formHost.querySelector("[data-confirm]");
+    formHost.querySelector("[data-preview]").addEventListener("click", doPreview);
+    confirmButton.addEventListener("click", doExecute);
+    formHost.addEventListener("input", invalidate);
+    formHost.addEventListener("change", invalidate);
+    renderLast(host("cv-result-host"), view.last);
+    host("cv-history-host").hidden = false;
+    renderHistory(host("cv-history-list"), view.history, false);
+    document.getElementById("cv-history-summary").textContent =
+      (view.history && (view.history.summary || view.history.legend)) || "History";
+  }
+
+  function load() {
+    state(host("cv-form-host"), "loading", "Loading settings…");
+    getJson(FORMS).then((view) => {
+      if (!view) {
+        state(host("cv-form-host"), "error", "Could not load the form.", true);
+        host("cv-form-host").querySelector("[data-retry]")
+          .addEventListener("click", load);
+        return;
+      }
+      mount(view);
+    });
+  }
+
+  function doPreview() {
+    const previewHost = host("cv-preview-host");
+    state(previewHost, "loading", "Building the summary…");
+    postJson(PREVIEW, { action: "verify_crops",
+                        options: collect(form, host("cv-form-host")) })
+      .then((result) => {
+        if (!result.ok || !result.body || !result.body.preview_sha256
+            || !result.body.summary) {
+          invalidate();
+          state(previewHost, "error", "Preview failed: " +
+            ((result.body && result.body.detail) || "the server did not answer") + ".",
+            true);
+          previewHost.querySelector("[data-retry]").addEventListener("click", doPreview);
+          return;
+        }
+        previewRecord = result.body;
+        renderPreview(previewHost, previewRecord.summary);
+        confirmButton.disabled = false;
       });
-      return out;
-    };
-    const list = (counts) => Object.keys(counts).sort().map((key) =>
-      esc(key) + ": " + counts[key]).join(" · ") || "none recorded";
-    document.getElementById("cv-dataset-detail").innerHTML =
-      `<p>Verdicts: ${list(count("verdict"))}</p>` +
-      `<p>Reference / baseline: ${list(count("baseline_status"))}</p>` +
-      `<p>Predicted class: ${list(count("predicted_class"))}</p>` +
-      `<p>Rows measured: ${rows.length}</p>`;
-    const measured = summary && summary.status === "measured";
-    document.getElementById("cv-last-decision").textContent = measured
-      ? `Last decision: agreement rate ${summary.agreement_rate} over ${rows.length} crops`
-      : "Last decision: not measured";
   }
 
-  el.innerHTML =
-    '<div class="settings-results">' +
-    '<div class="settings"><h2>Settings</h2><div id="cv-fields"></div>' +
-    '<button id="cv-preview" type="button">Preview command</button>' +
-    '<div id="cv-preview-out"></div>' +
-    '<button id="cv-confirm" type="button" disabled>Confirm and run</button></div>' +
-    '<div class="results"><h2>Results</h2><div id="cv-state"></div>' +
-    '<p>Agreement rate: <strong id="cv-agreement">null</strong> ' +
-    '<span id="cv-agreement-status">status: not_measured</span></p>' +
-    '<p>Prompt SHA-256: <code id="cv-prompt-hash">null</code></p>' +
-    '<p>Provenance: <code id="cv-source">not_measured</code></p>' +
-    '<p id="cv-last-decision" class="muted">Last decision: no measured run yet</p>' +
-    '<details class="decision-extra"><summary>Dataset detail</summary>' +
-    '<div id="cv-dataset-detail"><p class="muted">no measured run yet</p></div></details>' +
-    '<table class="data"><thead><tr><th>crop</th><th>verdict</th><th>predicted</th>' +
-    '<th>confidence</th><th>baseline</th></tr></thead><tbody id="cv-rows"></tbody></table>' +
-    '</div></div>';
-
-  let preview = null;
-  let settings = {};
-
-  function invalidatePreview() {
-    preview = null;
-    document.getElementById("cv-confirm").disabled = true;
-  }
-  // The confirmed hash covers the exact options, so any edit invalidates it.
-  document.getElementById("cv-fields").addEventListener("input", invalidatePreview);
-  document.getElementById("cv-fields").addEventListener("change", invalidatePreview);
-
-  function renderFields(data) {
-    settings = data || {};
-    document.getElementById("cv-fields").innerHTML = Object.keys(LABELS).map((key) => {
-      const id = "cv-" + key;
-      let control;
-      if (key === "classes") {
-        control = '<select id="' + id + '" multiple>' + (settings.classes || []).map((choice) =>
-          '<option value="' + esc(choice) + '" selected>' + esc(choice) + '</option>').join("") +
-          '</select>';
-      } else if (key === "prompt_mode") {
-        control = '<select id="' + id + '">' +
-          ["strict", "lenient", "file"].map((choice) =>
-            '<option value="' + esc(choice) + '"' +
-            (choice === settings.prompt_mode ? " selected" : "") + '>' +
-            esc(choice) + '</option>').join("") + '</select>';
-      } else if (key === "limit") {
-        control = '<input id="' + id + '" type="number" min="0" value="' +
-          esc(settings[key] == null ? "" : settings[key]) + '">';
-      } else {
-        control = '<input id="' + id + '" value="' +
-          esc(settings[key] == null ? "" : settings[key]) + '">';
-      }
-      return '<label>' + esc(LABELS[key]) + control + '</label>';
-    }).join("");
-  }
-
-  function collect() {
-    const values = {};
-    Object.keys(LABELS).forEach((key) => {
-      const node = document.getElementById("cv-" + key);
-      if (!node) return;
-      if (key === "classes") {
-        values[key] = Array.from(node.selectedOptions).map((option) => option.value);
-      } else if (key === "limit") {
-        values[key] = Number(node.value || 0);
-      } else if (NULLABLE_PATHS.includes(key) && !node.value) {
-        // settings.effective() rejects "" for nullable paths; null clears them.
-        values[key] = null;
-      } else {
-        values[key] = node.value;
-      }
-    });
-    return values;
-  }
-
-  document.getElementById("cv-preview").addEventListener("click", () => {
-    postJson(PREVIEW_PATH, { action: "verify_crops", options: collect() }).then((result) => {
-      const out = document.getElementById("cv-preview-out");
-      if (!result.ok || !result.body || !result.body.preview_sha256) {
-        preview = null;
-        document.getElementById("cv-confirm").disabled = true;
-        out.innerHTML = chip("PREVIEW REFUSED", "down", "⊘") + " " +
-          esc((result.body && result.body.detail) || "preview failed");
+  function doExecute() {
+    if (!previewRecord) return;
+    const fresh = host("cv-fresh-host");
+    state(fresh, "loading", "Running the verification…");
+    postJson(EXECUTE, { preview: previewRecord, confirm: true }).then((result) => {
+      if (!result.ok || !result.body || !result.body.view) {
+        state(fresh, "error", "Run failed: " +
+          ((result.body && result.body.detail) || "the server did not answer") + ".",
+          true);
+        fresh.querySelector("[data-retry]").addEventListener("click", doExecute);
         return;
       }
-      preview = result.body;
-      out.innerHTML = '<pre>' + esc(JSON.stringify(preview.argv, null, 2)) + '</pre>' +
-        '<p>Allowlist checks:</p>' +
-        '<pre>' + esc(JSON.stringify(preview.checks || {}, null, 2)) + '</pre>' +
-        '<p>SHA-256: <code>' + esc(preview.preview_sha256) + '</code></p>';
-      document.getElementById("cv-confirm").disabled = false;
-      renderState("PREVIEW READY", "flight", "▲");
+      renderResult(fresh, result.body.view);
+      refreshPanels();
     });
-  });
+  }
 
-  document.getElementById("cv-confirm").addEventListener("click", () => {
-    if (!preview) return;
-    renderState("IN-FLIGHT", "flight", "▲");
-    postJson(EXECUTE_PATH, { preview: preview, confirm: true }).then((result) => {
-      if (!result.ok || !result.body) {
-        renderState("RUN FAILED", "down", "⊘");
-        document.getElementById("cv-preview-out").innerHTML =
-          chip("RUN FAILED", "down", "⊘") + " " +
-          esc((result.body && result.body.detail) || "run failed");
-        return;
-      }
-      const record = result.body;
-      const word = record.result == null ? "UNKNOWN" : String(record.result).toUpperCase();
-      renderState(word, word === "OK" ? "up" : "down", word === "OK" ? "●" : "⊘");
-      const summary = record.summary || {};
-      const measured = summary.status === "measured";
-      document.getElementById("cv-agreement").textContent =
-        measured && Number.isFinite(Number(summary.agreement_rate))
-          ? String(summary.agreement_rate) : "null";
-      document.getElementById("cv-agreement-status").textContent =
-        "status: " + (measured ? "measured" : "not_measured");
-      document.getElementById("cv-prompt-hash").textContent =
-        summary.prompt_sha256 == null ? "null" : summary.prompt_sha256;
-      document.getElementById("cv-source").textContent =
-        summary.source == null ? "not_measured" : summary.source;
-      document.getElementById("cv-rows").innerHTML = (summary.rows || []).map((row) =>
-        '<tr><td>' + cell(row.crop_key) + '</td><td>' + cell(row.verdict) +
-        '</td><td>' + cell(row.predicted_class) + '</td><td>' + cell(row.confidence) +
-        '</td><td>' + cell(row.baseline_status) + '</td></tr>').join("");
-      renderDatasetDetail(summary);
+  // After a run the audit log has a new run: refresh the last-result panel
+  // (which carries the artifact links) without touching the form inputs.
+  function refreshPanels() {
+    getJson(FORMS).then((view) => {
+      if (!view) return;
+      renderLast(host("cv-result-host"), view.last);
+      host("cv-history-host").hidden = false;
+      renderHistory(host("cv-history-list"), view.history, false);
+      document.getElementById("cv-history-summary").textContent =
+        (view.history && (view.history.summary || view.history.legend)) || "History";
     });
-  });
+  }
 
-  renderState("NO RUN", "verdict", "✕");
-  getJson(SETTINGS_PATH).then((data) => { if (data) renderFields(data); });
+  load();
 })();

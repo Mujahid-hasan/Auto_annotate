@@ -1,32 +1,20 @@
-// dashboard/static/js/pages/annotation.js — tab switching and the propose.py Run tab.
+// dashboard/static/js/pages/annotation.js - annotation tab: form, preview, live progress.
+// Every label, help line, unit, default, summary and state string is built by
+// dashboard/forms.py (served on /api/forms/annotation); this module only renders
+// it and posts the same preview -> confirm payloads as before.
 (function () {
   "use strict";
-  const { escapeHtml: esc, numOrNull, getJson, onSnapshot } = window.Dash;
-  const SETTINGS = "/api/settings/annotation";
+  const { getJson, onSnapshot } = window.Dash;
+  const { renderForm, collect, renderPreview, renderResult, renderLast,
+          renderHistory, state } = window.FormUI;
+  const FORMS = "/api/forms/annotation";
   const PREVIEW = "/api/workflows/annotation/preview";
   const EXECUTE = "/api/workflows/annotation/execute";
-  const PROGRESS = "/api/progress";
-  const EVENTS = "/api/events";
-  const FIELDS = [
-    { key: "dataset", label: "dataset", kind: "text" },
-    { key: "frames", label: "frames", kind: "number" },
-    { key: "images", label: "explicit images (comma separated)", kind: "text" },
-    { key: "workers", label: "workers", kind: "number" },
-    { key: "size", label: "tile size", kind: "number" },
-    { key: "overlap", label: "overlap", kind: "number" },
-    { key: "upscale", label: "upscale", kind: "number" },
-    { key: "resample", label: "resample", kind: "text" },
-    { key: "max_tokens", label: "max tokens", kind: "number" },
-    { key: "discriminators", label: "discriminator wording", kind: "text" },
-    { key: "box_rule", label: "box rule", kind: "select", choices: ["none", "whole"] },
-    { key: "expand", label: "box expand fraction", kind: "number" },
-    { key: "out", label: "output JSONL (allowlisted path)", kind: "text" },
-  ];
-  let previewRecord = null;
-  let progress = null;
-  let jobState = null;
-  let lastJobFetch = 0;
   const $ = (id) => document.getElementById(id);
+
+  let form = null;
+  let previewRecord = null;
+  let confirmButton = null;
 
   function activate(which) {
     const run = which === "run";
@@ -35,132 +23,115 @@
     $("run-panel").hidden = !run;
     $("gold-panel").hidden = run;
   }
-  function fieldHtml(f, value) {
-    const id = "f-" + f.key;
-    const v = value == null ? "" : String(value);
-    let control;
-    if (f.kind === "select") {
-      control = "<select id='" + id + "'>" + f.choices.map((c) =>
-        "<option value='" + esc(c) + "'" + (c === v ? " selected" : "") + ">" +
-        esc(c) + "</option>").join("") + "</select>";
-    } else {
-      control = "<input id='" + id + "' type='" + (f.kind === "number" ? "number" : "text") +
-        "' value='" + esc(v) + "'>";
-    }
-    return "<label>" + esc(f.label) + control + "</label>";
+
+  function postJson(path, body) {
+    return fetch(path, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then((r) => r.json().then((value) => ({ ok: r.ok, body: value })))
+      .catch(() => ({ ok: false, body: null }));
   }
-  function renderSettings(data) {
-    // B1 returns a flat allowlisted settings object, not a {settings:...} wrapper.
-    const settings = (data && typeof data === "object" && !Array.isArray(data)) ? data : {};
-    const shown = FIELDS.filter((f) => Object.prototype.hasOwnProperty.call(settings, f.key));
-    if (!shown.length) {
-      $("run-settings").innerHTML = '<p class="muted">annotation settings unavailable — preview disabled.</p>';
-      return;
-    }
-    $("run-settings").innerHTML = shown.map((f) => fieldHtml(f, settings[f.key])).join("") +
-      '<button id="run-preview-btn" type="button">Preview argv</button>' +
-      '<button id="run-execute-btn" type="button">Confirm and run</button>';
-    $("run-preview-btn").onclick = doPreview;
-    $("run-execute-btn").onclick = doExecute;
+
+  function invalidate() {
+    previewRecord = null;
+    if (confirmButton) confirmButton.disabled = true;
   }
-  function optionsFromForm() {
-    const out = {};
-    FIELDS.forEach((f) => {
-      const el = $("f-" + f.key);
-      if (!el) return;
-      out[f.key] = f.kind === "number" ? Number(el.value) : el.value;
-    });
-    return out;
+
+  function mount(view) {
+    form = view.forms[0];
+    const formHost = $("run-form");
+    renderForm(formHost, form);
+    confirmButton = formHost.querySelector("[data-confirm]");
+    formHost.querySelector("[data-preview]").addEventListener("click", doPreview);
+    confirmButton.addEventListener("click", doExecute);
+    formHost.addEventListener("input", invalidate);
+    formHost.addEventListener("change", invalidate);
+    renderLast($("run-last"), view.last);
+    const history = $("run-history");
+    history.hidden = false;
+    $("run-history-summary").textContent =
+      (view.history && (view.history.summary || view.history.legend)) || "History";
+    renderHistory($("run-history-list"), view.history, false);
   }
-  function renderPreview(record) {
-    const checks = (record.checks && typeof record.checks === "object") ? record.checks : {};
-    const entries = Object.keys(checks);
-    $("run-preview").innerHTML =
-      "<h3>PREVIEW — exact argv</h3><pre>" + esc((record.argv || []).join(" ")) + "</pre>" +
-      "<p>preview sha256 " + esc(record.preview_sha256 || "null") + "</p>" +
-      "<table class='data'><thead><tr><th>check</th><th>allowlisted value</th></tr></thead><tbody>" +
-      (entries.length ? entries.map((k) => "<tr><td>" + esc(k) + "</td><td>" +
-        esc(JSON.stringify(checks[k])) + "</td></tr>").join("")
-        : "<tr><td>null</td><td>null</td></tr>") + "</tbody></table>";
-  }
-  function renderRows(record) {
-    // B1's execute record carries stdout/argv, not parsed box rows. Show the real
-    // provenance hashes from stdout and an explicit placeholder; never invent rows.
-    const out = String(record.stdout || "");
-    const pick = (name) => {
-      const m = out.match(new RegExp(name + "=([0-9a-fA-F]{64})"));
-      return m ? m[1] : "null";
-    };
-    $("run-rows").innerHTML = "<h3>PROPOSAL PROVENANCE</h3>" +
-      "<table class='data'><tbody>" +
-      "<tr><td>prompt sha256</td><td>" + esc(pick("prompt_sha256")) + "</td></tr>" +
-      "<tr><td>discriminators sha256</td><td>" + esc(pick("discriminators_sha256")) + "</td></tr>" +
-      "<tr><td>result</td><td>" + esc(record.result || "null") + "</td></tr>" +
-      "</tbody></table>" +
-      '<p class="muted">no proposal rows returned by the run endpoint — none are invented.</p>';
-  }
-  function paintProgress() {
-    const p = progress;
-    const running = !!jobState && jobState.state === "running";
-    const body = running
-      ? "<table class='data'><tbody>" +
-        "<tr><td>frames</td><td>" + esc(p && p.done != null ? p.done : "null") +
-        " / " + esc(p && p.planned != null ? p.planned : "null") + "</td></tr>" +
-        "<tr><td>tokens/s</td><td>" + numOrNull(p && p.tokens_per_s) + "</td></tr>" +
-        "<tr><td>ETA</td><td>" + esc(p && p.eta_s != null ? p.eta_s + "s" : "null") +
-        "</td></tr><tr><td>last update</td><td>" +
-        esc(p && p.last_write != null ? p.last_write : "null") + "</td></tr>" +
-        "</tbody></table>"
-      : '<p class="empty-state">Idle — no job running</p>';
-    $("run-progress").innerHTML = "<h3>LIVE PROGRESS</h3>" + body +
-      '<details class="decision-extra"><summary>Last result</summary>' +
-      "<p class='muted'>last frame " +
-      esc(p && p.last_frame != null ? p.last_frame : "null") +
-      " · errors " + esc(p && p.errors != null ? p.errors : "null") +
-      " · tiles " + esc(p && p.tiles_ok != null ? p.tiles_ok : "null") +
-      "</p></details>";
-  }
-  function refreshJob() {
-    const now = Date.now();
-    if (now - lastJobFetch < 10000) return;
-    lastJobFetch = now;
-    getJson("/api/operator/job").then((job) => {
-      if (job) { jobState = job; paintProgress(); }
+
+  function load() {
+    state($("run-form"), "loading", "Loading settings…");
+    getJson(FORMS).then((view) => {
+      if (!view) {
+        state($("run-form"), "error", "Could not load the form.", true);
+        $("run-form").querySelector("[data-retry]").addEventListener("click", load);
+        return;
+      }
+      mount(view);
     });
   }
+
   function doPreview() {
-    fetch(PREVIEW, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "propose", options: optionsFromForm() }),
-    }).then((r) => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then((record) => {
-      previewRecord = record; renderPreview(record);
-    }).catch((err) => {
-      previewRecord = null;
-      $("run-preview").innerHTML = "<h3>PREVIEW</h3><p class='muted'>preview refused: " +
-        esc(err.message) + "</p>";
+    const previewHost = $("run-preview");
+    state(previewHost, "loading", "Building the summary…");
+    postJson(PREVIEW, { action: "propose", options: collect(form, $("run-form")) })
+      .then((result) => {
+        if (!result.ok || !result.body || !result.body.preview_sha256
+            || !result.body.summary) {
+          invalidate();
+          state(previewHost, "error", "Preview failed: " +
+            ((result.body && result.body.detail) || "the server did not answer") + ".",
+            true);
+          previewHost.querySelector("[data-retry]").addEventListener("click", doPreview);
+          return;
+        }
+        previewRecord = result.body;
+        renderPreview(previewHost, previewRecord.summary);
+        confirmButton.disabled = false;
+      });
+  }
+
+  function doExecute() {
+    if (!previewRecord) return;
+    const fresh = $("run-fresh");
+    state(fresh, "loading", "Running the annotation…");
+    postJson(EXECUTE, { preview: previewRecord, confirm: true }).then((result) => {
+      if (!result.ok || !result.body || !result.body.view) {
+        state(fresh, "error", "Run failed: " +
+          ((result.body && result.body.detail) || "the server did not answer") + ".",
+          true);
+        fresh.querySelector("[data-retry]").addEventListener("click", doExecute);
+        return;
+      }
+      renderResult(fresh, result.body.view);
+      refreshPanels();
     });
   }
-  function doExecute() {
-    if (!previewRecord || !previewRecord.preview_sha256) {
-      $("run-rows").innerHTML = '<p class="muted">preview required before run — no run was sent.</p>';
+
+  function refreshPanels() {
+    getJson(FORMS).then((view) => {
+      if (!view) return;
+      renderLast($("run-last"), view.last);
+      const history = $("run-history");
+      history.hidden = false;
+      $("run-history-summary").textContent =
+        (view.history && (view.history.summary || view.history.legend)) || "History";
+      renderHistory($("run-history-list"), view.history, false);
+    });
+  }
+
+  // Live progress: the SSE snapshot already carries the server-formatted view
+  // (dashboard/progress.py); nothing is formatted here.
+  function paintLive(snapshot) {
+    const view = snapshot && snapshot.progress && snapshot.progress.view;
+    const host = $("run-progress");
+    if (!view) {
+      host.innerHTML = '<div class="form-state" data-state="loading">' +
+        "Waiting for live progress…</div>";
       return;
     }
-    fetch(EXECUTE, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ preview: previewRecord, confirm: true }),
-    }).then((r) => {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then((record) => {
-      renderRows(record);
-      $("run-preview").innerHTML += "<p>execution " + esc(record.result || "null") +
-        " · preview sha256 " + esc(previewRecord.preview_sha256) + "</p>";
-    }).catch((err) => {
-      $("run-rows").innerHTML = "<p class='muted'>run refused: " + esc(err.message) + "</p>";
-    });
+    const summary = (view.summary || []).map((item) =>
+      '<span class="live-kpi"><b>' + window.Dash.escapeHtml(item.key) + "</b> " +
+      window.Dash.escapeHtml(item.value) + "</span>").join("");
+    host.innerHTML = '<h3 class="panel-title">Live progress</h3>' +
+      (summary ? '<div class="live-summary">' + summary + "</div>" : "") +
+      '<p class="live-provenance">' +
+      window.Dash.escapeHtml(view.provenance || "") + "</p>";
   }
 
   $("tab-run").addEventListener("click", () => activate("run"));
@@ -168,18 +139,7 @@
   activate("run");
   window.DashAnnotationGold.mount();
 
-  getJson(SETTINGS).then(renderSettings);
-  getJson(PROGRESS).then((p) => { if (p) { progress = p; paintProgress(); } });
-  getJson("/api/operator/job").then((job) => { if (job) { jobState = job; paintProgress(); } });
-  onSnapshot((s) => {
-    if (s && s.progress) { progress = s.progress; paintProgress(); }
-    refreshJob();
-  });
-  getJson(EVENTS + "?tail=12").then((events) => {
-    $("run-audit").innerHTML = "<h3>AUDIT TAIL</h3><table class='data'><tbody>" +
-      (Array.isArray(events) ? events.slice(-8) : []).map((e) =>
-        "<tr><td>" + esc(e.ts) + "</td><td>" + esc(e.action) + "</td><td>" +
-        esc(e.result || "") + "</td></tr>").join("") + "</tbody></table>";
-  });
-  paintProgress();
+  load();
+  paintLive(null);
+  onSnapshot(paintLive);
 })();

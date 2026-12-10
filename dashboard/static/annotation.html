@@ -17,18 +17,25 @@
 <div id="page-panels">
   <section id="annotation-panel" class="annotation-app">
     <div class="annot-tabs" role="tablist" aria-label="Annotation sections">
-      <button id="tab-run" class="annot-tab" type="button" role="tab" aria-selected="true" aria-controls="run-panel">Run propose.py</button>
+      <button id="tab-run" class="annot-tab" type="button" role="tab" aria-selected="true" aria-controls="run-panel">Annotate</button>
       <button id="tab-gold" class="annot-tab" type="button" role="tab" aria-selected="false" aria-controls="gold-panel">Gold set</button>
     </div>
 
     <div id="run-panel" class="annot-panel" role="tabpanel" aria-labelledby="tab-run">
-      <div class="settings-results">
-        <div id="run-settings" class="settings"><p class="muted">Loading annotation settings…</p></div>
-        <div id="run-results" class="results">
-          <div id="run-preview"></div>
-          <div id="run-rows"></div>
-          <div id="run-progress"></div>
-          <div id="run-audit"></div>
+      <div class="form-page">
+        <div class="form-column">
+          <div id="run-form" class="form-host"></div>
+        </div>
+        <div class="result-column">
+          <h2 class="form-page-title">Result</h2>
+          <div id="run-preview" class="preview-host"></div>
+          <div id="run-fresh" class="result-host"></div>
+          <div id="run-last" class="result-host"></div>
+          <div id="run-progress" class="progress-host"></div>
+          <details id="run-history" class="form-history" hidden>
+            <summary id="run-history-summary">History</summary>
+            <div id="run-history-list"></div>
+          </details>
         </div>
       </div>
     </div>
@@ -114,6 +121,7 @@
 </div>
 <script src="/static/js/shell.js"></script>
 <script src="/static/js/operator.js"></script>
+<script src="/static/js/form_ui.js"></script>
 <script src="/static/js/pages/annotation_frames.js"></script>
 <script src="/static/js/pages/annotation_gold.js"></script>
 <script src="/static/js/pages/annotation.js"></script></body></html>

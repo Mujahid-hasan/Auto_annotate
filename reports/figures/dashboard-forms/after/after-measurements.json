@@ -1,0 +1,674 @@
+[
+ {
+  "title": "ANNOTATION \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 970,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "Dataset\n\nThe frame set to annotate; its annotations drive frame selection.\n\nDATASET DEFAULT\ntelehandler_all_all_20261107_122637\nThe labelled frame set to annotate.\nDefault: telehandler_all_all_20261107_122637\nHow many frames\n\n0 annotates every frame. Listing explicit images overrides this.\n\nFRAMES DEFAULT\nframes\nHow many frames to annotate; 0 means every frame.\nDefault: 20 frames\nWhere results go\n\nRaw box proposals are appended to this JSONL file.\n\nOUTPUT FILE DEFAULT\nThe JSONL of raw proposals; existing rows are kept and new ones appended.\nDefault: reports/annotation/telehandler/raw_propose_dashboard.jsonl\nADVANCED SETTINGS (10)\nPreview what will run\nRun annotation\nPreview first - the run uses exactly the previewed settings.\nRESULT\nNo result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above\nWaiting for live progress\u2026\nHistory",
+  "controls": 3,
+  "labels": [
+   "DATASET DEFAULT",
+   "FRAMES DEFAULT",
+   "OUTPUT FILE DEFAULT"
+  ],
+  "decisions": 3,
+  "decisionHelps": 3,
+  "advanced": 1,
+  "advancedOpen": 0,
+  "defaults": 3,
+  "units": 1,
+  "numericFields": 1,
+  "fieldHelps": 3,
+  "previewSummary": 0,
+  "summaryHeadline": "",
+  "summaryFacts": 0,
+  "confirmDisabled": true,
+  "resultViews": 0,
+  "resultHeadline": "",
+  "historyRows": 0,
+  "teaching": [
+   "No result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above"
+  ],
+  "historyDisclosure": 1,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Full-image Annotation"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "Dataset"
+   },
+   "[data-decision] .decision-help": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "The frame set to annotate; its annotations drive frame selec"
+   },
+   ".form-advanced > summary": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "ADVANCED SETTINGS (10)"
+   },
+   ".teaching-empty": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No result yet\n\nThis panel shows the last run of this workflo"
+   },
+   ".form-actions button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Preview what will run"
+   }
+  },
+  "consoleErrors": [],
+  "advancedControlsBefore": 0,
+  "advancedOpenCount": 1,
+  "advancedControlsAfter": 10,
+  "advancedNumericFields": 6,
+  "advancedUnits": 6,
+  "state": "after",
+  "page": "annotation",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\after\\after-annotation-desktop.png"
+ },
+ {
+  "title": "ANNOTATION \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1833,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "Dataset\n\nThe frame set to annotate; its annotations drive frame selection.\n\nDATASET DEFAULT\ntelehandler_all_all_20261107_122637\nThe labelled frame set to annotate.\nDefault: telehandler_all_all_20261107_122637\nHow many frames\n\n0 annotates every frame. Listing explicit images overrides this.\n\nFRAMES DEFAULT\nframes\nHow many frames to annotate; 0 means every frame.\nDefault: 20 frames\nWhere results go\n\nRaw box proposals are appended to this JSONL file.\n\nOUTPUT FILE DEFAULT\nThe JSONL of raw proposals; existing rows are kept and new ones appended.\nDefault: reports/annotation/telehandler/raw_propose_dashboard.jsonl\nADVANCED SETTINGS (10)\nPreview what will run\nRun annotation\nPreview first - the run uses exactly the previewed settings.\nRESULT\nNo result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above\nWaiting for live progress\u2026\nHistory",
+  "controls": 3,
+  "labels": [
+   "DATASET DEFAULT",
+   "FRAMES DEFAULT",
+   "OUTPUT FILE DEFAULT"
+  ],
+  "decisions": 3,
+  "decisionHelps": 3,
+  "advanced": 1,
+  "advancedOpen": 0,
+  "defaults": 3,
+  "units": 1,
+  "numericFields": 1,
+  "fieldHelps": 3,
+  "previewSummary": 0,
+  "summaryHeadline": "",
+  "summaryFacts": 0,
+  "confirmDisabled": true,
+  "resultViews": 0,
+  "resultHeadline": "",
+  "historyRows": 0,
+  "teaching": [
+   "No result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above"
+  ],
+  "historyDisclosure": 1,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Full-image Annotation"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "Dataset"
+   },
+   "[data-decision] .decision-help": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "The frame set to annotate; its annotations drive frame selec"
+   },
+   ".form-advanced > summary": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "ADVANCED SETTINGS (10)"
+   },
+   ".teaching-empty": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No result yet\n\nThis panel shows the last run of this workflo"
+   },
+   ".form-actions button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Preview what will run"
+   }
+  },
+  "consoleErrors": [],
+  "advancedControlsBefore": 0,
+  "advancedOpenCount": 1,
+  "advancedControlsAfter": 10,
+  "advancedNumericFields": 6,
+  "advancedUnits": 6,
+  "state": "after",
+  "page": "annotation",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\after\\after-annotation-narrow.png"
+ },
+ {
+  "title": "CROP-VERIFICATION \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1065,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "VERIFY CROPS\n\nCheck staged crops against the vision model and measure how often its verdict agrees with the baseline label.\n\nWhat to verify\n\nPick the dataset export and the folder of staged crops.\n\nANNOTATIONS FILE DEFAULT\nThe dataset export that lists every crop and its baseline label.\nDefault: reports/annotation/telehandler/annotations.json\nCROPS FOLDER DEFAULT\nStaged crop images, one sub-folder per class.\nDefault: reports/annotation/telehandler/staged\nWhich classes\n\nOnly crops of the ticked classes are sent to the model.\n\nCLASSES DEFAULT\nconcrete_mixer_truck\ntelehandler\nOnly crops of the ticked classes are verified.\nDefault: concrete_mixer_truck, telehandler\nHow strictly to judge\n\nStrict checks class and validity; lenient accepts partial vehicles; file uses your own prompt.\n\nPROMPT MODE DEFAULT\nStrict\nLenient\nOwn prompt file\nStrict checks class and validity; lenient accepts partial vehicles; file uses your own prompt.\nDefault: strict\nADVANCED SETTINGS (6)\nPreview what will run\nRun verification\nPreview first - the run uses exactly the previewed settings.\nRESULT\nNo result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above\nHistory",
+  "controls": 5,
+  "labels": [
+   "ANNOTATIONS FILE DEFAULT",
+   "CROPS FOLDER DEFAULT",
+   "CLASSES DEFAULT",
+   "concrete_mixer_truck",
+   "telehandler",
+   "PROMPT MODE DEFAULT"
+  ],
+  "decisions": 3,
+  "decisionHelps": 3,
+  "advanced": 1,
+  "advancedOpen": 0,
+  "defaults": 4,
+  "units": 0,
+  "numericFields": 0,
+  "fieldHelps": 4,
+  "previewSummary": 0,
+  "summaryHeadline": "",
+  "summaryFacts": 0,
+  "confirmDisabled": true,
+  "resultViews": 0,
+  "resultHeadline": "",
+  "historyRows": 0,
+  "teaching": [
+   "No result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above"
+  ],
+  "historyDisclosure": 1,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Crop Verification"
+   },
+   ".nav-row": {
+    "ratio": 13.8,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "What to verify"
+   },
+   "[data-decision] .decision-help": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "Pick the dataset export and the folder of staged crops."
+   },
+   ".form-advanced > summary": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "ADVANCED SETTINGS (6)"
+   },
+   ".teaching-empty": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No result yet\n\nThis panel shows the last run of this workflo"
+   },
+   ".form-actions button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Preview what will run"
+   }
+  },
+  "consoleErrors": [],
+  "advancedControlsBefore": 0,
+  "advancedOpenCount": 1,
+  "advancedControlsAfter": 6,
+  "advancedNumericFields": 1,
+  "advancedUnits": 1,
+  "state": "after",
+  "page": "crop-verification",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\after\\after-crop-verification-desktop.png"
+ },
+ {
+  "title": "CROP-VERIFICATION \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1915,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "VERIFY CROPS\n\nCheck staged crops against the vision model and measure how often its verdict agrees with the baseline label.\n\nWhat to verify\n\nPick the dataset export and the folder of staged crops.\n\nANNOTATIONS FILE DEFAULT\nThe dataset export that lists every crop and its baseline label.\nDefault: reports/annotation/telehandler/annotations.json\nCROPS FOLDER DEFAULT\nStaged crop images, one sub-folder per class.\nDefault: reports/annotation/telehandler/staged\nWhich classes\n\nOnly crops of the ticked classes are sent to the model.\n\nCLASSES DEFAULT\nconcrete_mixer_truck\ntelehandler\nOnly crops of the ticked classes are verified.\nDefault: concrete_mixer_truck, telehandler\nHow strictly to judge\n\nStrict checks class and validity; lenient accepts partial vehicles; file uses your own prompt.\n\nPROMPT MODE DEFAULT\nStrict\nLenient\nOwn prompt file\nStrict checks class and validity; lenient accepts partial vehicles; file uses your own prompt.\nDefault: strict\nADVANCED SETTINGS (6)\nPreview what will run\nRun verification\nPreview first - the run uses exactly the previewed settings.\nRESULT\nNo result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above\nHistory",
+  "controls": 5,
+  "labels": [
+   "ANNOTATIONS FILE DEFAULT",
+   "CROPS FOLDER DEFAULT",
+   "CLASSES DEFAULT",
+   "concrete_mixer_truck",
+   "telehandler",
+   "PROMPT MODE DEFAULT"
+  ],
+  "decisions": 3,
+  "decisionHelps": 3,
+  "advanced": 1,
+  "advancedOpen": 0,
+  "defaults": 4,
+  "units": 0,
+  "numericFields": 0,
+  "fieldHelps": 4,
+  "previewSummary": 0,
+  "summaryHeadline": "",
+  "summaryFacts": 0,
+  "confirmDisabled": true,
+  "resultViews": 0,
+  "resultHeadline": "",
+  "historyRows": 0,
+  "teaching": [
+   "No result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above"
+  ],
+  "historyDisclosure": 1,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Crop Verification"
+   },
+   ".nav-row": {
+    "ratio": 13.8,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "What to verify"
+   },
+   "[data-decision] .decision-help": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "Pick the dataset export and the folder of staged crops."
+   },
+   ".form-advanced > summary": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "ADVANCED SETTINGS (6)"
+   },
+   ".teaching-empty": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No result yet\n\nThis panel shows the last run of this workflo"
+   },
+   ".form-actions button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Preview what will run"
+   }
+  },
+  "consoleErrors": [],
+  "advancedControlsBefore": 0,
+  "advancedOpenCount": 1,
+  "advancedControlsAfter": 6,
+  "advancedNumericFields": 1,
+  "advancedUnits": 1,
+  "state": "after",
+  "page": "crop-verification",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\after\\after-crop-verification-narrow.png"
+ },
+ {
+  "title": "INFERENCE \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1009,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "INSPECT ONE IMAGE\n\nSend one image to the vision model and read the verdict or the boxes it returns.\n\nCropFull image\nImage\n\nThe one image to judge.\n\nIMAGE DEFAULT\nA repo-relative image path. Images under Datasets/ can be previewed after the request preview.\nDefault: empty\nClass\n\nCrop inference judges exactly one class.\n\nCLASS DEFAULT\nconcrete_mixer_truck\ntelehandler\nWhich vehicle classes the model may report.\nDefault: concrete_mixer_truck, telehandler\nPrompt\n\nHow strict the model's judgement is.\n\nPROMPT MODE DEFAULT\nstrict\nlenient\nfile\nStrict checks class and validity; lenient accepts partial objects.\nDefault: strict\nADVANCED SETTINGS (4)\nPreview request\nSend request\nPreview first - the request sends exactly the previewed options.\nRESULT\nNo result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above\nHistory",
+  "controls": 3,
+  "labels": [
+   "IMAGE DEFAULT",
+   "CLASS DEFAULT",
+   "PROMPT MODE DEFAULT"
+  ],
+  "decisions": 3,
+  "decisionHelps": 3,
+  "advanced": 1,
+  "advancedOpen": 0,
+  "defaults": 3,
+  "units": 0,
+  "numericFields": 0,
+  "fieldHelps": 3,
+  "previewSummary": 0,
+  "summaryHeadline": "",
+  "summaryFacts": 0,
+  "confirmDisabled": true,
+  "resultViews": 0,
+  "resultHeadline": "",
+  "historyRows": 0,
+  "teaching": [
+   "No result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above"
+  ],
+  "historyDisclosure": 1,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Single-image Inference"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "Image"
+   },
+   "[data-decision] .decision-help": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "The one image to judge."
+   },
+   ".form-advanced > summary": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "ADVANCED SETTINGS (4)"
+   },
+   ".teaching-empty": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No result yet\n\nThis panel shows the last run of this workflo"
+   },
+   ".form-actions button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Preview request"
+   }
+  },
+  "consoleErrors": [],
+  "advancedControlsBefore": 0,
+  "advancedOpenCount": 1,
+  "advancedControlsAfter": 4,
+  "advancedNumericFields": 2,
+  "advancedUnits": 2,
+  "state": "after",
+  "page": "inference",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\after\\after-inference-desktop.png"
+ },
+ {
+  "title": "INFERENCE \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1834,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "INSPECT ONE IMAGE\n\nSend one image to the vision model and read the verdict or the boxes it returns.\n\nCropFull image\nImage\n\nThe one image to judge.\n\nIMAGE DEFAULT\nA repo-relative image path. Images under Datasets/ can be previewed after the request preview.\nDefault: empty\nClass\n\nCrop inference judges exactly one class.\n\nCLASS DEFAULT\nconcrete_mixer_truck\ntelehandler\nWhich vehicle classes the model may report.\nDefault: concrete_mixer_truck, telehandler\nPrompt\n\nHow strict the model's judgement is.\n\nPROMPT MODE DEFAULT\nstrict\nlenient\nfile\nStrict checks class and validity; lenient accepts partial objects.\nDefault: strict\nADVANCED SETTINGS (4)\nPreview request\nSend request\nPreview first - the request sends exactly the previewed options.\nRESULT\nNo result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above\nHistory",
+  "controls": 3,
+  "labels": [
+   "IMAGE DEFAULT",
+   "CLASS DEFAULT",
+   "PROMPT MODE DEFAULT"
+  ],
+  "decisions": 3,
+  "decisionHelps": 3,
+  "advanced": 1,
+  "advancedOpen": 0,
+  "defaults": 3,
+  "units": 0,
+  "numericFields": 0,
+  "fieldHelps": 3,
+  "previewSummary": 0,
+  "summaryHeadline": "",
+  "summaryFacts": 0,
+  "confirmDisabled": true,
+  "resultViews": 0,
+  "resultHeadline": "",
+  "historyRows": 0,
+  "teaching": [
+   "No result yet\n\nThis panel shows the last run of this workflow - its outcome, key numbers and files.\n\nNo run of this workflow is recorded in the audit log.\n\nRun the form above"
+  ],
+  "historyDisclosure": 1,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Single-image Inference"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "Image"
+   },
+   "[data-decision] .decision-help": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "The one image to judge."
+   },
+   ".form-advanced > summary": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "ADVANCED SETTINGS (4)"
+   },
+   ".teaching-empty": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "No result yet\n\nThis panel shows the last run of this workflo"
+   },
+   ".form-actions button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Preview request"
+   }
+  },
+  "consoleErrors": [],
+  "advancedControlsBefore": 0,
+  "advancedOpenCount": 1,
+  "advancedControlsAfter": 4,
+  "advancedNumericFields": 2,
+  "advancedUnits": 2,
+  "state": "after",
+  "page": "inference",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\after\\after-inference-narrow.png"
+ }
+]

@@ -31,6 +31,23 @@ The run page is `/runs`; the report is the same page with `?run=<id>`, so a view
 can be shared. The `run` export source (preview -> confirm -> write) reuses the
 Export machinery: its filter value is a run id validated against the audit log.
 
+Workflow form endpoints (`dashboard/forms.py` formats everything the three form
+pages render: labels, help, units, groups, defaults, summaries, results):
+
+- `GET /api/forms/{workflow}` - the formatted form page for `annotation`,
+  `crop-verification` or `inference`: at most three visible decisions, the
+  Advanced groups, the last run of that workflow and its history rows.
+- `POST /api/workflows/{name}/preview` - unchanged payload plus a display-only
+  `summary` (plain-word "what will run"); it is part of the hashed payload, so
+  the confirmed execute still re-validates it.
+- `POST /api/workflows/{name}/execute` - unchanged record plus a display-only
+  `view` (result summary, agreement when measured, known cells only).
+- `POST /api/infer/{crop|full}/preview` - validates the same allowlisted options
+  as the request without calling the model or writing an audit row; returns the
+  plain-word summary, prompt fingerprint and, when an existing mount can serve
+  it, the input image preview.
+- `POST /api/infer/{crop|full}` - unchanged response plus a display-only `view`.
+
 Experiment and hardware endpoints (`dashboard/experiment_api.py`, mounted by
 `app.py`; read-only over `reports/experiments/<run_id>/`):
 

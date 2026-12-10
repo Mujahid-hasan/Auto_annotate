@@ -1,0 +1,438 @@
+[
+ {
+  "title": "ANNOTATION \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1097,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "dataset\nframes\nexplicit images (comma separated)\nworkers\ntile size\noverlap\nupscale\nresample\nmax tokens\ndiscriminator wording\nbox rule\nnone\nwhole\nbox expand fraction\noutput JSONL (allowlisted path)\nPreview argvConfirm and run\nLIVE PROGRESS\n\nIdle \u2014 no job running\n\nLast result\nAUDIT TAIL\n2026-12-10T14:07:02.386177+00:00\texecute\tok\n2026-12-10T14:07:42.220386+00:00\tpreview\t\n2026-12-10T14:07:42.242949+00:00\tpreview\t\n2026-12-10T14:07:45.045135+00:00\texecute\tok\n2026-12-10T14:08:03.651766+00:00\texecute\tok\n2026-12-10T14:08:25.889697+00:00\tpreview\t\n2026-12-10T14:08:26.101011+00:00\tpreview\t\n2026-12-10T14:08:28.483591+00:00\texecute\tok",
+  "controls": 13,
+  "labels": [
+   "dataset",
+   "frames",
+   "explicit images (comma separated)",
+   "workers",
+   "tile size",
+   "overlap",
+   "upscale",
+   "resample",
+   "max tokens",
+   "discriminator wording",
+   "box rule",
+   "box expand fraction",
+   "output JSONL (allowlisted path)"
+  ],
+  "decisions": 0,
+  "advanced": 0,
+  "advancedOpen": 0,
+  "teaching": [],
+  "historyDisclosure": 0,
+  "auditOnSurface": true,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Full-image Annotation"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": null,
+   "[data-decision] .decision-help": null,
+   ".form-advanced > summary": null,
+   ".teaching-empty": null,
+   ".form-actions button": null
+  },
+  "state": "before",
+  "page": "annotation",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\before\\before-annotation-desktop.png"
+ },
+ {
+  "title": "ANNOTATION \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 2191,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": false
+  },
+  "panelText": "dataset\nframes\nexplicit images (comma separated)\nworkers\ntile size\noverlap\nupscale\nresample\nmax tokens\ndiscriminator wording\nbox rule\nnone\nwhole\nbox expand fraction\noutput JSONL (allowlisted path)\nPreview argvConfirm and run\nLIVE PROGRESS\n\nIdle \u2014 no job running\n\nLast result\nAUDIT TAIL\n2026-12-10T14:07:02.386177+00:00\texecute\tok\n2026-12-10T14:07:42.220386+00:00\tpreview\t\n2026-12-10T14:07:42.242949+00:00\tpreview\t\n2026-12-10T14:07:45.045135+00:00\texecute\tok\n2026-12-10T14:08:03.651766+00:00\texecute\tok\n2026-12-10T14:08:25.889697+00:00\tpreview\t\n2026-12-10T14:08:26.101011+00:00\tpreview\t\n2026-12-10T14:08:28.483591+00:00\texecute\tok",
+  "controls": 13,
+  "labels": [
+   "dataset",
+   "frames",
+   "explicit images (comma separated)",
+   "workers",
+   "tile size",
+   "overlap",
+   "upscale",
+   "resample",
+   "max tokens",
+   "discriminator wording",
+   "box rule",
+   "box expand fraction",
+   "output JSONL (allowlisted path)"
+  ],
+  "decisions": 0,
+  "advanced": 0,
+  "advancedOpen": 0,
+  "teaching": [],
+  "historyDisclosure": 0,
+  "auditOnSurface": true,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Full-image Annotation"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": null,
+   "[data-decision] .decision-help": null,
+   ".form-advanced > summary": null,
+   ".teaching-empty": null,
+   ".form-actions button": null
+  },
+  "state": "before",
+  "page": "annotation",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\before\\before-annotation-narrow.png"
+ },
+ {
+  "title": "CROP-VERIFICATION \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1001,
+  "banned": {
+   "null": 2,
+   "not_measured": true,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": true
+  },
+  "panelText": "Settings\nannotations path\ncrops directory\nvLLM URL\nmodel\nclasses\nconcrete_mixer_truck\ntelehandler\nprompt mode\nstrict\nlenient\nfile\nprompt file (used only in file mode)\nmanifest\nlimit\noutput (allowlisted path)\nPreview command\nConfirm and run\nResults\n\u2715\nNO RUN\n\nAgreement rate: null status: not_measured\n\nPrompt SHA-256: null\n\nProvenance: not_measured\n\nLast decision: no measured run yet\n\nDataset detail\ncrop\tverdict\tpredicted\tconfidence\tbaseline",
+  "controls": 10,
+  "labels": [
+   "annotations path",
+   "crops directory",
+   "vLLM URL",
+   "model",
+   "classes",
+   "prompt mode",
+   "prompt file (used only in file mode)",
+   "manifest",
+   "limit",
+   "output (allowlisted path)"
+  ],
+  "decisions": 0,
+  "advanced": 0,
+  "advancedOpen": 0,
+  "teaching": [],
+  "historyDisclosure": 0,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Crop Verification"
+   },
+   ".nav-row": {
+    "ratio": 13.8,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": null,
+   "[data-decision] .decision-help": null,
+   ".form-advanced > summary": null,
+   ".teaching-empty": null,
+   ".form-actions button": null
+  },
+  "state": "before",
+  "page": "crop-verification",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\before\\before-crop-verification-desktop.png"
+ },
+ {
+  "title": "CROP-VERIFICATION \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1945,
+  "banned": {
+   "null": 2,
+   "not_measured": true,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": true
+  },
+  "panelText": "Settings\nannotations path\ncrops directory\nvLLM URL\nmodel\nclasses\nconcrete_mixer_truck\ntelehandler\nprompt mode\nstrict\nlenient\nfile\nprompt file (used only in file mode)\nmanifest\nlimit\noutput (allowlisted path)\nPreview command\nConfirm and run\nResults\n\u2715\nNO RUN\n\nAgreement rate: null status: not_measured\n\nPrompt SHA-256: null\n\nProvenance: not_measured\n\nLast decision: no measured run yet\n\nDataset detail\ncrop\tverdict\tpredicted\tconfidence\tbaseline",
+  "controls": 10,
+  "labels": [
+   "annotations path",
+   "crops directory",
+   "vLLM URL",
+   "model",
+   "classes",
+   "prompt mode",
+   "prompt file (used only in file mode)",
+   "manifest",
+   "limit",
+   "output (allowlisted path)"
+  ],
+  "decisions": 0,
+  "advanced": 0,
+  "advancedOpen": 0,
+  "teaching": [],
+  "historyDisclosure": 0,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Crop Verification"
+   },
+   ".nav-row": {
+    "ratio": 13.8,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": null,
+   "[data-decision] .decision-help": null,
+   ".form-advanced > summary": null,
+   ".teaching-empty": null,
+   ".form-actions button": null
+  },
+  "state": "before",
+  "page": "crop-verification",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\before\\before-crop-verification-narrow.png"
+ },
+ {
+  "title": "INFERENCE \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 1,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": true
+  },
+  "panelText": "CropFull image\nCrop settings\nimage (repo-relative path)\nmodel\nclasses\nconcrete_mixer_truck\ntelehandler\nprompt mode\nstrict\nlenient\ndetector score\nmax tokens\nRun crop inference\nCrop result\n\u2715\nNO RUN\n\nPrompt SHA-256: null\n\nverdict\tpredicted\tconfidence\treason\tstatus\nHistory\nts\ttarget\tstatus",
+  "controls": 6,
+  "labels": [
+   "image (repo-relative path)",
+   "model",
+   "classes",
+   "prompt mode",
+   "detector score",
+   "max tokens"
+  ],
+  "decisions": 0,
+  "advanced": 0,
+  "advancedOpen": 0,
+  "teaching": [],
+  "historyDisclosure": 0,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Single-image Inference"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": null,
+   "[data-decision] .decision-help": null,
+   ".form-advanced > summary": null,
+   ".teaching-empty": null,
+   ".form-actions button": null
+  },
+  "state": "before",
+  "page": "inference",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\before\\before-inference-desktop.png"
+ },
+ {
+  "title": "INFERENCE \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1682,
+  "banned": {
+   "null": 1,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "NO_RUN": true
+  },
+  "panelText": "CropFull image\nCrop settings\nimage (repo-relative path)\nmodel\nclasses\nconcrete_mixer_truck\ntelehandler\nprompt mode\nstrict\nlenient\ndetector score\nmax tokens\nRun crop inference\nCrop result\n\u2715\nNO RUN\n\nPrompt SHA-256: null\n\nverdict\tpredicted\tconfidence\treason\tstatus\nHistory\nts\ttarget\tstatus",
+  "controls": 6,
+  "labels": [
+   "image (repo-relative path)",
+   "model",
+   "classes",
+   "prompt mode",
+   "detector score",
+   "max tokens"
+  ],
+  "decisions": 0,
+  "advanced": 0,
+  "advancedOpen": 0,
+  "teaching": [],
+  "historyDisclosure": 0,
+  "auditOnSurface": false,
+  "imagePreview": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Single-image Inference"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   "[data-decision] legend": null,
+   "[data-decision] .decision-help": null,
+   ".form-advanced > summary": null,
+   ".teaching-empty": null,
+   ".form-actions button": null
+  },
+  "state": "before",
+  "page": "inference",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "httpStatus": 200,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-forms\\before\\before-inference-narrow.png"
+ }
+]

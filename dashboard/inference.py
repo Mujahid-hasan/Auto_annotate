@@ -74,34 +74,47 @@ def _prompt(options, target):
     return wording.replace("{classes}", classes)
 
 
-def prepare(payload, allowed, target):
-    """Validate a request and return (options, prompt, prompt_sha256, image_path)."""
-    values = _supplied(payload, allowed)
+def validate(values, allowed, target):
+    """Allowlist and bounds-check inference options without auditing or calling.
+
+    Returns ``(options, prompt, prompt_sha256, image_path)``. Raises ValueError
+    with a client-safe message: the request-preview endpoint renders that
+    message, while :func:`prepare` audits it exactly as before.
+    """
+    if not isinstance(values, dict):
+        raise ValueError("options must be an object")
+    values = dict(values)
+    extra = set(values) - set(allowed)
+    if extra:
+        raise ValueError("option not allowlisted: " + sorted(extra)[0])
     save_crops = values.pop("save_crops", False)
     if not isinstance(save_crops, bool):
-        _refuse("save_crops must be a boolean")
+        raise ValueError("save_crops must be a boolean")
     # Resolve the image path through settings.resolve_path (the single
     # repo-rooted allowlist check) before handing the remaining options to
     # settings.effective.
     image = values.pop("image", "")
-    try:
-        image_path = settings.resolve_path(image)
-    except ValueError as exc:
-        _refuse(str(exc))
-    try:
-        options = settings.effective("inference", values)
-    except ValueError as exc:
-        _refuse(str(exc))
+    image_path = settings.resolve_path(image)
+    options = settings.effective("inference", values)
     options["image"] = image
     if target == "crop" and options["prompt_mode"] == "file":
-        _refuse("prompt mode file is not allowlisted for inference")
+        raise ValueError("prompt mode file is not allowlisted for inference")
     if target == "crop" and len(options["classes"]) != 1:
-        _refuse("crop inference expects exactly one class")
+        raise ValueError("crop inference expects exactly one class")
     if not options["classes"]:
-        _refuse("at least one class is required")
+        raise ValueError("at least one class is required")
     options["save_crops"] = save_crops
     prompt = _prompt(options, target)
     return options, prompt, _sha(prompt), image_path
+
+
+def prepare(payload, allowed, target):
+    """Validate a request and return (options, prompt, prompt_sha256, image_path)."""
+    values = _supplied(payload, allowed)
+    try:
+        return validate(values, allowed, target)
+    except ValueError as exc:
+        _refuse(str(exc))
 
 
 def call(options, prompt, image_path):

@@ -35,8 +35,8 @@ ROUTES = [
     ("/", "overview-panel", "Idle — no job running"),
     ("/runs", "runs-panel", "Showing"),
     ("/progress", "progress-panel", "latency p50"),
-    ("/crop-verification", "crop-verification-panel", "agreement rate"),
-    ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
+    ("/crop-verification", "crop-verification-panel", "what to verify"),
+    ("/annotation", "annotation-panel", "annotate"),
     ("/inference", "inference-panel", "crop"),
     ("/classifier/results", "results-panel", "Model decision"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
@@ -63,7 +63,7 @@ def classifier_payload():
 def check_annotation_tabs(page):
     """Assert rendered tabs, 30 queued frames, and three distinct marker shapes."""
     page.wait_for_selector("#tab-gold[role='tab']")
-    page.get_by_role("tab", name="Run propose.py").click()
+    page.get_by_role("tab", name="Annotate").click()
     assert page.locator("#run-panel").is_visible()
     assert page.locator("#gold-panel").is_hidden()
     page.get_by_role("tab", name="Gold set").click()
@@ -824,13 +824,19 @@ def main():
                     panel_gap = first["y"] - (head["y"] + head["height"])
                     assert 0 <= panel_gap < 90, (route, head, first, panel_gap)
                     if route == "/crop-verification":
-                        assert page.locator("#cv-last-decision").count() == 1
-                        assert page.locator("#cv-dataset-detail").count() == 1
+                        assert page.locator(
+                            "#crop-verification-panel [data-decision]").count() == 3
+                        assert page.locator(
+                            "#crop-verification-panel details.form-advanced").count() == 1
+                        assert page.locator(
+                            "#crop-verification-panel .teaching-empty").count() == 1
                     if route == "/annotation":
                         check_annotation_tabs(page)
-                        assert page.locator("#run-progress .decision-extra summary").count() == 1
-                        assert (page.locator("#run-progress .empty-state").count()
-                                + page.locator("#run-progress table.data").count()) == 1
+                        assert page.locator("#run-form [data-decision]").count() == 3
+                        assert page.locator(
+                            "#run-form details.form-advanced").count() == 1
+                        assert page.locator("#run-history").count() == 1
+                        assert page.locator("#run-last .teaching-empty").count() == 1
                     if route == "/classifier/results":
                         assert page.locator(".decision-extra > summary").count() == 1
                         assert page.locator("#settings-drawer").count() == 1
