@@ -21,6 +21,25 @@ Read-only endpoints: `/api/state`, `/api/progress`, `/api/metrics`, `/api/curve`
 `/api/charts`, `/api/logs`, `/api/classifier`, `/api/events` (control-action audit),
 `/api/stream` (SSE; includes status, GPU and progress).
 
+Experiment and hardware endpoints (`dashboard/experiment_api.py`, mounted by
+`app.py`; read-only over `reports/experiments/<run_id>/`):
+
+- `GET /api/experiment/runs` - run table rows (arm, split, status, frames, ETA, stage)
+- `GET /api/experiment/runs/{run_id}` - `run.json` + last stats row + summary if finished
+- `GET /api/experiment/runs/{run_id}/stats?since=<seq>` - stats rows with `seq > since`
+- `GET /api/experiment/runs/{run_id}/events?since=<seq>` - event rows (`since` defaults to `-1`: events start at seq 0)
+- `GET /api/experiment/runs/{run_id}/stream` - SSE merged stats + events; closes once the run is finalized
+- `GET /api/experiment/runs/{run_id}/preview/{frame}` - PNG overlay, predicted boxes solid vs gold dashed
+- `GET /api/experiment/compare` - scored results per run (from each run's `results.json`)
+- `GET /api/system/live` - live GPU/RAM/CPU snapshot (`gpu` is `null` when NVML is unavailable, never zeros)
+
+`run_id` is allowlisted (`^[0-9A-Za-z_-]+$`, the run store's grammar) and a
+`frame` is only a lookup key through the run manifest and
+`reports/annotation/gold_set/frame_index.json` - never a path fragment.
+Supporting modules: `experiment_store.py` (read-only run store and JSONL
+tailers), `system_probe.py` (NVML/psutil probe) and `format.py` (the single
+source of display strings for the API and the UI).
+
 Control actions are preview-then-confirm and write `dashboard/events.jsonl`.
 `cancel` stops both scheduled tasks; `resume_last_frame` restarts `annotate_full`,
 which continues by frame. `open_gate` only displays the owner's

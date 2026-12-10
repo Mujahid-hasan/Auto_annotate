@@ -1,0 +1,400 @@
+"""Experiment API router: containment probes, endpoints and schemas (Task 6.3).
+
+Written first (TDD RED): ``dashboard.experiment_api`` does not exist yet.
+
+Containment probes come first, per the plan: an invalid ``run_id`` is refused
+with 400 by the allowlist, and a ``frame`` that is not one of the run's
+manifest frames - or not in ``frame_index.json`` - is 404. The handler never
+joins user input onto a path: ``frame`` is only ever a lookup key.
+
+Every fixture is a fabricated run directory in ``tmp_path`` (the layout of
+``scripts/annotation/experiment/record.py``) plus a fake frame index and gold
+references; no real run or dataset is read or touched.
+"""
+
+import io
+import json
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from dashboard import experiment_api
+from dashboard.app import app
+
+client = TestClient(app)
+
+RUN_ID = "20261209T140322Z__A3__pilot__ab12cd"
+FRAME = "20260907_010840__3391786.jpg"
+FRAME_2 = "20260907_010940__3391798.jpg"
+OTHER_FRAME = "20260907_011040__3391810.jpg"  # indexed, but not a run frame
+
+
+class FakeProbe:
+    """SystemProbe-shaped fake: no hardware is touched by the API tests."""
+
+    def snapshot(self):
+        return {
+            "gpu": {"util_pct": 87, "mem_used_mb": 15234.0,
+                    "mem_total_mb": 24564.0, "temp_c": 71, "power_w": 220.4},
+            "ram": {"used_mb": 18234.0, "total_mb": 32768.0},
+            "cpu_pct": 35.2,
+        }
+
+
+def _run_meta(**overrides):
+    meta = {
+        "schema": 1,
+        "run_id": RUN_ID,
+        "arm": "A3",
+        "config_sha256": "a" * 64,
+        "git_sha": "b" * 40,
+        "split": "pilot",
+        "frames": [FRAME, FRAME_2],
+        "benchmark_lock_sha256": "c" * 64,
+        "services": {"detector": "yolo11l@9090"},
+        "started_at": "2026-12-09T14:03:22Z",
+        "host": "ws-01",
+    }
+    meta.update(overrides)
+    return meta
+
+
+def _stats(seq, **overrides):
+    row = {
+        "seq": seq,
+        "ts": "2026-12-09T14:03:22Z",
+        "mono_s": 1234.5,
+        "frame_idx": seq,
+        "frames_total": 2,
+        "stage": "verify",
+        "gpu": {"util_pct": 87, "mem_used_mb": 15234,
+                "mem_total_mb": 24564, "temp_c": 71, "power_w": 220.4},
+        "cpu_pct": 35.2,
+        "ram_used_mb": 18234,
+        "ram_total_mb": 32768,
+        "elapsed_s": 1234.5,
+        "eta_s": 2100,
+    }
+    row.update(overrides)
+    return row
+
+
+def _event(seq, **overrides):
+    row = {"seq": seq, "ts": "2026-12-09T14:03:22Z", "level": "info",
+           "stage": None, "message": f"event {seq}"}
+    row.update(overrides)
+    return row
+
+
+def _prediction(frame, **overrides):
+    record = {
+        "frame": frame,
+        "arm": "A3",
+        "seed": 0,
+        "boxes": [{"class": "person", "box_xyxy": [1.0, 2.0, 30.0, 30.0],
+                   "score": 0.91, "sources": ["detect"]}],
+        "timing_ms": {"detect": 410, "total": 413},
+        "stages": {"detect": {"candidates": 1}},
+    }
+    record.update(overrides)
+    return record
+
+
+def _summary(**overrides):
+    payload = {
+        "schema": 1,
+        "run_id": RUN_ID,
+        "frames_total": 2,
+        "frames_done": 2,
+        "gpu_s_total": 123.4,
+        "wall_s_total": 456.7,
+        "peak_vram_mb": 15234,
+        "stage_ms": {"tile": 240, "detect": 8200, "fuse": 60},
+        "per_class": {"person": {"candidates": 14, "accepted": 8}},
+        "exit_status": "ok",
+        "exit_code": 0,
+    }
+    payload.update(overrides)
+    return payload
+
+
+def _results():
+    return {
+        "schema": 1,
+        "run_id": RUN_ID,
+        "arm": "A3",
+        "split": "pilot",
+        "iou_threshold": 0.5,
+        "classes": ["mixer", "person", "telehandler"],
+        "per_class": {
+            "person": {"precision": 0.9, "recall": 0.8, "f1": 0.85, "tp": 8,
+                       "fp": 1, "fn": 2, "mean_iou": 0.7,
+                       "ci": {"f1": {"interval": [0.7, 0.9], "draws_kept": 1000}}},
+        },
+        "micro": {"precision": 0.88, "recall": 0.8, "f1": 0.84,
+                  "ci": {"f1": {"interval": [0.72, 0.91], "draws_kept": 1000}}},
+        "mean_iou": 0.71,
+        "tightness": {"median": 1.02, "p90": 1.3, "in_range_share": 0.93,
+                      "range": [0.7, 1.4]},
+        "cost": {"gpu_s_per_frame": 61.7, "wall_s_per_frame": 228.35,
+                 "peak_vram_mb": 15234, "usd_per_1k_frames": None,
+                 "usd_rate_per_gpu_hour": None},
+        "bars": {"B1": {"pass": True}, "B2": {"pass": True},
+                 "B3": {"pass": True}, "B5": {"pass": False}},
+        "inputs": {},
+    }
+
+
+def _append(path, *lines):
+    with open(path, "a", encoding="utf-8", newline="\n") as handle:
+        for line in lines:
+            handle.write(line)
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path, monkeypatch):
+    """Point every router setting at tmp_path and inject a fake hardware probe."""
+    root = tmp_path / "experiments"
+    gold = tmp_path / "gold_set"
+    gold.mkdir()
+    monkeypatch.setattr(experiment_api, "OUT_ROOT", root)
+    monkeypatch.setattr(experiment_api, "FRAME_INDEX_PATH",
+                        gold / "frame_index.json")
+    monkeypatch.setattr(experiment_api, "GOLD_REFERENCES_PATH",
+                        gold / "gold_references.json")
+    monkeypatch.setattr(experiment_api, "PROBE", FakeProbe())
+    return SimpleNamespace(root=root, gold=gold)
+
+
+@pytest.fixture
+def run(isolated):
+    """One fabricated finished run: every artifact the router reads."""
+    run_dir = isolated.root / RUN_ID
+    run_dir.mkdir(parents=True)
+    (run_dir / "run.json").write_text(
+        json.dumps(_run_meta()), encoding="utf-8")
+    (run_dir / "stats.jsonl").touch()
+    (run_dir / "events.jsonl").touch()
+    _append(run_dir / "stats.jsonl",
+            *[json.dumps(_stats(seq)) + "\n" for seq in (1, 2, 3)])
+    _append(run_dir / "events.jsonl",
+            *[json.dumps(_event(seq)) + "\n" for seq in (0, 1)])
+    _append(run_dir / "predictions.jsonl",
+            json.dumps(_prediction(FRAME)) + "\n",
+            json.dumps(_prediction(FRAME_2)) + "\n")
+    (run_dir / "summary.json").write_text(
+        json.dumps(_summary()), encoding="utf-8")
+    (run_dir / "results.json").write_text(
+        json.dumps(_results()), encoding="utf-8")
+
+    image = isolated.gold / "frame.png"
+    Image.new("RGB", (64, 48), "white").save(image)
+    (isolated.gold / "frame_index.json").write_text(json.dumps({
+        "schema": 1,
+        "frames": {FRAME: str(image), FRAME_2: str(image),
+                   OTHER_FRAME: str(image)},
+    }), encoding="utf-8")
+    (isolated.gold / "gold_references.json").write_text(json.dumps({
+        "person": {FRAME: [{"box_xyxy": [2, 3, 30, 40], "status": "good",
+                            "drawn": True}]},
+        "telehandler": {FRAME: [{"box_xyxy": [5, 5, 20, 20],
+                                 "status": "good", "drawn": True}]},
+        "mixer": {},
+    }), encoding="utf-8")
+    return SimpleNamespace(run_dir=run_dir, gold=isolated.gold,
+                           root=isolated.root)
+
+
+# --- Containment probes (written before the handler) ------------------------
+
+def test_run_id_allowlist_rejects_traversal(run):
+    """run_id '../../etc' never reaches the filesystem: 400 from the allowlist."""
+    response = client.get("/api/experiment/runs/..%2F..%2Fetc")
+    assert response.status_code == 400
+    assert "run_id" in response.json()["detail"]
+
+
+def test_run_id_allowlist_rejects_windows_traversal(run):
+    """The Windows separator is a real traversal too: also 400, not a read."""
+    response = client.get("/api/experiment/runs/..%5C..%5Cetc/stats")
+    assert response.status_code == 400
+
+
+def test_run_id_resolver_refuses_traversal_before_touching_disk(run):
+    """The allowlist is the resolver's own guard, independent of routing."""
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as caught:
+        experiment_api._run_dir("../../etc")
+    assert caught.value.status_code == 400
+
+
+def test_frame_traversal_is_not_found(run):
+    """frame '..%2F..%2Fsecret.jpg' is never joined onto a path: 404."""
+    secret = run.gold.parent / "secret.jpg"
+    secret.write_bytes(b"not an image, and never served")
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/..%2F..%2Fsecret.jpg")
+    assert response.status_code == 404
+    assert b"not an image" not in response.content
+
+
+def test_frame_traversal_with_a_backslash_is_not_found(run):
+    """The Windows traversal reaches the handler and dies at the manifest check."""
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/..%5C..%5Csecret.jpg")
+    assert response.status_code == 404
+
+
+def test_frame_outside_the_run_manifest_is_not_found(run):
+    """OTHER_FRAME is in frame_index.json but not in this run's run.json."""
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{OTHER_FRAME}")
+    assert response.status_code == 404
+
+
+def test_frame_missing_from_the_index_is_not_found(run):
+    """Even a manifest frame is only served when frame_index.json resolves it."""
+    index = json.loads((run.gold / "frame_index.json").read_text())
+    del index["frames"][FRAME_2]
+    (run.gold / "frame_index.json").write_text(json.dumps(index))
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME_2}")
+    assert response.status_code == 404
+
+
+def test_unknown_run_is_not_found(run):
+    assert client.get("/api/experiment/runs/no-such-run").status_code == 404
+    assert client.get(
+        "/api/experiment/runs/no-such-run/stats").status_code == 404
+    assert client.get(
+        "/api/experiment/runs/no-such-run/stream").status_code == 404
+    assert client.get(
+        "/api/experiment/runs/no-such-run/preview/anything.jpg").status_code == 404
+
+
+# --- The seven experiment endpoints -----------------------------------------
+
+def test_runs_lists_rows_with_the_plan_schema(run):
+    response = client.get("/api/experiment/runs")
+    assert response.status_code == 200
+    [row] = response.json()
+    assert set(row) == {"run_id", "arm", "split", "status", "frames_done",
+                        "frames_total", "elapsed_s", "eta_s", "stage"}
+    assert row["run_id"] == RUN_ID
+    assert row["arm"] == "A3"
+    assert row["split"] == "pilot"
+    assert row["status"] == "done"
+    assert row["frames_done"] == row["frames_total"] == 2
+
+
+def test_run_detail_returns_run_json_last_stats_and_summary(run):
+    response = client.get(f"/api/experiment/runs/{RUN_ID}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["run_id"] == RUN_ID
+    assert body["status"] == "done"
+    assert body["run"]["run_id"] == RUN_ID
+    assert body["run"]["arm"] == "A3"
+    assert body["last_stats"]["seq"] == 3
+    assert body["summary"]["exit_status"] == "ok"
+
+
+def test_stats_returns_rows_after_since(run):
+    response = client.get(f"/api/experiment/runs/{RUN_ID}/stats?since=1")
+    assert response.status_code == 200
+    assert [row["seq"] for row in response.json()] == [2, 3]
+
+
+def test_stats_defaults_to_every_row(run):
+    assert [row["seq"] for row in
+            client.get(f"/api/experiment/runs/{RUN_ID}/stats").json()] == [1, 2, 3]
+
+
+def test_stats_since_beyond_the_last_seq_is_empty(run):
+    response = client.get(f"/api/experiment/runs/{RUN_ID}/stats?since=999")
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_stats_tailer_returns_only_new_rows_across_polls(run):
+    """The router keeps one StatsTailer per run: a poll advances its offset."""
+    stats_path = run.run_dir / "stats.jsonl"
+    assert client.get(
+        f"/api/experiment/runs/{RUN_ID}/stats?since=3").json() == []
+    _append(stats_path, json.dumps(_stats(4)) + "\n")
+    assert [row["seq"] for row in client.get(
+        f"/api/experiment/runs/{RUN_ID}/stats?since=3").json()] == [4]
+
+
+def test_stats_rewinds_when_the_caller_asks_for_an_earlier_seq(run):
+    """A stateful tailer cannot rewind, so an earlier since gets a fresh read."""
+    assert [row["seq"] for row in client.get(
+        f"/api/experiment/runs/{RUN_ID}/stats?since=2").json()] == [3]
+    assert [row["seq"] for row in client.get(
+        f"/api/experiment/runs/{RUN_ID}/stats?since=0").json()] == [1, 2, 3]
+
+
+def test_events_since_and_default(run):
+    url = f"/api/experiment/runs/{RUN_ID}/events"
+    # events seq starts at 0, so the default must be -1, not 0.
+    assert [row["seq"] for row in client.get(url).json()] == [0, 1]
+    assert [row["seq"] for row in client.get(url + "?since=0").json()] == [1]
+    assert client.get(url + "?since=99").json() == []
+
+
+def test_stream_yields_data_events_and_closes_on_a_finished_run(run):
+    with client.stream(
+            "GET", f"/api/experiment/runs/{RUN_ID}/stream") as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        lines = [line for line in response.iter_lines()
+                 if line.startswith("data:")]
+    assert lines, "the SSE stream yielded no data: event"
+    payloads = [json.loads(line[len("data:"):].strip()) for line in lines]
+    assert {"stats", "event"} <= {payload["type"] for payload in payloads}
+    assert any(payload["row"]["seq"] == 0
+               for payload in payloads if payload["type"] == "event")
+
+
+def test_preview_returns_a_png_overlay(run):
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content.startswith(b"\x89PNG\r\n\x1a\n")
+    assert Image.open(io.BytesIO(response.content)).size == (64, 48)
+
+
+def test_compare_joins_scored_results_per_arm(run):
+    response = client.get("/api/experiment/compare")
+    assert response.status_code == 200
+    [row] = response.json()
+    assert row["run_id"] == RUN_ID
+    assert row["arm"] == "A3"
+    assert row["split"] == "pilot"
+    assert row["status"] == "done"
+    assert row["micro_f1"] == 0.84
+    assert row["micro_f1_ci"] == [0.72, 0.91]
+    assert row["mean_iou"] == 0.71
+    assert row["cost"]["gpu_s_per_frame"] == 61.7
+    assert row["bars"]["B1"]["pass"] is True
+
+
+def test_compare_skips_runs_without_results(run):
+    (run.run_dir / "results.json").unlink()
+    assert client.get("/api/experiment/compare").json() == []
+
+
+# --- System live ------------------------------------------------------------
+
+def test_system_live_has_the_documented_keys():
+    response = client.get("/api/system/live")
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == {"gpu", "ram", "cpu_pct"}
+    assert set(body["gpu"]) == {"util_pct", "mem_used_mb", "mem_total_mb",
+                                "temp_c", "power_w"}
+    assert set(body["ram"]) == {"used_mb", "total_mb"}
