@@ -343,6 +343,238 @@ def check_two_hosts(browser, shot_dir):
         context.close()
 
 
+# --- Experiment pages P1/P2/P3 ---------------------------------------------
+# Everything below is hermetic: a fabricated run is written to a tmp dir and
+# served by an in-process dashboard whose experiment settings point at it, so
+# the check never depends on a real experiment (or real hardware). Every
+# assertion is a wait - expect(...).to_* with a timeout - never an immediate
+# read - and text matches case-insensitively.
+
+_EXPERIMENT_FRAME = "20260907_010840__3391786.jpg"
+_EXPERIMENT_RUN = "20261209T141500Z__A3__sealed__cc22dd"
+_EXPERIMENT_RUNS = (
+    ("20261209T140322Z__A1__sealed__aa11bb", "A1", 0.78, 40.0),
+    (_EXPERIMENT_RUN, "A3", 0.84, 61.7),
+)
+
+
+class _FakeProbe:
+    """Deterministic hardware for the P2 cards (NVML is never touched)."""
+
+    def snapshot(self):
+        return {
+            "gpu": {"util_pct": 87, "mem_used_mb": 15234.0,
+                    "mem_total_mb": 24564.0, "temp_c": 71, "power_w": 220.4},
+            "ram": {"used_mb": 18234.0, "total_mb": 32768.0},
+            "cpu_pct": 35.2,
+        }
+
+
+def _fixture_stats():
+    """Six stats rows: a small trend for the charts and a deterministic stage."""
+    stages = ["tile", "detect", "tighten", "verify", "fuse", "verify"]
+    return [{
+        "seq": seq, "ts": "2026-12-09T14:03:%02dZ" % (20 + seq),
+        "mono_s": seq * 10.0, "frame_idx": seq, "frames_total": 6,
+        "stage": stages[seq - 1],
+        "gpu": {"util_pct": 50 + seq * 5,
+                "mem_used_mb": 12000 + seq * 100,
+                "mem_total_mb": 24564, "temp_c": 60 + seq * 2,
+                "power_w": 180 + seq},
+        "cpu_pct": 30 + seq, "ram_used_mb": 16000 + seq * 10,
+        "ram_total_mb": 32768, "elapsed_s": seq * 10.0,
+        "eta_s": 60 - seq * 10,
+    } for seq in range(1, 7)]
+
+
+def _write_experiment_fixture(root):
+    """Fabricate two scored sealed runs and the gold inputs in a tmp dir."""
+    from PIL import Image
+
+    gold = root / "gold"
+    gold.mkdir()
+    image = gold / "frame.png"
+    Image.new("RGB", (320, 240), "white").save(image)
+    (gold / "frame_index.json").write_text(json.dumps(
+        {"schema": 1, "frames": {_EXPERIMENT_FRAME: str(image)}}),
+        encoding="utf-8")
+    (gold / "gold_references.json").write_text(json.dumps(
+        {"person": {_EXPERIMENT_FRAME: [{"box_xyxy": [2, 3, 30, 40],
+                                        "status": "good", "drawn": True}]},
+         "telehandler": {}, "mixer": {}}), encoding="utf-8")
+
+    def write_run(run_id, arm, f1, gpu_s):
+        run_dir = root / "experiments" / run_id
+        run_dir.mkdir(parents=True)
+        (run_dir / "run.json").write_text(json.dumps({
+            "schema": 1, "run_id": run_id, "arm": arm, "split": "sealed",
+            "config_sha256": "a" * 64, "git_sha": "b" * 40,
+            "frames": [_EXPERIMENT_FRAME],
+            "started_at": "2026-12-09T14:03:22Z",
+            "services": {"detector": "yolo11l@9090"}, "host": "ws-01"}),
+            encoding="utf-8")
+        (run_dir / "stats.jsonl").write_text(
+            "".join(json.dumps(row) + "\n" for row in _fixture_stats()),
+            encoding="utf-8")
+        (run_dir / "events.jsonl").write_text("".join(json.dumps({
+            "seq": seq, "ts": "2026-12-09T14:03:22Z", "level": level,
+            "stage": "verify", "message": message}) + "\n"
+            for seq, (level, message) in enumerate([
+                ("info", "run started"), ("warning", "slow frame"),
+                ("error", "service retry")])), encoding="utf-8")
+        (run_dir / "summary.json").write_text(json.dumps({
+            "schema": 1, "run_id": run_id, "frames_total": 6,
+            "frames_done": 6, "gpu_s_total": 123.4, "wall_s_total": 456.7,
+            "peak_vram_mb": 15234,
+            "stage_ms": {"tile": 240, "detect": 8200, "verify": 12000,
+                         "fuse": 60},
+            "per_class": {"person": {"candidates": 14, "accepted": 8}},
+            "exit_status": "ok", "exit_code": 0}), encoding="utf-8")
+        (run_dir / "predictions.jsonl").write_text(json.dumps({
+            "frame": _EXPERIMENT_FRAME, "arm": arm, "seed": 0,
+            "boxes": [{"class": "person", "box_xyxy": [1.0, 2.0, 30.0, 30.0],
+                       "score": 0.91, "sources": ["detect"]}],
+            "timing_ms": {"detect": 410, "total": 413},
+            "stages": {"detect": {"candidates": 1}}}) + "\n", encoding="utf-8")
+        (run_dir / "results.json").write_text(json.dumps({
+            "schema": 1, "run_id": run_id, "arm": arm, "split": "sealed",
+            "iou_threshold": 0.5,
+            "classes": ["mixer", "person", "telehandler"],
+            "per_class": {
+                "person": {"precision": 0.9, "recall": 0.8, "f1": 0.85,
+                           "tp": 8, "fp": 1, "fn": 2, "mean_iou": 0.7,
+                           "ci": {"f1": {"interval": [0.7, 0.9]}}},
+                "telehandler": {"precision": 0.7, "recall": 0.6, "f1": 0.64,
+                                "tp": 3, "fp": 2, "fn": 2, "mean_iou": 0.6,
+                                "ci": {"f1": {"interval": [0.4, 0.8]}}},
+            },
+            "micro": {"precision": 0.88, "recall": 0.8, "f1": f1,
+                      "ci": {"f1": {"interval": [round(f1 - 0.1, 2),
+                                                 round(f1 + 0.1, 2)]}}},
+            "mean_iou": 0.71,
+            "tightness": {"median": 1.02, "p90": 1.3,
+                          "in_range_share": 0.93, "range": [0.7, 1.4]},
+            "cost": {"gpu_s_per_frame": gpu_s, "wall_s_per_frame": 228.35,
+                     "peak_vram_mb": 15234, "usd_per_1k_frames": 0.42,
+                     "usd_rate_per_gpu_hour": 1.5},
+            "bars": {"B1": {"pass": True}, "B2": {"pass": True},
+                     "B3": {"pass": True}, "B5": {"pass": False}},
+            "inputs": {}}), encoding="utf-8")
+
+    for run_id, arm, f1, gpu_s in _EXPERIMENT_RUNS:
+        write_run(run_id, arm, f1, gpu_s)
+
+
+def _start_fixture_server(root):
+    """Run the real dashboard in-process over the fixture; returns (base, stop)."""
+    import threading
+    import time
+
+    import uvicorn
+
+    repo = Path(__file__).resolve().parent.parent
+    if str(repo) not in sys.path:
+        sys.path.insert(0, str(repo))
+    from dashboard import experiment_api
+    from dashboard.app import app
+
+    saved = (experiment_api.OUT_ROOT, experiment_api.FRAME_INDEX_PATH,
+             experiment_api.GOLD_REFERENCES_PATH, experiment_api.PROBE)
+    experiment_api.OUT_ROOT = root / "experiments"
+    experiment_api.FRAME_INDEX_PATH = root / "gold" / "frame_index.json"
+    experiment_api.GOLD_REFERENCES_PATH = root / "gold" / "gold_references.json"
+    experiment_api.PROBE = _FakeProbe()
+    server = uvicorn.Server(uvicorn.Config(
+        app, host="127.0.0.1", port=0, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(200):
+        if server.started:
+            break
+        time.sleep(0.05)
+    if not server.started:
+        raise RuntimeError("the fixture dashboard did not start")
+
+    def stop():
+        server.should_exit = True
+        thread.join(timeout=10)
+        (experiment_api.OUT_ROOT, experiment_api.FRAME_INDEX_PATH,
+         experiment_api.GOLD_REFERENCES_PATH,
+         experiment_api.PROBE) = saved
+
+    return "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1], stop
+
+
+def check_experiment_pages(browser, shot_dir):
+    """P1 header, P2 GPU card units + SVG chart + stage chip, P3 Pareto + arms."""
+    import shutil
+    import tempfile
+
+    from playwright.sync_api import expect
+
+    root = Path(tempfile.mkdtemp(prefix="experiment-browser-"))
+    base = stop = context = None
+    try:
+        _write_experiment_fixture(root)
+        base, stop = _start_fixture_server(root)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        context.add_init_script("localStorage.setItem('ls-theme', 'light');")
+        page = context.new_page()
+        page.set_default_timeout(60000)
+        page.set_default_navigation_timeout(60000)
+        page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+
+        print("checking experiment P1")
+        page.goto(base + "/experiment", wait_until="domcontentloaded")
+        table_head = page.locator("#runs-table thead")
+        expect(table_head).to_be_visible(timeout=10_000)
+        expect(table_head).to_contain_text(re.compile(r"arm", re.I),
+                                          timeout=10_000)
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-p1.png"))
+
+        print("checking experiment P2")
+        page.goto(base + "/experiment/run?run=" + _EXPERIMENT_RUN,
+                  wait_until="domcontentloaded")
+        gpu_card = page.locator("#gpu-card")
+        expect(gpu_card).to_be_visible(timeout=10_000)
+        for unit in ("%", "GB", "°C"):
+            expect(gpu_card).to_contain_text(re.compile(re.escape(unit), re.I),
+                                            timeout=10_000)
+        expect(page.locator("#chart-gpu svg")).to_be_visible(timeout=10_000)
+        expect(page.locator("#stage-pipeline .stage-chip").first
+               ).to_be_visible(timeout=10_000)
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-p2.png"))
+
+        print("checking experiment P3")
+        page.goto(base + "/experiment/compare", wait_until="domcontentloaded")
+        expect(page.locator("#pareto-chart svg")).to_be_visible(timeout=10_000)
+        for arm in ("A1", "A3"):
+            expect(page.locator(
+                '#compare-table tbody tr[data-arm="%s"]' % arm)
+            ).to_be_visible(timeout=10_000)
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-p3.png"))
+        print("experiment pages OK: P1 table header, P2 GPU card %/GB/°C + SVG "
+              "chart + stage chip, P3 Pareto SVG + one row per arm")
+    finally:
+        if context is not None:
+            context.close()
+        if stop is not None:
+            stop()
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def experiment_main():
+    """--experiment-only: just the hermetic P1/P2/P3 check."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path=CHROME)
+        try:
+            shot_dir = Path(__file__).resolve().parent.parent / "reports" / "figures"
+            shot_dir.mkdir(parents=True, exist_ok=True)
+            check_experiment_pages(browser, shot_dir)
+        finally:
+            browser.close()
+
+
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=CHROME)
@@ -467,4 +699,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--experiment-only" in sys.argv[1:]:
+        experiment_main()
+    else:
+        # The experiment pages are hermetic (tmp fixture + in-process server),
+        # so they run in every invocation, before the live-server sweep.
+        experiment_main()
+        main()

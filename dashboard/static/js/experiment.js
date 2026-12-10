@@ -1,0 +1,82 @@
+// dashboard/static/js/experiment.js — shared helpers for the experiment pages.
+// dashboard/format.py is the one source of truth for display strings: the API
+// preformats every value it sends and the pages print those strings unchanged.
+// The helpers below exist only for aggregates the browser derives itself
+// (min/avg/max, throughput, GPU-hours) and mirror the same rules exactly.
+(function () {
+  "use strict";
+  const { escapeHtml: esc } = window.Dash;
+  const DASH = "—";
+
+  // Mirrors format.fmt_pct100: the 0-100 scale with one decimal.
+  function fmtPct100(percent) {
+    return percent == null || !isFinite(percent) ? DASH : percent.toFixed(1) + "%";
+  }
+
+  // Mirrors format.fmt_temp: nearest integer, halves away from zero.
+  function fmtTemp(celsius) {
+    if (celsius == null || !isFinite(celsius)) return DASH;
+    const rounded = celsius < 0
+      ? -Math.floor(-celsius + 0.5) : Math.floor(celsius + 0.5);
+    return rounded + " °C";
+  }
+
+  // Mirrors format.fmt_bytes for a MiB input (the store's unit): 1024-based.
+  function fmtMemory(mb) {
+    if (mb == null || !isFinite(mb)) return DASH;
+    const units = [[1, "B"], [1024, "KB"], [1024 ** 2, "MB"],
+      [1024 ** 3, "GB"], [1024 ** 4, "TB"], [1024 ** 5, "PB"]];
+    const size = mb * 1024 ** 2;
+    let exponent = 0;
+    while (exponent < units.length - 1 && size >= units[exponent + 1][0]) exponent += 1;
+    while (exponent < units.length - 1 &&
+           parseFloat((size / units[exponent][0]).toFixed(1)) >= 1024) exponent += 1;
+    return (size / units[exponent][0]).toFixed(1) + " " + units[exponent][1];
+  }
+
+  // GPU-hours for the overview card: no API aggregate exists, so this is the
+  // one place the pages round a sum themselves.
+  function fmtHours(seconds) {
+    return (seconds / 3600).toFixed(1) + " h";
+  }
+
+  function chip(word, state) {
+    return '<span class="chip" data-state="' + esc(state) + '">' +
+      '<span class="shape" aria-hidden="true">' + esc(chipShape(state)) + "</span>" +
+      esc(word) + "</span>";
+  }
+
+  function chipShape(state) {
+    if (state === "down" || state === "error") return "✕";
+    if (state === "flight" || state === "running" || state === "warning") return "▲";
+    if (state === "verdict") return "□";
+    return "●";
+  }
+
+  // Map a series onto an SVG plot box; values keep their own units.
+  function plot(values, options) {
+    const opts = options || {};
+    const width = opts.width || 300;
+    const height = opts.height || 80;
+    const clean = values.filter((value) => value != null && isFinite(value));
+    if (!clean.length) return "";
+    const min = opts.min == null ? Math.min.apply(null, clean) : opts.min;
+    const max = opts.max == null ? Math.max.apply(null, clean) : opts.max;
+    const span = (max - min) || 1;
+    return values.map((value, index) => {
+      if (value == null || !isFinite(value)) return null;
+      const x = values.length < 2 ? width / 2 : (index / (values.length - 1)) * width;
+      const y = height - ((value - min) / span) * height;
+      return x.toFixed(1) + "," + y.toFixed(1);
+    }).filter(Boolean).join(" ");
+  }
+
+  function mean(values) {
+    const clean = values.filter((value) => value != null && isFinite(value));
+    return clean.length ? clean.reduce((sum, value) => sum + value, 0) / clean.length : null;
+  }
+
+  window.Experiment = {
+    DASH, fmtPct100, fmtTemp, fmtMemory, fmtHours, chip, plot, mean,
+  };
+})();

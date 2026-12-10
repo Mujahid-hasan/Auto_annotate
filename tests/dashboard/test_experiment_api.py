@@ -16,6 +16,7 @@ import asyncio
 import io
 import json
 import os
+import re
 import threading
 import time
 from types import SimpleNamespace
@@ -311,13 +312,40 @@ def test_runs_lists_rows_with_the_plan_schema(run):
     response = client.get("/api/experiment/runs")
     assert response.status_code == 200
     [row] = response.json()
-    assert set(row) == {"run_id", "arm", "split", "status", "frames_done",
-                        "frames_total", "elapsed_s", "eta_s", "stage"}
+    # The plan's schema plus the additive fields (started_at/exit_code and the
+    # preformatted display block); nothing documented was removed or renamed.
+    assert {"run_id", "arm", "split", "status", "frames_done", "frames_total",
+            "elapsed_s", "eta_s", "stage"} <= set(row)
     assert row["run_id"] == RUN_ID
     assert row["arm"] == "A3"
     assert row["split"] == "pilot"
     assert row["status"] == "done"
     assert row["frames_done"] == row["frames_total"] == 2
+
+
+def test_runs_rows_carry_display_strings(run):
+    """Every displayed number is preformatted by the API (plan 7.4)."""
+    [row] = client.get("/api/experiment/runs").json()
+    display = row["display"]
+    assert display["frames"] == "2/2"
+    assert display["progress_pct"] == "100.0%"
+    # The finished run's elapsed is the summary wall time: 456.7 s.
+    assert display["elapsed"] == "00:07:36"
+    assert display["eta"] == "—"
+    assert display["stage"] == "—"
+    assert display["exit_code"] == "0"
+
+
+def test_display_never_leaks_nan_or_none():
+    """Malformed rows degrade to an em dash, never "nan%" or "None"."""
+    display = experiment_api._stats_display({
+        "seq": 1, "gpu": {"util_pct": float("nan"), "mem_used_mb": None},
+        "cpu_pct": None, "ram_used_mb": "x", "elapsed_s": None})
+    text = json.dumps(display)
+    assert "nan" not in text.lower() and "None" not in text
+    assert display["gpu"]["util"] == "—"
+    assert display["gpu"]["vram"] == "— / —"
+    assert display["elapsed"] == "—"
 
 
 def test_run_detail_returns_run_json_last_stats_and_summary(run):
@@ -330,6 +358,43 @@ def test_run_detail_returns_run_json_last_stats_and_summary(run):
     assert body["run"]["arm"] == "A3"
     assert body["last_stats"]["seq"] == 3
     assert body["summary"]["exit_status"] == "ok"
+
+
+def test_run_detail_display_has_units_for_every_hardware_card(run):
+    """P2 cards print API strings: % for util/cpu, GB for VRAM/RAM, °C for temp."""
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
+    assert display["config_sha"] == "a" * 8
+    assert display["git_sha"] == "b" * 8
+    assert display["started_at"] == "2026-12-09T14:03:22Z"
+    assert display["frames"] == "2/2"
+    assert display["elapsed"] == "00:07:36"
+    hardware = display["hardware"]
+    assert hardware["gpu"]["util"] == "87.0%"
+    assert hardware["gpu"]["temp"] == "71 °C"
+    assert hardware["gpu"]["temp_level"] == "warning"
+    assert hardware["gpu"]["power"] == "220 W"
+    # 15234 MiB / 24564 MiB -> 14.9 GiB / 24.0 GiB
+    assert hardware["gpu"]["vram"] == "14.9 GB / 24.0 GB"
+    assert hardware["gpu"]["vram_fill"] == "62.0%"
+    assert hardware["ram"]["text"] == "17.8 GB / 32.0 GB"
+    assert hardware["cpu"]["text"] == "35.2%"
+    assert display["last_stats"]["gpu"]["util"] == "87.0%"
+    assert display["summary"]["gpu_time"] == "00:02:03"
+    by_stage = {row["stage"]: row for row in display["summary"]["stages"]}
+    assert by_stage["detect"]["per_frame"] == "4100.0 ms/frame"
+    assert display["summary"]["per_class"] == [
+        {"class": "person", "candidates": "14", "accepted": "8"}]
+
+
+def test_run_detail_display_probe_failure_is_unavailable_not_500(run, monkeypatch):
+    class Broken:
+        def snapshot(self):
+            raise RuntimeError("no psutil")
+
+    monkeypatch.setattr(experiment_api, "PROBE", Broken())
+    response = client.get(f"/api/experiment/runs/{RUN_ID}")
+    assert response.status_code == 200
+    assert response.json()["display"]["hardware"]["gpu"] is None
 
 
 def test_run_detail_reads_only_a_bounded_stats_tail(run, monkeypatch):
@@ -437,6 +502,11 @@ def test_stream_yields_data_events_and_closes_on_a_finished_run(run):
     assert {"stats", "event"} <= {payload["type"] for payload in payloads}
     assert any(payload["row"]["seq"] == 0
                for payload in payloads if payload["type"] == "event")
+    stats_payloads = [payload for payload in payloads
+                      if payload["type"] == "stats"]
+    assert stats_payloads and all("display" in payload
+                                  for payload in stats_payloads)
+    assert stats_payloads[-1]["display"]["gpu"]["util"] == "87.0%"
     assert payloads[-1] == {"type": "done"}
 
 
@@ -586,6 +656,22 @@ def test_compare_joins_scored_results_per_arm(run):
     assert row["bars"]["B1"]["pass"] is True
 
 
+def test_compare_rows_carry_display_strings(run):
+    [row] = client.get("/api/experiment/compare").json()
+    display = row["display"]
+    assert display["micro_f1"] == "84.0%"
+    assert display["micro_f1_ci"] == "[72.0%, 91.0%]"
+    assert display["mean_iou"] == "71.0%"
+    assert display["gpu_s_per_frame"] == "61.7 s"
+    assert display["peak_vram"] == "14.9 GB"
+    assert display["usd_per_1k_frames"] == "—"
+    assert display["per_class"]["person"]["recall"] == "80.0%"
+    assert display["per_class"]["person"]["recall_fill"] == "80.0%"
+    assert [bar["text"] for bar in display["bars"]] == [
+        "B1 PASS", "B2 PASS", "B3 PASS", "B5 FAIL"]
+    assert [bar["pass"] for bar in display["bars"]] == [True, True, True, False]
+
+
 def test_compare_skips_runs_without_results(run):
     (run.run_dir / "results.json").unlink()
     assert client.get("/api/experiment/compare").json() == []
@@ -628,7 +714,20 @@ def test_system_live_has_the_documented_keys():
     response = client.get("/api/system/live")
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"gpu", "ram", "cpu_pct"}
+    assert {"gpu", "ram", "cpu_pct"} <= set(body)
     assert set(body["gpu"]) == {"util_pct", "mem_used_mb", "mem_total_mb",
                                 "temp_c", "power_w"}
     assert set(body["ram"]) == {"used_mb", "total_mb"}
+
+
+def test_system_live_carries_display_strings():
+    body = client.get("/api/system/live").json()
+    display = body["display"]
+    assert display["gpu"]["util"] == "87.0%"
+    assert display["gpu"]["temp"] == "71 °C"
+    assert display["gpu"]["power"] == "220 W"
+    assert display["gpu"]["vram"] == "14.9 GB / 24.0 GB"
+    assert display["ram"]["text"] == "17.8 GB / 32.0 GB"
+    assert display["cpu"]["text"] == "35.2%"
+    assert body["disk"]["free_mb"] >= 0
+    assert re.search(r"\d\.\d (B|KB|MB|GB|TB)$", display["disk"]["free"])

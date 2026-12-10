@@ -1,0 +1,105 @@
+/* dashboard/static/css/experiment.css — the experiment views (P1/P2/P3).
+   Structure only; colours come from tokens.css like every other page. */
+
+/* Filters and links */
+.exp-filters { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 0 0 12px; }
+.exp-filters label { color: var(--dim); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .08em; }
+.exp-filters select { display: block; margin-top: 4px; background: var(--raised);
+  color: var(--text); border: 1px solid var(--edge); padding: 4px 6px; font: inherit; }
+.exp-link { color: var(--accent); text-decoration: none; }
+.exp-link:hover { text-decoration: underline; }
+.exp-check { text-transform: none; letter-spacing: 0; display: inline-flex; gap: 6px;
+  align-items: center; }
+
+/* P1 progress cell */
+.exp-progress .bar-track { min-width: 90px; }
+.exp-progress .muted { font-size: 10px; }
+
+/* P2 header */
+.exp-header { border-top: 2px solid var(--text); border-bottom: 1px solid var(--edge);
+  padding: 10px 0 12px; margin-bottom: 16px; }
+.exp-title { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.exp-title h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.exp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.exp-header-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px 16px; margin-top: 10px; align-items: end; }
+
+/* P2 hardware cards */
+.exp-hw-grid { display: grid; gap: 8px; margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.exp-card { background: var(--surface); border: 1px solid var(--edge); padding: 8px 10px;
+  min-width: 0; }
+.exp-card h3 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--dim); }
+.hw-value { font-size: 26px; line-height: 1.1; overflow-wrap: anywhere; }
+.hw-sub { font-size: 11px; color: var(--dim); min-height: 1.2em; }
+.hw-sub[data-level="warning"] { color: var(--amber); }
+.hw-sub[data-level="error"] { color: var(--rose); }
+.hw-range { font-size: 10px; margin-top: 4px; min-height: 1.2em; }
+.exp-card .bar-track { margin: 6px 0; height: 10px; }
+.exp-card .spark { width: 100%; height: 26px; display: block; }
+.exp-card .spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+
+/* P2 stage pipeline */
+.exp-section { margin-bottom: 22px; }
+.exp-section h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--dim); }
+.stage-pipeline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  border-top: 1px solid var(--edge); padding-top: 10px; }
+.stage-chip { display: inline-flex; flex-direction: column; gap: 1px; min-width: 62px;
+  border: 1px solid var(--edge); background: var(--raised); padding: 4px 7px;
+  font-size: 11px; }
+.stage-chip .shape { font-size: 11px; }
+.stage-chip[data-state="done"] .shape { color: var(--emerald); }
+.stage-chip[data-state="running"] { outline: 2px solid var(--accent); }
+.stage-chip[data-state="running"] .shape { color: var(--amber); }
+.stage-chip[data-state="pending"] { opacity: .55; }
+.stage-chip[data-state="skipped"] { opacity: .45; text-decoration: line-through; }
+.stage-name { font-weight: 600; }
+.stage-state { color: var(--dim); font-size: 10px; text-transform: uppercase;
+  letter-spacing: .06em; }
+.stage-ms { color: var(--dim); font-size: 10px; }
+.stage-arrow { color: var(--dim); }
+
+/* P2/P3 charts */
+.exp-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 8px; }
+.exp-charts-wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.exp-chart { margin: 0; background: var(--surface); border: 1px solid var(--edge);
+  padding: 8px 10px; min-width: 0; }
+.exp-chart figcaption { margin-bottom: 6px; font-size: 11px; }
+.exp-chart svg { width: 100%; height: auto; display: block; }
+.exp-chart .chart-line { stroke: var(--accent); }
+.exp-chart .exp-vram { stroke: var(--violet); }
+.exp-chart .exp-temp { stroke: var(--amber); }
+.exp-chart .exp-rate { stroke: var(--emerald); }
+
+/* P2 preview + counts */
+.exp-preview { margin: 0 0 10px; }
+.exp-preview img { max-width: 100%; border: 1px solid var(--edge); display: block; }
+.exp-preview figcaption { font-size: 10px; margin-top: 3px; }
+
+/* P2 log */
+.exp-log-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--edge); }
+.exp-log-wrap table.data th { position: sticky; top: 0; background: var(--surface); }
+
+/* P3 Pareto */
+.pareto-point circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.pareto-point[data-dominated="true"] circle { fill: var(--dim); opacity: .45; }
+.pareto-point[data-dominated="true"] .pareto-label { fill: var(--dim); }
+.pareto-label { font-size: 12px; font-weight: 600; fill: var(--text); }
+
+/* P3 recall bars + bar badges */
+.recall-row { grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto;
+  margin-bottom: 4px; font-size: 11px; }
+.recall-label { color: var(--dim); overflow-wrap: anywhere; }
+.exp-badges { display: flex; flex-wrap: wrap; gap: 3px; }
+.bar-badge { border: 1px solid var(--edge); padding: 0 5px; font-size: 10px;
+  white-space: nowrap; }
+.bar-badge[data-pass="true"] { border-color: var(--emerald); color: var(--emerald); }
+.bar-badge[data-pass="false"] { border-color: var(--rose); color: var(--rose); }
+
+@media (max-width: 900px) {
+  .exp-hw-grid, .exp-charts, .exp-charts-wide { grid-template-columns: 1fr; }
+}

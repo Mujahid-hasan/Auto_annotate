@@ -466,3 +466,35 @@ async def api_workflow_execute(name: str, payload: dict):
             payload.get("confirm") is True, config.EVENTS_PATH)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+# --- Experiment dashboard pages (Phase 6, Task 6.4) -------------------------
+# The experiment views answer questions about one experiment, not about the
+# day-to-day control panel, so they stay out of the operator-console
+# navigation and live in their own directory: dashboard/static is the
+# operator console's page manifest (one static page per routes.PAGES entry).
+# The mapping is server-side only, so a request can never choose a file.
+EXPERIMENT_PAGES_DIR = config.DASHBOARD_DIR / "experiment_pages"
+EXPERIMENT_PAGE_FILES = {
+    "/experiment": "experiment.html",
+    "/experiment/run": "experiment_run.html",
+    "/experiment/compare": "experiment_compare.html",
+}
+
+
+def _experiment_page(filename: str):
+    """Serve one allowlisted experiment page."""
+    if filename not in EXPERIMENT_PAGE_FILES.values():
+        raise ValueError("page not allowlisted")
+    return FileResponse(EXPERIMENT_PAGES_DIR / filename)
+
+
+def _experiment_route(filename: str):
+    def endpoint():
+        return _experiment_page(filename)
+    return endpoint
+
+
+for _route, _filename in EXPERIMENT_PAGE_FILES.items():
+    app.add_api_route(_route, _experiment_route(_filename), methods=["GET"],
+                      include_in_schema=False)

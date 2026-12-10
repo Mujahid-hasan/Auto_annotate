@@ -66,8 +66,10 @@ import asyncio
 import atexit
 import io
 import json
+import logging
 import math
 import re
+import shutil
 import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -78,8 +80,10 @@ from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse
 from PIL import Image, ImageDraw, ImageFont
 
-from dashboard import config, experiment_store
+from dashboard import config, experiment_store, format as fmt
 from dashboard.system_probe import SystemProbe
+
+logger = logging.getLogger(__name__)
 
 # --- Settings (module attributes: tests redirect them to tmp_path) ----------
 
@@ -135,6 +139,251 @@ def _read_jsonl_since(path: Path, since: int) -> list[dict]:
         if isinstance(seq, int) and not isinstance(seq, bool) and seq > since:
             rows.append(row)
     return rows
+
+
+# --- Display strings --------------------------------------------------------
+# The plan's rule (7.4): the API preformats every number and the UI prints the
+# string unchanged, so a value can never look different on two pages. These
+# helpers build that display layer with dashboard.format as the one source of
+# truth; the raw values stay in the payload untouched (the UI may still need
+# them for geometry, e.g. chart point positions).
+
+DASH = "—"
+
+
+def _finite(value: object) -> float | None:
+    """A real finite number, or None (bools, strings and NaN are not numbers)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _duration(seconds: object) -> str:
+    value = _finite(seconds)
+    return fmt.fmt_duration(value) if value is not None else DASH
+
+
+def _seconds(value: object) -> str:
+    number = _finite(value)
+    return f"{number:.1f} s" if number is not None else DASH
+
+
+def _pct100(percent: object) -> str:
+    value = _finite(percent)
+    return fmt.fmt_pct100(value) if value is not None else DASH
+
+
+def _pct(fraction: object) -> str:
+    value = _finite(fraction)
+    return fmt.fmt_pct(value) if value is not None else DASH
+
+
+def _temp(celsius: object) -> str:
+    value = _finite(celsius)
+    return fmt.fmt_temp(value) if value is not None else DASH
+
+
+def _memory(mb: object) -> str:
+    """MiB (the store and probe unit) as a human size: the plan's GB is GiB."""
+    value = _finite(mb)
+    return fmt.fmt_bytes(value * 1024**2) if value is not None else DASH
+
+
+def _memory_pair(used_mb: object, total_mb: object) -> str:
+    return f"{_memory(used_mb)} / {_memory(total_mb)}"
+
+
+def _fill(used: object, total: object) -> str:
+    """A CSS-ready fill width, clamped; "0.0%" when the values are unknown."""
+    used_value, total_value = _finite(used), _finite(total)
+    if used_value is None or total_value is None or total_value <= 0:
+        return "0.0%"
+    return fmt.fmt_pct100(min(100.0, max(0.0, used_value / total_value * 100)))
+
+
+def _power(watts: object) -> str:
+    value = _finite(watts)
+    return f"{value:.0f} W" if value is not None else DASH
+
+
+def _temp_level(celsius: object) -> str:
+    """The plan's temperature bands: neutral < 70, warning 70-82, error > 82."""
+    value = _finite(celsius)
+    if value is None:
+        return "unknown"
+    if value > 82:
+        return "error"
+    return "warning" if value >= 70 else "neutral"
+
+
+def _text(value: object) -> str:
+    return DASH if value is None or value == "" else str(value)
+
+
+def _short_sha(value: object, length: int = 8) -> str:
+    return value[:length] if isinstance(value, str) and value else DASH
+
+
+def _disk_usage() -> tuple[float, float] | None:
+    """(free, total) MiB of the dashboard's drive, or None when unreadable."""
+    try:
+        usage = shutil.disk_usage(config.REPO)
+    except OSError:
+        return None
+    return usage.free / 1024**2, usage.total / 1024**2
+
+
+def _gpu_display(gpu: object) -> dict | None:
+    """One GPU reading as display strings; None stays None (never a fake 0)."""
+    if not isinstance(gpu, dict):
+        return None
+    used, total = gpu.get("mem_used_mb"), gpu.get("mem_total_mb")
+    return {
+        "util": _pct100(gpu.get("util_pct")),
+        "util_fill": _fill(gpu.get("util_pct"), 100),
+        "vram": _memory_pair(used, total),
+        "vram_used": _memory(used),
+        "vram_total": _memory(total),
+        "vram_fill": _fill(used, total),
+        "temp": _temp(gpu.get("temp_c")),
+        "temp_level": _temp_level(gpu.get("temp_c")),
+        "power": _power(gpu.get("power_w")),
+    }
+
+
+def _probe_snapshot() -> dict:
+    """One probe sample; a probe failure degrades to "unavailable", never 500."""
+    try:
+        return PROBE.snapshot()
+    except Exception:
+        logger.warning("hardware probe failed", exc_info=True)
+        return {"gpu": None, "ram": {}, "cpu_pct": None}
+
+
+def _hardware_display(snapshot: dict) -> dict:
+    """The live probe as display strings."""
+    ram = snapshot.get("ram") if isinstance(snapshot.get("ram"), dict) else {}
+    disk = snapshot.get("disk") if isinstance(snapshot.get("disk"), dict) else {}
+    free, total = disk.get("free_mb"), disk.get("total_mb")
+    disk_used = total - free if free is not None and total is not None else None
+    return {
+        "gpu": _gpu_display(snapshot.get("gpu")),
+        "ram": {
+            "text": _memory_pair(ram.get("used_mb"), ram.get("total_mb")),
+            "used": _memory(ram.get("used_mb")),
+            "total": _memory(ram.get("total_mb")),
+            "fill": _fill(ram.get("used_mb"), ram.get("total_mb")),
+        },
+        "cpu": {
+            "text": _pct100(snapshot.get("cpu_pct")),
+            "fill": _fill(snapshot.get("cpu_pct"), 100),
+        },
+        "disk": {
+            "text": _memory_pair(disk_used, total),
+            "free": _memory(free),
+            "total": _memory(total),
+            "fill": _fill(disk_used, total),
+        },
+    }
+
+
+def _run_display(info: experiment_store.RunInfo) -> dict:
+    """The P1 row / shared header values, formatted once."""
+    return {
+        "frames": f"{info.frames_done}/{info.frames_total}",
+        "progress_pct": _fill(info.frames_done, info.frames_total),
+        "elapsed": _duration(info.elapsed_s),
+        "eta": _duration(info.eta_s),
+        "stage": info.stage or DASH,
+        "exit_code": DASH if info.exit_code is None else str(info.exit_code),
+    }
+
+
+def _stats_display(row: dict | None) -> dict | None:
+    """One stats row as the cards' current values."""
+    if not isinstance(row, dict):
+        return None
+    return {
+        "ts": _text(row.get("ts")),
+        "stage": row.get("stage") or DASH,
+        "frame": f"{_text(row.get('frame_idx'))}/{_text(row.get('frames_total'))}",
+        "gpu": _gpu_display(row.get("gpu")),
+        "cpu": _pct100(row.get("cpu_pct")),
+        "ram": _memory_pair(row.get("ram_used_mb"), row.get("ram_total_mb")),
+        "elapsed": _duration(row.get("elapsed_s")),
+        "eta": _duration(row.get("eta_s")),
+    }
+
+
+def _summary_display(summary: dict) -> dict:
+    """The final totals and per-stage averages."""
+    stage_ms = summary.get("stage_ms")
+    stage_ms = stage_ms if isinstance(stage_ms, dict) else {}
+    frames = _finite(summary.get("frames_done"))
+    stages = []
+    for name, total in stage_ms.items():
+        milliseconds = _finite(total)
+        if milliseconds is None:
+            continue
+        per_frame = milliseconds / frames if frames else None
+        stages.append({
+            "stage": name,
+            "total": f"{milliseconds:.0f} ms",
+            "per_frame": f"{per_frame:.1f} ms/frame" if per_frame is not None else DASH,
+        })
+    per_class = summary.get("per_class")
+    per_class = per_class if isinstance(per_class, dict) else {}
+    return {
+        "gpu_time": _duration(summary.get("gpu_s_total")),
+        "wall_time": _duration(summary.get("wall_s_total")),
+        "peak_vram": _memory(summary.get("peak_vram_mb")),
+        "stages": stages,
+        "per_class": [
+            {"class": name,
+             "candidates": _text(metrics.get("candidates")),
+             "accepted": _text(metrics.get("accepted"))}
+            for name, metrics in per_class.items() if isinstance(metrics, dict)
+        ],
+    }
+
+
+def _compare_display(row: dict) -> dict:
+    """The P3 table cells and recall bars, formatted once."""
+    per_class = row.get("per_class")
+    per_class = per_class if isinstance(per_class, dict) else {}
+    tightness = row.get("tightness")
+    tightness = tightness if isinstance(tightness, dict) else {}
+    cost = row.get("cost")
+    cost = cost if isinstance(cost, dict) else {}
+    bars = row.get("bars")
+    bars = bars if isinstance(bars, dict) else {}
+    interval = row.get("micro_f1_ci")
+    interval_text = (f"[{_pct(interval[0])}, {_pct(interval[1])}]"
+                     if isinstance(interval, list) and len(interval) == 2 else DASH)
+    median = _finite(tightness.get("median"))
+    usd = _finite(cost.get("usd_per_1k_frames"))
+    return {
+        "micro_f1": _pct(row.get("micro_f1")),
+        "micro_f1_ci": interval_text,
+        "mean_iou": _pct(row.get("mean_iou")),
+        "tightness_median": f"{median:.2f}" if median is not None else DASH,
+        "tightness_in_range": _pct(tightness.get("in_range_share")),
+        "gpu_s_per_frame": _seconds(cost.get("gpu_s_per_frame")),
+        "wall_s_per_frame": _seconds(cost.get("wall_s_per_frame")),
+        "peak_vram": _memory(cost.get("peak_vram_mb")),
+        "usd_per_1k_frames": fmt.fmt_rate(usd) if usd is not None else DASH,
+        "per_class": {
+            name: {"precision": _pct(metrics.get("precision")),
+                   "recall": _pct(metrics.get("recall")),
+                   "recall_fill": _fill(metrics.get("recall"), 1),
+                   "f1": _pct(metrics.get("f1"))}
+            for name, metrics in per_class.items() if isinstance(metrics, dict)
+        },
+        "bars": [{"name": name, "pass": (bar or {}).get("pass") is True,
+                  "text": f"{name} {'PASS' if (bar or {}).get('pass') is True else 'FAIL'}"}
+                 for name, bar in sorted(bars.items()) if isinstance(bar, dict)],
+    }
 
 
 # --- Containment ------------------------------------------------------------
@@ -249,7 +498,12 @@ def _stats_since(run_dir: Path, since: int) -> list[dict]:
 
 @router.get("/api/experiment/runs")
 def api_runs() -> list[dict]:
-    """The P1 run table, newest first (RunInfo already owns the ordering)."""
+    """The P1 run table, newest first (RunInfo already owns the ordering).
+
+    Every number is still here raw (the page sums elapsed seconds for its
+    GPU-hours card) and the ``display`` block carries the formatted strings
+    the table and chips print.
+    """
     return [
         {
             "run_id": info.run_id,
@@ -261,6 +515,9 @@ def api_runs() -> list[dict]:
             "elapsed_s": info.elapsed_s,
             "eta_s": info.eta_s,
             "stage": info.stage,
+            "started_at": info.started_at,
+            "exit_code": info.exit_code,
+            "display": _run_display(info),
         }
         for info in experiment_store.list_runs(OUT_ROOT)
     ]
@@ -297,8 +554,13 @@ def _stream_tailers(
 
 def _drain_sync(stats: experiment_store.JsonlTailer,
                 events: experiment_store.JsonlTailer) -> list[dict]:
-    """Everything appended since the last drain, stats first, tagged by kind."""
-    payloads = [{"type": "stats", "row": row} for row in stats.read()]
+    """Everything appended since the last drain, stats first, tagged by kind.
+
+    Stats payloads also carry the row's formatted ``display`` block so the
+    live cards print API strings, exactly like the one-shot endpoints.
+    """
+    payloads = [{"type": "stats", "row": row, "display": _stats_display(row)}
+                for row in stats.read()]
     payloads.extend({"type": "event", "row": row} for row in events.read())
     return payloads
 
@@ -366,7 +628,11 @@ def api_run(run_id: str) -> dict:
     if info is None:
         raise HTTPException(
             status_code=404, detail=f"unknown run {run_id!r}")
+    meta = _run_meta(run_dir)
     summary = _read_json(run_dir / "summary.json")
+    summary = summary if isinstance(summary, dict) else None
+    # Bounded tail read: the detail needs one row, not the whole stream.
+    last_stats = experiment_store.last_stats_row(run_dir)
     return {
         "run_id": info.run_id,
         "arm": info.arm,
@@ -379,10 +645,20 @@ def api_run(run_id: str) -> dict:
         "eta_s": info.eta_s,
         "stage": info.stage,
         "exit_code": info.exit_code,
-        "run": _run_meta(run_dir),
-        # Bounded tail read: the detail needs one row, not the whole stream.
-        "last_stats": experiment_store.last_stats_row(run_dir),
-        "summary": summary if isinstance(summary, dict) else None,
+        "run": meta,
+        "last_stats": last_stats,
+        "summary": summary,
+        "display": {
+            "config_sha": _short_sha(meta.get("config_sha256")),
+            "git_sha": _short_sha(meta.get("git_sha")),
+            "started_at": info.started_at or DASH,
+            "arm": info.arm or DASH,
+            "split": info.split or DASH,
+            **_run_display(info),
+            "hardware": _hardware_display(_probe_snapshot()),
+            "last_stats": _stats_display(last_stats),
+            "summary": _summary_display(summary) if summary else None,
+        },
     }
 
 
@@ -403,7 +679,7 @@ def api_compare() -> list[dict]:
         ci = micro.get("ci")
         f1_ci = ci.get("f1") if isinstance(ci, dict) else {}
         f1_ci = f1_ci if isinstance(f1_ci, dict) else {}
-        rows.append({
+        row = {
             "run_id": info.run_id,
             "arm": info.arm,
             "split": info.split,
@@ -415,7 +691,9 @@ def api_compare() -> list[dict]:
             "per_class": results.get("per_class"),
             "cost": results.get("cost"),
             "bars": results.get("bars"),
-        })
+        }
+        row["display"] = _compare_display(row)
+        rows.append(row)
     rows.sort(key=lambda row: (row["arm"], row["run_id"]))
     return rows
 
@@ -423,7 +701,12 @@ def api_compare() -> list[dict]:
 @router.get("/api/system/live")
 def api_system_live() -> dict:
     """The current hardware snapshot (gpu may be None: never a fake 0)."""
-    return PROBE.snapshot()
+    snapshot = _probe_snapshot()
+    disk = _disk_usage()
+    if disk is not None:
+        snapshot["disk"] = {"free_mb": disk[0], "total_mb": disk[1]}
+    snapshot["display"] = _hardware_display(snapshot)
+    return snapshot
 
 
 # --- Preview rendering ------------------------------------------------------
