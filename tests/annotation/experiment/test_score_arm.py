@@ -277,17 +277,33 @@ def test_results_carry_bootstrap_ci_per_class_and_micro(tmp_path, bench):
     results = _score(tmp_path, bench, run_dir)
 
     # One frame: every bootstrap resample is that frame, so the CI collapses
-    # to the point estimate.
+    # to the point estimate and every draw is kept.
     person = results["per_class"]["person"]
-    assert person["ci"]["precision"] == [pytest.approx(0.4)] * 2
-    assert person["ci"]["recall"] == [pytest.approx(2 / 3)] * 2
-    assert person["ci"]["f1"] == [pytest.approx(0.5)] * 2
-    assert results["micro"]["ci"]["f1"] == [pytest.approx(0.5)] * 2
+    assert person["ci"]["precision"]["interval"] == [pytest.approx(0.4)] * 2
+    assert person["ci"]["recall"]["interval"] == [pytest.approx(2 / 3)] * 2
+    assert person["ci"]["f1"]["interval"] == [pytest.approx(0.5)] * 2
+    assert person["ci"]["f1"]["draws_kept"] == 1000
+    assert results["micro"]["ci"]["f1"]["interval"] == [pytest.approx(0.5)] * 2
     # Verified absent with no boxes: every draw is 0/0 -> undefined.
     assert results["per_class"]["telehandler"]["ci"] == {
-        "precision": None, "recall": None, "f1": None}
+        "precision": {"interval": None, "draws_kept": 0},
+        "recall": {"interval": None, "draws_kept": 0},
+        "f1": {"interval": None, "draws_kept": 0},
+    }
     # results.json stays strict JSON: no NaN/Infinity, ever.
     json.dumps(results, allow_nan=False)
+
+
+def test_results_record_the_bootstrap_parameters(tmp_path, bench):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    results = _score(tmp_path, bench, run_dir)
+
+    # The sealed artifact is self-describing: the CI numbers above can only
+    # be reproduced with these parameters.
+    assert results["bootstrap"] == {
+        "draws": 1000, "seed": 20261209, "level": 0.95}
 
 
 def test_scoring_is_deterministic(tmp_path, bench):

@@ -10,8 +10,10 @@ gold index)`` and accepted only when neither box is matched yet. The ranking
 is part of the contract - with equal IoUs the earlier prediction wins - so
 the same input always produces the same pairs.
 
-Only pure geometry lives here: no frame, no service, no file is read.
-score_arm.py feeds these functions from the run artifacts.
+Everything here is pure and in-memory - matching geometry, the metric
+aggregates and the frame bootstrap for their CIs - so no frame, no service
+and no file is ever read. score_arm.py feeds these functions from the run
+artifacts.
 """
 from __future__ import annotations
 
@@ -37,6 +39,10 @@ SIZE_BUCKETS = ("small", "medium", "large")
 BOOTSTRAP_DRAWS = 1000
 BOOTSTRAP_SEED = 20261209
 CI_LEVEL = 0.95
+
+# A percentile interval needs at least two kept draws to express any
+# spread: with one draw it is zero-width by construction, not evidence.
+MIN_CI_DRAWS = 2
 
 
 @dataclass(frozen=True)
@@ -103,6 +109,21 @@ class FrameCounts:
             return NotImplemented
         return FrameCounts(self.tp + other.tp, self.fp + other.fp,
                            self.fn + other.fn)
+
+
+@dataclass(frozen=True)
+class BootstrapCI:
+    """One metric's percentile interval and the draws behind it.
+
+    ``interval`` is None when fewer than MIN_CI_DRAWS draws kept a defined
+    value: a "95% CI" computed from one draw is false certainty, so it is
+    suppressed rather than reported. ``draws_kept`` stays visible either
+    way - the interval is conditional on those draws, and a consumer may
+    apply its own stricter rule.
+    """
+
+    interval: tuple[float, float] | None
+    draws_kept: int
 
 
 def greedy_match(predictions: list[Det], gold: list[Det],
@@ -225,8 +246,8 @@ def percentile(values: list[float], p: float) -> float | None:
 
 def bootstrap_ci(frame_metrics: Sequence[FrameCounts],
                  n: int = BOOTSTRAP_DRAWS,
-                 seed: int = BOOTSTRAP_SEED) -> dict[str, list[float] | None]:
-    """95% percentile bootstrap CI of pooled precision/recall/F1.
+                 seed: int = BOOTSTRAP_SEED) -> dict[str, BootstrapCI]:
+    """Percentile bootstrap CI of pooled precision/recall/F1, one per metric.
 
     The frame is the unit: each draw resamples as many frames as the input
     holds, with replacement, pools their tp/fp/fn and recomputes the same
@@ -234,12 +255,16 @@ def bootstrap_ci(frame_metrics: Sequence[FrameCounts],
     and the F1 of the two - never an average of per-frame values.
 
     A draw where a metric has no denominator (no prediction for precision,
-    no gold for recall) is skipped for that metric only; a metric with no
-    defined draw at all is ``None``. The CI is the [2.5, 97.5] percentile
-    interval of the kept draws, so it never holds NaN or infinity.
+    no gold for recall) is skipped for that metric only. The interval is
+    conditional on the kept draws: it is the CI_LEVEL percentile interval -
+    the (1 - CI_LEVEL)/2 and 1 - (1 - CI_LEVEL)/2 percentiles - and it is
+    suppressed to None when fewer than MIN_CI_DRAWS draws were kept, since a
+    handful of draws cannot support a "95% CI" claim. ``draws_kept`` is
+    always reported so a heavily conditioned interval stays visible. No
+    value is ever NaN or infinite.
 
     Deterministic: a local ``random.Random(seed)`` drives every draw, so
-    the same input and seed always produce the same interval.
+    the same input and seed always produce the same intervals.
     """
     if isinstance(n, bool) or not isinstance(n, int) or n < 1:
         raise ValueError(f"n: expected a positive integer, got {n!r}")
@@ -260,11 +285,15 @@ def bootstrap_ci(frame_metrics: Sequence[FrameCounts],
         if f1_value is not None:
             samples["f1"].append(f1_value)
     tail = (1.0 - CI_LEVEL) / 2.0
-    return {
-        name: ([percentile(values, tail), percentile(values, 1.0 - tail)]
-               if values else None)
-        for name, values in samples.items()
-    }
+    result: dict[str, BootstrapCI] = {}
+    for name, values in samples.items():
+        low = percentile(values, tail)
+        high = percentile(values, 1.0 - tail)
+        interval = ((low, high)
+                    if len(values) >= MIN_CI_DRAWS
+                    and low is not None and high is not None else None)
+        result[name] = BootstrapCI(interval=interval, draws_kept=len(values))
+    return result
 
 
 def size_bucket(box_area: float) -> str:

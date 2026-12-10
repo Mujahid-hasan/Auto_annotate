@@ -8,8 +8,9 @@ against the benchmark lock (the lock's own hashes - including any
 in ``run.json``, and the sealed ``predictions.sha256`` when present), matches
 predictions to gold boxes per class (greedy one-to-one, IoU >= 0.5) and
 writes ``results.json`` with the Section 5.1 metrics (per-class and micro
-P/R/F1 each carrying its frame-bootstrap 95% CI under ``ci``), the Section
-5.2 bars pass/fail and the hashes of every consumed input.
+P/R/F1 each carrying its frame-bootstrap 95% CI under ``ci``, with the kept
+draw count and the bootstrap parameters recorded), the Section 5.2 bars
+pass/fail and the hashes of every consumed input.
 
 Manifest states decide what is scorable: a class is scored on a frame only
 when its state is ``present`` or ``verified absent``. ``unannotated`` frames
@@ -36,8 +37,9 @@ from pathlib import Path
 from vlm import area
 
 from experiment.matching import (
-    CLASSES, SIZE_BUCKETS, Det, FrameCounts, bootstrap_ci, f1, match_frame,
-    precision, recall, size_bucket, tightness, tightness_summary)
+    BOOTSTRAP_DRAWS, BOOTSTRAP_SEED, CI_LEVEL, CLASSES, SIZE_BUCKETS,
+    BootstrapCI, Det, FrameCounts, bootstrap_ci, f1, match_frame, precision,
+    recall, size_bucket, tightness, tightness_summary)
 from experiment.record import (
     validate_prediction, validate_run_meta, validate_summary,
     write_canonical_json)
@@ -408,6 +410,18 @@ def _metrics(acc: _ClassMetrics, in_range: tuple[float, float]) -> dict:
     }
 
 
+def _ci_payload(ci: dict[str, BootstrapCI]) -> dict:
+    """Serialize one bootstrap result for results.json (strict JSON only)."""
+    return {
+        name: {
+            "interval": (list(result.interval)
+                         if result.interval is not None else None),
+            "draws_kept": result.draws_kept,
+        }
+        for name, result in ci.items()
+    }
+
+
 def _merged(accumulators: dict[str, _ClassMetrics]) -> _ClassMetrics:
     """Pool the per-class counts for micro metrics and overall distributions."""
     total = _ClassMetrics()
@@ -725,7 +739,7 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
     per_class: dict[str, dict] = {}
     for cls in SORTED_CLASSES:
         row = _metrics(accumulators[cls], in_range)
-        row["ci"] = bootstrap_ci(frame_counts[cls])
+        row["ci"] = _ci_payload(bootstrap_ci(frame_counts[cls]))
         per_class[cls] = row
     overall_acc = _merged(accumulators)
     overall = _metrics(overall_acc, in_range)
@@ -738,7 +752,7 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
         "precision": micro_precision,
         "recall": micro_recall,
         "f1": f1(micro_precision, micro_recall),
-        "ci": bootstrap_ci(micro_frame_counts),
+        "ci": _ci_payload(bootstrap_ci(micro_frame_counts)),
     }
     bars = evaluate_bars(
         per_class=per_class, micro=micro,
@@ -763,6 +777,8 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
         "arm": run_meta["arm"],
         "split": run_meta["split"],
         "iou_threshold": threshold,
+        "bootstrap": {"draws": BOOTSTRAP_DRAWS, "seed": BOOTSTRAP_SEED,
+                      "level": CI_LEVEL},
         "classes": list(SORTED_CLASSES),
         "per_class": per_class,
         "micro": micro,

@@ -381,6 +381,17 @@ def test_jsonl_output_is_canonical_and_lf_only(tmp_path):
     assert line.startswith('{"level":')
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -float("inf")])
+def test_canonical_json_refuses_non_finite_numbers(tmp_path, value):
+    """Every artifact is strict JSON, so a non-finite value never lands."""
+    from experiment.record import write_canonical_json
+
+    out = tmp_path / "artifact.json"
+    with pytest.raises(ValueError, match="JSON compliant"):
+        write_canonical_json(out, {"value": value})
+    assert not out.exists()
+
+
 @pytest.mark.parametrize("run_id", ["..\\escaped", "../escaped", "has space"])
 def test_create_rejects_an_escaping_run_id(tmp_path, run_id):
     from experiment.record import RunStore

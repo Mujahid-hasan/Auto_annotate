@@ -270,8 +270,12 @@ def validate_summary(summary: dict) -> dict:
 # --- Writing ----------------------------------------------------------------
 
 def _canonical(payload: dict) -> str:
-    """Canonical JSON exactly as the plan fixes it: sorted keys."""
-    return json.dumps(payload, sort_keys=True)
+    """Canonical JSON exactly as the plan fixes it: sorted keys, strict.
+
+    ``allow_nan=False``: NaN/Infinity are not JSON, and a dashboard reader
+    would choke on them - a non-finite number is an error, never an artifact.
+    """
+    return json.dumps(payload, sort_keys=True, allow_nan=False)
 
 
 def _write_json(path: Path, payload: dict) -> None:
