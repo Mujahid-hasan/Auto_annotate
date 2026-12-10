@@ -154,6 +154,27 @@ def record_ssh_attempt(host, success, now_ts=None, state_path=None):
     return state["ssh_fallback"][host]
 
 
+def ssh_backoff_window(failures):
+    """Cooldown before the next SSH fallback: base * 2^failures, capped."""
+    return min(config.SSH_SAMPLE_COOLDOWN_S * (2 ** max(0, int(failures))),
+               config.SSH_SAMPLE_BACKOFF_MAX_S)
+
+
+def ssh_sample_allowed(host, now_ts=None, state_path=None):
+    """(allowed, retry_at): the persisted SSH budget for one host."""
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    entry = _load_state(state_path)["ssh_fallback"].get(host) or {}
+    last = _parse_ts(entry.get("last_attempt_ts"))
+    if last is None:
+        return True, None
+    retry = last.timestamp() + ssh_backoff_window(entry.get("failures") or 0)
+    reference = _parse_ts(now_ts or now())
+    if reference.timestamp() >= retry:
+        return True, None
+    return False, datetime.fromtimestamp(retry, tz=timezone.utc).isoformat()
+
+
 def _read_rows(path=None):
     """Every stored row, including legacy malformed ones. Never rewrites the file."""
     path = _path(path, config.GPU_HISTORY_PATH)

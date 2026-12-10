@@ -293,3 +293,49 @@ def test_connect_preserves_the_ssh_fallback_state(paths):
     saved = json.loads(state_path.read_text(encoding="utf-8"))
     assert saved["ssh_fallback"]["megabeast"]["failures"] == 1
     assert saved["connected"] == ["megabeast"]
+
+def test_ssh_cooldown_starts_at_double_the_base_and_names_the_retry(paths):
+    state_path = paths / "operator_state.json"
+    assert operators.ssh_sample_allowed("megabeast", state_path=state_path) == (True, None)
+    operators.record_ssh_attempt("megabeast", False,
+                                 now_ts="2026-12-10T00:00:00+00:00",
+                                 state_path=state_path)
+    allowed, retry_at = operators.ssh_sample_allowed(
+        "megabeast", now_ts="2026-12-10T00:05:00+00:00", state_path=state_path)
+    assert allowed is False
+    assert retry_at == "2026-12-10T00:20:00+00:00"  # 10 min base * 2^1
+
+
+def test_ssh_backoff_doubles_and_caps_at_two_hours(paths):
+    state_path = paths / "operator_state.json"
+    stamp = "2026-12-10T00:00:00+00:00"
+    expected = {1: 1200, 2: 2400, 3: 4800, 4: 7200, 5: 7200}
+    for failures in range(1, 6):
+        operators.record_ssh_attempt("megabeast", False, now_ts=stamp,
+                                     state_path=state_path)
+        allowed, retry_at = operators.ssh_sample_allowed(
+            "megabeast", now_ts="2026-12-10T00:00:01+00:00", state_path=state_path)
+        assert allowed is False
+        window = (operators._parse_ts(retry_at).timestamp()
+                  - operators._parse_ts(stamp).timestamp())
+        assert window == expected[failures]
+
+
+def test_ssh_success_resets_the_backoff(paths):
+    state_path = paths / "operator_state.json"
+    operators.record_ssh_attempt("megabeast", False,
+                                 now_ts="2026-12-10T00:00:00+00:00",
+                                 state_path=state_path)
+    operators.record_ssh_attempt("megabeast", True,
+                                 now_ts="2026-12-10T00:01:00+00:00",
+                                 state_path=state_path)
+    assert operators.ssh_sample_allowed(
+        "megabeast", now_ts="2026-12-10T00:12:00+00:00",
+        state_path=state_path) == (True, None)
+
+
+def test_unknown_host_is_refused(paths):
+    with pytest.raises(ValueError):
+        operators.ssh_sample_allowed("evil-host", state_path=paths / "s.json")
+    with pytest.raises(ValueError):
+        operators.record_ssh_attempt("evil-host", False, state_path=paths / "s.json")
