@@ -37,9 +37,11 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from experiment.record import validate_run_meta, validate_summary
 from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
 from lock_benchmark import sha256_of
-from score_arm import RESULTS_SCHEMA_VERSION, evaluate_bars
+from score_arm import (RESULTS_SCHEMA_VERSION, SPLIT_PARTS, cost_metrics,
+                       evaluate_bars)
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RESULTS_ROOT = ROOT / "reports" / "experiments"
@@ -47,6 +49,10 @@ DEFAULT_BARS = ROOT / "configs" / "experiments" / "bars.json"
 DEFAULT_OUT = DEFAULT_RESULTS_ROOT / "DECISION.md"
 
 RESULTS_FILE = "results.json"
+
+# The split vocabulary score_arm accepts; everything but "sealed" is listed
+# as ignored, anything else is an error.
+KNOWN_SPLITS = tuple(SPLIT_PARTS) + ("custom",)
 
 # The pre-registered gating bars (plan 5.2). B6 (cost) is recorded, never
 # gated: it ranks the arms that pass.
@@ -137,6 +143,13 @@ def _check_ci(where: str, value: object) -> None:
                 f"integer, got {kept!r}")
 
 
+def _metric(where: str, row: dict, name: str) -> None:
+    """A metric decide reads must exist - a missing key is not a null metric."""
+    if name not in row:
+        raise ValueError(f"{where}.{name}: missing")
+    _number_or_none(f"{where}.{name}", row[name])
+
+
 def _validate_results(path: Path, payload: dict) -> None:
     """Check the fields decide reads; the full schema is score_arm's."""
     schema = payload.get("schema")
@@ -159,29 +172,31 @@ def _validate_results(path: Path, payload: dict) -> None:
             raise ValueError(
                 f"{path}: per_class.{cls}: expected an object, got {row!r}")
         for metric in ("precision", "recall", "f1"):
-            _number_or_none(f"{path}: per_class.{cls}.{metric}",
-                            row.get(metric))
+            _metric(f"{path}: per_class.{cls}", row, metric)
         _check_ci(f"{path}: per_class.{cls}.ci", row.get("ci"))
     micro = payload.get("micro")
     if not isinstance(micro, dict):
         raise ValueError(f"{path}: micro: expected an object, got {micro!r}")
     for metric in ("precision", "recall", "f1"):
-        _number_or_none(f"{path}: micro.{metric}", micro.get(metric))
+        _metric(f"{path}: micro", micro, metric)
     _check_ci(f"{path}: micro.ci", micro.get("ci"))
-    _number_or_none(f"{path}: mean_iou", payload.get("mean_iou"))
+    if "mean_iou" not in payload:
+        raise ValueError(f"{path}: mean_iou: missing")
+    _number_or_none(f"{path}: mean_iou", payload["mean_iou"])
     tightness = payload.get("tightness")
     if not isinstance(tightness, dict):
         raise ValueError(
             f"{path}: tightness: expected an object, got {tightness!r}")
-    _number_or_none(f"{path}: tightness.in_range_share",
-                    tightness.get("in_range_share"))
+    _metric(f"{path}: tightness", tightness, "in_range_share")
     cost = payload.get("cost")
     if not isinstance(cost, dict):
         raise ValueError(f"{path}: cost: expected an object, got {cost!r}")
-    _number_or_none(f"{path}: cost.gpu_s_per_frame",
-                    cost.get("gpu_s_per_frame"))
-    _number_or_none(f"{path}: cost.wall_s_per_frame",
-                    cost.get("wall_s_per_frame"))
+    for name in ("gpu_s_per_frame", "wall_s_per_frame"):
+        if name not in cost:
+            raise ValueError(f"{path}: cost.{name}: missing")
+        _number_or_none(f"{path}: cost.{name}", cost[name])
+    _number_or_none(f"{path}: cost.usd_rate_per_gpu_hour",
+                    cost.get("usd_rate_per_gpu_hour"))
     bars = payload.get("bars")
     if not isinstance(bars, dict) or not bars:
         raise ValueError(
@@ -293,6 +308,38 @@ def _verify_inputs(results_path: Path, payload: dict, *, gold_dir: Path,
     return resolved
 
 
+def _cross_check_run(results_path: Path, payload: dict,
+                     inputs: dict[str, Path]) -> None:
+    """results.json must describe the run.json and summary.json it hashes.
+
+    The hashes prove the artifacts are genuine; parsing them proves the
+    numbers in results.json are theirs. Without this a hand-edited
+    results.json could flip the winner (a cheaper cost) or pull another
+    split into the decision (a relabelled split) while every hash still
+    matches.
+    """
+    run_json = inputs["run_json"]
+    run_meta = _read_json(run_json, "run metadata")
+    validate_run_meta(run_meta)
+    for name in ("run_id", "arm", "split"):
+        if run_meta[name] != payload[name]:
+            raise ValueError(
+                f"{results_path}: {name} {payload[name]!r} does not match "
+                f"{run_json} ({run_meta[name]!r})")
+
+    summary_json = inputs["summary_json"]
+    summary = _read_json(summary_json, "run summary")
+    validate_summary(summary)
+    recorded = payload["cost"]
+    recomputed = cost_metrics(summary, recorded.get("usd_rate_per_gpu_hour"))
+    for name in ("gpu_s_per_frame", "wall_s_per_frame", "peak_vram_mb",
+                 "usd_per_1k_frames", "usd_rate_per_gpu_hour"):
+        if recomputed[name] != recorded.get(name):
+            raise ValueError(
+                f"{results_path}: cost.{name} {recorded.get(name)!r} does "
+                f"not match {summary_json} ({recomputed[name]!r})")
+
+
 def _check_bars_block(path: Path, payload: dict, bars_config: dict) -> None:
     """The recorded bar evaluation must be the one bars.json produces.
 
@@ -388,6 +435,10 @@ def collect_results(results_paths, *, bars_path: Path, gold_dir: Path,
         payload = _read_json(path, "results")
         split = payload.get("split")
         if split != "sealed":
+            if split not in KNOWN_SPLITS:
+                raise ValueError(
+                    f"{path}: split: expected one of "
+                    f"{', '.join(KNOWN_SPLITS)}, got {split!r}")
             ignored.append({"path": str(path),
                             "run_id": payload.get("run_id"),
                             "split": split})
@@ -395,6 +446,7 @@ def collect_results(results_paths, *, bars_path: Path, gold_dir: Path,
         _validate_results(path, payload)
         inputs = _verify_inputs(path, payload, gold_dir=gold_dir,
                                 bars_path=bars_path)
+        _cross_check_run(path, payload, inputs)
         _check_bars_block(path, payload, bars_config)
         arm = payload["arm"]
         if arm in seen:
@@ -409,6 +461,7 @@ def collect_results(results_paths, *, bars_path: Path, gold_dir: Path,
         raise ValueError(
             f"no sealed results.json found (read {len(paths)} results "
             "file(s)) - the decision needs sealed runs (plan 5.4)")
+    ignored.sort(key=lambda row: row["path"])
     return sealed, ignored
 
 
@@ -467,10 +520,12 @@ def _bar_checks(bars: dict) -> list[dict]:
 
 
 def _nearest(checks: list[dict]) -> dict | None:
-    """The bar the arm is closest to: the worst failure, else the tightest pass.
+    """The bar the arm is closest to crossing.
 
-    A check whose metric is undefined (None) has no numeric margin, so it can
-    never be the nearest one.
+    With any failure that is the failure with the largest margin (closest to
+    passing); otherwise the passing check with the smallest margin. A check
+    whose metric is undefined (None) has no numeric margin, so it can never
+    be the nearest one.
     """
     failed = [check for check in checks if not check["pass"]]
     if failed:
@@ -652,22 +707,26 @@ def _ci_reliable(kept, draws) -> bool:
             and isinstance(draws, int) and kept >= MIN_CI_KEPT_SHARE * draws)
 
 
-def _ci_cell(entry: dict | None, draws: int) -> str:
-    """A CI quote, or an explicit statement that it is not evidence."""
+def _ci_quote(entry: dict | None, draws: int) -> str:
+    """The CI part of a sentence, or an explicit statement it is no evidence."""
     if entry is None:
-        return "CI missing"
+        return "missing"
     interval = entry.get("interval")
     kept = entry.get("draws_kept")
     kept_text = (f"{kept}/{draws} draws"
                  if isinstance(kept, int) and not isinstance(kept, bool)
                  else "draws unknown")
     if interval is None:
-        return f"CI unavailable ({kept_text})"
+        return f"unavailable ({kept_text})"
     low, high = interval
     if not _ci_reliable(kept, draws):
-        return (f"CI unreliable ({kept_text}): "
-                f"[{_fmt(low)}, {_fmt(high)}]")
+        return f"unreliable ({kept_text}): [{_fmt(low)}, {_fmt(high)}]"
     return f"[{_fmt(low)}, {_fmt(high)}]"
+
+
+def _ci_cell(entry: dict | None, draws: int) -> str:
+    """A labelled CI quote for the arms table."""
+    return f"CI {_ci_quote(entry, draws)}"
 
 
 def _unreliable_ci(summary: dict) -> list[str]:
@@ -718,7 +777,7 @@ def _portability_lines(summary: dict) -> list[str]:
     micro = summary["micro"]
     lines.append(
         f"- Evidence: micro-F1 {_fmt(micro['f1'])} with CI "
-        f"{_ci_cell(_metric_ci(micro.get('ci'), 'f1'), summary['bootstrap_draws'])}"
+        f"{_ci_quote(_metric_ci(micro.get('ci'), 'f1'), summary['bootstrap_draws'])}"
         f"; mIoU {_fmt(summary['mean_iou'])}; tightness in range "
         f"{_fmt(summary['tightness']['in_range_share'])} "
         f"(median {_fmt(summary['tightness']['median'])}, "
