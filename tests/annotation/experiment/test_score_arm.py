@@ -268,6 +268,38 @@ def test_hand_computed_fixture(tmp_path, bench):
     assert b1["pass"] is False
 
 
+# --- Bootstrap CIs ---------------------------------------------------------
+
+def test_results_carry_bootstrap_ci_per_class_and_micro(tmp_path, bench):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    results = _score(tmp_path, bench, run_dir)
+
+    # One frame: every bootstrap resample is that frame, so the CI collapses
+    # to the point estimate.
+    person = results["per_class"]["person"]
+    assert person["ci"]["precision"] == [pytest.approx(0.4)] * 2
+    assert person["ci"]["recall"] == [pytest.approx(2 / 3)] * 2
+    assert person["ci"]["f1"] == [pytest.approx(0.5)] * 2
+    assert results["micro"]["ci"]["f1"] == [pytest.approx(0.5)] * 2
+    # Verified absent with no boxes: every draw is 0/0 -> undefined.
+    assert results["per_class"]["telehandler"]["ci"] == {
+        "precision": None, "recall": None, "f1": None}
+    # results.json stays strict JSON: no NaN/Infinity, ever.
+    json.dumps(results, allow_nan=False)
+
+
+def test_scoring_is_deterministic(tmp_path, bench):
+    run_dir = _make_run(tmp_path, bench, frames=GOLDEN_FRAMES,
+                        predictions=GOLDEN_PREDICTIONS)
+
+    first = _score(tmp_path, bench, run_dir)
+    second = _score(tmp_path, bench, run_dir)
+
+    assert second == first
+
+
 # --- Manifest states -------------------------------------------------------
 
 def test_unannotated_frames_are_never_negatives(tmp_path, bench):

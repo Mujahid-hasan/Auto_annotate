@@ -7,8 +7,9 @@ against the benchmark lock (the lock's own hashes - including any
 ``--manifest``/``--references`` override - the lock hash and split recorded
 in ``run.json``, and the sealed ``predictions.sha256`` when present), matches
 predictions to gold boxes per class (greedy one-to-one, IoU >= 0.5) and
-writes ``results.json`` with the Section 5.1 metrics, the Section 5.2 bars
-pass/fail and the hashes of every consumed input.
+writes ``results.json`` with the Section 5.1 metrics (per-class and micro
+P/R/F1 each carrying its frame-bootstrap 95% CI under ``ci``), the Section
+5.2 bars pass/fail and the hashes of every consumed input.
 
 Manifest states decide what is scorable: a class is scored on a frame only
 when its state is ``present`` or ``verified absent``. ``unannotated`` frames
@@ -35,8 +36,8 @@ from pathlib import Path
 from vlm import area
 
 from experiment.matching import (
-    CLASSES, SIZE_BUCKETS, Det, f1, match_frame, precision, recall,
-    size_bucket, tightness, tightness_summary)
+    CLASSES, SIZE_BUCKETS, Det, FrameCounts, bootstrap_ci, f1, match_frame,
+    precision, recall, size_bucket, tightness, tightness_summary)
 from experiment.record import (
     validate_prediction, validate_run_meta, validate_summary,
     write_canonical_json)
@@ -661,8 +662,12 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
             raise ValueError(
                 f"{manifest_path}: run frame {frame!r} is not in the manifest")
 
-    # 3. Match and aggregate frame by frame.
+    # 3. Match and aggregate frame by frame. The per-frame counts are kept
+    # too: the bootstrap CI resamples whole frames, so it needs the
+    # frame-level distribution the pooled accumulator throws away.
     accumulators = {cls: _ClassMetrics() for cls in CLASSES}
+    frame_counts: dict[str, list[FrameCounts]] = {cls: [] for cls in CLASSES}
+    micro_frame_counts: list[FrameCounts] = []
     for frame in run_meta["frames"]:
         record = by_frame[frame]
         preds = [Det(box["class"], tuple(box["box_xyxy"]))
@@ -671,6 +676,8 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
         matched = match_frame(
             preds, gold_all, iou_threshold=threshold, classes=CLASSES)
         frame_states = states[frame]
+        micro_counts = FrameCounts()
+        scored_any = False
         for cls in CLASSES:
             acc = accumulators[cls]
             state = frame_states[cls]
@@ -680,6 +687,7 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
                 acc.ignored_predictions += sum(
                     1 for det in preds if det.cls == cls)
                 continue
+            scored_any = True
             acc.frames_scored += 1
             frame_gold = gold[cls].get(frame, [])
             if state == STATE_PRESENT and not frame_gold:
@@ -707,9 +715,18 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
             for gold_index in result.unmatched_gold:
                 acc.buckets[
                     size_bucket(area(gold_all[gold_index].xyxy))][1] += 1
+            counts = FrameCounts.from_match(result)
+            frame_counts[cls].append(counts)
+            micro_counts = micro_counts + counts
+        # A frame where nothing was scorable carries no evidence for micro.
+        if scored_any:
+            micro_frame_counts.append(micro_counts)
 
-    per_class = {cls: _metrics(accumulators[cls], in_range)
-                 for cls in SORTED_CLASSES}
+    per_class: dict[str, dict] = {}
+    for cls in SORTED_CLASSES:
+        row = _metrics(accumulators[cls], in_range)
+        row["ci"] = bootstrap_ci(frame_counts[cls])
+        per_class[cls] = row
     overall_acc = _merged(accumulators)
     overall = _metrics(overall_acc, in_range)
     micro_precision = precision(overall_acc.tp, overall_acc.fp)
@@ -721,6 +738,7 @@ def score_run(run_dir, *, gold_dir=DEFAULT_GOLD_DIR, lock_path=None,
         "precision": micro_precision,
         "recall": micro_recall,
         "f1": f1(micro_precision, micro_recall),
+        "ci": bootstrap_ci(micro_frame_counts),
     }
     bars = evaluate_bars(
         per_class=per_class, micro=micro,

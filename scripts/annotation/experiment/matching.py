@@ -15,6 +15,8 @@ score_arm.py feeds these functions from the run artifacts.
 """
 from __future__ import annotations
 
+import random
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from vlm import area, iou
@@ -29,6 +31,12 @@ CLASSES = ("person", "telehandler", "mixer")
 SMALL_MAX_AREA = 32.0 * 32.0
 MEDIUM_MAX_AREA = 96.0 * 96.0
 SIZE_BUCKETS = ("small", "medium", "large")
+
+# Bootstrap defaults, fixed by the plan (Section 5.1): 1000 draws, seed
+# 20261209, a two-sided 95% interval.
+BOOTSTRAP_DRAWS = 1000
+BOOTSTRAP_SEED = 20261209
+CI_LEVEL = 0.95
 
 
 @dataclass(frozen=True)
@@ -71,6 +79,30 @@ class MatchResult:
     @property
     def fn(self) -> int:
         return len(self.unmatched_gold)
+
+
+@dataclass(frozen=True)
+class FrameCounts:
+    """One frame's tp/fp/fn - the bootstrap's resampling unit.
+
+    A frame is resampled whole: all of its boxes stay together, so the CI
+    reflects frame-to-frame variation, not box-to-box noise. Fields are
+    additive, which is how micro counts pool the classes of one frame.
+    """
+
+    tp: int = 0
+    fp: int = 0
+    fn: int = 0
+
+    @classmethod
+    def from_match(cls, result: MatchResult) -> "FrameCounts":
+        return cls(tp=result.tp, fp=result.fp, fn=result.fn)
+
+    def __add__(self, other: "FrameCounts") -> "FrameCounts":
+        if not isinstance(other, FrameCounts):
+            return NotImplemented
+        return FrameCounts(self.tp + other.tp, self.fp + other.fp,
+                           self.fn + other.fn)
 
 
 def greedy_match(predictions: list[Det], gold: list[Det],
@@ -189,6 +221,50 @@ def percentile(values: list[float], p: float) -> float | None:
     upper = min(lower + 1, len(ordered) - 1)
     fraction = position - lower
     return ordered[lower] + fraction * (ordered[upper] - ordered[lower])
+
+
+def bootstrap_ci(frame_metrics: Sequence[FrameCounts],
+                 n: int = BOOTSTRAP_DRAWS,
+                 seed: int = BOOTSTRAP_SEED) -> dict[str, list[float] | None]:
+    """95% percentile bootstrap CI of pooled precision/recall/F1.
+
+    The frame is the unit: each draw resamples as many frames as the input
+    holds, with replacement, pools their tp/fp/fn and recomputes the same
+    aggregate score_arm reports - ``precision(tp, fp)``, ``recall(tp, fn)``
+    and the F1 of the two - never an average of per-frame values.
+
+    A draw where a metric has no denominator (no prediction for precision,
+    no gold for recall) is skipped for that metric only; a metric with no
+    defined draw at all is ``None``. The CI is the [2.5, 97.5] percentile
+    interval of the kept draws, so it never holds NaN or infinity.
+
+    Deterministic: a local ``random.Random(seed)`` drives every draw, so
+    the same input and seed always produce the same interval.
+    """
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+        raise ValueError(f"n: expected a positive integer, got {n!r}")
+    frames = list(frame_metrics)
+    rng = random.Random(seed)
+    samples: dict[str, list[float]] = {"precision": [], "recall": [], "f1": []}
+    for _ in range(n):
+        counts = FrameCounts()
+        for _ in range(len(frames)):
+            counts += frames[rng.randrange(len(frames))]
+        precision_value = precision(counts.tp, counts.fp)
+        recall_value = recall(counts.tp, counts.fn)
+        if precision_value is not None:
+            samples["precision"].append(precision_value)
+        if recall_value is not None:
+            samples["recall"].append(recall_value)
+        f1_value = f1(precision_value, recall_value)
+        if f1_value is not None:
+            samples["f1"].append(f1_value)
+    tail = (1.0 - CI_LEVEL) / 2.0
+    return {
+        name: ([percentile(values, tail), percentile(values, 1.0 - tail)]
+               if values else None)
+        for name, values in samples.items()
+    }
 
 
 def size_bucket(box_area: float) -> str:
