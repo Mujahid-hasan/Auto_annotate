@@ -11,3 +11,18 @@ The five canonical triage roles use their default label strings (`needs-triage`,
 ### Domain docs
 
 Single-context layout with `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## GPU box SSH budget (megabeast 192.168.55.23)
+
+Port 22 silently rate-limits (about 7 connections, then minutes of timeouts; every
+retry refreshes the block). This applies to every session in this project:
+
+- At most ONE SSH connection per operation; batch all remote reads into that one command.
+- Never retry in a loop, never poll, never run a burst tester (`scripts/Test-PortRateLimit.ps1`
+  only with the owner's explicit go-ahead).
+- Prefer HTTP for GPU status: `scripts/gpu_agent.py` on the box (`:9014`) serves `GET /status`;
+  the dashboard samples it over HTTP and gates SSH behind a persisted cooldown
+  (`docs/dashboard-gpu-telemetry-slice6b.md`).
+- HTTP ports (`:9013`, `:9412`, `:80`, `:9014`) are not affected by the limiter; use them for status.
+- Long jobs go under tmux/nohup so a dropped SSH does not kill them.
+- Details: `docs/REMOTE_SERVERS.md` §3 and `docs/verification/RUNBOOK.md` §1.
