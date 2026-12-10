@@ -10,6 +10,12 @@ GPU_HISTORY_PATH = DASHBOARD_DIR / "gpu_history.jsonl"
 OPERATOR_STATE_PATH = DASHBOARD_DIR / "operator_state.json"
 GPU_SAMPLE_LIMIT = 720  # 12h at one sample/minute
 GPU_OCCUPIED_MIB = 256  # above idle driver allocation => occupied
+# Slice 6b: read GPU state over HTTP, spend SSH only as a gated fallback.
+GPU_AGENT_PORT = 9014          # read-only agent on the GPU box (scripts/gpu_agent.py)
+GPU_AGENT_TIMEOUT_S = 3        # one HTTP probe, no retry
+GPU_REFRESH_SECONDS = 60       # visible Compute page: HTTP-only refresh
+SSH_SAMPLE_COOLDOWN_S = 600    # base cooldown between SSH fallback attempts
+SSH_SAMPLE_BACKOFF_MAX_S = 7200  # 2 h cap
 RUNNER_LOCK = REPO / ".runner.lock"
 RUNNER_LOCK_OWNER = REPO / ".runner.lock.owner.json"
 
