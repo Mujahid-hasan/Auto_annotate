@@ -11,7 +11,10 @@ Everything external is injectable: ``registry`` (stage name -> callable),
 ``services`` (the run's service bundle, handed to the real registry and to
 the stages), ``clock`` and ``probe``
 (the stats sampler's time and hardware sources), ``size_probe`` (image size)
-and ``git_sha``. Tests pass fakes; the CLI passes the real registry and probe.
+and ``git_sha``. Tests pass fakes; the CLI builds the real service bundle
+from the arm config (``build_services``: detector, SAM3, VLM and the tile
+cropper, each only when a stage names it) and passes the real registry and
+probe.
 
 ``summary.json`` follows the run store schema: ``exit_status`` is the
 symbolic outcome ("ok" | "failed") and ``exit_code`` the process exit code.
@@ -23,8 +26,10 @@ import atexit
 import hashlib
 import json
 import platform
+import shutil
 import subprocess
 import sys
+import tempfile
 import traceback
 import uuid
 from dataclasses import dataclass
@@ -682,6 +687,96 @@ def run_arm(
         sampler_errors=sampler_errors, summary=summary)
 
 
+# --- Services ----------------------------------------------------------------
+
+# Experiment service endpoints (docs/experiments/services.md). The VLM URL
+# is not repeated here: vlm.py already owns it through the VLM_SERVER
+# environment variable.
+DEFAULT_DETECTOR_URL = "http://192.168.55.23:8092"
+DEFAULT_SAM3_URL = "http://192.168.55.23:8091"
+
+# Arm config service names that get a real client. A service outside this
+# set is refused (A0's vlm_propose has no detector-shaped client yet).
+WIRED_SERVICES = ("yolo11l", "sam3", "vlm")
+
+
+class TileCropper:
+    """detect's tile cropper: one tile as a JPEG file the detector can read.
+
+    The detect stage needs a path per tile; the file only has to live for
+    the detector call, but the cropper cannot know when that call ends, so
+    every tile of one run goes into one run-scoped temp directory that is
+    removed at interpreter exit (or by ``close()``).
+    """
+
+    def __init__(self):
+        self._dir = Path(tempfile.mkdtemp(prefix="autoannot-tiles-"))
+        self._seq = 0
+        atexit.register(self.close)
+
+    def __call__(self, frame_path: Path, tile) -> Path:
+        from PIL import Image
+
+        x1, y1, x2, y2 = tile
+        with Image.open(frame_path) as image:
+            crop = image.convert("RGB").crop((x1, y1, x2, y2))
+        self._seq += 1
+        path = self._dir / f"tile_{self._seq:05d}.jpg"
+        crop.save(path, format="JPEG", quality=95)
+        return path
+
+    def close(self) -> None:
+        shutil.rmtree(self._dir, ignore_errors=True)
+
+
+def build_services(
+        config: ArmConfig, *,
+        detector_url: str = DEFAULT_DETECTOR_URL,
+        sam3_url: str = DEFAULT_SAM3_URL,
+        cropper_factory: Callable[[], object] = TileCropper,
+) -> tuple[dict[str, object], dict[str, str]]:
+    """Build the service bundle one arm needs, and its run.json labels.
+
+    Only the clients the arm's stages actually name are constructed, so an
+    arm that never touches SAM3 does not need it reachable. A service name
+    with no wired client is refused here, naming the arm and the service -
+    never a silent None. The ``cropper`` collaborator is added whenever a
+    ``detect`` stage needs tiles; ``cropper_factory`` is the test seam
+    (``TileCropper`` for the CLI).
+    """
+    needed: list[str] = []
+    for stage in config.stages:
+        if stage.service is not None and stage.service not in needed:
+            needed.append(stage.service)
+
+    services: dict[str, object] = {}
+    labels: dict[str, str] = {}
+    for name in needed:
+        if name == "yolo11l":
+            from experiment.services.detector import DetectorClient
+
+            services[name] = DetectorClient(detector_url)
+            labels[name] = detector_url
+        elif name == "sam3":
+            from experiment.services.sam3 import Sam3Client
+
+            services[name] = Sam3Client(sam3_url)
+            labels[name] = sam3_url
+        elif name == "vlm":
+            import vlm
+            from experiment.services.vlm_client import VlmVerifier
+
+            services[name] = VlmVerifier()
+            labels[name] = vlm.SERVER
+        else:
+            raise ValueError(
+                f"arm {config.arm}: stage service {name!r} has no wired "
+                f"client (wired: {', '.join(WIRED_SERVICES)})")
+    if any(stage.stage == "detect" for stage in config.stages):
+        services["cropper"] = cropper_factory()
+    return services, labels
+
+
 # --- CLI ---------------------------------------------------------------------
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -698,6 +793,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--dry-run", action="store_true",
         help="print the resolved stage DAG and frames; create nothing")
+    parser.add_argument(
+        "--detector-url", default=DEFAULT_DETECTOR_URL,
+        help="YOLO11l detector base URL (default: %(default)s)")
+    parser.add_argument(
+        "--sam3-url", default=DEFAULT_SAM3_URL,
+        help="SAM3 base URL (default: %(default)s)")
     return parser.parse_args(argv)
 
 
@@ -709,10 +810,19 @@ def main(argv: list[str] | None = None) -> int:
         # NVML's init is reference-counted; release it at interpreter exit.
         atexit.register(probe.close)
     try:
+        services = service_labels = None
+        if not args.dry_run:
+            # The CLI is the one caller that knows the arm file and the
+            # endpoints; it builds the bundle the real registry needs.
+            config, _sha256 = load_arm_config(args.arm)
+            services, service_labels = build_services(
+                config, detector_url=args.detector_url,
+                sam3_url=args.sam3_url)
         result = run_arm(
             args.arm, split=args.split, frames_file=args.frames_file,
             out_root=args.out_root, dry_run=args.dry_run,
-            run_id=args.run_id, registry=None, services=None, clock=None,
+            run_id=args.run_id, registry=None, services=services,
+            service_labels=service_labels, clock=None,
             probe=probe,
             background_sampler=True, lock_path=DEFAULT_LOCK,
             gold_dir=DEFAULT_GOLD_DIR,

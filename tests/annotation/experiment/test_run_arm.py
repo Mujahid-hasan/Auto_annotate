@@ -376,6 +376,10 @@ def test_cli_exits_nonzero_when_a_stage_raises(tmp_path, bench, monkeypatch):
     monkeypatch.setattr(run_arm, "DEFAULT_FRAME_INDEX", bench.frame_index)
     monkeypatch.setattr(run_arm, "DEFAULT_MANIFEST", bench.manifest)
     monkeypatch.setattr(run_arm, "SystemProbe", FakeProbe)
+    # The service bundle is not this test's subject (see the service tests);
+    # the arm's fake service name would otherwise be refused before the run.
+    monkeypatch.setattr(
+        run_arm, "build_services", lambda config, **kwargs: ({}, {}))
     monkeypatch.setattr(
         run_arm, "load_registry",
         lambda registry=None, **_kwargs: {"detect": _boom, "fuse": _fuse})
@@ -774,3 +778,104 @@ def test_run_id_follows_the_plan_format():
     generated = make_run_id("A3", "pilot", wall=WALL).split("__")
     assert generated[:3] == ["20261209T140322Z", "A3", "pilot"]
     assert len(generated[3]) == 6
+
+
+# --- CLI service bundle (Task 7.1 prerequisite) ----------------------------
+
+class _FakeProbe:
+    """The CLI constructs SystemProbe for a real run; tests touch no hardware."""
+
+    def close(self):
+        pass
+
+
+def _fake_result(tmp_path):
+    from run_arm import RunResult
+
+    return RunResult(
+        run_id="r1", run_dir=tmp_path, exit_status="ok", exit_code=0,
+        frames_total=1, frames_done=1, sampler_errors=0, summary={})
+
+
+def test_cli_builds_the_service_bundle_and_registry_for_a1(
+        tmp_path, monkeypatch):
+    """main() wires the real A1 config to a detector + tile cropper."""
+    import run_arm as cli
+
+    captured = {}
+
+    def fake_run_arm(arm_path, **kwargs):
+        captured["arm_path"] = arm_path
+        captured.update(kwargs)
+        return _fake_result(tmp_path)
+
+    monkeypatch.setattr(cli, "SystemProbe", lambda: _FakeProbe())
+    monkeypatch.setattr(cli, "run_arm", fake_run_arm)
+
+    code = cli.main([
+        "--arm", str(REPO / "configs" / "experiments" / "a1_detector.json"),
+        "--split", "pilot", "--out-root", str(tmp_path / "runs"),
+        "--run-id", "r1", "--detector-url", "http://detector.test:1234",
+        "--sam3-url", "http://sam3.test:5678",
+    ])
+
+    assert code == 0
+    from experiment.services.detector import DetectorClient
+    services = captured["services"]
+    try:
+        assert isinstance(services["yolo11l"], DetectorClient)
+        assert services["yolo11l"].base_url == "http://detector.test:1234"
+        # A1 needs no SAM3: only what the arm names is built.
+        assert "sam3" not in services
+        assert callable(services["cropper"])
+        assert captured["service_labels"] == {
+            "yolo11l": "http://detector.test:1234"}
+        # The bundle is exactly what the real registry needs for A1.
+        config, _sha256 = cli.load_arm_config(captured["arm_path"])
+        registry = cli.load_registry(None, config=config, services=services)
+        assert list(registry) == ["tile", "detect", "nms", "fuse"]
+    finally:
+        services["cropper"].close()
+
+
+def test_cli_refuses_an_arm_service_with_no_client(
+        tmp_path, monkeypatch, capsys):
+    """A service name nothing wires is a clear error, never a silent None."""
+    import run_arm as cli
+
+    monkeypatch.setattr(cli, "SystemProbe", lambda: _FakeProbe())
+    arm = _write_arm(tmp_path, {
+        "arm": "A0", "name": "vlm_only", "seed": 0,
+        "stages": [
+            {"stage": "detect", "service": "vlm_propose", "params": {}},
+            {"stage": "fuse", "params": {"rule": "all"}},
+        ],
+    })
+
+    code = cli.main([
+        "--arm", str(arm), "--split", "pilot",
+        "--out-root", str(tmp_path / "runs")])
+
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "vlm_propose" in err
+    assert "A0" in err
+    assert "no wired client" in err
+
+
+def test_tile_cropper_writes_a_jpeg_of_the_tile(tmp_path):
+    from PIL import Image
+
+    from run_arm import TileCropper
+
+    frame = tmp_path / "frame.png"
+    Image.new("RGB", (8, 6), (10, 20, 30)).save(frame)
+    cropper = TileCropper()
+    try:
+        tile = cropper(frame, (2, 1, 6, 4))
+        with Image.open(tile) as image:
+            assert image.format == "JPEG"
+            assert image.size == (4, 3)
+    finally:
+        cropper.close()
+    assert not tile.exists()
