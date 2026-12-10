@@ -16,6 +16,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
 
 # Verify the executable exists before relying on the global browser config:
@@ -38,12 +39,12 @@ ROUTES = [
     ("/crop-verification", "crop-verification-panel", "what to verify"),
     ("/annotation", "annotation-panel", "annotate"),
     ("/inference", "inference-panel", "crop"),
-    ("/classifier/results", "results-panel", "Model decision"),
-    ("/classifier/analysis", "analysis-panel", "PR CURVES"),
-    ("/export", "export-panel", "source"),
+    ("/classifier/results", "results-panel", "average precision"),
+    ("/classifier/analysis", "analysis-panel", "Precision vs recall"),
+    ("/export", "export-panel", "Export settings"),
     ("/compute", "compute-panel", "Which GPU can I use"),
-    ("/logs", "logs-panel", "RUN HISTORY"),
-    ("/controls", "controls-panel", "audit trail"),
+    ("/logs", "logs-panel", "Search"),
+    ("/controls", "controls-panel", "Danger zone"),
 ]
 
 
@@ -197,6 +198,14 @@ def check_overview_hero_spacing(page):
 
 def check_charts(page, shot_dir):
     """REAL page data: per-GPU charts carry axes, UTC times, one 2-item legend."""
+    try:
+        page.wait_for_selector(".compute-chart svg.compute-svg", state="visible",
+                               timeout=8000)
+    except PlaywrightTimeoutError:
+        # The default 1 h range is empty when nothing sampled recently. The
+        # stored history is real, so widen the range rather than weaken the
+        # assertions below; a range with no samples still fails honestly.
+        page.click("[data-hours='24']")
     page.wait_for_selector(".compute-chart svg.compute-svg", state="visible",
                            timeout=30000)
     assert page.locator(".compute-chart").count() >= 1
@@ -832,23 +841,51 @@ def main():
                             "#crop-verification-panel .teaching-empty").count() == 1
                     if route == "/annotation":
                         check_annotation_tabs(page)
+                        # The form is fetched after the static tab markup;
+                        # wait for it (attached: the Gold tab may be active)
+                        # instead of racing the render.
+                        page.wait_for_selector("#run-form [data-decision]",
+                                               state="attached")
                         assert page.locator("#run-form [data-decision]").count() == 3
                         assert page.locator(
                             "#run-form details.form-advanced").count() == 1
                         assert page.locator("#run-history").count() == 1
                         assert page.locator("#run-last .teaching-empty").count() == 1
                     if route == "/classifier/results":
-                        assert page.locator(".decision-extra > summary").count() == 1
+                        # Slice 7: a ranked comparison with the baseline
+                        # pinned, a chart, sortable headers and a labelled
+                        # settings drawer - not a one-row decision table.
+                        page.wait_for_selector(".rank-row")
+                        assert page.locator(".rank-chart").count() == 1
+                        assert page.locator(
+                            ".rank-row[data-baseline='true']").count() == 1
                         assert page.locator("#settings-drawer").count() == 1
-                        if page.locator("#model-select").count():
-                            assert page.locator('tr[data-baseline="true"]').count() >= 1
-                        assert page.get_by_text("Open graph views", exact=False).count() >= 1
+                        assert page.locator(".rank-table").count() >= 1
+                        assert page.locator(".sort-button").count() >= 1
+                        assert page.locator("a[href='/classifier/analysis']").count() >= 1
                     if route == "/classifier/analysis":
-                        page.wait_for_selector("#analysis-view")
-                        assert page.locator("#analysis-view option").count() == 3
-                        assert page.locator("#analysis-model").count() == 1
-                        page.select_option("#analysis-view", "all")
-                        assert page.input_value("#analysis-view") == "all"
+                        # Slice 7: one consolidated view per model; the old
+                        # VIEW select is gone because nothing repeats by default.
+                        page.wait_for_selector("#analysis-model")
+                        assert page.locator("[data-chart='pr']").count() == 1
+                        assert page.locator("#analysis-view").count() == 0
+                        assert page.locator("#per-seed-detail").count() == 1
+                    if route == "/export":
+                        # Slice 7: the defaults are previewed on load.
+                        page.wait_for_selector(".export-headline")
+                        assert page.locator("#export-write").count() == 1
+                        assert page.locator(".column-chip").count() >= 1
+                    if route == "/logs":
+                        # Slice 7: a live tail with levels and a real Pause.
+                        page.wait_for_selector("#log-pause")
+                        assert page.locator(".log-entry").count() >= 1
+                        assert page.locator("#log-range").count() == 1
+                        assert page.locator(".log-entry .log-level").count() >= 1
+                    if route == "/controls":
+                        # Slice 7: grouped named actions, danger separated.
+                        page.wait_for_selector(".action-group")
+                        assert page.locator(".action-button").count() >= 5
+                        assert page.locator("[data-danger-zone='true']").count() == 1
                     if route == "/":
                         assert (page.locator("#job-host .empty-state").count() == 1
                                 or page.locator("#job-host .state-token").count() == 1)

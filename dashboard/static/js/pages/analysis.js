@@ -1,183 +1,222 @@
-// dashboard/static/js/pages/analysis.js — PR, confusion, latency, VRAM in own tiles.
+// dashboard/static/js/pages/analysis.js - Classifier Analysis (slice 7).
+// Renders the server view from /api/classifier/analysis (dashboard/results.py):
+// one consolidated view per model - PR curves as one line per seed, confusion
+// counts summed over seeds, latency and memory as mean with spread - and the
+// per-seed detail on demand. This module formats nothing; it maps data-space
+// chart points to pixels and prints the server's strings.
 (function () {
   "use strict";
-  const { escapeHtml: esc, numOrNull, getJson } = window.Dash;
+  const { escapeHtml: esc, getJson } = window.Dash;
+  const ANALYSIS_PATH = "/api/classifier/analysis"; // page-owned endpoint literal
+  const SVG_W = 680;
+  const SVG_H = 260;
+  const PAD = { left: 52, right: 16, top: 16, bottom: 44 };
+  const panel = document.getElementById("analysis-panel");
 
-  // Same alias discipline as the incumbent renderers: the source file decides
-  // the field name, and an unmeasured field renders null, never 0.
-  function value(obj, names) {
-    if (!obj || typeof obj !== "object") return null;
-    for (const name of names) {
-      const v = obj[name];
-      if (typeof v === "number" && Number.isFinite(v)) return v;
+  let view = null;
+  let selected = "";
+
+  // --- states ---------------------------------------------------------------
+
+  function loadingState() {
+    panel.classList.remove("pending");
+    panel.innerHTML = '<div class="page-state" data-state="loading" role="status">' +
+      '<p class="state-word">Loading the model analysis…</p>' +
+      '<div class="state-skeleton" aria-hidden="true"><span></span><span></span>' +
+      "<span></span></div></div>";
+  }
+
+  function errorState() {
+    panel.classList.remove("pending");
+    panel.innerHTML = '<div class="page-state" data-state="error" role="alert">' +
+      '<p class="state-word">The analysis could not load.</p>' +
+      '<p class="state-why">The dashboard server may still be starting, or the ' +
+      "results file is unreadable.</p>" +
+      '<button id="analysis-retry" type="button">Retry</button></div>';
+  }
+
+  function emptyHtml(empty) {
+    const actions = (empty.actions || []).map((action) =>
+      `<a href="${esc(action.href)}">${esc(action.label)}</a>`).join("");
+    return `<div class="page-state" data-state="empty"><h2>${esc(empty.title)}</h2>` +
+      `<p>${esc(empty.what)}</p><p class="state-why">${esc(empty.why)}</p>` +
+      (actions ? `<p class="empty-actions">${actions}</p>` : "") + "</div>";
+  }
+
+  // --- chart ----------------------------------------------------------------
+
+  function scale(value, min, max, start, end) {
+    if (!(max > min)) return start;
+    return start + ((value - min) / (max - min)) * (end - start);
+  }
+
+  function prChart(pr) {
+    if (!pr || pr.placeholder) {
+      return `<article class="analysis-chart" data-chart="pr"><h3>${esc((pr || {}).title || "Precision vs recall")}</h3>` +
+        `<p class="chart-empty">${esc((pr || {}).placeholder || "No PR curve was recorded.")}</p></article>`;
     }
-    return null;
-  }
-
-  function prSection(entries, width) {
-    const w = width;
-    const tiles = [];
-    for (const entry of Array.isArray(entries) ? entries : []) {
-      // Deviation from the plan: guard malformed payloads so one bad chart field
-      // cannot blank the whole analysis panel (the backend passes shapes through).
-      const points = (entry && entry.payload && entry.payload.points) || [];
-      if (!Array.isArray(points) || !points.length) continue;
-      const pts = points.map((p) => {
-        const r = Array.isArray(p) ? p[0] : p.recall;
-        const q = Array.isArray(p) ? p[1] : p.precision;
-        return `${(Math.max(0, Math.min(1, r)) * w).toFixed(1)},` +
-               `${(60 - Math.max(0, Math.min(1, q)) * 60).toFixed(1)}`;
-      }).join(" ");
-      tiles.push(`<div class="spec-tile"><h5>${esc(entry.key)}</h5>` +
-        `<svg viewBox="0 0 ${w} 60" class="pr-chart" role="img" aria-label="PR curve ${esc(entry.key)}">` +
-        `<line class="chart-grid" x1="0" y1="0" x2="${w}" y2="0"></line>` +
-        `<line class="chart-grid" x1="0" y1="30" x2="${w}" y2="30"></line>` +
-        `<text class="chart-axis" x="2" y="8">precision 1.0</text>` +
-        `<text class="chart-axis" x="2" y="38">0.5</text>` +
-        `<polyline class="chart-line" points="${esc(pts)}"></polyline></svg>` +
-        `<p class="muted">recall 0 → 1 · ${points.length} points</p></div>`);
-    }
-    return `<h3>PR CURVES</h3>` + (tiles.length
-      ? `<div class="spec-tiles">${tiles.join("")}</div>`
-      : '<p class="muted">no chart data recorded</p>');
-  }
-
-  function confusion(entries) {
-    const tiles = [];
-    for (const entry of Array.isArray(entries) ? entries : []) {
-      const payload = (entry && entry.payload) || {};
-      const groups = [["pooled", payload.pooled]];
-      if (payload.per_site && typeof payload.per_site === "object") {
-        for (const [site, counts] of Object.entries(payload.per_site)) {
-          groups.push([`per-site · ${site}`, counts]);
-        }
-      }
-      for (const [name, counts] of groups) {
-        if (!counts) continue;
-        const cells = ["TP", "FP", "FN", "TN"].map((k) =>
-          `<div class="cm-cell"><b>${esc(numOrNull(counts[k]))}</b><span>${k}</span></div>`).join("");
-        tiles.push(`<div class="spec-tile"><h5>${esc(entry.key)} · ${esc(name)}</h5>` +
-          `<div class="cm-grid">${cells}</div></div>`);
-      }
-    }
-    return `<h3>CONFUSION MATRICES</h3>` + (tiles.length
-      ? `<div class="spec-tiles">${tiles.join("")}</div>`
-      : '<p class="muted">no chart data recorded</p>');
-  }
-
-  function bars(title, entries, aliasSets, unit, note) {
-    const rows = [];
-    for (const entry of Array.isArray(entries) ? entries : []) {
-      for (const aliases of aliasSets) {
-        const v = value(entry && entry.payload, aliases);
-        rows.push(`<div class="bar-row"><span class="muted">${esc(entry.key)} · ${esc(aliases[0])}</span>` +
-          `<span class="bar-value num">${numOrNull(v)} ${esc(unit)}</span></div>`);
-      }
-    }
-    return `<h3>${esc(title)}</h3>` + (rows.length ? rows.join("")
-      : `<p class="muted">no chart data recorded${note ? " · " + esc(note) : ""}</p>`);
-  }
-
-  function vram(entries) {
-    const tiles = [];
-    const allocAliases = ["peak_allocated_MiB", "peak_alloc_MiB", "peak_VRAM_alloc_MiB", "alloc_MiB"];
-    const reservedAliases = ["peak_reserved_MiB", "peak_VRAM_reserved_MiB", "reserved_MiB"];
-    for (const entry of Array.isArray(entries) ? entries : []) {
-      const alloc = value(entry && entry.payload, allocAliases);
-      const reserved = value(entry && entry.payload, reservedAliases);
-      if (alloc == null && reserved == null) continue;
-      const max = Math.max(alloc || 0, reserved || 0, 1);
-      const allocWidth = ((alloc || 0) / max * 100).toFixed(1);
-      const reservedWidth = ((reserved || 0) / max * 100).toFixed(1);
-      tiles.push(`<div class="spec-tile"><h5>${esc(entry.key)}</h5>` +
-        `<div class="vram-track" role="img" aria-label="alloc ${numOrNull(alloc)} MiB, ` +
-        `reserved ${numOrNull(reserved)} MiB">` +
-        `<div class="vram-reserved" style="width:${reservedWidth}%"></div>` +
-        `<div class="vram-alloc" style="width:${allocWidth}%"></div></div>` +
-        `<p class="muted">alloc ${numOrNull(alloc)} MiB · reserved ${numOrNull(reserved)} MiB</p></div>`);
-    }
-    return `<h3>PEAK VRAM — ALLOC vs RESERVED</h3>` + (tiles.length
-      ? `<div class="spec-tiles">${tiles.join("")}</div>`
-      : `<p class="muted">no chart data recorded · allocator footprint, not the fit criterion</p>`);
-  }
-
-  let lastPayloads = null;
-  let view = "few";         // important few | detailed | all
-  let modelFilter = "all";
-
-  function modelOf(entry) {
-    return String((entry && entry.key) || "").split("|")[0] || "unknown";
-  }
-
-  function visible(entries, baseline) {
-    let rows = Array.isArray(entries) ? entries.slice() : [];
-    if (modelFilter !== "all") rows = rows.filter((e) => modelOf(e) === modelFilter);
-    // The baseline is always the first read; nothing is reordered or invented.
-    rows.sort((a, b) => (modelOf(b) === baseline) - (modelOf(a) === baseline));
-    const limit = view === "few" ? 3 : (view === "detailed" ? 8 : rows.length);
-    return rows.slice(0, limit);
-  }
-
-  function controls(c) {
-    const sources = [c && c.pr_curves, c && c.confusion_matrices,
-                     c && c.latency, c && c.vram];
-    const models = [...new Set(sources.reduce((all, rows) =>
-      all.concat((Array.isArray(rows) ? rows : []).map(modelOf)), []))].sort();
-    const options = models.map((name) =>
-      `<option value="${esc(name)}"${name === modelFilter ? " selected" : ""}>` +
-      `${esc(name)}</option>`).join("");
-    return `<div class="view-select"><label>Model <select id="analysis-model">` +
-      `<option value="all"${modelFilter === "all" ? " selected" : ""}>all models</option>` +
-      `${options}</select></label>` +
-      `<label>View <select id="analysis-view">` +
-      `<option value="few"${view === "few" ? " selected" : ""}>important few</option>` +
-      `<option value="detailed"${view === "detailed" ? " selected" : ""}>detailed</option>` +
-      `<option value="all"${view === "all" ? " selected" : ""}>show all</option>` +
-      `</select></label></div>`;
-  }
-
-  function renderAnalysis() {
-    if (!lastPayloads) return;
-    const [c, metrics, charts, curve] = lastPayloads;
-    const host = document.getElementById("analysis-panel");
-    const width = Math.max(120, Math.round((host.clientWidth || 320) - 32));
-    const baseline = modelOf(c && c.baseline);
-    const shown = {
-      pr: visible(c && c.pr_curves, baseline),
-      cm: visible(c && c.confusion_matrices, baseline),
-      latency: visible(c && c.latency, baseline),
-      vram: visible(c && c.vram, baseline),
-    };
-    host.innerHTML = controls(c) +
-      `<p class="muted">Graph views are optional: showing a filtered read of stored ` +
-      `results, never invented values.</p>` +
-      prSection(shown.pr, width) + confusion(shown.cm) +
-      bars("LATENCY", shown.latency, [
-        ["p50", "p50_ms", "latency_p50_ms"],
-        ["p90", "p90_ms", "latency_p90_ms"],
-        ["p99", "p99_ms", "latency_p99_ms"],
-      ], "ms", "p50 p90 p99") +
-      vram(shown.vram) +
-      `<p class="muted">fit criterion and pooled/per-site counts come from the results file; ` +
-      `unmeasured values are null (status: not_measured). ` +
-      `${curve ? "Dial curve available." : "Dial curve unavailable."} ` +
-      `${charts ? "Chart payload loaded." : "Chart payload unavailable."}</p>`;
-    const modelSelect = document.getElementById("analysis-model");
-    const viewSelect = document.getElementById("analysis-view");
-    if (modelSelect) modelSelect.addEventListener("change", () => {
-      modelFilter = modelSelect.value;
-      renderAnalysis();
+    const x = pr.x || { min: 0, max: 1, ticks: [] };
+    const y = pr.y || { min: 0, max: 1, ticks: [] };
+    const innerW = SVG_W - PAD.left - PAD.right;
+    const innerH = SVG_H - PAD.top - PAD.bottom;
+    const x0 = PAD.left;
+    const y0 = PAD.top + innerH;
+    const sx = (value) => scale(value, x.min, x.max, x0, x0 + innerW);
+    const sy = (value) => scale(value, y.min, y.max, y0, PAD.top);
+    let svg = `<svg class="analysis-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" role="img" ` +
+      `aria-label="${esc(pr.question || pr.title)}">`;
+    (y.ticks || []).forEach((tick) => {
+      const yPos = sy(tick.value);
+      svg += `<line class="chart-grid" x1="${x0}" y1="${yPos}" x2="${x0 + innerW}" y2="${yPos}"></line>` +
+        `<text class="chart-axis" x="${x0 - 6}" y="${yPos + 4}" text-anchor="end">` +
+        `${esc(tick.label)}</text>`;
     });
-    if (viewSelect) viewSelect.addEventListener("change", () => {
-      view = viewSelect.value;
-      renderAnalysis();
+    (x.ticks || []).forEach((tick) => {
+      svg += `<text class="chart-axis" x="${sx(tick.value)}" y="${y0 + 16}" ` +
+        `text-anchor="middle">${esc(tick.label)}</text>`;
     });
+    svg += `<text class="chart-axis axis-name" x="${x0 + innerW / 2}" y="${SVG_H - 8}" ` +
+      `text-anchor="middle">${esc(x.label)}</text>`;
+    svg += `<text class="chart-axis axis-name" transform="translate(14 ${PAD.top + innerH / 2}) rotate(-90)" ` +
+      `text-anchor="middle">${esc(y.label)}</text>`;
+    (pr.series || []).forEach((series) => {
+      const points = (series.points || []).map((point) => `${sx(point[0])},${sy(point[1])}`).join(" ");
+      svg += `<polyline class="chart-line" data-tone="${esc(series.tone)}" points="${points}"></polyline>`;
+    });
+    svg += "</svg>";
+    const legend = (pr.legend || []).map((item) =>
+      `<span class="legend-item"><span class="legend-swatch" data-tone="${esc(item.tone)}"></span>` +
+      `${esc(item.label)}</span>`).join("");
+    return `<article class="analysis-chart" data-chart="pr"><h3>${esc(pr.title)}</h3>` +
+      `<p class="chart-question">${esc(pr.question)}</p>${svg}` +
+      `<div class="chart-legend">${legend}</div>` +
+      `<p class="chart-note">${esc(pr.note)}</p></article>`;
   }
-  Promise.all([getJson("/api/classifier"), getJson("/api/metrics"),
-               getJson("/api/charts"),
-               getJson("/api/curve?key=crop-verification%2Ftelehandler")]).then((payloads) => {
-    lastPayloads = payloads;
-    renderAnalysis();
+
+  // --- blocks ---------------------------------------------------------------
+
+  function confusionBlock(block) {
+    const cells = block.cells.map((cell) =>
+      `<div class="cm-cell"><b class="num">${esc(cell.count)}</b><span>${esc(cell.key)}</span>` +
+      (cell.share ? `<i class="cm-share num">${esc(cell.share)}</i>` : "") + "</div>").join("");
+    return `<div class="cm-block"><h4>${esc(block.name)}</h4>` +
+      `<div class="cm-grid">${cells}</div>` +
+      (block.total ? `<p class="cm-total num">${esc(block.total)} ${esc(block.total_label || "")}</p>` : "") +
+      "</div>";
+  }
+
+  function confusionSection(confusion) {
+    const blocks = (confusion.blocks || []).map(confusionBlock).join("");
+    return `<article class="analysis-block" data-block="confusion">` +
+      `<h3>${esc(confusion.title)}</h3>` +
+      `<p class="chart-question">${esc(confusion.question)}</p>` +
+      (blocks ? `<div class="cm-blocks">${blocks}</div>`
+        : `<p class="chart-empty">${esc(confusion.placeholder || "No confusion matrix was recorded.")}</p>`) +
+      `<p class="chart-note">${esc(confusion.note)}</p></article>`;
+  }
+
+  function rowsSection(block, id, extra) {
+    const rows = (block.rows || []).map((row) =>
+      `<div class="bar-row"><span class="bar-label">${esc(row.label)}</span>` +
+      `<span class="bar-value num">${esc(row.value_text)}</span></div>`).join("");
+    return `<article class="analysis-block" data-block="${esc(id)}">` +
+      `<h3>${esc(block.title)}</h3>` +
+      `<p class="chart-question">${esc(block.question)}</p>` +
+      (rows || `<p class="chart-empty">${esc(block.placeholder || "")}</p>`) +
+      (extra || "") +
+      `<p class="chart-note">${esc(block.note)}</p></article>`;
+  }
+
+  function vramBar(bar) {
+    if (!bar) return "";
+    return '<div class="vram-track" role="img" aria-label="peak memory">' +
+      `<div class="vram-reserved" style="width:${esc(bar.reserved_pct)}%"></div>` +
+      `<div class="vram-alloc" style="width:${esc(bar.alloc_pct)}%"></div></div>` +
+      `<p class="chart-note num">${esc(bar.alloc_text || "")}` +
+      `${bar.reserved_text ? " · " + esc(bar.reserved_text) : ""}` +
+      `${bar.total_text ? " · " + esc(bar.total_text) : ""}</p>`;
+  }
+
+  function perSeedSection(perSeed) {
+    if (!perSeed || !(perSeed.rows || []).length) return "";
+    const rows = perSeed.rows.map((row) => {
+      const cells = row.matrix ? row.matrix.cells.map((cell) =>
+        `<span class="cm-inline"><b class="num">${esc(cell.count)}</b> ${esc(cell.key)}</span>`).join("")
+        : "";
+      return `<tr><td class="num">${esc(row.seed)}</td>` +
+        `<td class="num">${esc(row.ap_text || "")}</td>` +
+        `<td>${cells}</td>` +
+        `<td class="num">${esc(row.latency_text || "")}</td>` +
+        `<td class="num">${esc(row.vram_text || "")}</td></tr>`;
+    }).join("");
+    return '<details class="per-seed" id="per-seed-detail">' +
+      `<summary>${esc(perSeed.summary)}</summary>` +
+      '<div class="table-wrap"><table class="analysis-table"><thead><tr>' +
+      "<th>Seed</th><th>AP</th><th>Pooled matrix</th><th>Latency</th><th>Peak VRAM</th>" +
+      `</tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<p class="chart-note">${esc(perSeed.note)}</p></details>`;
+  }
+
+  // --- paint ----------------------------------------------------------------
+
+  function modelSelect(select) {
+    const options = (select.options || []).map((option) =>
+      `<option value="${esc(option.value)}"${option.selected ? " selected" : ""}>` +
+      `${esc(option.label)}${esc(option.suffix || "")}</option>`).join("");
+    return `<label class="model-picker">${esc(select.label)}` +
+      `<select id="analysis-model">${options}</select></label>`;
+  }
+
+  function paint() {
+    if (!view) return;
+    panel.classList.remove("pending");
+    if (view.state === "empty") {
+      panel.innerHTML = emptyHtml(view.empty || {});
+      return;
+    }
+    const header = view.header || {};
+    panel.innerHTML =
+      `<header class="page-heading analysis-head">` +
+      `<div class="analysis-title"><h2>${esc(header.title)}</h2>` +
+      `<span class="rank-badge">${esc(header.rank_text)}</span></div>` +
+      `<p class="page-sub">${esc(header.seeds_text)}` +
+      (header.generated ? ` · results generated ${esc(header.generated)}` : "") +
+      "</p>" +
+      `<p class="analysis-numbers"><span class="analysis-ap num">AP ${esc(header.ap_text)}</span>` +
+      (header.spread_text ? `<span class="muted num">mean (range) ${esc(header.spread_text)}</span>` : "") +
+      (header.baseline_text ? `<span class="muted">${esc(header.baseline_text)}</span>` : "") + "</p>" +
+      (view.why ? `<p class="metric-sentence">${esc(view.why)}</p>` : "") +
+      modelSelect(view.model_select || {}) + "</header>" +
+      '<div class="analysis-grid">' +
+      prChart(view.pr) +
+      confusionSection(view.confusion) +
+      rowsSection(view.latency, "latency") +
+      rowsSection(view.vram, "vram", vramBar(view.vram.bar)) +
+      "</div>" + perSeedSection(view.per_seed);
+    const picker = document.getElementById("analysis-model");
+    if (picker) {
+      picker.addEventListener("change", () => {
+        selected = picker.value;
+        load();
+      });
+    }
+  }
+
+  panel.addEventListener("click", (event) => {
+    if (event.target.id === "analysis-retry") load();
   });
-  window.addEventListener("resize", renderAnalysis);
+
+  function load() {
+    loadingState();
+    const path = ANALYSIS_PATH +
+      (selected ? "?model=" + encodeURIComponent(selected) : "");
+    getJson(path).then((payload) => {
+      if (!payload) { errorState(); return; }
+      view = payload;
+      if (payload.model_select) selected = payload.model_select.value;
+      paint();
+    });
+  }
+
+  load();
 })();

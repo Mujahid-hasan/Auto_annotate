@@ -1,162 +1,297 @@
-// dashboard/static/js/pages/results.js — the smallest view that answers
-// "which model wins against baseline?", with every other view behind a control.
+// dashboard/static/js/pages/results.js - Classifier Results (slice 7).
+// Renders the server view from /api/classifier/ranking (dashboard/results.py):
+// the ranked comparison, the dot/bar chart with the baseline pinned, the
+// labelled settings checkboxes and every state string. This module formats
+// nothing: it re-orders rows on request and toggles columns, no numbers.
 (function () {
   "use strict";
-  const { escapeHtml: esc, numOrNull, getJson } = window.Dash;
-  const EVENTS_PATH = "/api/events"; // page-owned endpoint literal asserted by the contract
-  const SETTINGS_PATH = "/api/settings/classifier";
+  const { escapeHtml: esc, getJson } = window.Dash;
+  const RANKING_PATH = "/api/classifier/ranking"; // page-owned endpoint literal
+  const ANALYSIS_HREF = "/classifier/analysis";
+  const panel = document.getElementById("results-panel");
 
-  let last = null;
-  let selectedModel = null;
+  let view = null;
+  let sort = { key: "ap", dir: "desc" };
+  let query = "";
+  let chartAll = false;
+  let columns = {};
 
-  function rows(list, columns) {
-    return (list || []).map((r) => {
-      const metrics = r.metrics || {};
-      const base = typeof r.label === "string" && r.label === "current baseline";
-      let cells = `<td>${esc(r.model || "unknown")} · ${esc(r.label || "unlabelled")}` +
-        `${base ? " BASELINE · PINNED" : ""}</td>` +
-        `<td>${esc(r.seed == null ? "seed ?" : r.seed)}</td>`;
-      if (columns.indexOf("AP_PR_AUC") >= 0) {
-        cells += `<td class="num">${numOrNull(metrics.AP_PR_AUC)}</td>`;
+  // --- states ---------------------------------------------------------------
+
+  function loadingState() {
+    panel.classList.remove("pending");
+    panel.innerHTML = '<div class="page-state" data-state="loading" role="status">' +
+      '<p class="state-word">Loading the model ranking…</p>' +
+      '<div class="state-skeleton" aria-hidden="true"><span></span><span></span>' +
+      "<span></span></div></div>";
+  }
+
+  function errorState() {
+    panel.classList.remove("pending");
+    panel.innerHTML = '<div class="page-state" data-state="error" role="alert">' +
+      '<p class="state-word">The ranking could not load.</p>' +
+      '<p class="state-why">The dashboard server may still be starting, or the ' +
+      "results file is unreadable.</p>" +
+      '<button id="results-retry" type="button">Retry</button></div>';
+  }
+
+  function emptyHtml(empty) {
+    const actions = (empty.actions || []).map((action) =>
+      `<a href="${esc(action.href)}">${esc(action.label)}</a>`).join("");
+    return `<div class="page-state" data-state="empty"><h2>${esc(empty.title)}</h2>` +
+      `<p>${esc(empty.what)}</p><p class="state-why">${esc(empty.why)}</p>` +
+      (actions ? `<p class="empty-actions">${actions}</p>` : "") + "</div>";
+  }
+
+  // --- chart ----------------------------------------------------------------
+
+  function chartRows() {
+    return chartAll ? (view.ranking || []) : ((view.chart || {}).rows || []);
+  }
+
+  function chartRow(row) {
+    const dots = (row.seed_dots || []).map((dot) =>
+      `<span class="rank-dot" style="left:${esc(dot.left_pct)}%" ` +
+      `title="seed AP ${esc(dot.label)}"></span>`).join("");
+    const badge = row.is_baseline
+      ? '<span class="rank-badge">Baseline</span>' : "";
+    const rank = row.is_baseline ? "★" : esc(row.rank_label || "");
+    return `<li class="rank-row"${row.is_baseline ? ' data-baseline="true"' : ""}>` +
+      `<span class="rank-pos num" aria-hidden="true">${rank}</span>` +
+      `<span class="rank-name">${esc(row.model)}${badge}</span>` +
+      `<span class="rank-track" role="img" aria-label="${esc(row.model)} AP ${esc(row.ap_text)}">` +
+      `<span class="rank-bar" style="width:${esc(row.bar_pct)}%"></span>${dots}</span>` +
+      `<span class="rank-value num">${esc(row.ap_text)}</span></li>`;
+  }
+
+  function chartHtml() {
+    const chart = view.chart || {};
+    const rows = chartRows();
+    if (!rows.length) return "";
+    const ticks = ((view.scale || {}).ticks || []).map((tick) =>
+      `<span class="rank-tick" style="left:${esc(tick.left_pct)}%">${esc(tick.label)}</span>`).join("");
+    const more = (!chartAll && chart.hidden > 0)
+      ? `<button id="rank-show-all" type="button">${esc(chart.show_more_label)}</button>` : "";
+    return '<section class="rank-chart">' +
+      `<h3 class="chart-question">${esc(chart.question)}</h3>` +
+      `<div class="rank-axis" aria-hidden="true">${ticks}</div>` +
+      `<ol class="rank-rows">${rows.map(chartRow).join("")}</ol>` +
+      (chart.baseline_note ? `<p class="chart-note">${esc(chart.baseline_note)}</p>` : "") +
+      more + "</section>";
+  }
+
+  // --- table ----------------------------------------------------------------
+
+  const SORT_KEY = { AP_PR_AUC: "ap", AP_delta_vs_baseline: "delta" };
+
+  function sortRows(rows) {
+    const baseline = rows.filter((row) => row.is_baseline);
+    const rest = rows.filter((row) => !row.is_baseline);
+    const key = sort.key;
+    rest.sort((a, b) => {
+      const av = (a.sort || {})[key];
+      const bv = (b.sort || {})[key];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const cmp = av < bv ? -1 : av > bv ? 1 : 0;
+      return sort.dir === "asc" ? cmp : -cmp;
+    });
+    return baseline.concat(rest);
+  }
+
+  function headerCell(label, key, extra) {
+    const active = sort.key === key;
+    const arrow = active ? (sort.dir === "asc" ? " ▲" : " ▼") : "";
+    return `<th${extra || ""}><button type="button" class="sort-button" ` +
+      `data-sort="${esc(key)}" aria-pressed="${active}">${esc(label)}${arrow}</button></th>`;
+  }
+
+  function visibleColumns() {
+    return (view.columns || []).filter((column) => columns[column.id] !== false);
+  }
+
+  function rowHtml(row) {
+    const cells = visibleColumns().map((column) => {
+      const key = SORT_KEY[column.id];
+      if (key === "ap") {
+        return `<td class="num rank-ap" title="${esc(row.seed_rows_text || "")}">` +
+          `${esc(row.ap_text || "")}</td>`;
       }
-      if (columns.indexOf("AP_delta_vs_baseline") >= 0) {
-        cells += `<td class="num">${numOrNull(metrics.AP_delta_vs_baseline)}</td>`;
+      if (key === "delta") {
+        if (row.is_baseline) {
+          return '<td class="rank-delta" data-tone="neutral">reference</td>';
+        }
+        const word = row.delta_word ? ` ${esc(row.delta_word)}` : "";
+        return `<td class="rank-delta" data-tone="${esc(row.delta_tone)}">` +
+          `<span class="num">${esc(row.delta_text || "")}</span>${word}</td>`;
       }
-      return `<tr${base ? ' data-baseline="true"' : ""}>${cells}</tr>`;
+      return "<td></td>";
     }).join("");
+    const badge = row.is_baseline ? ' <span class="rank-badge">Baseline</span>' : "";
+    const seeds = row.seeds_text
+      ? `<details class="seed-detail"><summary>${esc(row.seeds_text)}</summary>` +
+        `<span class="num">${esc(row.seed_rows_text || "")}</span></details>` : "";
+    return `<tr${row.is_baseline ? ' data-baseline="true"' : ""} ` +
+      `data-sort-model="${esc(row.sort.model)}" data-sort-ap="${esc(row.sort.ap)}" ` +
+      `data-sort-delta="${esc(row.sort.delta)}">` +
+      `<td class="rank-model">${esc(row.model)}${badge}${seeds}</td>${cells}</tr>`;
   }
 
-  function table(title, list, columns) {
-    let head = "<th>model</th><th>seed</th>";
-    if (columns.indexOf("AP_PR_AUC") >= 0) head += "<th>AP PR-AUC</th>";
-    if (columns.indexOf("AP_delta_vs_baseline") >= 0) head += "<th>Δ AP</th>";
-    return `<h3>${esc(title)}</h3><table class="data">` +
-      `<thead><tr>${head}</tr></thead>` +
-      `<tbody>${rows(list || [], columns)}</tbody></table>`;
+  function tableHtml(rows, title, note) {
+    if (!rows.length) return "";
+    const cols = visibleColumns();
+    const head = cols.map((column) => {
+      const key = SORT_KEY[column.id];
+      if (key === "ap") return headerCell("AP", "ap", ' class="num"');
+      if (key === "delta") return headerCell("Δ vs baseline", "delta");
+      return `<th>${esc(column.short)}</th>`;
+    }).join("");
+    return `<section class="rank-table-block"><h3>${esc(title)}</h3>` +
+      (note ? `<p class="chart-note">${esc(note)}</p>` : "") +
+      '<div class="rank-table-wrap"><table class="rank-table"><thead><tr>' +
+      `${headerCell("Model", "model")}${head}` +
+      `</tr></thead><tbody>${sortRows(rows).map(rowHtml).join("")}</tbody>` +
+      "</table></div></section>";
   }
 
-  function drawer(settings) {
-    if (!settings) return "";
-    const columns = (settings.metric_columns || []).map((m) =>
-      `<label class="metric-column"><input type="checkbox" data-metric="${esc(m)}" checked>` +
-      ` ${esc(m)}</label>`).join(" ");
-    const files = (settings.score_files || []).concat(settings.curve_files || []);
-    return `<details id="settings-drawer" class="settings-results"><summary>Comparison settings</summary>` +
-      `<p class="muted">Metric columns shown: ${columns || "none available"}</p>` +
-      `<p class="muted">Allowlisted sources: ${esc(files.join(", ") || "none")}</p>` +
-      `<p class="muted">Baseline label: ${esc(settings.baseline_label || "current baseline")}</p></details>`;
+  // --- settings -------------------------------------------------------------
+
+  function settingsHtml() {
+    const boxes = (view.columns || []).map((column) =>
+      `<label class="metric-column"><input type="checkbox" data-metric="${esc(column.id)}"` +
+      `${columns[column.id] === false ? "" : " checked"}> ` +
+      `<span>${esc(column.short)}</span></label>` +
+      `<p class="field-help">${esc(column.help)}</p>`).join("");
+    const sources = view.sources || {};
+    const provenance = view.provenance || {};
+    const facts = [
+      provenance.results_file ? `Results file: ${esc(provenance.results_file)}` : "",
+      provenance.generated ? `Generated: ${esc(provenance.generated)}` : "",
+      provenance.split ? `Split: ${esc(provenance.split)}` : "",
+      provenance.estimator ? `AP estimator: ${esc(provenance.estimator)}` : "",
+      sources.score_files && sources.score_files.length
+        ? `Score files: ${esc(sources.score_files.join(", "))}` : "",
+      sources.curve_files && sources.curve_files.length
+        ? `Curve files: ${esc(sources.curve_files.join(", "))}` : "",
+      sources.baseline_label ? `Baseline label: ${esc(sources.baseline_label)}` : "",
+    ].filter(Boolean).map((line) => `<p class="provenance-line">${line}</p>`).join("");
+    return '<details id="settings-drawer" class="settings-results">' +
+      `<summary>${esc(view.settings_title || "Comparison settings")}</summary>` +
+      `<fieldset class="metric-columns"><legend>${esc(view.columns_title || "Metric columns")}</legend>` +
+      `${boxes || '<p class="muted">No metric columns recorded.</p>'}</fieldset>` +
+      `<div class="provenance">${facts}</div></details>`;
   }
 
-  function allRows(c) {
-    return [...(c && c.primary ? c.primary : []), ...(c && c.secondary ? c.secondary : [])];
-  }
+  // --- paint ----------------------------------------------------------------
 
-  function candidates(c) {
-    return [...new Set(allRows(c)
-      .filter((r) => r && r.label !== "current baseline" && r.model)
-      .map((r) => r.model))].sort();
-  }
-
-  function baselineAp(c) {
-    const base = (c && c.baseline) || {};
-    if (typeof base.AP_PR_AUC === "number") return base.AP_PR_AUC;
-    const row = allRows(c).find((r) => r && r.label === "current baseline");
-    return row && row.metrics ? row.metrics.AP_PR_AUC : null;
-  }
-
-  function decisionRow(c, model, columns) {
-    const base = (c && c.baseline) || {};
-    const baseAp = baselineAp(c);
-    const row = allRows(c).find((r) => r && r.model === model &&
-                                r.label !== "current baseline");
-    const metrics = (row && row.metrics) || {};
-    const ap = metrics.AP_PR_AUC;
-    const delta = (typeof ap === "number" && typeof baseAp === "number")
-      ? Math.round((ap - baseAp) * 10000) / 10000 : null;
-    let cells = `<td>${esc(base.model || "baseline not recorded")} = ` +
-      `${esc(base.label || "current baseline")}</td><td class="num">${numOrNull(baseAp)}</td>` +
-      `<td>${esc(model)}</td><td class="num">${numOrNull(ap)}</td>` +
-      `<td class="num">${numOrNull(delta)}</td>`;
-    if (columns && columns.length > 2) {
-      cells += columns.slice(2).map((key) =>
-        `<td class="num">${numOrNull(metrics[key])}</td>`).join("");
-    }
-    return `<tr data-baseline="true">${cells}</tr>`;
-  }
-
-  function decisionTable(c, model, columns) {
-    return `<table class="data"><thead><tr><th>baseline</th><th>baseline AP</th>` +
-      `<th>selected model</th><th>AP PR-AUC</th><th>Δ AP</th>` +
-      (columns || []).slice(2).map((key) => `<th>${esc(key)}</th>`).join("") +
-      `</tr></thead><tbody>${decisionRow(c, model, columns)}</tbody></table>`;
-  }
-
-  function paint(c, events, settings) {
-    const panel = document.getElementById("results-panel");
-    if (!c || c.status === "unavailable") {
-      panel.innerHTML =
-        `<p class="muted">${esc((c && c.message) || "classifier backend unavailable")}</p>` +
-        drawer(settings);
+  function paint() {
+    if (!view) return;
+    panel.classList.remove("pending");
+    if (view.state === "empty") {
+      panel.innerHTML = emptyHtml(view.empty || {});
       return;
     }
-    const columns = (settings && settings.metric_columns) || ["AP_PR_AUC", "AP_delta_vs_baseline"];
-    const names = candidates(c);
-    if (!selectedModel || names.indexOf(selectedModel) < 0) selectedModel = names[0] || null;
-    const options = names.map((name) =>
-      `<option value="${esc(name)}"${name === selectedModel ? " selected" : ""}>` +
-      `${esc(name)}</option>`).join("");
-    const selector = names.length
-      ? `<label>Model <select id="model-select">${options}</select></label>`
-      : `<p class="muted">no candidate model recorded</p>`;
-    const inflight = c.in_flight || [];
-    const eager = selectedModel ? decisionTable(c, selectedModel, columns)
-      : '<p class="empty-state">no scored candidate to compare yet</p>';
-
+    // Re-rendering (sort, filter, toggle) must not slam the settings shut.
+    const settingsWasOpen = (document.getElementById("settings-drawer") || {}).open === true;
+    const baseline = view.baseline
+      ? `<p class="baseline-line">Baseline pinned: <b>${esc(view.baseline.model)}</b> ` +
+        `<span class="num">AP ${esc(view.baseline.ap_text)}</span></p>` : "";
+    const running = view.running_note
+      ? `<p class="page-note" data-tone="warning">${esc(view.running_note)}</p>` : "";
+    const inflight = (view.in_flight || []).length
+      ? `<section class="inflight"><h3>${esc(view.in_flight_label)}</h3>` +
+        `<ul>${view.in_flight.map((row) =>
+          `<li><b>${esc(row.model)}</b> · ${esc(row.state)}</li>`).join("")}</ul></section>`
+      : "";
+    const secondary = tableHtml(view.secondary || [], view.secondary_title,
+                                view.secondary_note);
     panel.innerHTML =
-      '<h2>Model decision</h2>' +
-      `<div class="settings-results"><div class="settings">${selector}` +
-      `<p class="muted">Baseline: ${esc((c.baseline || {}).label || "current baseline")}</p>` +
-      `<a href="/classifier/analysis">Open graph views →</a></div>` +
-      `<div class="results">${eager}` +
-      `<p class="muted">Δ AP is AP_delta_vs_baseline · for this grouped split · ` +
-      `per-seed values (not averaged) · current baseline is pinned, not re-derived.</p>` +
-      (inflight.length
-        ? '<h3>In flight - not yet scored</h3><table class="data"><tbody>' +
-          inflight.map((r) => `<tr><td>${esc(r.model || "run")}</td>` +
-            `<td>in flight - not yet scored</td></tr>`).join("") + '</tbody></table>'
-        : '<p class="muted">In flight - not yet scored</p>') +
-      '</div></div>' +
-      `<details class="decision-extra"><summary>Show all models and tables</summary>` +
-      table("PRIMARY — frozen production recipe", c.primary, columns) +
-      table("SECONDARY — labelled ablations", c.secondary, columns) +
-      `<details><summary>Audit trail</summary><table class="data"><tbody>` +
-      (events || []).slice(-8).map((e) => `<tr><td>${esc(e.ts)}</td>` +
-        `<td>${esc(e.action)} ${esc(e.target || "")}</td>` +
-        `<td>${esc(e.result || "")}</td></tr>`).join("") +
-      `</tbody></table></details></details>` +
-      drawer(settings);
+      `<header class="page-heading"><h2>${esc(view.headline)}</h2>` +
+      `<p class="page-sub">${esc(view.subline)}</p>` +
+      `<p class="metric-sentence">${esc(view.metric_sentence)}</p>${baseline}${running}</header>` +
+      chartHtml() +
+      '<div class="rank-toolbar">' +
+      `<label class="filter-field">${esc(view.filter.label)}` +
+      `<input id="rank-filter" type="search" placeholder="${esc(view.filter.placeholder)}">` +
+      "</label>" +
+      `<p id="rank-count" class="muted"></p></div>` +
+      tableHtml(view.ranking || [], "Primary - frozen production recipe") +
+      '<div id="rank-secondary">' + secondary + "</div>" +
+      inflight + settingsHtml() +
+      `<p class="page-note">${esc(view.note)}</p>` +
+      `<p class="page-links"><a href="${esc(ANALYSIS_HREF)}">Open the analysis view →</a></p>`;
+    bind();
+    applyFilter();
+    const drawer = document.getElementById("settings-drawer");
+    if (drawer && settingsWasOpen) drawer.open = true;
+  }
 
-    const modelSelect = document.getElementById("model-select");
-    if (modelSelect) {
-      modelSelect.addEventListener("change", () => {
-        selectedModel = modelSelect.value;
-        paint(c, events, settings);
+  function applyFilter() {
+    const needle = query.trim().toLowerCase();
+    let shown = 0;
+    panel.querySelectorAll(".rank-table-block").forEach((block) => {
+      block.querySelectorAll("tbody tr").forEach((row) => {
+        const model = row.getAttribute("data-sort-model") || "";
+        const keep = !needle || model.includes(needle);
+        row.hidden = !keep;
+        if (keep) shown += 1;
       });
+    });
+    const count = document.getElementById("rank-count");
+    if (count && view.filter) {
+      count.textContent = view.filter.count_template
+        .replace("{shown}", String(shown))
+        .replace("{total}", String((view.ranking || []).length +
+                                  (view.secondary || []).length));
     }
+  }
+
+  function bind() {
+    const filter = document.getElementById("rank-filter");
+    if (filter) {
+      filter.value = query;
+      filter.addEventListener("input", () => { query = filter.value; applyFilter(); });
+    }
+    const showAll = document.getElementById("rank-show-all");
+    if (showAll) {
+      showAll.addEventListener("click", () => { chartAll = true; paint(); });
+    }
+    panel.querySelectorAll(".sort-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.sort;
+        // Re-clicking a column flips it; a new column starts in its natural
+        // direction (names ascending, scores best-first).
+        const dir = sort.key === key
+          ? (sort.dir === "desc" ? "asc" : "desc")
+          : (key === "model" ? "asc" : "desc");
+        sort = { key, dir };
+        paint();
+      });
+    });
     panel.querySelectorAll(".metric-column input").forEach((box) => {
       box.addEventListener("change", () => {
-        const next = [];
-        panel.querySelectorAll(".metric-column input").forEach((b) => {
-          if (b.checked) next.push(b.dataset.metric);
-        });
-        paint(c, events, Object.assign({}, settings, { metric_columns: next }));
+        columns[box.dataset.metric] = box.checked;
+        paint();
       });
     });
   }
 
-  Promise.all([getJson("/api/classifier"), getJson(EVENTS_PATH + "?tail=20"),
-               getJson(SETTINGS_PATH)]).then(([c, e, s]) => {
-    last = [c, Array.isArray(e) ? e : [], s];
-    paint(last[0], last[1], last[2]);
+  panel.addEventListener("click", (event) => {
+    if (event.target.id === "results-retry") load();
   });
+
+  function load() {
+    loadingState();
+    getJson(RANKING_PATH).then((payload) => {
+      if (!payload) { errorState(); return; }
+      view = payload;
+      for (const column of view.columns || []) {
+        if (columns[column.id] === undefined) columns[column.id] = true;
+      }
+      paint();
+    });
+  }
+
+  load();
 })();

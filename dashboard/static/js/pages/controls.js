@@ -1,134 +1,283 @@
-// dashboard/static/js/pages/controls.js — allowlisted actions, preview/confirm, GPU refresh, audit.
+// dashboard/static/js/pages/controls.js - Controls (slice 7).
+// Renders the grouped, named actions from /api/controls (dashboard/results.py),
+// keeps the two-step preview -> confirm safety pattern for every mutating
+// action (the server re-validates the SHA-256 on execute), and shows the
+// summarized history with links to the run reports. Read-only actions preview
+// and run in one step because they change nothing. This module formats nothing.
 (function () {
   "use strict";
-  const { escapeHtml: esc, chip, getJson } = window.Dash;
-  const EVENTS_PATH = "/api/events";
+  const { escapeHtml: esc, getJson } = window.Dash;
+  const CONTROLS_PATH = "/api/controls"; // page-owned endpoint literals
   const PREVIEW_PATH = "/api/workflows/controls/preview";
   const EXECUTE_PATH = "/api/workflows/controls/execute";
-  // Exactly actions.COMMANDS plus the display-only open_gate. No new capability.
-  const ACTIONS = ["launch_gpu", "release_gpu", "gpu_status", "start_annotate",
-                   "stop_annotate", "cancel", "resume_last_frame", "open_gate"];
-  const STAGES = ["propose", "verify", "score"];
-  const el = document.getElementById("controls-panel");
+  const panel = document.getElementById("controls-panel");
+
+  let view = null;
+  let selected = null;
+  let preview = null;
+  let busy = false;
 
   function postJson(path, body) {
     return fetch(path, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    }).then((r) => r.json().then((value) => ({ ok: r.ok, body: value })))
-      .catch(() => ({ ok: false, body: null }));
+      body: JSON.stringify(body),
+    }).then((response) => response.json().then(
+      (value) => ({ ok: response.ok, body: value })
+    )).catch(() => ({ ok: false, body: null }));
   }
 
-  function renderState(word, state, shape) {
-    document.getElementById("ctl-state").innerHTML = chip(word, state, shape);
+  // --- states ---------------------------------------------------------------
+
+  function loadingState() {
+    panel.classList.remove("pending");
+    panel.innerHTML = '<div class="page-state" data-state="loading" role="status">' +
+      '<p class="state-word">Loading the actions…</p></div>';
   }
 
-  el.innerHTML =
-    '<div class="settings-results">' +
-    '<div class="settings"><h2>Allowlisted actions</h2>' +
-    '<label>stage<select id="ctl-stage">' + STAGES.map((stage) =>
-      '<option value="' + esc(stage) + '">' + esc(stage) + '</option>').join("") +
-    '</select></label>' +
-    '<label>class<input id="ctl-class" value="telehandler"></label>' +
-    '<label>gate<input id="ctl-gate" value="07-verdict"></label>' +
-    '<label>action<select id="ctl-action">' + ACTIONS.map((action) =>
-      '<option value="' + esc(action) + '">' + esc(action) + '</option>').join("") +
-    '</select></label>' +
-    '<button id="ctl-preview" type="button">Preview command</button>' +
-    '<button id="ctl-refresh" type="button">Refresh GPU once</button>' +
-    '<div id="ctl-preview-out"></div>' +
-    '<button id="ctl-confirm" type="button" disabled>Confirm and run</button></div>' +
-    '<div class="results"><h2>Audit trail</h2><div id="ctl-state"></div>' +
-    '<table class="data"><thead><tr><th>ts</th><th>action</th><th>result</th></tr></thead>' +
-    '<tbody id="ctl-events"></tbody></table></div></div>';
+  function errorState() {
+    panel.classList.remove("pending");
+    panel.innerHTML = '<div class="page-state" data-state="error" role="alert">' +
+      '<p class="state-word">The actions could not load.</p>' +
+      '<p class="state-why">The dashboard server may still be starting.</p>' +
+      '<button id="controls-retry" type="button">Retry</button></div>';
+  }
 
-  let preview = null;
+  function stateChip(word, tone) {
+    const host = document.getElementById("ctl-state");
+    if (!host) return;
+    host.textContent = word || "";
+    host.dataset.tone = tone || "neutral";
+  }
 
-  function optionsFor(action) {
-    const options = { stage: document.getElementById("ctl-stage").value };
-    if (action === "open_gate") {
-      options["class"] = document.getElementById("ctl-class").value;
-      options.gate = document.getElementById("ctl-gate").value;
-    }
+  // --- actions --------------------------------------------------------------
+
+  function actionButton(action) {
+    return `<button type="button" class="action-button" data-action="${esc(action.id)}"` +
+      ` aria-pressed="${selected && selected.id === action.id}">` +
+      `${esc(action.name)}</button>`;
+  }
+
+  function groupsHtml() {
+    return (view.groups || []).map((group) =>
+      `<section class="action-group"${group.danger ? ' data-danger-zone="true"' : ""} ` +
+      `data-group="${esc(group.id)}">` +
+      `<h3>${esc(group.name)}</h3>` +
+      `<p class="group-intro">${esc(group.intro)}</p>` +
+      `<div class="action-buttons">${group.actions.map(actionButton).join("")}</div>` +
+      "</section>").join("");
+  }
+
+  function optionHtml(field) {
+    return `<label class="field-label">${esc(field.label)}` +
+      `<select data-option="${esc(field.field)}">` +
+      field.options.map((value) =>
+        `<option value="${esc(value)}">${esc(value)}</option>`).join("") +
+      "</select></label>";
+  }
+
+  function optionsFor() {
+    const options = {};
+    panel.querySelectorAll("[data-option]").forEach((select) => {
+      options[select.dataset.option] = select.value;
+    });
     return options;
   }
 
-  function showPreview(result) {
-    const out = document.getElementById("ctl-preview-out");
-    if (!result.ok || !result.body || !result.body.preview_sha256) {
-      preview = null;
-      document.getElementById("ctl-confirm").disabled = true;
-      out.innerHTML = chip("PREVIEW REFUSED", "down", "⊘") + " " +
-        esc((result.body && result.body.detail) || "preview failed");
-      return false;
+  function settingsHtml() {
+    if (!selected) {
+      return `<div class="action-settings" data-state="idle">` +
+        `<p class="muted">${esc(view.state_idle)}</p></div>`;
     }
-    preview = result.body;
-    let html = '<pre>' + esc(JSON.stringify(preview.argv, null, 2)) + '</pre>' +
-      '<p>SHA-256: <code>' + esc(preview.preview_sha256) + '</code></p>';
-    if (preview.answer_file) {
-      html += '<p>' + chip("DISPLAY ONLY", "locked", "□") + ' ' +
-        esc(preview.answer_file) + '</p>';
-    }
-    out.innerHTML = html;
-    document.getElementById("ctl-confirm").disabled = false;
-    renderState("PREVIEW READY", "flight", "▲");
-    return true;
+    const needs = (selected.needs || []).map(optionHtml).join("");
+    const readOnly = selected.read_only;
+    return `<div class="action-settings" data-state="selected" data-action="${esc(selected.id)}">` +
+      `<h3>${esc(selected.name)}` +
+      (readOnly ? ' <span class="run-status" data-tone="neutral">read-only</span>' : "") +
+      (selected.display_only ? ' <span class="run-status" data-tone="neutral">display only</span>' : "") +
+      "</h3>" +
+      `<p class="action-consequence">${esc(selected.consequence)}</p>` +
+      (needs ? `<div class="action-options">${needs}</div>` : "") +
+      '<div class="form-actions">' +
+      `<button id="ctl-preview" type="button">${esc(readOnly ? view.refresh_label : view.preview_label)}</button>` +
+      "</div>" +
+      '<div id="ctl-preview-out" class="preview-out"></div></div>';
   }
 
-  function run(action, options) {
-    renderState("IN-FLIGHT", "flight", "▲");
-    return postJson(PREVIEW_PATH, { action: action, options: options })
+  function previewHtml(payload) {
+    const out = document.getElementById("ctl-preview-out");
+    if (!out) return;
+    const previewView = payload.view || {};
+    if (payload.status && payload.status !== "ok" && !previewView.headline) {
+      out.innerHTML = `<p class="page-state" data-state="error">` +
+        `${esc(payload.detail || payload.warning || "The preview was refused.")}</p>`;
+      return;
+    }
+    const checks = (previewView.checks || []).map((check) =>
+      `<div class="check-row"><span class="k">${esc(check.key)}</span>` +
+      `<span class="v">${esc(check.value)}</span></div>`).join("");
+    out.innerHTML =
+      `<p class="preview-headline">${esc(previewView.headline)}</p>` +
+      `<p class="preview-command"><code>${esc(previewView.argv_text)}</code></p>` +
+      (previewView.answer_file
+        ? `<p class="preview-answer"><span class="muted">${esc(previewView.answer_file.label)}</span> ` +
+          `<code>${esc(previewView.answer_file.path)}</code></p>` : "") +
+      `<details class="preview-checks"><summary>${esc(view.checks_title)}</summary>` +
+      checks + `</details>` +
+      `<p class="preview-hash"><span class="muted">${esc(previewView.sha_label)}</span> ` +
+      `<code>${esc(previewView.sha256)}</code></p>` +
+      '<div class="form-actions">' +
+      `<button id="ctl-confirm" type="button"${previewView.danger ? ' data-danger="true"' : ""}>` +
+      `${esc(previewView.confirm_label)}</button></div>`;
+    const confirm = document.getElementById("ctl-confirm");
+    if (confirm) confirm.addEventListener("click", execute);
+    stateChip(previewView.state_word || view.state_preview, "live");
+    if (previewView.read_only) execute();   // read-only: no second click needed
+  }
+
+  function resultHtml(payload) {
+    const out = document.getElementById("ctl-preview-out");
+    if (!out) return;
+    const result = payload.view || {};
+    const output = result.output
+      ? `<details class="preview-checks"><summary>Output</summary>` +
+        `<pre class="action-output">${esc(result.output)}</pre></details>` : "";
+    out.innerHTML =
+      `<p class="action-result" data-tone="${esc(result.tone || "neutral")}">` +
+      `${esc(result.line || "Done")}</p>` + output;
+    stateChip(result.word || "Done", result.tone || "neutral");
+  }
+
+  // --- requests -------------------------------------------------------------
+
+  function previewAction() {
+    if (!selected || busy) return;
+    busy = true;
+    preview = null;
+    stateChip(view.state_running, "live");
+    postJson(PREVIEW_PATH, { action: selected.id, options: optionsFor() })
       .then((result) => {
-        if (!showPreview(result)) return null;
-        return postJson(EXECUTE_PATH, { preview: preview, confirm: true });
-      })
-      .then((result) => {
-        if (!result) return;
+        busy = false;
         if (!result.ok || !result.body) {
-          renderState("RUN FAILED", "down", "⊘");
+          const out = document.getElementById("ctl-preview-out");
+          if (out) {
+            out.innerHTML = `<p class="page-state" data-state="error">` +
+              `${esc((result.body && (result.body.detail || result.body.warning)) ||
+                    "The preview failed.")}</p>`;
+          }
+          stateChip("Preview refused", "error");
           return;
         }
-        renderState(String(result.body.result).toUpperCase(),
-                    result.body.result === "ok" ? "up" : "down",
-                    result.body.result === "ok" ? "●" : "⊘");
-        loadEvents();
+        preview = result.body;
+        if (result.body.action === "gpu_status") {
+          // The refresh action updates the global strip once it has run.
+          if (window.Operator) window.Operator.mountStrip(document.getElementById("gpu-strip"));
+        }
+        previewHtml(result.body);
       });
   }
 
-  function loadEvents() {
-    getJson(EVENTS_PATH + "?tail=12").then((rows) => {
-      document.getElementById("ctl-events").innerHTML =
-        (Array.isArray(rows) ? rows : []).map((event) =>
-          '<tr><td>' + esc(event.ts) + '</td><td>' + esc(event.action) +
-          '</td><td>' + esc(event.result || "") + '</td></tr>').join("");
+  function execute() {
+    if (!preview || busy) return;
+    busy = true;
+    stateChip(view.state_running, "live");
+    // The display view is not part of the hashed preview: send the preview
+    // exactly as the server issued it.
+    const clean = Object.assign({}, preview);
+    delete clean.view;
+    postJson(EXECUTE_PATH, { preview: clean, confirm: true }).then((result) => {
+      busy = false;
+      if (!result.ok || !result.body) {
+        stateChip("Run failed", "error");
+        return;
+      }
+      resultHtml(result.body);
+      reloadHistory();
     });
   }
 
-  document.getElementById("ctl-preview").addEventListener("click", () => {
-    const action = document.getElementById("ctl-action").value;
-    postJson(PREVIEW_PATH, { action: action, options: optionsFor(action) })
-      .then(showPreview);
-  });
+  // --- history --------------------------------------------------------------
 
-  document.getElementById("ctl-confirm").addEventListener("click", () => {
-    if (!preview) return;
-    renderState("IN-FLIGHT", "flight", "▲");
-    postJson(EXECUTE_PATH, { preview: preview, confirm: true }).then((result) => {
-      if (!result.ok || !result.body) {
-        renderState("RUN FAILED", "down", "⊘");
-        return;
-      }
-      renderState(String(result.body.result).toUpperCase(),
-                  result.body.result === "ok" ? "up" : "down",
-                  result.body.result === "ok" ? "●" : "⊘");
-      loadEvents();
+  function historyHtml() {
+    const history = view.history || {};
+    const rows = (history.rows || []).map((row) =>
+      `<li class="history-row"><span class="run-status" data-tone="${esc(row.tone)}">` +
+      `${esc(row.status)}</span>` +
+      `<a class="run-link" href="${esc(row.href)}">${esc(row.action)}</a>` +
+      `<span class="run-when">${esc(row.when || "")}</span>` +
+      `<span class="muted num">${esc(row.id)}</span></li>`).join("");
+    if (!rows) {
+      const empty = history.empty || {};
+      return `<div class="page-state" data-state="empty"><h3>${esc(empty.title || "No actions yet")}</h3>` +
+        `<p>${esc(empty.what || "")}</p><p class="state-why">${esc(empty.why || "")}</p></div>`;
+    }
+    return `<ul class="run-list history-list">${rows}</ul>`;
+  }
+
+  function paintHistory() {
+    const host = document.getElementById("ctl-history");
+    if (host) host.innerHTML = historyHtml();
+  }
+
+  function reloadHistory() {
+    getJson(CONTROLS_PATH).then((payload) => {
+      if (!payload) return;
+      view = payload;
+      paintHistory();
     });
+  }
+
+  // --- paint ----------------------------------------------------------------
+
+  function paint() {
+    panel.classList.remove("pending");
+    panel.innerHTML =
+      `<header class="page-heading"><h2>${esc(view.title || "Actions")}</h2>` +
+      `<p class="page-sub">${esc(view.lead)}</p></header>` +
+      '<div class="controls-layout">' +
+      `<div class="controls-actions">${groupsHtml()}` +
+      '<div id="ctl-settings" class="ctl-settings"></div></div>' +
+      '<div class="controls-side"><div class="controls-state"><span class="muted">State</span> ' +
+      '<span id="ctl-state" class="run-status" data-tone="neutral">' +
+      `${esc(view.state_idle)}</span></div>` +
+      `<section class="ctl-history-block"><h3>${esc(view.history.title)}</h3>` +
+      '<div id="ctl-history"></div>' +
+      `<p class="chart-note">${esc(view.history.note)} ` +
+      `<a href="${esc(view.history.link.href)}">${esc(view.history.link.label)} →</a></p>` +
+      "</section></div></div>";
+    paintHistory();
+    bind();
+  }
+
+  function bind() {
+    panel.querySelectorAll(".action-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const id = button.dataset.action;
+        selected = (view.groups || []).flatMap((group) => group.actions)
+          .find((action) => action.id === id) || null;
+        preview = null;
+        panel.querySelectorAll(".action-button").forEach((other) => {
+          other.setAttribute("aria-pressed", String(other === button));
+        });
+        document.getElementById("ctl-settings").innerHTML = settingsHtml();
+        stateChip(view.state_idle, "neutral");
+        const previewButton = document.getElementById("ctl-preview");
+        if (previewButton) previewButton.addEventListener("click", previewAction);
+      });
+    });
+  }
+
+  function load() {
+    loadingState();
+    getJson(CONTROLS_PATH).then((payload) => {
+      if (!payload) { errorState(); return; }
+      view = payload;
+      paint();
+    });
+  }
+
+  panel.addEventListener("click", (event) => {
+    if (event.target.id === "controls-retry") load();
   });
 
-  // One-shot, never polled: gpu_status is read-only and refreshes the shell chip.
-  document.getElementById("ctl-refresh").addEventListener("click",
-    () => run("gpu_status", {}));
-
-  renderState("NO ACTION", "verdict", "✕");
-  loadEvents();
+  load();
 })();

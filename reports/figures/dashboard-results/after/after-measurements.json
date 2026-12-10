@@ -1,0 +1,878 @@
+[
+ {
+  "title": "RESULTS \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 3517,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "rankingRows": 39,
+  "chartRows": 16,
+  "baselineFirst": true,
+  "baselineBadges": 1,
+  "dots": 48,
+  "ticks": 5,
+  "metricSentence": 1,
+  "filterInputs": 1,
+  "checkboxes": 2,
+  "labelledCheckboxes": 2,
+  "tableRows": 47,
+  "secondaryRows": 8,
+  "apCells": 47,
+  "deltaCells": 47,
+  "betterWords": 46,
+  "worseWords": 2,
+  "sixDecimals": 0,
+  "settingsDrawer": 1,
+  "inFlight": 0,
+  "emptyStates": 0,
+  "state": "real",
+  "showAll": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Classifier Results"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   ".metric-sentence": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "AP (average precision) is the area under the precision-recal"
+   },
+   ".rank-name": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "resnet18BASELINE"
+   },
+   ".rank-value": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "0.243"
+   },
+   ".rank-table th": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "MODEL"
+   },
+   ".page-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "Delta AP compares each model's mean AP with the baseline's m"
+   },
+   ".rank-badge": {
+    "ratio": 4.55,
+    "color": "rgb(14, 116, 144)",
+    "fontSize": "9px",
+    "text": "BASELINE"
+   },
+   ".sort-button": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "MODEL"
+   }
+  },
+  "page": "classifier-results",
+  "route": "/classifier/results",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-classifier-results-desktop.png"
+ },
+ {
+  "title": "ANALYSIS \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1044,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "modelOptions": 39,
+  "machineTitles": 0,
+  "prCharts": 1,
+  "prSeries": 3,
+  "legendItems": 3,
+  "confusionBlocks": 3,
+  "confusionTiles": 3,
+  "latencyRows": 4,
+  "vramRows": 2,
+  "vramBar": 1,
+  "perSeedClosed": true,
+  "perSeedRows": 3,
+  "notMeasured": 0,
+  "emptyStates": 0,
+  "seedSeriesLabels": [
+   "Seed 1337",
+   "Seed 1338",
+   "Seed 1339"
+  ],
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Classifier Analysis"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".analysis-ap": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "22px",
+    "text": "AP 0.633"
+   },
+   ".model-picker": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Model\nefficientnet_b4 - AP 0.633\nresnet50 - AP 0.601\nrepvit_"
+   },
+   ".chart-question": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "How does precision fall as recall rises?"
+   },
+   ".cm-cell b": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "16,512"
+   },
+   ".cm-share": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "33.4%"
+   },
+   ".chart-note": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "One line per seed, shared axes; a higher line encloses more "
+   },
+   ".legend-item": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Seed 1337"
+   }
+  },
+  "state": "real",
+  "page": "classifier-analysis",
+  "route": "/classifier/analysis",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-classifier-analysis-desktop.png"
+ },
+ {
+  "title": "EXPORT \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "previewState": "ready",
+  "headline": "200 rows \u00b7 7 columns \u00b7 40.7 KB",
+  "facts": 4,
+  "destination": "G:\\Project\\Insite\\Auto_annotate\\reports\\exports\\logs-d68f7360ac4f.json",
+  "columns": 7,
+  "hashLength": 64,
+  "writeButton": 1,
+  "writeDisabled": false,
+  "staleNote": 0,
+  "recentRows": 0,
+  "recentEmpty": 1,
+  "root": "G:\\Project\\Insite\\Auto_annotate\\reports\\exports",
+  "sourceOptions": 4,
+  "formatOptions": 3,
+  "placeholderWords": 0,
+  "emptyStates": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Export"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".field-label": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "SOURCE\nClassifier results\nAnnotation progress\nInference hist"
+   },
+   ".field-help": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "The current log tail."
+   },
+   ".export-headline": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "18px",
+    "text": "200 rows \u00b7 7 columns \u00b7 40.7 KB"
+   },
+   ".export-facts dt": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "FORMAT"
+   },
+   ".column-chip": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "ts"
+   },
+   ".export-destination code": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "G:\\Project\\Insite\\Auto_annotate\\reports\\exports\\logs-d68f736"
+   }
+  },
+  "state": "real",
+  "page": "export",
+  "route": "/export",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-export-desktop.png"
+ },
+ {
+  "title": "LOGS \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 955,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "rows": 200,
+  "levelBadges": 200,
+  "errorBadges": 0,
+  "warningBadges": 20,
+  "sourceOptions": 8,
+  "rangeOptions": 4,
+  "liveWord": "LIVE",
+  "pauseWord": "Pause",
+  "copyButton": 1,
+  "downloadButton": 1,
+  "sourcesDetails": 1,
+  "noteLines": 1,
+  "expandable": 200,
+  "filters": 4,
+  "emptyStates": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Logs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".log-level": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "INFO"
+   },
+   ".log-when": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "14:55:45"
+   },
+   ".log-what": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "prompt=1126 latency=1.4077"
+   },
+   ".log-tag": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "10px",
+    "text": "c0208"
+   },
+   ".logs-notes": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "138 console lines have no timestamp."
+   }
+  },
+  "state": "real",
+  "page": "logs",
+  "route": "/logs",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-logs-desktop.png"
+ },
+ {
+  "title": "CONTROLS \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "groups": [
+   "annotation",
+   "gpu",
+   "gate",
+   "danger"
+  ],
+  "actions": 10,
+  "snakeCase": 0,
+  "dangerZone": 1,
+  "dangerActions": 3,
+  "selects": 0,
+  "historyRows": 0,
+  "historyLinks": 0,
+  "auditTables": 0,
+  "consequences": 0,
+  "emptyStates": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Controls"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".action-group h3": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "Annotation"
+   },
+   ".group-intro": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "The scheduled annotation workflow."
+   },
+   ".action-button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Start annotation"
+   },
+   ".action-consequence": null,
+   ".history-row .run-link": null
+  },
+  "state": "real",
+  "page": "controls",
+  "route": "/controls",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-controls-desktop.png"
+ },
+ {
+  "title": "RESULTS \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 4161,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "rankingRows": 39,
+  "chartRows": 16,
+  "baselineFirst": true,
+  "baselineBadges": 1,
+  "dots": 48,
+  "ticks": 5,
+  "metricSentence": 1,
+  "filterInputs": 1,
+  "checkboxes": 2,
+  "labelledCheckboxes": 2,
+  "tableRows": 47,
+  "secondaryRows": 8,
+  "apCells": 47,
+  "deltaCells": 47,
+  "betterWords": 46,
+  "worseWords": 2,
+  "sixDecimals": 0,
+  "settingsDrawer": 1,
+  "inFlight": 0,
+  "emptyStates": 0,
+  "state": "real",
+  "showAll": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Classifier Results"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   ".metric-sentence": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "AP (average precision) is the area under the precision-recal"
+   },
+   ".rank-name": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "resnet18BASELINE"
+   },
+   ".rank-value": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "0.243"
+   },
+   ".rank-table th": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "MODEL"
+   },
+   ".page-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "Delta AP compares each model's mean AP with the baseline's m"
+   },
+   ".rank-badge": {
+    "ratio": 4.55,
+    "color": "rgb(14, 116, 144)",
+    "fontSize": "9px",
+    "text": "BASELINE"
+   },
+   ".sort-button": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "MODEL"
+   }
+  },
+  "page": "classifier-results",
+  "route": "/classifier/results",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-classifier-results-narrow.png"
+ },
+ {
+  "title": "ANALYSIS \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1866,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "modelOptions": 39,
+  "machineTitles": 0,
+  "prCharts": 1,
+  "prSeries": 3,
+  "legendItems": 3,
+  "confusionBlocks": 3,
+  "confusionTiles": 3,
+  "latencyRows": 4,
+  "vramRows": 2,
+  "vramBar": 1,
+  "perSeedClosed": true,
+  "perSeedRows": 3,
+  "notMeasured": 0,
+  "emptyStates": 0,
+  "seedSeriesLabels": [
+   "Seed 1337",
+   "Seed 1338",
+   "Seed 1339"
+  ],
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Classifier Analysis"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".analysis-ap": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "22px",
+    "text": "AP 0.633"
+   },
+   ".model-picker": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Model\nefficientnet_b4 - AP 0.633\nresnet50 - AP 0.601\nrepvit_"
+   },
+   ".chart-question": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "How does precision fall as recall rises?"
+   },
+   ".cm-cell b": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "16,512"
+   },
+   ".cm-share": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "33.4%"
+   },
+   ".chart-note": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "One line per seed, shared axes; a higher line encloses more "
+   },
+   ".legend-item": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Seed 1337"
+   }
+  },
+  "state": "real",
+  "page": "classifier-analysis",
+  "route": "/classifier/analysis",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-classifier-analysis-narrow.png"
+ },
+ {
+  "title": "EXPORT \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1784,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "previewState": "ready",
+  "headline": "200 rows \u00b7 7 columns \u00b7 40.7 KB",
+  "facts": 4,
+  "destination": "G:\\Project\\Insite\\Auto_annotate\\reports\\exports\\logs-d68f7360ac4f.json",
+  "columns": 7,
+  "hashLength": 64,
+  "writeButton": 1,
+  "writeDisabled": false,
+  "staleNote": 0,
+  "recentRows": 0,
+  "recentEmpty": 1,
+  "root": "G:\\Project\\Insite\\Auto_annotate\\reports\\exports",
+  "sourceOptions": 4,
+  "formatOptions": 3,
+  "placeholderWords": 0,
+  "emptyStates": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Export"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".field-label": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "SOURCE\nClassifier results\nAnnotation progress\nInference hist"
+   },
+   ".field-help": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "The current log tail."
+   },
+   ".export-headline": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "18px",
+    "text": "200 rows \u00b7 7 columns \u00b7 40.7 KB"
+   },
+   ".export-facts dt": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "FORMAT"
+   },
+   ".column-chip": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "ts"
+   },
+   ".export-destination code": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "G:\\Project\\Insite\\Auto_annotate\\reports\\exports\\logs-d68f736"
+   }
+  },
+  "state": "real",
+  "page": "export",
+  "route": "/export",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-export-narrow.png"
+ },
+ {
+  "title": "LOGS \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1598,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "rows": 200,
+  "levelBadges": 200,
+  "errorBadges": 0,
+  "warningBadges": 20,
+  "sourceOptions": 8,
+  "rangeOptions": 4,
+  "liveWord": "LIVE",
+  "pauseWord": "Pause",
+  "copyButton": 1,
+  "downloadButton": 1,
+  "sourcesDetails": 1,
+  "noteLines": 1,
+  "expandable": 200,
+  "filters": 4,
+  "emptyStates": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Logs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".log-level": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "INFO"
+   },
+   ".log-when": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "14:55:45"
+   },
+   ".log-what": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "prompt=1126 latency=1.4077"
+   },
+   ".log-tag": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "10px",
+    "text": "c0208"
+   },
+   ".logs-notes": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "138 console lines have no timestamp."
+   }
+  },
+  "state": "real",
+  "page": "logs",
+  "route": "/logs",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-logs-narrow.png"
+ },
+ {
+  "title": "CONTROLS \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1664,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "groups": [
+   "annotation",
+   "gpu",
+   "gate",
+   "danger"
+  ],
+  "actions": 10,
+  "snakeCase": 0,
+  "dangerZone": 1,
+  "dangerActions": 3,
+  "selects": 0,
+  "historyRows": 0,
+  "historyLinks": 0,
+  "auditTables": 0,
+  "consequences": 0,
+  "emptyStates": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Controls"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".action-group h3": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "15px",
+    "text": "Annotation"
+   },
+   ".group-intro": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "The scheduled annotation workflow."
+   },
+   ".action-button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Start annotation"
+   },
+   ".action-consequence": null,
+   ".history-row .run-link": null
+  },
+  "state": "real",
+  "page": "controls",
+  "route": "/controls",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-results\\after\\after-controls-narrow.png"
+ }
+]

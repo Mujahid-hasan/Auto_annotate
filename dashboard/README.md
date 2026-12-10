@@ -48,6 +48,28 @@ pages render: labels, help, units, groups, defaults, summaries, results):
   it, the input image preview.
 - `POST /api/infer/{crop|full}` - unchanged response plus a display-only `view`.
 
+Results and System endpoints (`dashboard/results.py` formats everything the
+five pages render; the page modules format nothing):
+
+- `GET /api/classifier/ranking` - Classifier Results: the ranked comparison,
+  baseline pinned, dot/bar chart geometry, labelled settings and provenance.
+- `GET /api/classifier/analysis?model=` - Classifier Analysis: one consolidated
+  view per model (PR series per seed, confusion summed over seeds, latency and
+  VRAM mean with spread) plus the per-seed detail.
+- `GET /api/export/options` - Export: sources, formats, filter allowlists,
+  defaults and recent exports.
+- `POST /api/export/preview` / `POST /api/export` - unchanged payloads plus the
+  preview `view` (rows, columns, exact size, destination, hash) and the written
+  `view`; the preview also reports `size_bytes` / `size_label`.
+- `GET /api/logs?tail=&range=all|1h|24h|7d&history=0|1` - the tail view;
+  `history=0` skips hashing the artifacts (the live poll). `GET /api/logs/sources`
+  is the artifact table (file, rows, size, last entry, hash).
+- `GET /api/controls` - Controls: grouped named actions with their consequences,
+  the class/gate options only Open gate needs, and the summarized history.
+- `POST /api/workflows/controls/preview|execute` - unchanged payloads plus the
+  display-only `view` (what will run; the plain outcome). The view is not part
+  of the hashed preview, so the page sends the preview back without it.
+
 Experiment and hardware endpoints (`dashboard/experiment_api.py`, mounted by
 `app.py`; read-only over `reports/experiments/<run_id>/`):
 

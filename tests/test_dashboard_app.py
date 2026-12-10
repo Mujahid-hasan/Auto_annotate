@@ -204,7 +204,11 @@ def test_events_tail_is_bounded():
 
 def test_logs_endpoint_separate_from_events():
     data = client.get("/api/logs").json()
-    assert set(data) == {"logs", "history"}
+    # Slice 7 adds the formatted view (and the undated count); the raw keys
+    # are unchanged.
+    assert {"logs", "history"} <= set(data)
+    assert data["view"]["state"] in ("data", "empty")
+    assert client.get("/api/logs", params={"range": "nope"}).status_code == 400
     assert client.get("/api/events").status_code == 200
 
 

@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from dashboard import (annotation_progress, charts, classifier, compute, config,
                        exporters, forms, gpu_strip, inference, logs, metrics,
-                       operators, overview, progress, routes, runs,
+                       operators, overview, progress, results, routes, runs,
                        settings as settings_mod, state,
                        workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
@@ -442,6 +442,24 @@ def api_classifier():
     return classifier.classifier_payload()
 
 
+# --- Results/System pages: the formatted views (slice 7) ---------------------
+# Every display string is built in dashboard/results.py; these endpoints only
+# read the real payloads. The existing endpoints keep their exact keys.
+
+@app.get("/api/classifier/ranking")
+def api_classifier_ranking():
+    """Classifier Results: the ranked comparison, baseline pinned."""
+    return results.results_page(classifier.load_results(),
+                                results.classifier_settings(),
+                                classifier.load_progress())
+
+
+@app.get("/api/classifier/analysis")
+def api_classifier_analysis(model: str = Query("")):
+    """Classifier Analysis: one consolidated view for one model."""
+    return results.analysis_page(classifier.load_results(), model or None)
+
+
 @app.post("/api/infer/{target}/preview")
 def api_infer_preview(target: str, payload: dict):
     """What the request would send, in plain words - no model call, no audit row."""
@@ -494,14 +512,26 @@ async def api_infer_full(payload: Any = Body(...)):
     return response
 
 
+@app.get("/api/export/options")
+def api_export_options():
+    """Export page skeleton: sources, formats, filters, defaults, recent exports."""
+    return results.export_page(events=read_events(config.EVENTS_PATH, 2000))
+
+
 @app.post("/api/export/preview")
 async def api_export_preview(payload: Any = Body(...)):
-    return await asyncio.to_thread(exporters.preview, payload)
+    result = await asyncio.to_thread(exporters.preview, payload)
+    # Additive display view; the contract keys above are unchanged.
+    result["view"] = results.export_preview_view(
+        result, payload if isinstance(payload, dict) else None)
+    return result
 
 
 @app.post("/api/export")
 async def api_export(payload: Any = Body(...)):
-    return await asyncio.to_thread(exporters.write, payload)
+    result = await asyncio.to_thread(exporters.write, payload)
+    result["view"] = results.export_written_view(result)
+    return result
 
 
 @app.get("/api/events")
@@ -510,8 +540,22 @@ def api_events(tail: int = Query(100, ge=1, le=1000)):
 
 
 @app.get("/api/logs")
-def api_logs(tail: int = Query(50, ge=1, le=200)):
-    return logs.logs_payload(tail)
+def api_logs(tail: int = Query(50, ge=1, le=200),
+             range_: str = Query("all", alias="range"),
+             history: bool = Query(True)):
+    """The log tail. ``history=0`` skips hashing the artifacts (the live poll)."""
+    if range_ not in logs.RANGES:
+        raise HTTPException(status_code=400,
+                            detail=f"range must be one of {list(logs.RANGES)}")
+    payload = logs.logs_payload(tail, range_name=range_, include_history=history)
+    payload["view"] = results.logs_page(payload, range_)
+    return payload
+
+
+@app.get("/api/logs/sources")
+def api_log_sources():
+    """The log artifacts with their sizes and hashes, fetched after the tail."""
+    return results.sources_page(logs.run_history())
 
 
 @app.get("/api/stream", response_class=EventSourceResponse)
@@ -594,6 +638,14 @@ def api_execute(payload: dict):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@app.get("/api/controls")
+def api_controls():
+    """Controls page: grouped named actions, option lists, summarized history."""
+    return results.controls_page(_current_runs(), state.now(),
+                                 tuple(COMMANDS), DISPLAY_ONLY_ACTIONS,
+                                 config.CLASSES, config.GATES)
+
+
 @app.post("/api/workflows/{name}/preview")
 def api_workflow_preview(name: str, payload: dict):
     if not isinstance(payload, dict):
@@ -603,11 +655,16 @@ def api_workflow_preview(name: str, payload: dict):
     if not isinstance(options, dict):
         raise HTTPException(status_code=400, detail="options must be a dict")
     try:
-        return workflows_mod.preview(
+        result = workflows_mod.preview(
             name, action, options=options, events_path=config.EVENTS_PATH,
             view_builder=forms.preview_summary if name in forms.WORKFLOWS else None)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    # Additive display view; it is not part of the hashed preview payload, so
+    # the page sends the preview back without it on execute.
+    if name == "controls":
+        result["view"] = results.control_preview_view(result)
+    return result
 
 
 @app.post("/api/workflows/{name}/execute")
@@ -628,6 +685,8 @@ async def api_workflow_execute(name: str, payload: dict):
     # Additive display view; the record's own keys are unchanged.
     if isinstance(record, dict) and name in forms.WORKFLOWS:
         record["view"] = forms.result_view(name, record)
+    elif isinstance(record, dict) and name == "controls":
+        record["view"] = results.control_result_view(record)
     return record
 
 # --- Experiment dashboard pages (Phase 6, Task 6.4) -------------------------

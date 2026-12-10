@@ -3,10 +3,15 @@
 import hashlib
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dashboard import config
 from dashboard.state import read_jsonl
+
+# Time ranges the tail endpoint can filter by. Console lines carry no
+# timestamp, so they are only shown for "all" (the page states this).
+RANGES = {"all": None, "1h": 3600, "24h": 86400, "7d": 604800}
 
 RUN_FILES = (
     "phase0/telehandler/discovery.jsonl",
@@ -35,6 +40,34 @@ def source_paths():
 def _row(ts, source, crop=None, arm=None, verdict=None, severity="info", detail=""):
     return {"ts": ts, "source": str(source), "crop": crop, "arm": arm,
             "verdict": verdict, "severity": severity, "detail": detail}
+
+
+def _since(range_name, now=None):
+    """The earliest timestamp a range keeps, or None for "all"."""
+    seconds = RANGES.get(range_name)
+    if seconds is None:
+        return None
+    now = now or datetime.now(timezone.utc)
+    return now - timedelta(seconds=seconds)
+
+
+def _within(ts, since):
+    """True when a row's timestamp is inside the range.
+
+    A row without a parseable timestamp cannot be placed in time; a time range
+    therefore hides it (the page reports how many), while "all" keeps it.
+    """
+    if since is None:
+        return True
+    if not ts:
+        return False
+    try:
+        parsed = datetime.fromisoformat(str(ts))
+    except (TypeError, ValueError):
+        return False
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed >= since
 
 
 def read_source(path, tail=50):
@@ -93,8 +126,25 @@ def run_history():
     return out
 
 
-def logs_payload(tail=50):
+def logs_payload(tail=50, range_name="all", include_history=True, now=None):
+    """The tail view. ``include_history=False`` skips hashing every artifact.
+
+    The history table re-reads and hashes every source file, which is the slow
+    part of this call; the live tail polls without it and fetches the sources
+    once through the separate endpoint. ``undated`` counts the rows a time
+    range hides because they carry no timestamp (console lines), so the page
+    can say how many instead of silently dropping them.
+    """
+    since = _since(range_name, now)
     collected = []
     for path in source_paths():
         collected.extend(read_source(path, tail))
-    return {"logs": collected[-tail:], "history": run_history()[:tail]}
+    undated = sum(1 for row in collected if not row.get("ts"))
+    if since is not None:
+        collected = [row for row in collected if _within(row.get("ts"), since)]
+    payload = {"logs": collected[-tail:], "undated": undated}
+    if include_history:
+        payload["history"] = run_history()[:tail]
+    else:
+        payload["history"] = []
+    return payload

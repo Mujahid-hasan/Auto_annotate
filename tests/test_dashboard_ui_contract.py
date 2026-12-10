@@ -34,25 +34,31 @@ def test_every_page_mounts_the_shell_and_loads_the_operator():
 # --- Replaces test_classifier_legend_is_derived_from_payload ------------------
 
 def test_classifier_legend_is_derived_from_payload():
+    # Slice 7: the baseline, the ranking and the chart geometry are all built
+    # by dashboard/results.py (unit-tested in tests/dashboard/test_results.py);
+    # the page renders the server view. No model name is baked in.
     js = read("js/pages/results.js")
-    # No model name may be baked in as "the baseline": the payload decides.
     assert "ResNet-18 = current baseline" not in js
-    assert 'r.label === "current baseline"' in js
-    assert "c.baseline" in js
-    assert "baseline not recorded" in js
-    assert "esc(base.model" in js
+    assert "resnet18" not in js
+    assert '"/api/classifier/ranking"' in js
+    assert "view.baseline" in js and "view.ranking" in js and "view.chart" in js
+    assert "is_baseline" in js and 'data-baseline="true"' in js
+    # The renderer formats nothing: every number it prints is a server string.
+    for formatter in ("toFixed", "Intl.NumberFormat", "parseFloat"):
+        assert formatter not in js, formatter
 
 
 # --- Replaces test_phase2_classifier_feed_contract ----------------------------
 
 def test_classifier_feed_contract():
     js = read("js/pages/results.js")
-    for label in ("in flight - not yet scored", "In flight - not yet scored",
-                  "AP_delta_vs_baseline", "PRIMARY — frozen production recipe",
-                  "SECONDARY — labelled ablations", "for this grouped split",
-                  "per-seed values (not averaged)"):
-        assert label in js, label
+    for marker in ("view.metric_sentence", "view.in_flight", "view.secondary",
+                   "view.note", "view.filter", "view.columns", "view.provenance"):
+        assert marker in js, marker
     assert "AP_delta_vs_ResNet50" not in js
+    # The in-flight rows and the ablations come from the payload, never a
+    # hardcoded sentence in the renderer.
+    assert "not yet scored" not in js
 
 
 # --- Replaces test_phase2_renderers_and_labels --------------------------------
@@ -79,17 +85,18 @@ def test_no_page_references_the_dead_monolith():
 # --- Replaces test_spec_4_6_classifier_chart_sections -------------------------
 
 def test_classifier_chart_sections():
+    # Slice 7: the four sections are consolidated per model by
+    # dashboard/results.py; the renderer maps the payload and prints strings.
     js = read("js/pages/analysis.js")
-    for title in ("PR CURVES", "CONFUSION MATRICES", "LATENCY",
-                  "PEAK VRAM — ALLOC vs RESERVED"):
-        assert title in js, title
-    for label in ("per-site", "ms", "MiB", "pooled",
-                  "precision", "recall", "TP", "FP", "FN", "TN",
-                  "allocator footprint", "fit criterion",
-                  "p50", "p90", "p99", "no chart data recorded",
-                  "alloc", "reserved"):
-        assert label in js, label
+    for section in ("view.pr", "view.confusion", "view.latency", "view.vram",
+                    "view.per_seed"):
+        assert section in js, section
+    assert "series.points" in js          # PR lines are drawn from server points
+    assert "cell.count" in js and "cell.share" in js   # confusion cells
+    assert "row.value_text" in js          # latency / VRAM values
     assert "AP_delta_vs_ResNet50" not in js
+    for formatter in ("toFixed", "Intl.NumberFormat", "parseFloat"):
+        assert formatter not in js, formatter
 
 
 # --- Still valid against the current modules ---------------------------------
@@ -114,12 +121,14 @@ def test_overview_is_decision_first_not_an_inventory():
 
 def test_results_page_owns_its_endpoints_and_baseline_stripe():
     js = read("js/pages/results.js")
-    assert '"/api/classifier"' in js and '"/api/events"' in js
-    assert '"/api/logs"' not in js and '"/api/stream"' not in js
+    assert '"/api/classifier/ranking"' in js
+    for other in ('"/api/classifier"', '"/api/events"', '"/api/logs"',
+                  '"/api/stream"'):
+        assert other not in js, other
     assert 'data-baseline="true"' in js
 
 
 def test_analysis_page_has_eleven_pixel_axes():
     js = read("js/pages/analysis.js")
     assert "chart-axis" in js
-    assert 'font-size: 11px' in js or "chart-axis" in read("css/shell.css")
+    assert "chart-axis" in read("css/shell.css")

@@ -192,10 +192,15 @@ def test_gpu_zero_and_five_have_no_client_side_block():
 
 
 def test_vram_alloc_and_reserved_have_lengths_and_a_hatched_reference():
+    # Slice 7: the alloc/reserved lengths are server geometry (dashboard/
+    # results.py, unit-tested); the renderer only applies the percentages and
+    # the hatched reserved reference stays a style.
     analysis_js = (STATIC / "js" / "pages" / "analysis.js").read_text(encoding="utf-8")
+    results_py = (config.DASHBOARD_DIR / "results.py").read_text(encoding="utf-8")
     assert "vram-track" in analysis_js and "vram-alloc" in analysis_js
     assert "vram-reserved" in analysis_js
-    assert "peak_allocated_MiB" in analysis_js
+    assert "bar.alloc_pct" in analysis_js and "bar.reserved_pct" in analysis_js
+    assert "peak_allocated_MiB" in results_py
     assert "repeating-linear-gradient" in CSS
 
 
@@ -210,17 +215,25 @@ def test_classifier_settings_endpoint_is_allowlisted_and_read_only():
 
 
 def test_results_page_fetches_settings_and_renders_comparison_drawer():
+    # Slice 7: settings ride on the ranking payload (one read per page), and
+    # the metric toggles are labelled checkboxes with help.
     results_js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
-    assert '"/api/settings/classifier"' in results_js
+    assert '"/api/classifier/ranking"' in results_js
+    assert '"/api/settings/classifier"' not in results_js
     assert "settings-drawer" in results_js
     assert "metric-column" in results_js
+    assert "metric-columns" in results_js
+    assert "column.help" in results_js and "column.short" in results_js
 
 
-def test_analysis_pr_chart_viewbox_tracks_its_container():
+def test_analysis_pr_chart_viewbox_scales_with_its_container():
+    # Slice 7: the SVG uses a fixed data viewBox and CSS makes it fluid, so it
+    # cannot overflow its container at any width (the old renderer measured
+    # clientWidth and re-rendered on resize, and still overflowed at 760px).
     analysis_js = (STATIC / "js" / "pages" / "analysis.js").read_text(encoding="utf-8")
     assert 'viewBox="0 0 300 60"' not in analysis_js
-    assert "clientWidth" in analysis_js
-    assert 'addEventListener("resize"' in analysis_js
+    assert "viewBox=\"0 0 ${SVG_W} ${SVG_H}\"" in analysis_js
+    assert ".analysis-svg { width: 100%; height: auto" in CSS
 
 
 def test_overview_is_an_arrival_order_not_an_inventory():
@@ -355,9 +368,15 @@ def test_progress_drilldown_is_on_demand_capped_and_filtered():
 
 def test_logs_page_filters_and_owns_its_endpoints():
     js = (STATIC / "js" / "pages" / "logs.js").read_text(encoding="utf-8")
-    assert '"/api/logs"' in js and '"/api/events"' in js
-    assert "log-filter" in js and "log-severity" in js
-    assert "RUN HISTORY" in js and "sha256" in js
+    assert '"/api/logs"' in js and '"/api/logs/sources"' in js
+    # The audit tail moved to Controls/Runs; Logs reads only log data.
+    assert '"/api/events"' not in js
+    assert "log-search" in js and "log-level-filter" in js
+    assert "log-source-filter" in js and "log-range" in js
+    # Pause is read by the refresh path - the old module toggled a dead flag.
+    assert "if (paused) return" in js
+    assert "if (!paused) timer = setTimeout(refresh, REFRESH_MS)" in js
+    assert "log-download" in js and "log-copy" in js
     assert '"/api/classifier"' not in js
 
 

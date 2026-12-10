@@ -13,7 +13,7 @@ import os
 
 from fastapi import HTTPException
 
-from dashboard import classifier, config, logs, runs, state
+from dashboard import classifier, config, format as fmt, logs, runs, state
 from dashboard.events import append_event, read_events
 
 SOURCES = ("classifier", "annotation", "infer", "logs", "run")
@@ -212,8 +212,17 @@ def preview(payload):
     options = _options(payload)
     digest = _sha(options)
     rows, columns = _rows(options)
+    # The file size is exact for the format being previewed: render the same
+    # content the write would produce. An error while rendering is an unknown
+    # size (omitted), never a guess.
+    try:
+        size_bytes = len(_render(rows, columns, options["format"]).encode("utf-8"))
+    except (TypeError, ValueError):
+        size_bytes = None
     return {
         "status": "ok", "columns": list(columns), "row_count": len(rows),
+        "size_bytes": size_bytes,
+        "size_label": fmt.fmt_bytes(size_bytes) if size_bytes is not None else None,
         "destination": str(_destination(options, digest)), "sha256": digest,
         "warning": None,
     }
