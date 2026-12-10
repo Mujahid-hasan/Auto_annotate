@@ -1,6 +1,6 @@
 {
   "updated_at": "2026-12-10T00:00:00Z",
-  "headline": "Task 6.3 complete - next is Task 6.4 (dashboard pages)",
+  "headline": "Phase 6 complete - next is the Phase 7 pilot dry run (gate G2)",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
@@ -8,13 +8,13 @@
     {"id": "3", "title": "Stages", "status": "done", "note": "3.1-3.5 all reviewed | per-run registry, fuse terminal, track ECC gated"},
     {"id": "4", "title": "Arms", "status": "done", "note": "4.1 configs + 4.2 two-frame integration all reviewed | 506 tests"},
     {"id": "5", "title": "Scoring and decision", "status": "done", "note": "5.1-5.3 all reviewed | matching, bootstrap CIs, decide.py + DECISION.md"},
-    {"id": "6", "title": "Dashboard", "status": "current", "note": "6.1-6.3 done | next 6.4 pages"},
-    {"id": "7", "title": "Verification and real run", "status": "todo", "note": "pilot dry run at G2; sealed run needs explicit go-ahead"}
+    {"id": "6", "title": "Dashboard", "status": "done", "note": "6.1-6.4 all reviewed | store, probe, API, pages P1-P3"},
+    {"id": "7", "title": "Verification and real run", "status": "current", "note": "pilot dry run at G2; sealed run needs explicit go-ahead"}
   ],
   "gates": [
     {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
-    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1-2.4, 3.1-3.5, 4.1-4.2, 5.1-5.3, 6.1-6.3 approved"},
-    {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
+    {"id": "G1", "status": "done", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1-2.4, 3.1-3.5, 4.1-4.2, 5.1-5.3, 6.1-6.4 approved"},
+    {"id": "G2", "status": "current", "note": "pilot dry-run review with live dashboard evidence"},
     {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
     {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
   ],
@@ -43,7 +43,7 @@
     {"id": "6.1", "title": "Experiment store", "status": "done", "note": "read-only run store reader, bounded stats tailers, status vocabulary; 26 tests, 2 review rounds"},
     {"id": "6.2", "title": "System probe + formatters", "status": "done", "note": "single SystemProbe (MiB), NVML lifecycle, fmt_* single source, live accuracy test skip-marked; 2 review rounds"},
     {"id": "6.3", "title": "Experiment API router", "status": "done", "note": "8 endpoints, SSE with done event, containment allowlist + frame_index only, bounded cached preview; 33 tests, 2 review rounds"},
-    {"id": "6.4", "title": "Dashboard pages", "status": "todo", "note": "P1 overview, P2 live run, P3 compare + Pareto"},
+    {"id": "6.4", "title": "Dashboard pages", "status": "done", "note": "P1/P2/P3 pages + API display strings, hermetic browser check; 3 review rounds"},
     {"id": "7.1", "title": "Pilot dry run (A1)", "status": "todo", "note": "live dashboard check, gate G2"},
     {"id": "7.2", "title": "Sealed run (all arms)", "status": "todo", "note": "single-shot, explicit go-ahead, hash predictions"},
     {"id": "7.3", "title": "Score and decide", "status": "todo", "note": "DECISION.md, gate G4 re-derivation"},
