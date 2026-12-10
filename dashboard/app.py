@@ -9,9 +9,10 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
-from dashboard import (annotation_progress, charts, classifier, config, exporters, gpu_strip,
-                       inference, logs, metrics, operators, overview, progress, routes,
-                       settings as settings_mod, state, workflows as workflows_mod)
+from dashboard import (annotation_progress, charts, classifier, compute, config,
+                       exporters, gpu_strip, inference, logs, metrics, operators,
+                       overview, progress, routes, settings as settings_mod, state,
+                       workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -218,6 +219,20 @@ async def api_operator_gpu_sample(payload: dict | None = Body(default=None)):
     if len(samples) == 1:
         return samples[0]
     return {"ts": operators.now(), "samples": samples}
+
+
+@app.get("/api/operator/compute")
+def api_operator_compute(hours: int = Query(1)):
+    """The formatted Compute page view (dashboard.compute): read-only."""
+    if hours not in compute.RANGES:
+        raise HTTPException(status_code=400,
+                            detail=f"hours must be one of {list(compute.RANGES)}")
+    return compute.compute_view(
+        operators.hosts_snapshot(),
+        operators.history(limit=config.GPU_SAMPLE_LIMIT),
+        read_events(config.EVENTS_PATH, 5000),
+        hours=hours,
+    )
 
 
 @app.get("/api/operator/gpu/history")

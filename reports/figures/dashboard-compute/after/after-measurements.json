@@ -1,0 +1,448 @@
+[
+ {
+  "title": "COMPUTE \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1032,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "mibDom": 0,
+  "contradiction": 0,
+  "hostCards": 2,
+  "hostNames": [
+   "megabeast",
+   "bigbeast"
+  ],
+  "hostStates": [
+   "CONNECTED",
+   "CONNECTED"
+  ],
+  "hostAges": [
+   "last sample just now",
+   "last sample 25 s ago"
+  ],
+  "hostMeta": [
+   "192.168.55.23 \u00b7 user muja",
+   "192.168.55.22 \u00b7 user miraz"
+  ],
+  "connectButtons": 0,
+  "disconnectButtons": 2,
+  "sampleButtons": 2,
+  "gpuRows": 2,
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": 2,
+  "gpuBadgeWords": [
+   "FREE",
+   "FREE"
+  ],
+  "vramBars": 2,
+  "vramWidths": [
+   "0%",
+   "0%"
+  ],
+  "vramFreeLabels": [
+   "24.0 GiB free",
+   "24.0 GiB free"
+  ],
+  "vramValues": [
+   "0.0 / 24.0 GiB",
+   "0.0 / 24.0 GiB"
+  ],
+  "gpuUtils": [
+   "util 0%",
+   "util 0%"
+  ],
+  "gpuSecondary": [
+   "37\u00b0C \u00b7 20W",
+   "32\u00b0C \u00b7 8W"
+  ],
+  "sparklines": 2,
+  "sparkPoints": [
+   "0.0,14.0 3.1,14.0 6.2,14.0 9.2,14.0 12.3,14.0 15.4,14.0 18.5,14.0 21.5,14.0 24.6,14.0 27.7,14.0 30.8,14.0 33.8,14.0 36.9,14.0 40.0,14.0 43.1,14.0 46.2,14.0 49.2,14.0 52.3,14.0 55.4,14.0 58.5,14.0 61.5,14.0 64.6,14.0 67.7,14.0 70.8,14.0 73.8,14.0 76.9,14.0 80.0,14.0 83.1,14.0 86.2,14.0 89.2,14.0 92.3,14.0 95.4,14.0 98.5,14.0 101.5,14.0 104.6,14.0 107.7,14.0 110.8,14.0 113.8,14.0 116.9,14.0 120.0,14.0",
+   "0.0,14.0 3.1,14.0 6.2,14.0 9.2,14.0 12.3,14.0 15.4,14.0 18.5,14.0 21.5,14.0 24.6,14.0 27.7,14.0 30.8,14.0 33.8,14.0 36.9,14.0 40.0,14.0 43.1,14.0 46.2,14.0 49.2,14.0 52.3,14.0 55.4,14.0 58.5,14.0 61.5,14.0 64.6,14.0 67.7,14.0 70.8,14.0 73.8,14.0 76.9,14.0 80.0,14.0 83.1,14.0 86.2,14.0 89.2,14.0 92.3,14.0 95.4,14.0 98.5,14.0 101.5,14.0 104.6,14.0 107.7,14.0 110.8,14.0 113.8,14.0 116.9,14.0 120.0,14.0"
+  ],
+  "emptyStates": [
+   "The last probe returned no GPU rows."
+  ],
+  "rangeButtons": 3,
+  "rangePressed": [
+   "1"
+  ],
+  "selectionNote": {
+   "text": "No GPU selected for the next launch.",
+   "consequence": "Pick a GPU row to record which card the next launch should use."
+  },
+  "charts": 2,
+  "chartIds": [
+   "bigbeast:0",
+   "bigbeast:1"
+  ],
+  "chartQuestions": [
+   "How busy was GPU 0 in the last hour?",
+   "How busy was GPU 1 in the last hour?"
+  ],
+  "chartContexts": [
+   "bigbeast \u00b7 40 samples \u00b7 history covers the full range",
+   "bigbeast \u00b7 40 samples \u00b7 history covers the full range"
+  ],
+  "chartSvgs": 2,
+  "chartPlaceholders": [],
+  "chartAnnotations": 0,
+  "chartLegend": [
+   "VRAM used (GiB)",
+   "GPU utilisation (%)",
+   "VRAM used (GiB)",
+   "GPU utilisation (%)"
+  ],
+  "rawTableRows": 0,
+  "shapeLegend": 0,
+  "confirmButtons": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".lede": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Which GPU can I use, and what happened on it?"
+   },
+   ".compute-host-name": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "18px",
+    "text": "megabeast"
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample just now"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX A5000"
+   },
+   ".gpu-badge": {
+    "ratio": 5.48,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "FREE"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "24.0 GiB free"
+   },
+   ".vram-values": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "0.0 / 24.0 GiB"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "37\u00b0C \u00b7 20W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".selection-consequence": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Pick a GPU row to record which card the next launch should u"
+   },
+   ".chart-question": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "How busy was GPU 0 in the last hour?"
+   },
+   ".chart-context": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "bigbeast \u00b7 40 samples \u00b7 history covers the full range"
+   }
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-compute\\after\\after-desktop.png"
+ },
+ {
+  "title": "COMPUTE \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 2062,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "mibDom": 0,
+  "contradiction": 0,
+  "hostCards": 2,
+  "hostNames": [
+   "megabeast",
+   "bigbeast"
+  ],
+  "hostStates": [
+   "CONNECTED",
+   "CONNECTED"
+  ],
+  "hostAges": [
+   "last sample 10 s ago",
+   "last sample 29 s ago"
+  ],
+  "hostMeta": [
+   "192.168.55.23 \u00b7 user muja",
+   "192.168.55.22 \u00b7 user miraz"
+  ],
+  "connectButtons": 0,
+  "disconnectButtons": 2,
+  "sampleButtons": 2,
+  "gpuRows": 2,
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": 2,
+  "gpuBadgeWords": [
+   "FREE",
+   "FREE"
+  ],
+  "vramBars": 2,
+  "vramWidths": [
+   "0%",
+   "0%"
+  ],
+  "vramFreeLabels": [
+   "24.0 GiB free",
+   "24.0 GiB free"
+  ],
+  "vramValues": [
+   "0.0 / 24.0 GiB",
+   "0.0 / 24.0 GiB"
+  ],
+  "gpuUtils": [
+   "util 0%",
+   "util 0%"
+  ],
+  "gpuSecondary": [
+   "37\u00b0C \u00b7 20W",
+   "32\u00b0C \u00b7 8W"
+  ],
+  "sparklines": 2,
+  "sparkPoints": [
+   "0.0,14.0 3.1,14.0 6.2,14.0 9.2,14.0 12.3,14.0 15.4,14.0 18.5,14.0 21.5,14.0 24.6,14.0 27.7,14.0 30.8,14.0 33.8,14.0 36.9,14.0 40.0,14.0 43.1,14.0 46.2,14.0 49.2,14.0 52.3,14.0 55.4,14.0 58.5,14.0 61.5,14.0 64.6,14.0 67.7,14.0 70.8,14.0 73.8,14.0 76.9,14.0 80.0,14.0 83.1,14.0 86.2,14.0 89.2,14.0 92.3,14.0 95.4,14.0 98.5,14.0 101.5,14.0 104.6,14.0 107.7,14.0 110.8,14.0 113.8,14.0 116.9,14.0 120.0,14.0",
+   "0.0,14.0 3.1,14.0 6.2,14.0 9.2,14.0 12.3,14.0 15.4,14.0 18.5,14.0 21.5,14.0 24.6,14.0 27.7,14.0 30.8,14.0 33.8,14.0 36.9,14.0 40.0,14.0 43.1,14.0 46.2,14.0 49.2,14.0 52.3,14.0 55.4,14.0 58.5,14.0 61.5,14.0 64.6,14.0 67.7,14.0 70.8,14.0 73.8,14.0 76.9,14.0 80.0,14.0 83.1,14.0 86.2,14.0 89.2,14.0 92.3,14.0 95.4,14.0 98.5,14.0 101.5,14.0 104.6,14.0 107.7,14.0 110.8,14.0 113.8,14.0 116.9,14.0 120.0,14.0"
+  ],
+  "emptyStates": [
+   "The last probe returned no GPU rows."
+  ],
+  "rangeButtons": 3,
+  "rangePressed": [
+   "1"
+  ],
+  "selectionNote": {
+   "text": "No GPU selected for the next launch.",
+   "consequence": "Pick a GPU row to record which card the next launch should use."
+  },
+  "charts": 2,
+  "chartIds": [
+   "bigbeast:0",
+   "bigbeast:1"
+  ],
+  "chartQuestions": [
+   "How busy was GPU 0 in the last hour?",
+   "How busy was GPU 1 in the last hour?"
+  ],
+  "chartContexts": [
+   "bigbeast \u00b7 40 samples \u00b7 history covers the full range",
+   "bigbeast \u00b7 40 samples \u00b7 history covers the full range"
+  ],
+  "chartSvgs": 2,
+  "chartPlaceholders": [],
+  "chartAnnotations": 0,
+  "chartLegend": [
+   "VRAM used (GiB)",
+   "GPU utilisation (%)",
+   "VRAM used (GiB)",
+   "GPU utilisation (%)"
+  ],
+  "rawTableRows": 0,
+  "shapeLegend": 0,
+  "confirmButtons": 0,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf reachable \u00b7 GPU0 free 24."
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf unreachable\nbigbeast \u25cf reac"
+   },
+   ".lede": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Which GPU can I use, and what happened on it?"
+   },
+   ".compute-host-name": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "18px",
+    "text": "megabeast"
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 10 s ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX A5000"
+   },
+   ".gpu-badge": {
+    "ratio": 5.48,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "FREE"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "24.0 GiB free"
+   },
+   ".vram-values": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "0.0 / 24.0 GiB"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "37\u00b0C \u00b7 20W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".selection-consequence": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Pick a GPU row to record which card the next launch should u"
+   },
+   ".chart-question": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "How busy was GPU 0 in the last hour?"
+   },
+   ".chart-context": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "bigbeast \u00b7 40 samples \u00b7 history covers the full range"
+   }
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-compute\\after\\after-narrow.png"
+ }
+]

@@ -10,6 +10,8 @@ STATIC = config.DASHBOARD_DIR / "static"
 JS = (STATIC / "js" / "shell.js").read_text(encoding="utf-8")
 CSS = (STATIC / "css" / "shell.css").read_text(encoding="utf-8")
 OPERATOR_JS = (STATIC / "js" / "operator.js").read_text(encoding="utf-8")
+COMPUTE_JS = (STATIC / "js" / "pages" / "compute.js").read_text(encoding="utf-8")
+COMPUTE_PY = (config.DASHBOARD_DIR / "compute.py").read_text(encoding="utf-8")
 OVERVIEW_JS = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
 
 
@@ -62,18 +64,19 @@ def test_theme_is_an_icon_and_writes_only_two_storage_keys():
 
 def test_full_widget_lives_only_on_the_compute_page():
     compute_html = (STATIC / "compute.html").read_text(encoding="utf-8")
-    compute_js = (STATIC / "js" / "pages" / "compute.js").read_text(encoding="utf-8")
     assert "js/pages/compute.js" in compute_html
-    assert "Operator.mount(" in compute_js
-    # The shell itself only mounts the strip; the widget is a page concern.
-    assert "Operator.mount(" not in JS
+    # The shell only mounts the strip; the Compute page owns the detail.
     assert "Operator.mountStrip(" in JS
+    assert "Operator.mount(" not in JS
+    assert "Operator.mount(" not in OPERATOR_JS
     for page in routes.PAGES:
         text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
         if page["route"] == "/compute":
             continue
-        assert "compute-widget" not in text, page["page_file"]
         assert "compute.js" not in text, page["page_file"]
+        assert "compute-widget" not in text, page["page_file"]
+    # The dense widget is gone everywhere, its page included.
+    assert "compute-widget" not in compute_html
 
 
 def test_collapse_uses_explicit_grid_columns_for_both_cells():
@@ -98,7 +101,8 @@ def test_narrow_layout_stacks_strip_navigation_and_content():
 
 
 def test_sampling_ui_has_a_bounded_wait():
-    assert "withTimeout" in OPERATOR_JS and "75000" in OPERATOR_JS
+    # The sample action moved with the Compute page; the wait stays bounded.
+    assert "withTimeout" in COMPUTE_JS and "75000" in COMPUTE_JS
 
 
 def test_strip_is_in_the_shell_and_the_widget_is_not():
@@ -106,17 +110,20 @@ def test_strip_is_in_the_shell_and_the_widget_is_not():
     assert "gpu-strip" not in head
     assert 'id="gpu-strip"' in JS
     assert JS.index('id="gpu-strip"') < JS.index('<main id="page">')
-    widget = CSS.split(".compute-widget {", 1)[1].split("}", 1)[0]
-    assert "max-height:" in widget and "overflow: auto" in widget
+    # The dense widget panel is retired; the Compute page is a host-card and
+    # chart layout the renderer fills from the server view.
+    assert ".compute-widget" not in CSS
     assert "#page { grid-column: 1" in CSS
     assert "#compute-host" not in CSS and "compute-host" not in JS
+    assert 'id="compute-panel"' in (STATIC / "compute.html").read_text(encoding="utf-8")
+    assert ".compute-host {" in CSS and ".vram-bar {" in CSS
 
 
 def test_strip_renders_only_server_formatted_values():
     # Formatting (GiB, omissions, temperature) is dashboard/gpu_strip.py; the
     # renderer must never reintroduce a null fallback or a MiB label.
     strip_src = OPERATOR_JS.split("function renderStrip", 1)[1].split(
-        "function render", 1)[0]
+        "function syncPolling", 1)[0]
     assert "h.strip" in strip_src
     assert '"/compute"' in strip_src
     assert "mountStrip" in OPERATOR_JS
@@ -124,46 +131,62 @@ def test_strip_renders_only_server_formatted_values():
     assert "MiB" not in strip_src
 
 
-def test_gpu_charts_have_real_axes_timestamps_values_and_one_legend():
-    for marker in ("chart-axis", "clock(", "MiB</text>", "100%", "50%",
-                   "chart-legend", "no trend yet", "min ", "max ",
-                   "text-anchor=\"end\""):
-        assert marker in OPERATOR_JS, marker
-    assert OPERATOR_JS.count("chartLegend()") == 2
-    assert "viewBox=\"0 0 " in OPERATOR_JS
-    assert 'points="${esc(points(' in OPERATOR_JS
+def test_gpu_charts_have_real_axes_timestamps_values_and_annotations():
+    # Geometry, axis ticks and annotation placement are built in
+    # dashboard/compute.py and unit-tested in tests/dashboard/test_compute.py;
+    # the renderer only places what the server sent.
+    for marker in ("chart-axis", "chart-annotation", "vram_points", "util_points",
+                   "left_axis", "right_axis", "x_labels", "chart.legend",
+                   'data-series="vram"', 'data-series="util"', "compute-svg"):
+        assert marker in COMPUTE_JS, marker
+    assert "left_axis" in COMPUTE_PY and "x_labels" in COMPUTE_PY
+    assert "annotations" in COMPUTE_PY
+    # No chart code and no shape vocabulary survive in the strip owner.
+    assert "SHAPES" not in OPERATOR_JS
+    assert "chart-axis" not in OPERATOR_JS
 
 
 def test_two_hosts_have_per_host_controls_and_polling():
-    assert 'data-connect="${esc(h.id)}"' in OPERATOR_JS
-    assert 'data-disconnect="${esc(h.id)}"' in OPERATOR_JS
-    assert '"/api/operator/hosts/" + button.dataset.disconnect + "/disconnect"' in OPERATOR_JS
-    assert 'postJson(SAMPLE_PATH, { host: h.id })' in OPERATOR_JS
-    assert "hosts.filter((h) => h.connected)" in OPERATOR_JS
+    assert 'data-connect="${esc(host.id)}"' in COMPUTE_JS
+    assert 'data-disconnect="${esc(host.id)}"' in COMPUTE_JS
+    assert '"/api/operator/hosts/" + disconnect.dataset.disconnect + "/disconnect"' in COMPUTE_JS
+    assert 'post("/api/operator/gpu/sample", { host: sample.dataset.sample })' in COMPUTE_JS
+    assert "hosts.some((h) => h.connected)" in OPERATOR_JS
+    assert "60000" in OPERATOR_JS
 
 
-def test_widget_uses_only_same_origin_endpoints_and_no_browser_ssh():
-    for path in ("/api/operator/hosts", "/api/operator/gpu/sample",
-                 "/api/operator/gpu/history", "/api/operator/gpu/select"):
-        assert f'"{path}"' in OPERATOR_JS
-    assert "ssh" not in OPERATOR_JS.lower()
-    assert "localStorage" not in OPERATOR_JS
-    assert "http://" not in OPERATOR_JS and "https://" not in OPERATOR_JS
-    assert "60000" in OPERATOR_JS  # 60s background sampling while connected
+def test_compute_uses_only_same_origin_endpoints_and_no_browser_ssh():
+    assert '"/api/operator/hosts"' in OPERATOR_JS
+    for path in ("/api/operator/compute", "/api/operator/gpu/sample",
+                 "/api/operator/gpu/select"):
+        assert f'"{path}"' in COMPUTE_JS, path
+    # History rides the server-built view; the page reads no raw sample file.
+    assert '"/api/operator/gpu/history"' not in COMPUTE_JS
+    for source in (OPERATOR_JS, COMPUTE_JS):
+        assert "ssh" not in source.lower()
+        assert "localStorage" not in source
+        assert "http://" not in source and "https://" not in source
+    assert "60000" in COMPUTE_JS  # page refresh while connected
     assert "setInterval" in OPERATOR_JS and "clearInterval" in OPERATOR_JS
 
 
-def test_widget_charts_use_timestamped_samples_only():
-    assert "sample" in OPERATOR_JS and "s.ts" in OPERATOR_JS
-    assert "no timestamped samples yet" in OPERATOR_JS
-    assert "util_pct == null ? \"null\"" in OPERATOR_JS
-    assert "mib == null" in OPERATOR_JS
+def test_compute_charts_use_server_samples_only():
+    assert "chart.vram_points" in COMPUTE_JS and "chart.util_points" in COMPUTE_JS
+    assert "chart.placeholder" in COMPUTE_JS
+    assert "chart.annotations" in COMPUTE_JS
+    for source in (OPERATOR_JS, COMPUTE_JS):
+        assert '"null"' not in source
+        assert "MiB" not in source
 
 
 def test_gpu_zero_and_five_have_no_client_side_block():
-    assert "forbidden" not in OPERATOR_JS.lower()
-    assert "GPU 0" in OPERATOR_JS and "GPU 5" in OPERATOR_JS
-    assert "Confirm occupied GPU" in OPERATOR_JS
+    for source in (OPERATOR_JS, COMPUTE_JS):
+        assert "forbidden" not in source.lower()
+    # Occupancy is decided by the backend; the page only offers the confirm
+    # button for the server-built row.
+    assert "data-confirm-gpu" in COMPUTE_JS
+    assert "confirm: confirmed === true" in COMPUTE_JS
+    assert "Confirm occupied GPU" in COMPUTE_PY
 
 
 def test_vram_alloc_and_reserved_have_lengths_and_a_hatched_reference():
@@ -226,10 +249,10 @@ def test_hover_changes_surface_neutrally_not_with_the_accent_hue():
 
 
 def test_shell_css_has_structural_rules():
-    for selector in (".shell", ".rail", ".shell-top", ".gpu-strip", ".compute-widget",
-                     ".state-token", ".job-stats", ".run-list",
-                     ".settings-results", "prefers-reduced-motion",
-                     "max-width: 900px"):
+    for selector in (".shell", ".rail", ".shell-top", ".gpu-strip", ".compute-host",
+                     ".vram-bar", ".gpu-badge", ".compute-chart", ".state-token",
+                     ".job-stats", ".run-list", ".settings-results",
+                     "prefers-reduced-motion", "max-width: 900px"):
         assert selector in CSS
 
 

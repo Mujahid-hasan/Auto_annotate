@@ -604,3 +604,93 @@ def test_operator_summary_adds_the_formatted_overview_without_null_values():
         assert banned not in text
 
 
+# --- Compute page view (dashboard.compute) -----------------------------------
+
+def test_operator_compute_view_contract():
+    view = client.get("/api/operator/compute").json()
+    assert view["range"]["hours"] == 1
+    assert view["range"]["label"] == "the last hour"
+    assert [option["hours"] for option in view["range"]["options"]] == [1, 6, 24]
+    assert [option["active"] for option in view["range"]["options"]] == [
+        True, False, False]
+    assert [host["name"] for host in view["hosts"]] == ["megabeast", "bigbeast"]
+    for host in view["hosts"]:
+        assert {"id", "name", "address", "user", "connected", "state_word",
+                "state_tone", "age_label", "meta", "connect_label",
+                "gpus"} <= set(host)
+        assert host["state_word"] in ("Connected", "Not connected")
+        assert host["age_label"] == "No sample yet"
+        assert host["connect_label"] in ("Connect", "Disconnect")
+    assert view["selection"]["selected"] is False
+    assert view["selection"]["text"] == "No GPU selected for the next launch."
+    assert view["charts"] == []
+    assert "No GPU history yet" in view["charts_empty_text"]
+
+
+def test_operator_compute_range_is_validated():
+    for hours in (1, 6, 24):
+        response = client.get("/api/operator/compute", params={"hours": hours})
+        assert response.status_code == 200
+        assert response.json()["range"]["hours"] == hours
+    assert client.get("/api/operator/compute",
+                      params={"hours": 2}).status_code == 400
+    assert client.get("/api/operator/compute",
+                      params={"hours": 0}).status_code == 400
+
+
+def test_operator_compute_renders_gpu_rows_and_charts_without_internal_values():
+    operators.parse_gpu_sample(
+        "0, NVIDIA RTX A5000, 24564 MiB, 1 MiB, 0 %, 0 %, 20.47 W, 36 C\n"
+        "1, NVIDIA RTX A5000, 24564 MiB, 22446 MiB, 100 %, 95 %, 145.6 W, 71 C\n",
+        "bigbeast")
+    operators.parse_gpu_sample(
+        "0, NVIDIA RTX A5000, 24564 MiB, 1024 MiB, 12 %, 4 %, 55.0 W, 40 C\n"
+        "1, NVIDIA RTX A5000, 24564 MiB, 22446 MiB, 100 %, 95 %, 145.6 W, 71 C\n",
+        "bigbeast")
+    operators.append_event(config.EVENTS_PATH,
+                           {"action": "execute", "target": "start_annotate",
+                            "result": "ok"})
+    view = client.get("/api/operator/compute").json()
+    bigbeast = view["hosts"][1]
+    assert [gpu["title"] for gpu in bigbeast["gpus"]] == [
+        "GPU 0 · RTX A5000", "GPU 1 · RTX A5000"]
+    zero, one = bigbeast["gpus"]
+    assert zero["vram"]["used_label"].endswith("GiB")
+    assert zero["vram"]["free_label"].endswith("GiB free")
+    assert zero["badge"]["word"] in ("FREE", "BUSY")
+    assert one["badge"]["word"] == "BUSY"
+    assert one["occupied_note"] and "GiB" in one["occupied_note"]
+    assert [chart["key"] for chart in view["charts"]] == [
+        "bigbeast:0", "bigbeast:1"]
+    for chart in view["charts"]:
+        assert chart["placeholder"] is None
+        assert chart["vram_points"] and chart["util_points"]
+        assert chart["left_axis"][0]["label"].endswith("GiB")
+        assert chart["right_axis"][0]["label"] == "100%"
+    assert view["annotations"]["total"] == 1
+
+    def strings(value):
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for item in value.values():
+                yield from strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from strings(item)
+
+    for text in strings(view):
+        for banned in ("null", "not_measured", "NaN", "undefined", "MiB"):
+            assert banned not in text, (banned, text)
+
+
+def test_operator_compute_selection_note_follows_the_real_state():
+    operators.parse_gpu_sample("0, 4 MiB, 0 %\n1, 4 MiB, 0 %\n", "bigbeast")
+    client.post("/api/operator/gpu/select",
+                json={"host": "bigbeast", "index": 0})
+    note = client.get("/api/operator/compute").json()["selection"]
+    assert note["selected"] is True
+    assert note["text"] == "GPU 0 on bigbeast is selected for the next launch."
+    assert "Nothing launches automatically" in note["consequence"]
+
+

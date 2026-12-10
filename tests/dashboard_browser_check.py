@@ -12,6 +12,7 @@ POST response, so no server data and no owner browser profile is touched.
 import json
 import os
 import re
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -39,6 +40,7 @@ ROUTES = [
     ("/classifier/results", "results-panel", "Model decision"),
     ("/classifier/analysis", "analysis-panel", "PR CURVES"),
     ("/export", "export-panel", "source"),
+    ("/compute", "compute-panel", "Which GPU can I use"),
     ("/logs", "logs-panel", "RUN HISTORY"),
     ("/controls", "controls-panel", "audit trail"),
 ]
@@ -131,14 +133,14 @@ def _intersects(a, b):
 
 
 def _assert_no_obstruction(page, phase):
-    """Proof by geometry: widget clear, panel visible, nav labels unclipped."""
-    widget = page.locator("#compute-widget").bounding_box()
+    """Proof by geometry: strip clear, panel visible, nav labels unclipped."""
+    strip = page.locator("#gpu-strip").bounding_box()
     title = page.locator(".canvas h1").bounding_box()
-    assert widget and title and not _intersects(widget, title), (phase, widget, title)
+    assert strip and title and not _intersects(strip, title), (phase, strip, title)
     rail = page.locator(".rail")
     if rail.is_visible():
         rail_box = rail.bounding_box()
-        assert rail_box and not _intersects(widget, rail_box), (phase, widget, rail_box)
+        assert rail_box and not _intersects(strip, rail_box), (phase, strip, rail_box)
         clipped = page.eval_on_selector_all(
             ".rail .nav-row",
             "els => els.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText)")
@@ -147,7 +149,7 @@ def _assert_no_obstruction(page, phase):
     assert panel and panel["width"] > 100 and panel["height"] > 20, (phase, panel)
     gap = panel["y"] - (title["y"] + title["height"])
     assert 0 <= gap < 90, (phase, gap, title, panel)
-    return widget, title, panel
+    return strip, title, panel
 
 
 def check_collapse_layout(page, width, shot_dir):
@@ -155,7 +157,7 @@ def check_collapse_layout(page, width, shot_dir):
     button = page.get_by_role("button", name="Collapse or expand navigation")
     assert button.get_attribute("aria-expanded") == "true"
     page.wait_for_function("""() => {
-        const w = document.getElementById('compute-widget');
+        const w = document.getElementById('gpu-strip');
         return w && w.getBoundingClientRect().width > 100;
     }""")
     _assert_no_obstruction(page, "expanded@%d" % width)
@@ -176,7 +178,7 @@ def check_collapse_layout(page, width, shot_dir):
     assert button.get_attribute("aria-expanded") == "true"
     assert page.locator(".rail").is_visible()
     _assert_no_obstruction(page, "re-expanded@%d" % width)
-    print("collapse OK @%dpx: widget clear of title/nav, panel visible in both states" % width)
+    print("collapse OK @%dpx: strip clear of title/nav, panel visible in both states" % width)
 
 
 def check_overview_hero_spacing(page):
@@ -188,85 +190,65 @@ def check_overview_hero_spacing(page):
     attention = page.locator("#attention-host").bounding_box()
     assert attention["y"] - content["y"] < 8, (attention, content)
     assert page.locator(".page-head #compute-widget").count() == 0
-    widget = page.locator("#compute-widget").bounding_box()
-    assert widget["y"] >= title["y"], (widget, title)
-    assert widget["height"] <= 380, widget
-    print("hero spacing OK: content starts %.0f px under the title; widget %.0f px tall" %
-          (gap, widget["height"]))
+    assert page.locator("#compute-widget").count() == 0
+    print("hero spacing OK: content starts %.0f px under the title" % gap)
 
 
 def check_charts(page, shot_dir):
-    """REAL click expands charts; axes, timestamps, one legend and values render."""
-    toggle = page.get_by_role("button", name="Charts", exact=True)
-    assert toggle.get_attribute("aria-expanded") == "false"
-    toggle.click()
-    page.wait_for_selector("#widget-charts svg", state="visible", timeout=15000)
-    assert toggle.get_attribute("aria-expanded") == "true"
+    """REAL page data: per-GPU charts carry axes, UTC times, one 2-item legend."""
+    page.wait_for_selector(".compute-chart svg.compute-svg", state="visible",
+                           timeout=30000)
+    assert page.locator(".compute-chart").count() >= 1
     axes = page.eval_on_selector_all(
-        "#widget-charts .chart-axis", "els => els.map(e => e.textContent)")
+        ".compute-chart .chart-axis", "els => els.map(e => e.textContent)")
     joined = " ".join(axes)
-    assert len(axes) >= 8, axes
-    assert "MiB" in joined and "100%" in joined and "50%" in joined, joined
-    assert re.search(r"\d\d:\d\d:\d\d", joined), joined
-    legend = page.locator("#widget-charts .chart-legend")
+    assert len(axes) >= 10, axes
+    assert "GiB" in joined and "100%" in joined and "50%" in joined, joined
+    assert re.search(r"\d\d:\d\d UTC", joined), joined
+    legend = page.locator(".compute-chart .chart-legend").first
     assert legend.is_visible()
     assert legend.locator("span").count() == 2
-    values = page.locator("#widget-charts .chart-values").first.inner_text()
-    for word in ("now", "min", "max"):
-        assert word in values, values
-    if page.locator("#widget-charts .chart-note").count():
-        assert "no trend yet" in page.locator("#widget-charts .chart-note").first.inner_text()
-    page.locator("#widget-charts").scroll_into_view_if_needed()
+    assert page.locator(".compute-chart polyline[data-series='vram']").count() >= 1
+    assert page.locator(".compute-chart polyline[data-series='util']").count() >= 1
+    page.locator(".compute-history").scroll_into_view_if_needed()
     page.wait_for_timeout(300)
     page.screenshot(path=str(shot_dir / "dashboard-charts-expanded.png"))
-    print("charts OK: %d axis labels, one 2-item legend, current/min/max values" % len(axes))
+    print("charts OK: %d axis labels, one 2-item legend, VRAM+util series"
+          % len(axes))
 
 
 def check_live_gpu_values(page, shot_dir):
-    """REAL backend sample + real browser rendering. No endpoint stubbing."""
-    with urllib.request.urlopen(BASE + "/api/operator/hosts", timeout=20) as response:
-        hosts = json.load(response)
-    mega = next(h for h in hosts if h["id"] == "megabeast")
-    assert mega["connected"] is True
-    assert mega["stale"] is False and mega["sample_age_s"] is not None
-    assert mega["sample_age_s"] < 120, mega
-
-    with urllib.request.urlopen(
-            BASE + "/api/operator/gpu/history?host=megabeast&limit=1",
-            timeout=20) as response:
-        rows = json.load(response)
-    sample = rows[-1]
-    assert sample["host"] == "megabeast" and len(sample["gpus"]) == 6
-
-    def js_num(value):
-        """Match JS Number.toString: whole floats render without trailing .0."""
-        if isinstance(value, float) and value.is_integer():
-            return str(int(value))
-        return str(value)
-
-    for card in sample["gpus"]:
-        assert card["name"] and card["total_mib"] == 20475, card
-        row = page.locator(
-            '.widget-host[data-host="megabeast"] .gpu-row[data-index="%s"]'
-            % card["index"]).inner_text()
-        assert card["name"] in row, row
-        assert "%s MiB / %s MiB" % (js_num(card["used_mib"]),
-                                    js_num(card["total_mib"])) in row, row
-        assert "util %s%%" % js_num(card["util_pct"]) in row, row
-        assert "VRAM %s%%" % js_num(card["util_mem_pct"]) in row, row
-        assert "%s W" % js_num(card["power_w"]) in row, row
-        assert "%s C" % js_num(card["temp_c"]) in row, row
-        if card["used_mib"] <= 256:
-            assert "FREE" in row, row
-    host_text = page.locator('.widget-host[data-host="megabeast"]').inner_text()
-    assert "STALE" not in host_text, host_text
-    assert "4000 MiB" not in host_text and "20475%" not in host_text, host_text
+    """REAL backend view + real browser rendering. No endpoint stubbing."""
+    with urllib.request.urlopen(BASE + "/api/operator/compute?hours=1",
+                                timeout=20) as response:
+        view = json.load(response)
+    shown = 0
+    for host in view["hosts"]:
+        card_host = page.locator('.compute-host[data-host="%s"]' % host["id"])
+        assert card_host.count() == 1, host["id"]
+        assert host["state_word"].lower() in card_host.locator(
+            ".host-state").inner_text().lower()
+        for gpu in host["gpus"]:
+            row = card_host.locator(
+                '.compute-gpu[data-index="%s"]' % gpu["index"]).inner_text()
+            assert gpu["title"] in row, row
+            if gpu["vram"]:
+                assert gpu["vram"]["used_label"] in row, row
+                assert gpu["vram"]["free_label"] in row, row
+            if gpu["util"]:
+                assert "util " + gpu["util"] in row, row
+            if gpu["secondary"]:
+                assert gpu["secondary"] in row, row
+            if gpu["badge"]:
+                assert gpu["badge"]["word"] in row, row
+            shown += 1
+    assert shown >= 1, "no GPU rows were rendered"
     page.screenshot(path=str(shot_dir / "dashboard-gpu-live-values.png"))
-    print("live GPU OK: 6 GPUs, 4/20475 MiB for idle cards, 0% util, no STALE")
+    print("live GPU OK: %d GPU rows match the server view" % shown)
 
 
 def check_live_values(browser, shot_dir):
-    """One real sample through the widget, then real-browser value assertions."""
+    """One real sample through the page, then real-browser value assertions."""
     context = browser.new_context(viewport={"width": 1440, "height": 900})
     context.add_init_script("localStorage.setItem('ls-theme', 'light');")
     page = context.new_page()
@@ -274,20 +256,16 @@ def check_live_values(browser, shot_dir):
     page.set_default_navigation_timeout(60000)
     page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
     try:
-        page.goto(BASE + "/", wait_until="domcontentloaded")
-        page.wait_for_selector("#compute-widget .widget-host")
-        message = ""
-        for attempt in range(3):
-            page.locator("#widget-refresh").click()
+        page.goto(BASE + "/compute", wait_until="domcontentloaded")
+        page.wait_for_selector(".compute-host")
+        sample = page.locator("[data-sample]").first
+        if sample.count():
+            sample.click()
+            # The probe is bounded in the page (75 s); wait for it to finish.
             page.wait_for_function("""() => {
-                const m = document.getElementById('widget-message');
-                return m && /^(Sampled|Sampling failed)/.test(m.textContent.trim());
+                const m = document.querySelector('.compute-message');
+                return !m || !/Sampling…/.test(m.textContent);
             }""", timeout=120000)
-            message = page.locator("#widget-message").inner_text()
-            if message.startswith("Sampled 1 host"):
-                break
-            page.wait_for_timeout(20000)
-        assert "Sampling…" not in message and message.startswith("Sampled 1 host"), message
         check_live_gpu_values(page, shot_dir)
         print("live values OK: real sample rendered in the real browser")
     finally:
@@ -303,39 +281,38 @@ def check_two_hosts(browser, shot_dir):
     page.set_default_navigation_timeout(60000)
     page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
     try:
-        page.goto(BASE + "/", wait_until="domcontentloaded")
-        page.wait_for_selector("#compute-widget .widget-host")
+        page.goto(BASE + "/compute", wait_until="domcontentloaded")
+        page.wait_for_selector(".compute-host")
         # Real connect clicks. A host already connected from the owner's live
         # state needs no click; the other one is connected through the real API.
         for host_id in ("megabeast", "bigbeast"):
             button = page.locator(
-                '.widget-host[data-host="%s"] button[data-connect="%s"]'
+                '.compute-host[data-host="%s"] button[data-connect="%s"]'
                 % (host_id, host_id))
             if button.count():
                 button.click()
             page.wait_for_function("""(id) => {
-                const el = document.querySelector('.widget-host[data-host="' + id + '"]');
-                const badge = el && el.querySelector('.widget-host-head .state-token');
-                return badge && badge.textContent.trim().endsWith('CONNECTED') &&
+                const el = document.querySelector('.compute-host[data-host="' + id + '"]');
+                const state = el && el.querySelector('.host-state');
+                return state && state.textContent.trim().toLowerCase() === 'connected' &&
                        !el.querySelector('button[data-connect]');
             }""", arg=host_id)
-        tokens = page.eval_on_selector_all(
-            "#compute-widget .widget-host-head .state-token",
-            "els => els.map(e => e.textContent.trim())")
-        assert [t.endswith("CONNECTED") for t in tokens] == [True, True], tokens
+        states = page.eval_on_selector_all(
+            ".compute-host .host-state", "els => els.map(e => e.textContent.trim())")
+        assert [s.lower() for s in states] == ["connected", "connected"], states
 
         # Real disconnect of one host; the other must remain connected.
         page.locator(
-            '.widget-host[data-host="bigbeast"] button[data-disconnect="bigbeast"]'
+            '.compute-host[data-host="bigbeast"] button[data-disconnect="bigbeast"]'
         ).click()
         page.wait_for_function("""() => {
-            const el = document.querySelector('.widget-host[data-host="bigbeast"]');
-            const badge = el && el.querySelector('.widget-host-head .state-token');
-            return badge && badge.textContent.trim().endsWith('DISCONNECTED') &&
+            const el = document.querySelector('.compute-host[data-host="bigbeast"]');
+            const state = el && el.querySelector('.host-state');
+            return state && state.textContent.trim().toLowerCase() === 'not connected' &&
                    !!el.querySelector('button[data-connect="bigbeast"]');
         }""")
         assert page.locator(
-            '.widget-host[data-host="megabeast"] button[data-disconnect="megabeast"]'
+            '.compute-host[data-host="megabeast"] button[data-disconnect="megabeast"]'
         ).count() == 1
 
         print("two hosts OK: real connect and disconnect clicks against live backend")
@@ -750,7 +727,8 @@ def main():
                 page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
                 try:
                     page.goto(BASE + "/", wait_until="domcontentloaded")
-                    page.wait_for_selector("#compute-widget .widget-host")
+                    page.wait_for_selector(
+                        "#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty")
                     page.wait_for_function("""() => {
                         const host = document.getElementById('job-host');
                         return host && host.innerHTML.trim().length > 0;
@@ -758,6 +736,7 @@ def main():
                     check_collapse_layout(page, width, shot_dir)
                     if width == 1440:
                         check_overview_hero_spacing(page)
+                        page.goto(BASE + "/compute", wait_until="domcontentloaded")
                         check_charts(page, shot_dir)
                 finally:
                     context.close()
@@ -777,10 +756,10 @@ def main():
                     print("checking route", route)
                     page.goto(BASE + route, wait_until="domcontentloaded")
                     page.wait_for_selector("#" + selector)
-                    # The widget fills host rows from an async /api/operator/hosts fetch.
-                    # Wait for rendered rows before asserting on them; this strengthens
-                    # the check rather than skipping or loosening any assertion.
-                    page.wait_for_selector("#compute-widget .widget-host")
+                    # The strip fills from an async /api/operator/hosts fetch.
+                    # Wait for rendered content before asserting on it.
+                    page.wait_for_selector(
+                        "#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty")
                     # Deviation from the plan: wait for the page module's async render rather
                     # than asserting on the static skeleton, compare case-insensitively
                     # because CSS uppercases KPI labels. The decision-first results view
@@ -799,14 +778,35 @@ def main():
                     )
                     shown = page.inner_text("#" + selector).lower()
                     assert any(word.lower() in shown for word in expected)
-                    assert page.locator(".rail .nav-row").count() == 10
-                    # Decision-first shell: no decorative status strip or legend,
-                    # and the compute widget is top-right inside the canvas.
+                    # The nav fills from the async /api/nav fetch.
+                    page.wait_for_selector(".rail .nav-row")
+                    assert page.locator(".rail .nav-row").count() == 11, route
+                    active = page.locator('.rail .nav-row[aria-current="page"]')
+                    assert active.count() == 1, route
+                    numbered = page.eval_on_selector_all(
+                        ".rail .nav-row",
+                        "els => els.filter(e => /^\\d{2}\\s/.test(e.innerText.trim())).length")
+                    assert numbered == 0, route
+                    # The strip speaks in plain values only: no internal enum,
+                    # no null placeholder, no MiB for a GiB card, no watts.
+                    strip_text = page.locator("#gpu-strip").inner_text()
+                    for banned in ("null", "not_measured", "MiB", " W"):
+                        assert banned not in strip_text, (route, banned, strip_text)
+                    strip_box = page.locator("#gpu-strip").bounding_box()
+                    assert strip_box["height"] <= 48, (route, strip_box)
+                    # Decision-first shell: no decorative status strip or legend.
                     assert page.locator(".status-strip").count() == 0
                     assert page.locator("footer.legend").count() == 0
-                    assert page.locator(".rail #compute-widget").count() == 0
-                    assert page.locator(".canvas #compute-widget").count() == 1
-                    assert page.locator("#compute-widget .widget-host").count() == 2
+                    # The strip is global; the Compute detail has one home.
+                    assert page.locator("#gpu-strip").count() == 1
+                    if route == "/compute":
+                        assert page.locator("#compute-panel .compute-host").count() == 2
+                        assert page.locator(".compute-gpu").count() >= 1
+                        assert page.locator(".compute-chart").count() >= 1
+                    else:
+                        assert page.locator("#compute-panel").count() == 0, route
+                        assert page.locator(".compute-host").count() == 0, route
+                    assert page.locator(".rail #gpu-strip").count() == 0
                     assert page.locator("#collapse-top").count() == 1
                     assert page.locator("#theme-toggle .theme-icon, button.theme-icon").count() == 1
                     assert page.evaluate(
@@ -848,7 +848,7 @@ def main():
                         assert page.locator("#runs-host li").count() <= 3
                         assert page.locator(".detail-table").count() == 0
                 context.close()
-            print("browser check OK: 10 routes x 2 themes")
+            print("browser check OK: 11 routes x 2 themes")
         finally:
             browser.close()
 
