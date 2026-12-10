@@ -270,3 +270,26 @@ def test_attention_only_when_true(paths):
     assert operators.attention_line(job, hosts) is None
     stalled = {"state": "running", "stalled": True}
     assert "stalled" in operators.attention_line(stalled, hosts)["text"]
+
+
+def test_legacy_state_file_loads_and_reads_never_rewrite_it(paths):
+    state_path = paths / "operator_state.json"
+    state_path.write_text(json.dumps({"connected": ["megabeast"]}), encoding="utf-8")
+    before = state_path.read_bytes()
+    snapshot = operators.hosts_snapshot(state_path=state_path,
+                                       history_path=paths / "gpu_history.jsonl")
+    assert [h["id"] for h in snapshot if h["connected"]] == ["megabeast"]
+    assert state_path.read_bytes() == before
+
+
+def test_connect_preserves_the_ssh_fallback_state(paths):
+    state_path = paths / "operator_state.json"
+    operators.record_ssh_attempt("megabeast", False,
+                                 now_ts="2026-12-10T00:00:00+00:00",
+                                 state_path=state_path)
+    operators.connect("megabeast", state_path=state_path,
+                      history_path=paths / "gpu_history.jsonl",
+                      events_path=paths / "events.jsonl")
+    saved = json.loads(state_path.read_text(encoding="utf-8"))
+    assert saved["ssh_fallback"]["megabeast"]["failures"] == 1
+    assert saved["connected"] == ["megabeast"]

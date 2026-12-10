@@ -81,6 +81,27 @@ def _events(value=None):
     return _path(value, config.EVENTS_PATH)
 
 
+def _load_ssh_fallback(data):
+    """Migrate the persisted SSH fallback entries; reads never rewrite the file."""
+    fallback = {}
+    raw = data.get("ssh_fallback") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        return fallback
+    for host in HOSTS:
+        entry = raw.get(host)
+        if not isinstance(entry, dict):
+            continue
+        if _parse_ts(entry.get("last_attempt_ts")) is None:
+            continue
+        try:
+            failures = max(0, int(entry.get("failures") or 0))
+        except (TypeError, ValueError):
+            failures = 0
+        fallback[host] = {"last_attempt_ts": str(entry["last_attempt_ts"]),
+                          "failures": failures}
+    return fallback
+
+
 def _load_state(path=None):
     try:
         data = json.loads(_path(path, config.OPERATOR_STATE_PATH).read_text(encoding="utf-8"))
@@ -90,7 +111,7 @@ def _load_state(path=None):
     # legacy single-host shape without rewriting the file: connect/disconnect
     # are the only writers, so an untouched operator file is never modified by
     # a read. Host order is always the registry order, never file order.
-    state = {"connected": [], "selected": None}
+    state = {"connected": [], "selected": None, "ssh_fallback": {}}
     if not isinstance(data, dict):
         return state
     raw = data.get("connected")
@@ -106,6 +127,7 @@ def _load_state(path=None):
             index = None
         if index in HOSTS[selected["host"]]["gpu_indices"]:
             state["selected"] = {"host": selected["host"], "index": index}
+    state["ssh_fallback"] = _load_ssh_fallback(data)
     return state
 
 
@@ -117,6 +139,19 @@ def _write_state(state, path=None):
                    encoding="utf-8", newline="\n")
     os.replace(tmp, path)
     return state
+
+
+def record_ssh_attempt(host, success, now_ts=None, state_path=None):
+    """Persist one SSH fallback outcome; success resets the backoff."""
+    if host not in HOSTS:
+        raise ValueError(f"unknown host {host!r}")
+    state = _load_state(state_path)
+    previous = state["ssh_fallback"].get(host) or {}
+    failures = 0 if success else int(previous.get("failures") or 0) + 1
+    state["ssh_fallback"][host] = {"last_attempt_ts": now_ts or now(),
+                                   "failures": failures}
+    _write_state(state, state_path)
+    return state["ssh_fallback"][host]
 
 
 def _read_rows(path=None):
