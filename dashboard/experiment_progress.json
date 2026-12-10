@@ -1,19 +1,19 @@
 {
   "updated_at": "2026-12-10T00:00:00Z",
-  "headline": "Task 3.5 complete - next is Task 4.1 (arm configs A0-A5 + bars.json)",
+  "headline": "Task 4.1 complete - next is Task 4.2 (two-frame integration per arm)",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
     {"id": "2", "title": "Service adapters", "status": "done", "note": "2.1-2.4 all reviewed | SAM3 client targets our 8091 instance (ADR 0004)"},
     {"id": "3", "title": "Stages", "status": "done", "note": "3.1-3.5 all reviewed | per-run registry, fuse terminal, track ECC gated"},
-    {"id": "4", "title": "Arms", "status": "current", "note": "configs A0-A5 and 2-frame integration per arm"},
+    {"id": "4", "title": "Arms", "status": "current", "note": "4.1 configs done | next 4.2 two-frame integration per arm"},
     {"id": "5", "title": "Scoring and decision", "status": "todo", "note": "greedy matching, bootstrap CIs, bars, DECISION.md"},
     {"id": "6", "title": "Dashboard", "status": "todo", "note": "full P1/P2/P3 live pages - this status page is the preview"},
     {"id": "7", "title": "Verification and real run", "status": "todo", "note": "pilot dry run at G2; sealed run needs explicit go-ahead"}
   ],
   "gates": [
     {"id": "G0", "status": "done", "note": "plan review approved 2026-12-09 (split, gates, branch, gold_set policy)"},
-    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1-2.4, 3.1-3.5 approved"},
+    {"id": "G1", "status": "current", "note": "per-task spec + quality review - Tasks 0.1-0.3, 1.1-1.4, 2.1-2.4, 3.1-3.5, 4.1 approved"},
     {"id": "G2", "status": "todo", "note": "pilot dry-run review with live dashboard evidence"},
     {"id": "G3", "status": "todo", "note": "sealed-run checklist - all tests green, configs frozen"},
     {"id": "G4", "status": "todo", "note": "results review - winner re-derived from hashed artifacts"}
@@ -35,7 +35,7 @@
     {"id": "3.3", "title": "verify stage", "status": "done", "note": "yaml-driven questions, fail-open on error, fail-closed on parsed no; 33 tests, 2 review rounds"},
     {"id": "3.4", "title": "find_all + track stages", "status": "done", "note": "concept->class config, any-class dedupe, max_new; track one-frame, ECC gated; 65 tests, 3 review rounds"},
     {"id": "3.5", "title": "fuse stage + registry", "status": "done", "note": "rule first, same-class IoU>=0.5 merge, tighter=smaller area; per-run registry, tile params feed detect; 24 tests, 2 review rounds"},
-    {"id": "4.1", "title": "Arm configs A0-A5", "status": "todo", "note": "6 configs + bars.json, max 2 threshold configs each"},
+    {"id": "4.1", "title": "Arm configs A0-A5", "status": "done", "note": "6 configs + bars.json, param allow-lists, mixer verified, apply_thresholds; 30 tests, 2 review rounds"},
     {"id": "4.2", "title": "Two-frame integration", "status": "todo", "note": "each arm with fake services, deterministic"},
     {"id": "5.1", "title": "score_arm + matching", "status": "todo", "note": "greedy 1-1 IoU 0.5, hand-computed golden fixture"},
     {"id": "5.2", "title": "Bootstrap CIs", "status": "todo", "note": "resample frames, 1000 draws, seed 20261209"},
