@@ -333,6 +333,7 @@ Rationale for the default set: columns 1 answers *state*, 2–3 answer *quality*
 4. Compute page (VRAM bars in GiB, history range, selection with consequence).
 5. Runs list + run report.
 6. Forms (Annotation, Crop Verification, Inference) with 3 visible decisions + Advanced.
+6b. GPU telemetry without SSH: a read-only HTTP agent on the GPU box; SSH only as a cooldown-gated manual fallback (`docs/dashboard-gpu-telemetry-slice6b.md`).
 7. Classifier Results/Analysis consolidation, Export defaults, Logs, Controls.
 8. Cleanup: delete dead files, fix `/api/state` probe, favicon, formatting layer.
 
