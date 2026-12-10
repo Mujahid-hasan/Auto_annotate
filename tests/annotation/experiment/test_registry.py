@@ -423,6 +423,35 @@ def test_registry_loads_verify_specs_from_the_config_params():
     assert callable(registry["verify"])
 
 
+def test_registry_binds_the_verify_frame_cropper_from_the_bundle():
+    """The verify crop is a bundle seam: tests never open a real frame."""
+    from experiment.arms.registry import build_registry
+
+    calls = []
+
+    def frame_cropper(frame_path, box, pad):
+        calls.append((frame_path, box, pad))
+        return "encoded-crop"
+
+    class Verifier:
+        def verify_b64(self, image_b64, prompt, keys, text_keys=()):
+            return {}
+
+    config = _config([
+        {"stage": "verify", "service": "vlm",
+         "params": {"specs": {"telehandler": str(TELEHANDLER_YAML)}}},
+        {"stage": "fuse", "params": {"rule": "all"}},
+    ])
+    registry = build_registry(
+        config, {"vlm": Verifier(), "frame_cropper": frame_cropper})
+
+    registry["verify"](_ctx(), [_box("telehandler")])
+
+    assert len(calls) == 1
+    assert calls[0][0] == Path("frame.jpg")
+    assert calls[0][1].cls == "telehandler"
+
+
 def test_registry_accepts_a_spec_named_in_the_dataset_vocabulary():
     """The mixer yaml says concrete_mixer_truck; canonical boxes say mixer."""
     from experiment.arms.registry import build_registry

@@ -21,6 +21,9 @@ The service bundle
 * ``"cropper"``: the ``detect`` stage's tile cropper,
   ``cropper(frame_path, tile) -> Path`` (a tile is not a Box, so tiling
   lives inside detect; see ``stages.tile``).
+* ``"frame_cropper"``: optional; the ``verify`` stage's padded box cropper,
+  ``cropper(frame_path, box, pad) -> str`` returning an encoded JPEG
+  payload, defaulting to the real PIL crop (``stages.verify.crop_frame``).
 * ``"warper"``: optional; the ``track`` stage's frame-warp estimator,
   defaulting to the ECC warp. Pass None to disable warping.
 
@@ -54,7 +57,7 @@ from ..stages.tile import tile_windows
 from ..stages.track import DEFAULT_IOU as TRACK_IOU
 from ..stages.track import DEFAULT_MIN_CC, ecc_warper, make_track
 from ..stages.verify import (
-    DiscriminatorSpec, load_discriminator_spec, make_verify)
+    DiscriminatorSpec, crop_frame, load_discriminator_spec, make_verify)
 
 Services = Mapping[str, object]
 
@@ -64,6 +67,7 @@ DEFAULT_TILE_OVERLAP = 0.2
 
 # Bundle keys that are local adapters, not external services.
 CROPPER = "cropper"
+FRAME_CROPPER = "frame_cropper"
 WARPER = "warper"
 
 # The parameters each stage builder actually binds. This is the arm config's
@@ -217,6 +221,7 @@ def _build_stage(stage: StageConfig, config: ArmConfig,
     if name == "verify":
         return make_verify(
             _service(stage, services, arm), _verify_specs(stage, arm),
+            cropper=services.get(FRAME_CROPPER, crop_frame),
             pad=params.get("pad", 0.0))
     if name == "find_all":
         for key in ("concepts", "max_new"):
