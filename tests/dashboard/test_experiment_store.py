@@ -329,6 +329,22 @@ def test_last_stats_row_is_the_last_complete_row(tmp_path):
     assert experiment_store.last_stats_row(tmp_path / "missing") is None
 
 
+def test_last_jsonl_row_is_the_last_complete_row(tmp_path):
+    path = tmp_path / "predictions.jsonl"
+    _append(path, '{"frame": "a.jpg"}\n', '{"frame": "b.jpg"}\n')
+
+    assert experiment_store.last_jsonl_row(path)["frame"] == "b.jpg"
+    assert experiment_store.last_jsonl_row(tmp_path / "missing") is None
+
+
+def test_last_jsonl_row_ignores_a_torn_tail(tmp_path):
+    path = tmp_path / "predictions.jsonl"
+    _append(path, '{"frame": "a.jpg"}\n')
+    _append(path, '{"frame": ')
+
+    assert experiment_store.last_jsonl_row(path)["frame"] == "a.jpg"
+
+
 def test_stats_tailer_reads_only_new_bytes(tmp_path):
     run_dir = _run(tmp_path, "run-1")
     stats_path = run_dir / "stats.jsonl"

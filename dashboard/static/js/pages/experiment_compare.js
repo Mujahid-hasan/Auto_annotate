@@ -16,14 +16,29 @@
       esc(bar.text) + "</span>";
   }
 
+  function armLabel(row, pool) {
+    // Two runs of one arm must be distinguishable, or dominance between them
+    // would look like an arm being dominated by itself.
+    const sameArm = pool.filter((entry) => entry.arm === row.arm).length;
+    return sameArm > 1 ? row.arm + " · " + row.run_id.slice(-6) : row.arm;
+  }
+
   function paretoSvg() {
-    const points = rows.filter((row) => row.micro_f1 != null &&
+    // The Pareto front is sealed runs only (plan 7.2: y = sealed micro-F1);
+    // pilot rows stay in the tables below and are named in the note.
+    const sealed = rows.filter((row) => row.split === "sealed");
+    const excluded = rows.length - sealed.length;
+    const points = sealed.filter((row) => row.micro_f1 != null &&
       row.cost && typeof row.cost.gpu_s_per_frame === "number")
-      .map((row) => ({ arm: row.arm, run: row.run_id,
+      .map((row) => ({ arm: armLabel(row, sealed), run: row.run_id,
         cost: row.cost.gpu_s_per_frame, f1: row.micro_f1,
         costText: row.display.gpu_s_per_frame,
         f1Text: row.display.micro_f1 }));
-    if (!points.length) return '<p class="muted">no scored runs yet</p>';
+    if (!points.length) {
+      return '<p class="muted">no sealed runs scored yet</p>' +
+        (excluded ? '<p class="muted chart-note">' + excluded +
+          " pilot run(s) are in the tables below.</p>" : "");
+    }
     const width = 440;
     const height = 240;
     const pad = { l: 50, r: 26, t: 16, b: 30 };
@@ -62,7 +77,9 @@
           '<text class="chart-axis" x="' + (px + 8).toFixed(1) + '" y="' +
           (py + 6).toFixed(1) + '">' + esc(point.f1Text) + " · " +
           esc(point.costText) + "</text></g>";
-      }).join("") + "</svg>";
+      }).join("") + "</svg>" +
+      (excluded ? '<p class="muted chart-note">' + excluded +
+        " pilot run(s) excluded: the Pareto front is sealed runs only.</p>" : "");
   }
 
   function recallChart() {
@@ -133,7 +150,8 @@
       "quality: a grey point is dominated by a cheaper, better arm.</p>" +
       '<div class="exp-charts exp-charts-wide">' +
       '<figure class="exp-chart" id="pareto-chart"><figcaption><b>Pareto</b> ' +
-      '<span class="muted">x = GPU-s/frame · y = micro-F1</span></figcaption>' +
+      '<span class="muted">sealed runs · x = GPU-s/frame · y = micro-F1</span>' +
+      "</figcaption>" +
       '<div id="pareto-body">' + paretoSvg() + "</div></figure>" +
       '<figure class="exp-chart" id="recall-chart"><figcaption><b>Per-class recall</b>' +
       "</figcaption><div>" + recallChart() + "</div></figure></div>" +

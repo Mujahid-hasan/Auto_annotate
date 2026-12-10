@@ -331,6 +331,8 @@ def test_runs_rows_carry_display_strings(run):
     assert display["progress_pct"] == "100.0%"
     # The finished run's elapsed is the summary wall time: 456.7 s.
     assert display["elapsed"] == "00:07:36"
+    # GPU time is a different number (summary gpu_s_total = 123.4 s).
+    assert display["gpu_time"] == "00:02:03"
     assert display["eta"] == "—"
     assert display["stage"] == "—"
     assert display["exit_code"] == "0"
@@ -378,8 +380,16 @@ def test_run_detail_display_has_units_for_every_hardware_card(run):
     assert hardware["gpu"]["vram_fill"] == "62.0%"
     assert hardware["ram"]["text"] == "17.8 GB / 32.0 GB"
     assert hardware["cpu"]["text"] == "35.2%"
-    assert display["last_stats"]["gpu"]["util"] == "87.0%"
     assert display["summary"]["gpu_time"] == "00:02:03"
+    assert display["summary"]["wall_time"] == "00:07:36"
+    assert display["summary"]["peak_vram"] == "14.9 GB"
+    # The last frame's per-stage counts come from predictions.jsonl (the
+    # fixture writes one line per manifest frame, so FRAME_2 is the last).
+    assert display["last_prediction"] == {
+        "frame": FRAME_2,
+        "stages": [{"stage": "detect", "in": "—", "out": "1",
+                    "detail": "—", "ms": "410 ms"}],
+    }
     by_stage = {row["stage"]: row for row in display["summary"]["stages"]}
     assert by_stage["detect"]["per_frame"] == "4100.0 ms/frame"
     assert display["summary"]["per_class"] == [

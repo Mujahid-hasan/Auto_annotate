@@ -396,20 +396,21 @@ def _write_experiment_fixture(root):
     image = gold / "frame.png"
     Image.new("RGB", (320, 240), "white").save(image)
     (gold / "frame_index.json").write_text(json.dumps(
-        {"schema": 1, "frames": {_EXPERIMENT_FRAME: str(image)}}),
+        {"schema": 1,
+         "frames": {_EXPERIMENT_FRAME: str(image), _EXPERIMENT_FRAME_2: str(image)}}),
         encoding="utf-8")
     (gold / "gold_references.json").write_text(json.dumps(
         {"person": {_EXPERIMENT_FRAME: [{"box_xyxy": [2, 3, 30, 40],
                                         "status": "good", "drawn": True}]},
          "telehandler": {}, "mixer": {}}), encoding="utf-8")
 
-    def write_run(run_id, arm, f1, gpu_s):
+    def write_run(run_id, arm, split, f1, gpu_s):
         run_dir = root / "experiments" / run_id
         run_dir.mkdir(parents=True)
         (run_dir / "run.json").write_text(json.dumps({
-            "schema": 1, "run_id": run_id, "arm": arm, "split": "sealed",
+            "schema": 1, "run_id": run_id, "arm": arm, "split": split,
             "config_sha256": "a" * 64, "git_sha": "b" * 40,
-            "frames": [_EXPERIMENT_FRAME],
+            "frames": [_EXPERIMENT_FRAME, _EXPERIMENT_FRAME_2],
             "started_at": "2026-12-09T14:03:22Z",
             "services": {"detector": "yolo11l@9090"}, "host": "ws-01"}),
             encoding="utf-8")
@@ -437,7 +438,7 @@ def _write_experiment_fixture(root):
             "timing_ms": {"detect": 410, "total": 413},
             "stages": {"detect": {"candidates": 1}}}) + "\n", encoding="utf-8")
         (run_dir / "results.json").write_text(json.dumps({
-            "schema": 1, "run_id": run_id, "arm": arm, "split": "sealed",
+            "schema": 1, "run_id": run_id, "arm": arm, "split": split,
             "iou_threshold": 0.5,
             "classes": ["mixer", "person", "telehandler"],
             "per_class": {
@@ -461,8 +462,8 @@ def _write_experiment_fixture(root):
                      "B3": {"pass": True}, "B5": {"pass": False}},
             "inputs": {}}), encoding="utf-8")
 
-    for run_id, arm, f1, gpu_s in _EXPERIMENT_RUNS:
-        write_run(run_id, arm, f1, gpu_s)
+    for run_id, arm, split, f1, gpu_s in _EXPERIMENT_RUNS:
+        write_run(run_id, arm, split, f1, gpu_s)
 
 
 def _start_fixture_server(root):
@@ -543,6 +544,16 @@ def check_experiment_pages(browser, shot_dir):
         expect(page.locator("#chart-gpu svg")).to_be_visible(timeout=10_000)
         expect(page.locator("#stage-pipeline .stage-chip").first
                ).to_be_visible(timeout=10_000)
+        # Section 7.2 content beyond the cards: the last frame's per-stage
+        # counts, a 4th chart and a frame selector, every one waited for.
+        expect(page.locator("#stage-counts tbody tr").first
+               ).to_be_visible(timeout=10_000)
+        expect(page.locator("#chart-recall .recall-row").first
+               ).to_be_visible(timeout=10_000)
+        expect(page.locator("#frame-select")).to_be_visible(timeout=10_000)
+        page.select_option("#frame-select", _EXPERIMENT_FRAME_2)
+        expect(page.locator("#preview-image")).to_have_attribute(
+            "src", re.compile(re.escape(_EXPERIMENT_FRAME_2)), timeout=10_000)
         page.screenshot(path=str(shot_dir / "dashboard-experiment-p2.png"))
 
         print("checking experiment P3")
@@ -552,6 +563,12 @@ def check_experiment_pages(browser, shot_dir):
             expect(page.locator(
                 '#compare-table tbody tr[data-arm="%s"]' % arm)
             ).to_be_visible(timeout=10_000)
+        # The Pareto is sealed runs only: the dominating pilot point is out
+        # (and the note says so) while the tables still list it.
+        expect(page.locator("#pareto-chart .pareto-point")
+               ).to_have_count(2, timeout=10_000)
+        expect(page.locator("#pareto-chart .chart-note")
+               ).to_contain_text(re.compile("pilot", re.I), timeout=10_000)
         page.screenshot(path=str(shot_dir / "dashboard-experiment-p3.png"))
         print("experiment pages OK: P1 table header, P2 GPU card %/GB/°C + SVG "
               "chart + stage chip, P3 Pareto SVG + one row per arm")

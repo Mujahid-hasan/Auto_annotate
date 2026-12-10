@@ -1,5 +1,5 @@
 // dashboard/static/js/pages/experiment_run.js — P2: one run, live.
-// Data: GET /api/experiment/runs/{id} for the header/summary/preview inputs,
+// Data: GET /api/experiment/runs/{id} for the header/summary/predictions,
 // /api/system/live for the hardware cards, and the run's SSE stream for stats
 // and events. The stream ends with {"type": "done"}; EventSource would
 // reconnect and replay, so the page closes on done and dedupes by seq.
@@ -74,7 +74,11 @@
       '<div class="exp-header" id="run-header"><div class="exp-title">' +
       '<h2 id="run-title">' + esc(runId) + "</h2>" +
       '<div class="exp-tags" id="run-tags"></div></div>' +
-      '<div class="exp-header-stats" id="run-header-stats"></div></div>' +
+      '<div class="exp-header-stats" id="run-header-stats"></div>' +
+      '<div class="exp-progress"><div class="bar-track">' +
+      '<div class="bar-fill" id="run-progress-fill"></div></div>' +
+      '<span class="muted num" id="run-progress-text"></span></div>' +
+      '<div class="exp-last-sample muted num" id="last-sample"></div></div>' +
       '<div class="exp-hw-grid" id="hardware-cards">' +
       hwCard("gpu", "GPU") + hwCard("ram", "RAM") +
       hwCard("cpu", "CPU") + hwCard("disk", "Disk") + "</div>" +
@@ -85,6 +89,7 @@
         "util % (left, solid) · VRAM (right, dashed)") +
       chartFigure("chart-temp", "GPU temperature", "°C") +
       chartFigure("chart-throughput", "Throughput", "frames/min") +
+      chartFigure("chart-recall", "Per-class recall", "scored results") +
       "</div></section>" +
       '<section class="exp-section" id="stage-output"><h3>Stage output</h3>' +
       '<div id="stage-output-body"></div></section>' +
@@ -123,12 +128,16 @@
       ["ETA", display.eta],
       ["frames", display.frames],
       ["stage", currentStage()],
+      ["exit", display.exit_code],
       ["config", display.config_sha],
       ["git", display.git_sha],
     ].map(([label, value]) =>
       '<div class="job-stat"><span class="k">' + esc(label) + "</span>" +
       '<span class="v num">' + esc(value == null ? DASH : value) + "</span></div>"
     ).join("") + '<a class="exp-link" href="/experiment">← All runs</a>';
+    setWidth("run-progress-fill", display.progress_pct || "0.0%");
+    setText("run-progress-text", (display.progress_pct || "0.0%") +
+      " · " + (display.frames || DASH) + " frames");
   }
 
   // --- Hardware cards --------------------------------------------------------
@@ -157,7 +166,8 @@
     setText("cpu-value", hardware.cpu ? hardware.cpu.text : DASH);
     setWidth("cpu-fill", hardware.cpu ? hardware.cpu.fill : "0.0%");
     setText("disk-value", hardware.disk ? hardware.disk.free + " free" : DASH);
-    setText("disk-detail", hardware.disk ? hardware.disk.text + " used" : "");
+    setText("disk-detail", hardware.disk
+      ? "of " + hardware.disk.total + " · " + hardware.disk.text + " used" : "");
     setWidth("disk-fill", hardware.disk ? hardware.disk.fill : "0.0%");
     setText("disk-range", "no history");
     renderCardRanges();
@@ -214,6 +224,10 @@
 
   // --- Stage pipeline --------------------------------------------------------
 
+  function lastPrediction() {
+    return (detail.display && detail.display.last_prediction) || null;
+  }
+
   function renderPipeline() {
     const host = document.getElementById("stage-pipeline");
     if (!host) return;
@@ -221,6 +235,10 @@
     const stageMs = {};
     ((detail.display && detail.display.summary && detail.display.summary.stages) || [])
       .forEach((row) => { stageMs[row.stage] = row; });
+    const frameMs = {};
+    ((lastPrediction() || {}).stages || []).forEach((row) => {
+      frameMs[row.stage] = row.ms;
+    });
     const current = currentStage();
     const currentIndex = STAGES.indexOf(current);
     host.innerHTML = STAGES.map((name) => {
@@ -234,15 +252,15 @@
         state = index < currentIndex ? "done"
           : index === currentIndex ? "running" : "pending";
       }
-      const timing = stageMs[name]
-        ? '<span class="stage-ms num">' + esc(stageMs[name].per_frame) + "</span>"
-        : "";
+      const timing = frameMs[name] || (stageMs[name] ? stageMs[name].per_frame : "");
       return '<div class="stage-chip" data-stage="' + esc(name) +
         '" data-state="' + esc(state) + '"><span class="shape" aria-hidden="true">' +
         esc(state === "running" ? "▲" : state === "done" ? "●"
           : state === "skipped" ? "□" : "○") +
         '</span><span class="stage-name">' + esc(name) + "</span>" +
-        '<span class="stage-state">' + esc(state) + "</span>" + timing + "</div>";
+        '<span class="stage-state">' + esc(state) + "</span>" +
+        (timing ? '<span class="stage-ms num">' + esc(timing) + "</span>" : "") +
+        "</div>";
     }).join('<span class="stage-arrow" aria-hidden="true">→</span>');
   }
 
@@ -329,7 +347,71 @@
     return values;
   }
 
+  // The 4th chart: per-class recall from the scored results. A rolling recall
+  // over frames needs per-frame references, which the API does not serve; the
+  // caption says so instead of hiding the gap.
+  function renderRecall(compareRows) {
+    const host = document.getElementById("chart-recall-body");
+    if (!host) return;
+    const row = (compareRows || []).find((entry) => entry.run_id === runId);
+    const perClass = row && row.display && row.display.per_class
+      ? row.display.per_class : null;
+    const classes = perClass ? Object.keys(perClass) : [];
+    if (!classes.length) {
+      host.innerHTML = '<p class="empty-state">not available: no scored ' +
+        "per-class results for this run yet (rolling recall over frames " +
+        "needs per-frame references, which the API does not serve).</p>";
+      return;
+    }
+    host.innerHTML = classes.map((name) =>
+      '<div class="bar-row recall-row" data-class="' + esc(name) + '">' +
+      '<span class="recall-label">' + esc(name) + "</span>" +
+      '<div class="bar-track"><div class="bar-fill" style="width:' +
+      esc(perClass[name].recall_fill) + '"></div></div>' +
+      '<span class="bar-value num">' + esc(perClass[name].recall) +
+      "</span></div>").join("") +
+      '<p class="muted chart-note">scored per-class recall; a rolling recall ' +
+      "over frames is not served by the API.</p>";
+  }
+
   // --- Stage output panel ----------------------------------------------------
+
+  function stageCountsTable(last) {
+    if (!last || !last.stages.length) {
+      return '<p class="muted" id="stage-counts-empty">no per-stage counts ' +
+        "recorded for the last frame yet</p>";
+    }
+    return '<table class="data" id="stage-counts"><thead><tr><th>Stage</th>' +
+      "<th>In</th><th>Out</th><th>Detail</th><th>ms</th></tr></thead><tbody>" +
+      last.stages.map((row) =>
+        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.in) +
+        '</td><td class="num">' + esc(row.out) + "</td><td>" + esc(row.detail) +
+        '</td><td class="num">' + esc(row.ms) + "</td></tr>").join("") +
+      '</tbody></table><p class="muted chart-note">last frame ' +
+      esc(last.frame) + "</p>";
+  }
+
+  function stageTotalsTable(summary) {
+    if (!summary || !summary.stages.length) return "";
+    return '<table class="data" id="stage-totals"><thead><tr><th>Stage</th>' +
+      "<th>Total</th><th>Per frame</th></tr></thead><tbody>" +
+      summary.stages.map((row) =>
+        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.total) +
+        '</td><td class="num">' + esc(row.per_frame) + "</td></tr>").join("") +
+      "</tbody></table>";
+  }
+
+  function classCountsTable(summary) {
+    if (!summary || !summary.per_class.length) {
+      return '<p class="muted">no per-class counts in this run yet</p>';
+    }
+    return '<table class="data" id="class-counts"><thead><tr><th>Class</th>' +
+      "<th>Candidates</th><th>Accepted</th></tr></thead><tbody>" +
+      summary.per_class.map((row) =>
+        "<tr><td>" + esc(row.class) + '</td><td class="num">' +
+        esc(row.candidates) + '</td><td class="num">' + esc(row.accepted) +
+        "</td></tr>").join("") + "</tbody></table>";
+  }
 
   function renderStageOutput() {
     const host = document.getElementById("stage-output-body");
@@ -337,6 +419,13 @@
     const frames = detail.run && Array.isArray(detail.run.frames)
       ? detail.run.frames : [];
     const selected = frames[0];
+    const picker = frames.length
+      ? '<label class="exp-frame-pick">Frame <select id="frame-select">' +
+        frames.map((frame, index) =>
+          '<option value="' + esc(frame) + '"' +
+          (index === 0 ? " selected" : "") + ">" + esc(frame) + "</option>").join("") +
+        "</select></label>"
+      : "";
     const preview = selected
       ? '<figure class="exp-preview"><img id="preview-image" alt="' +
         esc("Preview of " + selected) + '" src="' + base + "/preview/" +
@@ -344,15 +433,23 @@
         esc(selected) + " · solid = predicted, dashed = gold</figcaption></figure>"
       : '<p class="muted">this run has no manifest frames</p>';
     const summary = detail.display && detail.display.summary;
-    const counts = summary && summary.per_class && summary.per_class.length
-      ? '<table class="data" id="class-counts"><thead><tr><th>Class</th>' +
-        "<th>Candidates</th><th>Accepted</th></tr></thead><tbody>" +
-        summary.per_class.map((row) =>
-          "<tr><td>" + esc(row.class) + "</td><td>" + esc(row.candidates) +
-          "</td><td>" + esc(row.accepted) + "</td></tr>").join("") +
-        "</tbody></table>"
-      : '<p class="muted">no per-class counts in this run yet</p>';
-    host.innerHTML = preview + counts;
+    const totals = summary
+      ? '<p class="exp-totals muted">GPU time ' + esc(summary.gpu_time) +
+        " · wall " + esc(summary.wall_time) + " · peak VRAM " +
+        esc(summary.peak_vram) + "</p>"
+      : "";
+    host.innerHTML = picker + preview + totals +
+      '<div class="exp-tables">' + classCountsTable(summary) +
+      stageCountsTable(lastPrediction()) + stageTotalsTable(summary) + "</div>";
+    const select = document.getElementById("frame-select");
+    if (select) {
+      select.addEventListener("change", () => {
+        const image = document.getElementById("preview-image");
+        if (!image) return;
+        image.src = base + "/preview/" + encodeURIComponent(select.value);
+        image.alt = "Preview of " + select.value;
+      });
+    }
   }
 
   // --- Log -------------------------------------------------------------------
@@ -388,7 +485,13 @@
       lastSeq = seq;
     }
     stats.push(row);
-    if (display && display.gpu) renderGpuCard(display.gpu);
+    if (display) {
+      if (display.gpu) renderGpuCard(display.gpu);
+      setText("last-sample", "sample " + clock(display.ts) +
+        " · stage " + display.stage + " · frame " + display.frame +
+        " · CPU " + display.cpu + " · RAM " + display.ram +
+        " · elapsed " + display.elapsed + " · ETA " + display.eta);
+    }
     renderPipeline();
     renderCharts();
     renderCardRanges();
@@ -461,6 +564,7 @@
       renderPipeline();
       renderStageOutput();
       renderLog();
+      getJson("/api/experiment/compare").then(renderRecall);
       connect();
     });
   }

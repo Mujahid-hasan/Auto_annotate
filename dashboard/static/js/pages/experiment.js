@@ -34,10 +34,12 @@
 
   function cardsHtml() {
     const active = runs.filter((run) => run.status === "running").length;
+    // GPU time, not wall time: gpu_s_total is the summary's GPU seconds (a
+    // still-running run has none yet, so it contributes 0 until it finishes).
     const since = weekStart();
     const weekSeconds = runs.reduce((sum, run) => {
       const started = Date.parse(run.started_at || "");
-      return started >= since ? sum + (run.elapsed_s || 0) : sum;
+      return started >= since ? sum + (run.gpu_s_total || 0) : sum;
     }, 0);
     const sealed = compare.filter((row) => row.split === "sealed" && row.micro_f1 != null)
       .sort((a, b) => b.micro_f1 - a.micro_f1);
@@ -78,6 +80,7 @@
       'style="width:' + esc(d.progress_pct) + '"></div></div>' +
       '<span class="muted num">' + esc(d.progress_pct) + "</span></td>" +
       '<td class="num">' + esc(d.elapsed) + "</td>" +
+      '<td class="num">' + esc(d.gpu_time) + "</td>" +
       '<td class="num">' + esc(d.eta) + "</td>" +
       "<td>" + esc(d.stage) + "</td>" +
       '<td class="num">' + esc(d.exit_code) + "</td></tr>";
@@ -92,9 +95,9 @@
     const rows = visibleRuns().map(rowHtml).join("");
     return '<table class="data" id="runs-table"><thead><tr>' +
       "<th>Run</th><th>Arm</th><th>Split</th><th>Status</th><th>Frames</th>" +
-      "<th>Progress</th><th>Elapsed</th><th>ETA</th><th>Stage</th><th>Exit</th>" +
-      "</tr></thead><tbody>" +
-      (rows || '<tr><td colspan="10" class="muted">No runs recorded yet.</td></tr>') +
+      "<th>Progress</th><th>Wall</th><th>GPU</th><th>ETA</th><th>Stage</th>" +
+      "<th>Exit</th></tr></thead><tbody>" +
+      (rows || '<tr><td colspan="11" class="muted">No runs recorded yet.</td></tr>') +
       "</tbody></table>";
   }
 

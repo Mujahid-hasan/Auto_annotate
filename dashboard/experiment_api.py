@@ -241,9 +241,7 @@ def _gpu_display(gpu: object) -> dict | None:
     used, total = gpu.get("mem_used_mb"), gpu.get("mem_total_mb")
     return {
         "util": _pct100(gpu.get("util_pct")),
-        "util_fill": _fill(gpu.get("util_pct"), 100),
         "vram": _memory_pair(used, total),
-        "vram_used": _memory(used),
         "vram_total": _memory(total),
         "vram_fill": _fill(used, total),
         "temp": _temp(gpu.get("temp_c")),
@@ -271,8 +269,6 @@ def _hardware_display(snapshot: dict) -> dict:
         "gpu": _gpu_display(snapshot.get("gpu")),
         "ram": {
             "text": _memory_pair(ram.get("used_mb"), ram.get("total_mb")),
-            "used": _memory(ram.get("used_mb")),
-            "total": _memory(ram.get("total_mb")),
             "fill": _fill(ram.get("used_mb"), ram.get("total_mb")),
         },
         "cpu": {
@@ -298,6 +294,45 @@ def _run_display(info: experiment_store.RunInfo) -> dict:
         "stage": info.stage or DASH,
         "exit_code": DASH if info.exit_code is None else str(info.exit_code),
     }
+
+
+def _run_gpu_s(info: experiment_store.RunInfo) -> float | None:
+    """The run's total GPU seconds from its summary (None while running)."""
+    summary = _read_json(info.run_dir / experiment_store.SUMMARY_FILE)
+    return _finite(summary.get("gpu_s_total")) if isinstance(summary, dict) else None
+
+
+def _count(value: object) -> str:
+    """An integer count without a decimal tail; anything else as text."""
+    number = _finite(value)
+    if number is not None and number.is_integer():
+        return str(int(number))
+    return _text(value)
+
+
+def _prediction_display(row: dict | None) -> dict | None:
+    """The last frame's per-stage counts and timings, formatted once."""
+    if not isinstance(row, dict):
+        return None
+    stages = row.get("stages") if isinstance(row.get("stages"), dict) else {}
+    timing = row.get("timing_ms") if isinstance(row.get("timing_ms"), dict) else {}
+    rows = []
+    for name, counts in stages.items():
+        counts = counts if isinstance(counts, dict) else {}
+        out_key = next((key for key in ("out", "accepted", "candidates")
+                        if key in counts), None)
+        extra = {key: value for key, value in counts.items()
+                 if key not in ("in", out_key)}
+        milliseconds = _finite(timing.get(name))
+        rows.append({
+            "stage": name,
+            "in": _count(counts.get("in")),
+            "out": _count(counts.get(out_key)) if out_key else DASH,
+            "detail": ", ".join(f"{key} {_count(value)}"
+                                for key, value in extra.items()) or DASH,
+            "ms": f"{milliseconds:.0f} ms" if milliseconds is not None else DASH,
+        })
+    return {"frame": _text(row.get("frame")), "stages": rows}
 
 
 def _stats_display(row: dict | None) -> dict | None:
@@ -504,8 +539,10 @@ def api_runs() -> list[dict]:
     GPU-hours card) and the ``display`` block carries the formatted strings
     the table and chips print.
     """
-    return [
-        {
+    rows = []
+    for info in experiment_store.list_runs(OUT_ROOT):
+        gpu_s = _run_gpu_s(info)
+        rows.append({
             "run_id": info.run_id,
             "arm": info.arm,
             "split": info.split,
@@ -517,10 +554,11 @@ def api_runs() -> list[dict]:
             "stage": info.stage,
             "started_at": info.started_at,
             "exit_code": info.exit_code,
-            "display": _run_display(info),
-        }
-        for info in experiment_store.list_runs(OUT_ROOT)
-    ]
+            # GPU seconds come from the summary; elapsed_s above is wall time.
+            "gpu_s_total": gpu_s,
+            "display": {**_run_display(info), "gpu_time": _duration(gpu_s)},
+        })
+    return rows
 
 
 @router.get("/api/experiment/runs/{run_id}/stats")
@@ -631,8 +669,11 @@ def api_run(run_id: str) -> dict:
     meta = _run_meta(run_dir)
     summary = _read_json(run_dir / "summary.json")
     summary = summary if isinstance(summary, dict) else None
-    # Bounded tail read: the detail needs one row, not the whole stream.
+    # Bounded tail reads: the detail needs one row of each stream, not the
+    # whole file. The predictions row carries the last frame's stage counts.
     last_stats = experiment_store.last_stats_row(run_dir)
+    last_prediction = experiment_store.last_jsonl_row(
+        run_dir / "predictions.jsonl")
     return {
         "run_id": info.run_id,
         "arm": info.arm,
@@ -647,16 +688,15 @@ def api_run(run_id: str) -> dict:
         "exit_code": info.exit_code,
         "run": meta,
         "last_stats": last_stats,
+        "last_prediction": last_prediction,
         "summary": summary,
         "display": {
             "config_sha": _short_sha(meta.get("config_sha256")),
             "git_sha": _short_sha(meta.get("git_sha")),
             "started_at": info.started_at or DASH,
-            "arm": info.arm or DASH,
-            "split": info.split or DASH,
             **_run_display(info),
             "hardware": _hardware_display(_probe_snapshot()),
-            "last_stats": _stats_display(last_stats),
+            "last_prediction": _prediction_display(last_prediction),
             "summary": _summary_display(summary) if summary else None,
         },
     }

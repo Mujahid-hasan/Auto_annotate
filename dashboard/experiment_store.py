@@ -146,14 +146,15 @@ def _last_line(path: Path) -> bytes | None:
     return None
 
 
-def _last_stats_row(run_dir: Path) -> dict | None:
-    """The last complete stats row, without reading the whole file.
+def last_jsonl_row(path: Path | str) -> dict | None:
+    """The last complete JSON object line, read from a bounded tail.
 
-    The final line is parsed from a bounded tail; only when it is corrupt (or
-    the file is one huge line) does this fall back to the tolerant forward
-    scan of ``JsonlTailer``.
+    Shared by the stats and predictions streams: a torn last line (the writer
+    is mid-append) is ignored, and only a file with no complete line in the
+    tail falls back to the tolerant forward scan of ``JsonlTailer``.
     """
-    line = _last_line(run_dir / STATS_FILE)
+    path = Path(path)
+    line = _last_line(path)
     if line is not None:
         try:
             row = json.loads(line.decode("utf-8-sig"))
@@ -161,8 +162,13 @@ def _last_stats_row(run_dir: Path) -> dict | None:
             row = None
         if isinstance(row, dict):
             return row
-    rows = JsonlTailer(run_dir / STATS_FILE).read()
+    rows = JsonlTailer(path).read()
     return rows[-1] if rows else None
+
+
+def _last_stats_row(run_dir: Path) -> dict | None:
+    """The last complete stats row, without reading the whole file."""
+    return last_jsonl_row(run_dir / STATS_FILE)
 
 
 def _status(summary: dict | None) -> str:
