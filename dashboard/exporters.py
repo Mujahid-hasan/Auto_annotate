@@ -13,11 +13,10 @@ import os
 
 from fastapi import HTTPException
 
-from dashboard import classifier, config, logs
-from dashboard import state
+from dashboard import classifier, config, logs, runs, state
 from dashboard.events import append_event, read_events
 
-SOURCES = ("classifier", "annotation", "infer", "logs")
+SOURCES = ("classifier", "annotation", "infer", "logs", "run")
 FORMATS = ("json", "csv", "md")
 EXPORT_ROOT = config.REPORTS / "exports"
 
@@ -120,14 +119,20 @@ def _options(payload, write=False):
         _refuse("format is not allowlisted")
     field = payload.get("filter_field")
     value = payload.get("filter_value")
-    if field is None or value is None:
-        if field is not None or value is not None:
-            _refuse("filter field and value must both be set or both be null")
-        field, value = None, None
+    if source == "run":
+        # The run source is the report's "Export this run": the value is a run
+        # id derived from the audit log, validated against it, never a path.
+        if field != "run_id" or not isinstance(value, str) or value not in runs.known_ids():
+            _refuse("run exports need filter_field=run_id and an existing run id")
     else:
-        allowed_values = FILTERS[source].get(field) if isinstance(field, str) else None
-        if allowed_values is None or value not in allowed_values:
-            _refuse("filter field/value is not allowlisted")
+        if field is None or value is None:
+            if field is not None or value is not None:
+                _refuse("filter field and value must both be set or both be null")
+            field, value = None, None
+        else:
+            allowed_values = FILTERS[source].get(field) if isinstance(field, str) else None
+            if allowed_values is None or value not in allowed_values:
+                _refuse("filter field/value is not allowlisted")
     return {"source": source, "filter_field": field, "filter_value": value, "format": fmt}
 
 
@@ -137,6 +142,10 @@ def _sha(options):
 
 
 def _rows(options):
+    if options["source"] == "run":
+        # The rows are the run's audit events, re-derived from the log for the
+        # already-validated run id (no adapter can choose a different run).
+        return runs.export_rows(options["filter_value"]), runs.EXPORT_COLUMNS
     rows, columns = ADAPTERS[options["source"]]()
     field, value = options["filter_field"], options["filter_value"]
     if field is not None:

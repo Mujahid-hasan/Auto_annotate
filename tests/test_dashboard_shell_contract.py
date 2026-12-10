@@ -13,6 +13,8 @@ OPERATOR_JS = (STATIC / "js" / "operator.js").read_text(encoding="utf-8")
 COMPUTE_JS = (STATIC / "js" / "pages" / "compute.js").read_text(encoding="utf-8")
 COMPUTE_PY = (config.DASHBOARD_DIR / "compute.py").read_text(encoding="utf-8")
 OVERVIEW_JS = (STATIC / "js" / "pages" / "overview.js").read_text(encoding="utf-8")
+RUNS_JS = (STATIC / "js" / "pages" / "runs.js").read_text(encoding="utf-8")
+RUNS_PY = (config.DASHBOARD_DIR / "runs.py").read_text(encoding="utf-8")
 
 
 def test_one_owned_stream_and_snapshot_pubsub():
@@ -285,6 +287,7 @@ def test_every_manifest_page_file_exists_and_is_html():
 
 def test_each_page_loads_shell_then_operator_then_its_own_module():
     for name, module in (("progress.html", "progress.js"),
+                         ("runs.html", "runs.js"),
                          ("logs.html", "logs.js"),
                          ("compute.html", "compute.js"),
                          ("classifier/results.html", "results.js"),
@@ -356,3 +359,60 @@ def test_logs_page_filters_and_owns_its_endpoints():
     assert "log-filter" in js and "log-severity" in js
     assert "RUN HISTORY" in js and "sha256" in js
     assert '"/api/classifier"' not in js
+
+
+# --- Runs (slice 5) ---------------------------------------------------------
+
+def test_runs_page_is_in_the_manifest_with_its_own_module():
+    page = next(entry for entry in routes.PAGES if entry["route"] == "/runs")
+    assert page["group"] == "Monitor"
+    assert page["page"] == "runs"
+    html = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+    assert 'id="runs-panel"' in html
+    assert "js/pages/runs.js" in html
+    assert html.index("js/shell.js") < html.index("js/operator.js") < html.index("runs.js")
+
+
+def test_runs_page_renders_the_server_view_and_formats_nothing():
+    # Slice 5: derivation, ids, statuses, durations, filters and chart geometry
+    # are dashboard/runs.py (unit-tested in tests/dashboard/test_runs.py).
+    for marker in ("view.runs", "view.filters", "view.empty", "view.status_legend",
+                   "view.run", "view.metrics", "view.charts",
+                   "view.artifacts", "view.log"):
+        assert marker in RUNS_JS, marker
+    assert '"null"' not in RUNS_JS
+    for marker in ("toFixed", "Intl.NumberFormat", "NumberFormat(", "parseFloat"):
+        assert marker not in RUNS_JS, marker
+    for marker in ("def derive_runs", "def make_id", "def run_row",
+                   "def run_report", "def duration_label", "def empty_view"):
+        assert marker in RUNS_PY, marker
+
+
+def test_runs_page_owns_only_its_endpoints():
+    assert '"/api/runs"' in RUNS_JS
+    for path in ("/api/events", "/api/logs", "/api/operator/summary",
+                 "/api/progress", "/api/stream", "/api/classifier"):
+        assert f'"{path}"' not in RUNS_JS, path
+    # The export block comes from the server; the page never builds its options.
+    assert "report.export.options" in RUNS_JS
+    assert "filter_field" not in RUNS_JS
+
+
+def test_runs_drilldown_is_url_addressable():
+    for marker in ("history.pushState", "history.replaceState", "popstate",
+                   "URLSearchParams", '["range", "workflow", "status", "q", "run"]'):
+        assert marker in RUNS_JS, marker
+
+
+def test_runs_links_never_leave_the_manifest():
+    # The list links back into the same page with a query, and the empty-state
+    # actions point at real manifest routes - never at a dead address.
+    from dashboard import runs as runs_mod
+
+    assert "location.pathname" in RUNS_JS
+    view = runs_mod.runs_page([])
+    hrefs = [action["href"] for action in view["empty"]["actions"]]
+    assert hrefs
+    known = {page["route"] for page in routes.PAGES}
+    for href in hrefs:
+        assert href.split("?")[0] in known, href

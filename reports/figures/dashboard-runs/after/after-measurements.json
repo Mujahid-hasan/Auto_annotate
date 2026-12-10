@@ -1,0 +1,224 @@
+[
+ {
+  "title": "RUNS \u2014 Auto-Annotate",
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "search": "",
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "navHasRuns": true,
+  "h1": "Runs",
+  "listRows": 0,
+  "runIds": [],
+  "workflowCells": [],
+  "statusBadges": [],
+  "artifactCells": [],
+  "numberCells": 0,
+  "filters": 4,
+  "rangeSelects": 1,
+  "rangeValue": "24h",
+  "workflowValue": "",
+  "statusValue": "",
+  "searchInput": 1,
+  "emptyStates": [
+   "No runs recorded yet\n\nA run is one execution of a workflow - annotation, crop verification, inference or export - with its inputs, artifacts and audit trail.\n\nThe audit log has no executed run events.\n\nStart annotation from Controls\nRun a workflow"
+  ],
+  "teachingLinks": 2,
+  "errorStates": [],
+  "retryButtons": 0,
+  "report": 0,
+  "reportId": "",
+  "reportStatus": "",
+  "reportSections": 0,
+  "headerRows": 0,
+  "headerFacts": [],
+  "inputRows": 0,
+  "metricRows": 0,
+  "metricValues": [],
+  "deltaChips": 0,
+  "deltaDirections": [],
+  "charts": 0,
+  "chartQuestions": [],
+  "chartPlaceholders": [],
+  "chartNotes": [],
+  "chartSvgs": 0,
+  "timelineMarks": 0,
+  "artifactRows": 0,
+  "artifactLinks": 0,
+  "logRows": 0,
+  "logLevels": [],
+  "logDownloads": 0,
+  "exportButtons": 0,
+  "exportState": "",
+  "backLinks": 0,
+  "legends": [
+   "Running: still open and the job is running \u00b7 Succeeded: finished with no recorded failure \u00b7 Failed: an event recorded an error \u00b7 Cancelled: closed by cancel \u00b7 Stale: no end or outcome recorded"
+  ],
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Runs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU0 free 20.0/20.0 GiB \u00b7 GPU1 free "
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf reachable \u00b7 GPU0 free 20.0/"
+   },
+   ".lede": null,
+   ".runs-row .run-id": null,
+   ".runs-row .run-status": null,
+   ".runs-row .run-workflow": null,
+   ".runs-filters label": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "DATE RANGE\nLast 24 hours\nLast 7 days\nLast 30 days\nAll time"
+   },
+   ".runs-empty": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "No runs recorded yet\n\nA run is one execution of a workflow -"
+   }
+  },
+  "httpStatus": 200,
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-runs\\after\\after-desktop.png"
+ },
+ {
+  "title": "RUNS \u2014 Auto-Annotate",
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1398,
+  "search": "",
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 12,
+  "navHasRuns": true,
+  "h1": "Runs",
+  "listRows": 0,
+  "runIds": [],
+  "workflowCells": [],
+  "statusBadges": [],
+  "artifactCells": [],
+  "numberCells": 0,
+  "filters": 4,
+  "rangeSelects": 1,
+  "rangeValue": "24h",
+  "workflowValue": "",
+  "statusValue": "",
+  "searchInput": 1,
+  "emptyStates": [
+   "No runs recorded yet\n\nA run is one execution of a workflow - annotation, crop verification, inference or export - with its inputs, artifacts and audit trail.\n\nThe audit log has no executed run events.\n\nStart annotation from Controls\nRun a workflow"
+  ],
+  "teachingLinks": 2,
+  "errorStates": [],
+  "retryButtons": 0,
+  "report": 0,
+  "reportId": "",
+  "reportStatus": "",
+  "reportSections": 0,
+  "headerRows": 0,
+  "headerFacts": [],
+  "inputRows": 0,
+  "metricRows": 0,
+  "metricValues": [],
+  "deltaChips": 0,
+  "deltaDirections": [],
+  "charts": 0,
+  "chartQuestions": [],
+  "chartPlaceholders": [],
+  "chartNotes": [],
+  "chartSvgs": 0,
+  "timelineMarks": 0,
+  "artifactRows": 0,
+  "artifactLinks": 0,
+  "logRows": 0,
+  "logLevels": [],
+  "logDownloads": 0,
+  "exportButtons": 0,
+  "exportState": "",
+  "backLinks": 0,
+  "legends": [
+   "Running: still open and the job is running \u00b7 Succeeded: finished with no recorded failure \u00b7 Failed: an event recorded an error \u00b7 Cancelled: closed by cancel \u00b7 Stale: no end or outcome recorded"
+  ],
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Runs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU0 free 20.0/20.0 GiB \u00b7 GPU1 free "
+   },
+   "body": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "\u00ab\nOPERATOR CONSOLE\n\u263e\nmegabeast \u25cf reachable \u00b7 GPU0 free 20.0/"
+   },
+   ".lede": null,
+   ".runs-row .run-id": null,
+   ".runs-row .run-status": null,
+   ".runs-row .run-workflow": null,
+   ".runs-filters label": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "DATE RANGE\nLast 24 hours\nLast 7 days\nLast 30 days\nAll time"
+   },
+   ".runs-empty": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "No runs recorded yet\n\nA run is one execution of a workflow -"
+   }
+  },
+  "httpStatus": 200,
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-runs\\after\\after-narrow.png"
+ }
+]

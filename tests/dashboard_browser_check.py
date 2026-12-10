@@ -33,6 +33,7 @@ BASE = "http://127.0.0.1:8123"
 
 ROUTES = [
     ("/", "overview-panel", "Idle — no job running"),
+    ("/runs", "runs-panel", "Showing"),
     ("/progress", "progress-panel", "latency p50"),
     ("/crop-verification", "crop-verification-panel", "agreement rate"),
     ("/annotation", "annotation-panel", "RUN PROPOSE.PY"),
@@ -780,7 +781,7 @@ def main():
                     assert any(word.lower() in shown for word in expected)
                     # The nav fills from the async /api/nav fetch.
                     page.wait_for_selector(".rail .nav-row")
-                    assert page.locator(".rail .nav-row").count() == 11, route
+                    assert page.locator(".rail .nav-row").count() == 12, route
                     active = page.locator('.rail .nav-row[aria-current="page"]')
                     assert active.count() == 1, route
                     numbered = page.eval_on_selector_all(
@@ -848,7 +849,7 @@ def main():
                         assert page.locator("#runs-host li").count() <= 3
                         assert page.locator(".detail-table").count() == 0
                 context.close()
-            print("browser check OK: 11 routes x 2 themes")
+            print("browser check OK: %d routes x 2 themes" % len(ROUTES))
         finally:
             browser.close()
 

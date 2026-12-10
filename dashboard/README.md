@@ -21,6 +21,16 @@ Read-only endpoints: `/api/state`, `/api/progress`, `/api/metrics`, `/api/curve`
 `/api/charts`, `/api/logs`, `/api/classifier`, `/api/events` (control-action audit),
 `/api/stream` (SSE; includes status, GPU and progress).
 
+Runs endpoints (`dashboard/runs.py`; run history derived from the audit log):
+
+- `GET /api/runs?range=24h|7d|30d|all&workflow=&status=&q=` - the Runs list view
+- `GET /api/runs/{run_id}` - the run report (header, metrics + deltas, charts, artifacts, log)
+- `GET /api/runs/{run_id}/artifacts/{artifact_id}` - the run log (JSONL) or a named output file that still exists
+
+The run page is `/runs`; the report is the same page with `?run=<id>`, so a view
+can be shared. The `run` export source (preview -> confirm -> write) reuses the
+Export machinery: its filter value is a run id validated against the audit log.
+
 Experiment and hardware endpoints (`dashboard/experiment_api.py`, mounted by
 `app.py`; read-only over `reports/experiments/<run_id>/`):
 

@@ -2,12 +2,14 @@
 
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 
-from dashboard import actions, classifier, config, operators, progress as progress_mod, state
+from dashboard import (actions, classifier, config, exporters, operators,
+                        progress as progress_mod, runs, state)
 from dashboard.app import app
 from dashboard.classifier import any_progress_running as real_any_progress_running
 from dashboard.classifier import load_results as real_load_results
@@ -694,3 +696,135 @@ def test_operator_compute_selection_note_follows_the_real_state():
     assert "Nothing launches automatically" in note["consequence"]
 
 
+
+
+# --- Runs page and run report (dashboard.runs) -------------------------------
+
+def _iso(hours_ago):
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(hours=hours_ago)).isoformat()
+
+
+def _seed_events(rows):
+    path = config.EVENTS_PATH
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    return path
+
+
+def _seed_runs():
+    return _seed_events([
+        {"ts": _iso(3), "action": "execute", "target": "start_annotate", "result": "ok"},
+        {"ts": _iso(2.5), "action": "execute", "target": "stop_annotate", "result": "ok"},
+        {"ts": _iso(2), "action": "infer", "target": "crop", "status": "ok", "rows": 4,
+         "model": "qwen3-vl-verification"},
+        {"ts": _iso(1), "action": "export", "status": "ok", "source": "infer",
+         "format": "json", "rows": 2, "destination": "reports/exports/infer-x.json"},
+    ])
+
+
+def _newest_run_id():
+    return client.get("/api/runs").json()["runs"][0]["id"]
+
+
+def test_runs_endpoint_teaches_when_empty():
+    data = client.get("/api/runs").json()
+    assert data["runs"] == [] and data["total"] == 0
+    assert data["empty"]["title"] == "No runs recorded yet"
+    assert data["filters"]["range"]["value"] == "24h"
+    assert data["range_label"] == "Showing the last 24 hours"
+    assert data["status_legend"].startswith("Running:")
+
+
+def test_runs_endpoint_lists_derived_runs_and_narrows_filters():
+    _seed_runs()
+    data = client.get("/api/runs").json()
+    assert [row["workflow"] for row in data["runs"]] == [
+        "export", "inference", "annotation"]
+    assert all(row["id"] for row in data["runs"])
+    assert data["runs"][-1]["status_label"] == "Succeeded"
+    assert data["runs"][-1]["duration_label"] == "30 min"
+    assert data["count_label"] == "3 runs"
+    only = client.get("/api/runs", params={"workflow": "inference"}).json()
+    assert [row["workflow"] for row in only["runs"]] == ["inference"]
+    assert client.get("/api/runs", params={"range": "2h"}).status_code == 400
+    assert client.get("/api/runs", params={"workflow": "nope"}).status_code == 400
+    assert client.get("/api/runs", params={"status": "weird"}).status_code == 400
+
+
+def test_runs_search_matches_id_and_artifact_path():
+    _seed_runs()
+    by_path = client.get("/api/runs", params={"q": "infer-x"}).json()
+    assert [row["workflow"] for row in by_path["runs"]] == ["export"]
+    run_id = _newest_run_id()
+    by_id = client.get("/api/runs", params={"q": run_id}).json()
+    assert [row["id"] for row in by_id["runs"]] == [run_id]
+
+
+def test_run_report_endpoint_has_every_section_and_404s_unknown():
+    _seed_runs()
+    run_id = client.get("/api/runs").json()["runs"][-1]["id"]
+    report = client.get(f"/api/runs/{run_id}").json()
+    assert report["run"]["id"] == run_id
+    assert report["run"]["status_label"] == "Succeeded"
+    assert report["run"]["facts"]
+    assert report["metrics"]["rows"]
+    assert report["charts"]
+    assert report["artifacts"][0]["kind"] == "log"
+    assert report["log"]["rows"]
+    assert report["export"]["options"]["filter_value"] == run_id
+    assert client.get("/api/runs/AN-1970-01-01-0000").status_code == 404
+
+
+def test_run_artifacts_are_downloadable_and_contained(monkeypatch, tmp_path):
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    inside = allowed / "out.jsonl"
+    inside.write_text("hello\n", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret\n", encoding="utf-8")
+    monkeypatch.setattr(runs.settings, "ALLOWED_ROOTS", (allowed,))
+    _seed_events([{"ts": _iso(1), "action": "workflow_execute", "target": "propose",
+                   "result": "ok",
+                   "argv": ["python", "propose.py", "--out", str(inside),
+                            "--output", str(outside)]}])
+    run_id = _newest_run_id()
+    log = client.get(f"/api/runs/{run_id}/artifacts/log")
+    assert log.status_code == 200
+    assert json.loads(log.text.splitlines()[0])["target"] == "propose"
+    output = client.get(f"/api/runs/{run_id}/artifacts/output-0")
+    assert output.status_code == 200 and output.text.strip() == "hello"
+    # The second named path exists but is outside the allowlisted roots.
+    assert client.get(f"/api/runs/{run_id}/artifacts/output-1").status_code == 404
+    assert client.get(f"/api/runs/{run_id}/artifacts/output-9").status_code == 404
+    assert client.get("/api/runs/AN-1970-01-01-0000/artifacts/log").status_code == 404
+
+
+def test_run_export_source_previews_and_writes(monkeypatch, tmp_path):
+    monkeypatch.setattr(exporters, "EXPORT_ROOT", tmp_path / "exports")
+    _seed_runs()
+    run_id = _newest_run_id()
+    options = {"source": "run", "filter_field": "run_id", "filter_value": run_id,
+               "format": "json"}
+    preview = client.post("/api/export/preview", json=options)
+    assert preview.status_code == 200, preview.text
+    body = preview.json()
+    assert body["row_count"] == 1
+    assert body["columns"] == list(runs.EXPORT_COLUMNS)
+    assert body["destination"].endswith(".json")
+    written = client.post("/api/export", json=dict(options, sha256=body["sha256"],
+                                                  confirm=True))
+    assert written.status_code == 200, written.text
+    assert written.json()["row_count"] == 1
+    assert Path(written.json()["destination"]).is_file()
+
+
+def test_run_export_refuses_an_unknown_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(exporters, "EXPORT_ROOT", tmp_path / "exports")
+    response = client.post("/api/export/preview",
+                           json={"source": "run", "filter_field": "run_id",
+                                 "filter_value": "AN-1970-01-01-0000",
+                                 "format": "json"})
+    assert response.status_code == 400
+    refused = client.post("/api/export/preview",
+                          json={"source": "run", "format": "json"})
+    assert refused.status_code == 400

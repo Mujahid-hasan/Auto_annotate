@@ -2,17 +2,18 @@
 
 import asyncio
 from collections.abc import AsyncIterable
+from pathlib import Path
 from typing import Any
 
 from fastapi import Body, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import (annotation_progress, charts, classifier, compute, config,
                        exporters, gpu_strip, inference, logs, metrics, operators,
-                       overview, progress, routes, settings as settings_mod, state,
-                       workflows as workflows_mod)
+                       overview, progress, routes, runs, settings as settings_mod,
+                       state, workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
@@ -280,6 +281,81 @@ def api_progress(planned: int = Query(config.PLANNED_FRAMES, ge=1, le=100000)):
     # Existing keys are unchanged; `view` is the formatted page view.
     return state.progress_from_file(planned=planned,
                                     view_builder=progress.build_progress_view)
+
+
+# --- Runs: history derived from the audit log, never invented -----------------
+# The Runs page reads only these endpoints. Run identity, status, filters and
+# every display string are built in dashboard/runs.py from the real event rows;
+# artifact downloads are re-resolved from the run's own events server-side, so
+# the browser can never choose a path.
+
+def _audit_events():
+    return runs.audit_events()
+
+
+def _job_running():
+    try:
+        return (state.active_job() or {}).get("state") == "running"
+    except Exception:
+        return False
+
+
+def _file_size(path):
+    try:
+        return Path(path).stat().st_size
+    except OSError:
+        return None
+
+
+def _current_runs():
+    return runs.build_runs(_audit_events(), now_ts=state.now(),
+                           job_running=_job_running())
+
+
+@app.get("/api/runs")
+def api_runs(range_: str = Query("24h", alias="range"),
+             workflow: str = Query(""), status: str = Query(""),
+             q: str = Query("")):
+    """The Runs list view: filtered rows, filters and the teaching empty state."""
+    try:
+        return runs.runs_page(_audit_events(),
+                              {"range": range_, "workflow": workflow,
+                               "status": status, "q": q},
+                              now_ts=state.now(), job_running=_job_running(),
+                              file_size=_file_size)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/runs/{run_id}")
+def api_run_report(run_id: str):
+    """The run report: header, metrics with deltas, charts, artifacts, log."""
+    all_runs = _current_runs()
+    run = runs.find_run(all_runs, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    return runs.run_report(
+        run, all_runs, now_ts=state.now(),
+        gpu_samples=operators.history(limit=config.GPU_SAMPLE_LIMIT),
+        progress_rows=state.read_jsonl(config.LIVE_PROGRESS_PATH),
+        file_size=_file_size)
+
+
+@app.get("/api/runs/{run_id}/artifacts/{artifact_id}")
+def api_run_artifact(run_id: str, artifact_id: str):
+    """One artifact of one run: its log, or a named output file that exists."""
+    run = runs.find_run(_current_runs(), run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    if artifact_id == "log":
+        text = runs.log_text(run)
+        return Response(content=text, media_type="application/x-ndjson",
+                        headers={"Content-Disposition":
+                                 f'attachment; filename="{run["id"]}.jsonl"'})
+    path = runs.artifact_path(run, artifact_id)
+    if path is None or not path.is_file():
+        raise HTTPException(status_code=404, detail="artifact not found")
+    return FileResponse(path, filename=path.name)
 
 
 @app.get("/api/progress/curves")
