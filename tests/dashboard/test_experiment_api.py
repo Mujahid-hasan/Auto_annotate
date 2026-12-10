@@ -12,8 +12,12 @@ Every fixture is a fabricated run directory in ``tmp_path`` (the layout of
 references; no real run or dataset is read or touched.
 """
 
+import asyncio
 import io
 import json
+import os
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -30,6 +34,8 @@ FRAME = "20260907_010840__3391786.jpg"
 FRAME_2 = "20260907_010940__3391798.jpg"
 OTHER_FRAME = "20260907_011040__3391810.jpg"  # indexed, but not a run frame
 
+IMAGE_SIZE = (320, 240)
+
 
 class FakeProbe:
     """SystemProbe-shaped fake: no hardware is touched by the API tests."""
@@ -43,10 +49,10 @@ class FakeProbe:
         }
 
 
-def _run_meta(**overrides):
+def _run_meta(run_id=RUN_ID, **overrides):
     meta = {
         "schema": 1,
-        "run_id": RUN_ID,
+        "run_id": run_id,
         "arm": "A3",
         "config_sha256": "a" * 64,
         "git_sha": "b" * 40,
@@ -102,10 +108,10 @@ def _prediction(frame, **overrides):
     return record
 
 
-def _summary(**overrides):
+def _summary(run_id=RUN_ID, **overrides):
     payload = {
         "schema": 1,
-        "run_id": RUN_ID,
+        "run_id": run_id,
         "frames_total": 2,
         "frames_done": 2,
         "gpu_s_total": 123.4,
@@ -120,10 +126,10 @@ def _summary(**overrides):
     return payload
 
 
-def _results():
-    return {
+def _results(run_id=RUN_ID, **overrides):
+    payload = {
         "schema": 1,
-        "run_id": RUN_ID,
+        "run_id": run_id,
         "arm": "A3",
         "split": "pilot",
         "iou_threshold": 0.5,
@@ -145,6 +151,8 @@ def _results():
                  "B3": {"pass": True}, "B5": {"pass": False}},
         "inputs": {},
     }
+    payload.update(overrides)
+    return payload
 
 
 def _append(path, *lines):
@@ -169,42 +177,53 @@ def isolated(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def run(isolated):
-    """One fabricated finished run: every artifact the router reads."""
-    run_dir = isolated.root / RUN_ID
-    run_dir.mkdir(parents=True)
-    (run_dir / "run.json").write_text(
-        json.dumps(_run_meta()), encoding="utf-8")
-    (run_dir / "stats.jsonl").touch()
-    (run_dir / "events.jsonl").touch()
-    _append(run_dir / "stats.jsonl",
-            *[json.dumps(_stats(seq)) + "\n" for seq in (1, 2, 3)])
-    _append(run_dir / "events.jsonl",
-            *[json.dumps(_event(seq)) + "\n" for seq in (0, 1)])
-    _append(run_dir / "predictions.jsonl",
-            json.dumps(_prediction(FRAME)) + "\n",
-            json.dumps(_prediction(FRAME_2)) + "\n")
-    (run_dir / "summary.json").write_text(
-        json.dumps(_summary()), encoding="utf-8")
-    (run_dir / "results.json").write_text(
-        json.dumps(_results()), encoding="utf-8")
+def make_run(isolated):
+    """Fabricate one run directory (finished by default) plus its inputs."""
 
-    image = isolated.gold / "frame.png"
-    Image.new("RGB", (64, 48), "white").save(image)
-    (isolated.gold / "frame_index.json").write_text(json.dumps({
-        "schema": 1,
-        "frames": {FRAME: str(image), FRAME_2: str(image),
-                   OTHER_FRAME: str(image)},
-    }), encoding="utf-8")
-    (isolated.gold / "gold_references.json").write_text(json.dumps({
-        "person": {FRAME: [{"box_xyxy": [2, 3, 30, 40], "status": "good",
-                            "drawn": True}]},
-        "telehandler": {FRAME: [{"box_xyxy": [5, 5, 20, 20],
-                                 "status": "good", "drawn": True}]},
-        "mixer": {},
-    }), encoding="utf-8")
-    return SimpleNamespace(run_dir=run_dir, gold=isolated.gold,
-                           root=isolated.root)
+    def _make(*, run_id=RUN_ID, summary=True):
+        run_dir = isolated.root / run_id
+        run_dir.mkdir(parents=True)
+        (run_dir / "run.json").write_text(
+            json.dumps(_run_meta(run_id)), encoding="utf-8")
+        (run_dir / "stats.jsonl").touch()
+        (run_dir / "events.jsonl").touch()
+        _append(run_dir / "stats.jsonl",
+                *[json.dumps(_stats(seq)) + "\n" for seq in (1, 2, 3)])
+        _append(run_dir / "events.jsonl",
+                *[json.dumps(_event(seq)) + "\n" for seq in (0, 1)])
+        _append(run_dir / "predictions.jsonl",
+                json.dumps(_prediction(FRAME)) + "\n",
+                json.dumps(_prediction(FRAME_2)) + "\n")
+        if summary:
+            (run_dir / "summary.json").write_text(
+                json.dumps(_summary(run_id)), encoding="utf-8")
+            (run_dir / "results.json").write_text(
+                json.dumps(_results(run_id)), encoding="utf-8")
+
+        image = isolated.gold / "frame.png"
+        if not image.exists():
+            Image.new("RGB", IMAGE_SIZE, "white").save(image)
+        (isolated.gold / "frame_index.json").write_text(json.dumps({
+            "schema": 1,
+            "frames": {FRAME: str(image), FRAME_2: str(image),
+                       OTHER_FRAME: str(image)},
+        }), encoding="utf-8")
+        (isolated.gold / "gold_references.json").write_text(json.dumps({
+            "person": {FRAME: [{"box_xyxy": [2, 3, 30, 40], "status": "good",
+                                "drawn": True}]},
+            "telehandler": {FRAME: [{"box_xyxy": [5, 5, 20, 20],
+                                     "status": "good", "drawn": True}]},
+            "mixer": {},
+        }), encoding="utf-8")
+        return SimpleNamespace(run_dir=run_dir, gold=isolated.gold,
+                               root=isolated.root)
+
+    return _make
+
+
+@pytest.fixture
+def run(make_run):
+    return make_run()
 
 
 # --- Containment probes (written before the handler) ------------------------
@@ -229,6 +248,17 @@ def test_run_id_resolver_refuses_traversal_before_touching_disk(run):
     with pytest.raises(HTTPException) as caught:
         experiment_api._run_dir("../../etc")
     assert caught.value.status_code == 400
+
+
+def test_frame_resolver_never_joins_user_input(run):
+    """The frame resolver treats its input as a key, never as a path."""
+    from fastapi import HTTPException
+
+    for frame in ("../../secret.jpg", "..\\..\\secret.jpg",
+                  "20260907_010840__3391786.jpg.extra"):
+        with pytest.raises(HTTPException) as caught:
+            experiment_api._frame_path(frame, {"frames": [FRAME]})
+        assert caught.value.status_code == 404
 
 
 def test_frame_traversal_is_not_found(run):
@@ -302,6 +332,17 @@ def test_run_detail_returns_run_json_last_stats_and_summary(run):
     assert body["summary"]["exit_status"] == "ok"
 
 
+def test_run_detail_reads_only_a_bounded_stats_tail(run, monkeypatch):
+    """The detail's last row comes from the store's bounded tail read."""
+    def forbidden(*args, **kwargs):
+        raise AssertionError("detail must not re-read the whole stats file")
+
+    monkeypatch.setattr(experiment_api.experiment_store, "read_stats_since",
+                        forbidden)
+    body = client.get(f"/api/experiment/runs/{RUN_ID}").json()
+    assert body["last_stats"]["seq"] == 3
+
+
 def test_stats_returns_rows_after_since(run):
     response = client.get(f"/api/experiment/runs/{RUN_ID}/stats?since=1")
     assert response.status_code == 200
@@ -329,12 +370,51 @@ def test_stats_tailer_returns_only_new_rows_across_polls(run):
         f"/api/experiment/runs/{RUN_ID}/stats?since=3").json()] == [4]
 
 
-def test_stats_rewinds_when_the_caller_asks_for_an_earlier_seq(run):
-    """A stateful tailer cannot rewind, so an earlier since gets a fresh read."""
-    assert [row["seq"] for row in client.get(
-        f"/api/experiment/runs/{RUN_ID}/stats?since=2").json()] == [3]
-    assert [row["seq"] for row in client.get(
-        f"/api/experiment/runs/{RUN_ID}/stats?since=0").json()] == [1, 2, 3]
+def test_alternating_since_does_not_reset_the_shared_tailer(run):
+    """A behind-caller read is one-shot; the shared tailer keeps its offset."""
+    url = f"/api/experiment/runs/{RUN_ID}/stats"
+    assert client.get(url + "?since=3").json() == []
+    key = str(experiment_api._run_dir(RUN_ID))
+    tailer = experiment_api._POLLERS[key].tailer
+    offset = tailer.offset
+    assert offset > 0
+
+    assert [row["seq"] for row in client.get(url + "?since=0").json()] == [1, 2, 3]
+    assert client.get(url + "?since=99").json() == []
+    assert client.get(url + "?since=98").json() == []
+
+    assert experiment_api._POLLERS[key].tailer is tailer
+    assert tailer.offset == offset
+    _append(run.run_dir / "stats.jsonl", json.dumps(_stats(4)) + "\n")
+    assert [row["seq"] for row in client.get(url + "?since=3").json()] == [4]
+
+
+def test_concurrent_polls_do_not_reset_the_shared_tailer(run):
+    """A behind-caller poll running beside a current one never replaces it."""
+    _append(run.run_dir / "stats.jsonl", json.dumps(_stats(4)) + "\n")
+    run_dir = experiment_api._run_dir(RUN_ID)
+    assert [row["seq"] for row in experiment_api._stats_since(run_dir, 3)] == [4]
+    key = str(run_dir)
+    tailer = experiment_api._POLLERS[key].tailer
+    offset = tailer.offset
+    barrier = threading.Barrier(2)
+    results = {}
+
+    def poll(since):
+        barrier.wait()
+        results[since] = experiment_api._stats_since(run_dir, since)
+
+    threads = [threading.Thread(target=poll, args=(since,))
+               for since in (4, 0)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert experiment_api._POLLERS[key].tailer is tailer
+    assert tailer.offset == offset
+    assert all(row["seq"] > since for since, rows in results.items()
+               for row in rows)
 
 
 def test_events_since_and_default(run):
@@ -357,6 +437,57 @@ def test_stream_yields_data_events_and_closes_on_a_finished_run(run):
     assert {"stats", "event"} <= {payload["type"] for payload in payloads}
     assert any(payload["row"]["seq"] == 0
                for payload in payloads if payload["type"] == "event")
+    assert payloads[-1] == {"type": "done"}
+
+
+def test_stream_keeps_polling_a_running_run_then_ends_with_done(make_run):
+    """A live run keeps the stream open; appended rows arrive, then done."""
+    fixture = make_run(summary=False)
+    run_dir = fixture.run_dir
+
+    def writer():
+        time.sleep(0.3)
+        _append(run_dir / "stats.jsonl", json.dumps(_stats(4)) + "\n")
+        time.sleep(0.3)
+        (run_dir / "summary.json").write_text(json.dumps(_summary()))
+
+    thread = threading.Thread(target=writer)
+    thread.start()
+    try:
+        with client.stream(
+                "GET", f"/api/experiment/runs/{RUN_ID}/stream") as response:
+            lines = [line for line in response.iter_lines()
+                     if line.startswith("data:")]
+    finally:
+        thread.join()
+    payloads = [json.loads(line[len("data:"):].strip()) for line in lines]
+    seqs = [payload["row"]["seq"] for payload in payloads
+            if payload["type"] == "stats"]
+    assert 1 in seqs and 4 in seqs
+    assert payloads[-1] == {"type": "done"}
+
+
+def test_sse_reads_tailers_off_the_event_loop(run, monkeypatch):
+    """Blocking JSONL reads happen in a worker thread, not on the loop."""
+    on_loop = []
+
+    class Tailer:
+        def read(self):
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                on_loop.append(False)
+            else:
+                on_loop.append(True)
+            return []
+
+    monkeypatch.setattr(
+        experiment_api, "_stream_tailers",
+        lambda run_dir: (Tailer(), Tailer()))
+    with client.stream(
+            "GET", f"/api/experiment/runs/{RUN_ID}/stream") as response:
+        list(response.iter_lines())
+    assert on_loop and not any(on_loop)
 
 
 def test_preview_returns_a_png_overlay(run):
@@ -365,7 +496,79 @@ def test_preview_returns_a_png_overlay(run):
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.content.startswith(b"\x89PNG\r\n\x1a\n")
-    assert Image.open(io.BytesIO(response.content)).size == (64, 48)
+    assert Image.open(io.BytesIO(response.content)).size == IMAGE_SIZE
+
+
+def test_preview_draws_the_boxes(run):
+    """Predicted boxes are solid class colour, gold boxes dashed, on the canvas."""
+    predictions = [{"frame": FRAME, "arm": "A3", "seed": 0,
+                    "boxes": [{"class": "person",
+                               "box_xyxy": [150, 100, 200, 160],
+                               "score": 0.9, "sources": ["detect"]}],
+                    "timing_ms": {}, "stages": {}}]
+    (run.run_dir / "predictions.jsonl").write_text(
+        json.dumps(predictions[0]) + "\n", encoding="utf-8")
+    references = {"person": {}, "mixer": {},
+                  "telehandler": {FRAME: [
+                      {"box_xyxy": [160, 120, 220, 180],
+                       "status": "good", "drawn": True}]}}
+    (run.gold / "gold_references.json").write_text(json.dumps(references))
+
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}")
+
+    assert response.status_code == 200
+    image = Image.open(io.BytesIO(response.content)).convert("RGB")
+    assert image.getpixel((152, 100)) == experiment_api.CLASS_COLORS["person"]
+    assert image.getpixel((162, 120)) == experiment_api.CLASS_COLORS["telehandler"]
+
+
+def test_preview_is_downscaled_to_a_bounded_size(run):
+    big = run.gold / "big.png"
+    Image.new("RGB", (3200, 1200), "white").save(big)
+    index = json.loads((run.gold / "frame_index.json").read_text())
+    index["frames"][FRAME] = str(big)
+    (run.gold / "frame_index.json").write_text(json.dumps(index))
+
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}")
+
+    assert response.status_code == 200
+    image = Image.open(io.BytesIO(response.content))
+    assert max(image.size) == experiment_api.PREVIEW_MAX_SIDE
+    assert image.size == (experiment_api.PREVIEW_MAX_SIDE,
+                          experiment_api.PREVIEW_MAX_SIDE * 1200 // 3200)
+
+
+def test_preview_is_cached_until_the_frame_changes(run, monkeypatch):
+    calls = []
+    real = experiment_api._render_preview
+
+    def counting(*args, **kwargs):
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(experiment_api, "_render_preview", counting)
+    url = f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}"
+    assert client.get(url).status_code == 200
+    assert client.get(url).status_code == 200
+    assert len(calls) == 1
+    image = run.gold / "frame.png"
+    stat = image.stat()
+    os.utime(image, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))
+    assert client.get(url).status_code == 200
+    assert len(calls) == 2
+
+
+def test_preview_decompression_bomb_is_a_clean_http_error(run, monkeypatch):
+    def bomb(*args, **kwargs):
+        raise Image.DecompressionBombError("too many pixels")
+
+    monkeypatch.setattr(experiment_api.Image, "open", bomb)
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}")
+    assert response.status_code == 413
+    assert "large" in response.json()["detail"]
 
 
 def test_compare_joins_scored_results_per_arm(run):
@@ -386,6 +589,37 @@ def test_compare_joins_scored_results_per_arm(run):
 def test_compare_skips_runs_without_results(run):
     (run.run_dir / "results.json").unlink()
     assert client.get("/api/experiment/compare").json() == []
+
+
+# --- Geometry ---------------------------------------------------------------
+
+def test_box_is_clamped_to_the_image_size():
+    assert experiment_api._box([0, 0, 10**15, 10**15], (64, 48)) == (
+        0, 0, 64, 48)
+    assert experiment_api._box([-5, -5, 10, 10], (64, 48)) == (0, 0, 10, 10)
+    assert experiment_api._box([30, 40, 10, 5], (64, 48)) == (10, 5, 30, 40)
+    assert experiment_api._box([0, 0, float("nan"), 1], (64, 48)) is None
+
+
+def test_huge_gold_coordinate_renders_quickly(run):
+    """A human-edited 1e15 coordinate is clamped, so the dash loop is bounded."""
+    huge = [0, 0, 10**15, 10**15]
+    clamped = experiment_api._box(huge, IMAGE_SIZE)
+    assert max(clamped) <= max(IMAGE_SIZE)
+    references = json.loads((run.gold / "gold_references.json").read_text())
+    references["person"][FRAME].append(
+        {"box_xyxy": huge, "status": "good", "drawn": True})
+    (run.gold / "gold_references.json").write_text(json.dumps(references))
+    assert client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}").status_code == 200
+
+
+def test_predictions_for_frame_prefers_the_last_row(run):
+    _append(run.run_dir / "predictions.jsonl", json.dumps(_prediction(
+        FRAME, boxes=[{"class": "mixer", "box_xyxy": [1, 1, 2, 2],
+                       "score": 0.5, "sources": []}])) + "\n")
+    boxes = experiment_api._predictions_for_frame(run.run_dir, FRAME)
+    assert [box["class"] for box in boxes] == ["mixer"]
 
 
 # --- System live ------------------------------------------------------------

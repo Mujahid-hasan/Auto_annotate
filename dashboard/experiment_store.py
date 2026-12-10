@@ -360,3 +360,12 @@ def read_stats_since(run_dir: Path | str, seq: int) -> list[dict]:
     its docstring).
     """
     return StatsTailer(run_dir, since=seq).read()
+
+
+def last_stats_row(run_dir: Path | str) -> dict | None:
+    """The last complete stats row, read from a bounded tail (one-shot).
+
+    Public because the run-detail endpoint needs exactly one row; reading the
+    whole stream for it would repeat the bounded-tail logic.
+    """
+    return _last_stats_row(Path(run_dir))

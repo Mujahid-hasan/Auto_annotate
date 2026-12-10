@@ -321,6 +321,14 @@ def test_read_stats_since_seq(tmp_path):
             experiment_store.read_stats_since(run_dir, 0)] == [1, 2, 3, 4, 5]
 
 
+def test_last_stats_row_is_the_last_complete_row(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    _append_stats(run_dir, _stats(1, stage="detect"), _stats(2, stage="verify"))
+
+    assert experiment_store.last_stats_row(run_dir)["stage"] == "verify"
+    assert experiment_store.last_stats_row(tmp_path / "missing") is None
+
+
 def test_stats_tailer_reads_only_new_bytes(tmp_path):
     run_dir = _run(tmp_path, "run-1")
     stats_path = run_dir / "stats.jsonl"

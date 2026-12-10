@@ -27,15 +27,34 @@ Containment is the point of this module: a request can only ever read inside
 
 Stats tailing: the router is the poller for ``stats?since=``. One
 ``StatsTailer`` is kept per run directory (protected by a lock, shared by every
-request), because the store documents one tailer per poller. A tailer cannot
-rewind, so a request for an earlier ``since`` than the highest seq already
-delivered starts a fresh tailer; every response is still filtered to exactly
-``seq > since``. Events are a low-volume log stream and are read one-shot with
-``JsonlTailer`` instead of keeping a second cache.
+request), because the store documents one tailer per poller. A caller that is
+behind the rows already delivered is answered from the one-shot
+``read_stats_since`` without replacing the shared tailer, so an alternating
+``since`` cannot keep resetting its byte offset; every response is still
+filtered to exactly ``seq > since``. Events are a low-volume log stream and are
+read one-shot with ``JsonlTailer`` instead of keeping a second cache.
 
 ``since`` defaults differ per stream because their seqs do: stats start at 1
 and default to 0, events start at 0 and default to -1 - a 0 default would
 silently drop the first event (documented in ``experiment_store``).
+
+SSE client contract (the client is Task 6.4): the stream emits
+``{"type": "stats", "row": ...}`` and ``{"type": "event", "row": ...}`` data
+events and always ends with ``{"type": "done"}`` once the run is finalized.
+``EventSource`` reconnects when the server closes a stream, so a client must
+close on ``done``; without Last-Event-ID resume a reconnect replays the run
+from the start, so a client that reconnects must dedupe by ``seq``.
+
+Errors: 404 for an unknown run/frame; the plan's 409 for a still-writing run
+is deliberately not used - the detail endpoint is the live view's data source
+and reports ``status: "running"`` with ``summary: null`` instead, and
+artifacts that only exist after a run finishes (``results.json``) are simply
+absent from ``compare``.
+
+Preview: frames are downscaled to ``PREVIEW_MAX_SIDE`` before drawing (a
+7571x2619 frame is 20 MP; the overlay is a thumbnail, not a dataset copy) and
+the PNG is cached per (frame, image mtime, overlay content). A decompression
+bomb is a clean 413.
 
 The module-level settings (``OUT_ROOT``, ``FRAME_INDEX_PATH``,
 ``GOLD_REFERENCES_PATH``, ``PROBE``) are attributes so tests can point the
@@ -50,7 +69,7 @@ import json
 import math
 import re
 import threading
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +94,13 @@ RUN_ID_PATTERN = re.compile(r"^[0-9A-Za-z_\-]+$")
 
 # One SSE poll interval; the UI falls back to 1 s polling without SSE.
 STREAM_POLL_SECONDS = 1.0
+
+# Preview thumbnails are capped on their long side: a full-resolution frame is
+# tens of megapixels and would cost seconds and tens of MB per request.
+PREVIEW_MAX_SIDE = 1600
+_PREVIEW_CACHE: dict[tuple, bytes] = {}
+_PREVIEW_CACHE_LIMIT = 16
+_PREVIEW_LOCK = threading.Lock()
 
 # Class colours for the preview overlay (solid = predicted, dashed = gold).
 CLASS_COLORS = {
@@ -186,11 +212,11 @@ class _StatsPoller:
 
     def read(self, since: int) -> list[dict]:
         if since < self.last_seq:
-            # The caller is behind the rows already delivered: a tailer cannot
-            # rewind, so restart it at the requested seq.
-            self.tailer = experiment_store.StatsTailer(
-                self.run_dir, since=since)
-            self.last_seq = since
+            # The caller is behind what this tailer already delivered. A
+            # tailer cannot rewind, so answer one-shot without touching the
+            # shared tailer (replacing it would re-read the file from byte 0
+            # on every alternating request).
+            return experiment_store.read_stats_since(self.run_dir, since)
         rows = self.tailer.read()
         for row in rows:
             seq = row.get("seq")
@@ -261,34 +287,49 @@ def _run_dir_dependency(run_id: str) -> Path:
     return _run_dir(run_id)
 
 
-def _drain(stats: experiment_store.JsonlTailer,
-           events: experiment_store.JsonlTailer) -> Iterator[dict]:
+def _stream_tailers(
+        run_dir: Path) -> tuple[experiment_store.JsonlTailer,
+                               experiment_store.JsonlTailer]:
+    """Fresh per-connection tailers (one tailer per poller, never shared)."""
+    return (experiment_store.JsonlTailer(run_dir / "stats.jsonl"),
+            experiment_store.JsonlTailer(run_dir / "events.jsonl"))
+
+
+def _drain_sync(stats: experiment_store.JsonlTailer,
+                events: experiment_store.JsonlTailer) -> list[dict]:
     """Everything appended since the last drain, stats first, tagged by kind."""
-    for row in stats.read():
-        yield {"type": "stats", "row": row}
-    for row in events.read():
-        yield {"type": "event", "row": row}
+    payloads = [{"type": "stats", "row": row} for row in stats.read()]
+    payloads.extend({"type": "event", "row": row} for row in events.read())
+    return payloads
+
+
+async def _drain_async(stats: experiment_store.JsonlTailer,
+                       events: experiment_store.JsonlTailer) -> list[dict]:
+    """Drain in a worker thread: the tailers' reads are blocking file I/O."""
+    return await asyncio.to_thread(_drain_sync, stats, events)
 
 
 @router.get("/api/experiment/runs/{run_id}/stream",
             response_class=EventSourceResponse)
 async def api_run_stream(
         run_dir: Path = Depends(_run_dir_dependency)) -> AsyncIterator[dict]:
-    """SSE: merged stats + events until the run is finalized, then close.
+    """SSE: merged stats + events until the run is finalized, then ``done``.
 
-    Each connection owns its tailers (one tailer per poller); a finished run
-    drains everything and closes so clients do not hold an idle stream open.
+    Each connection owns its tailers (the tailer contract is one per poller).
+    The final ``{"type": "done"}`` event is the client's signal to close:
+    ``EventSource`` reconnects whenever the server ends a stream, and without
+    Last-Event-ID resume a reconnect replays the run from the start.
     """
-    stats = experiment_store.JsonlTailer(run_dir / "stats.jsonl")
-    events = experiment_store.JsonlTailer(run_dir / "events.jsonl")
+    stats, events = _stream_tailers(run_dir)
     while True:
-        for payload in _drain(stats, events):
+        for payload in await _drain_async(stats, events):
             yield payload
         if (run_dir / "summary.json").is_file():
             # The summary is written after every append; one more drain closes
             # the race with a row appended just before it.
-            for payload in _drain(stats, events):
+            for payload in await _drain_async(stats, events):
                 yield payload
+            yield {"type": "done"}
             return
         await asyncio.sleep(STREAM_POLL_SECONDS)
 
@@ -299,9 +340,14 @@ def api_run_preview(run_id: str, frame: str) -> Response:
     run_dir = _run_dir(run_id)
     image_path = _frame_path(frame, _run_meta(run_dir))
     try:
-        png = _render_preview(image_path,
-                              _predictions_for_frame(run_dir, frame),
-                              _gold_boxes(frame))
+        png = _preview_png(image_path,
+                           _predictions_for_frame(run_dir, frame),
+                           _gold_boxes(frame))
+    except Image.DecompressionBombError as exc:
+        # Not an OSError/ValueError: without this it would escape as a 500.
+        raise HTTPException(
+            status_code=413,
+            detail=f"frame {frame!r} image is too large to preview") from exc
     except (OSError, ValueError) as exc:
         raise HTTPException(
             status_code=404,
@@ -321,7 +367,6 @@ def api_run(run_id: str) -> dict:
         raise HTTPException(
             status_code=404, detail=f"unknown run {run_id!r}")
     summary = _read_json(run_dir / "summary.json")
-    stats_rows = experiment_store.read_stats_since(run_dir, -1)
     return {
         "run_id": info.run_id,
         "arm": info.arm,
@@ -335,7 +380,8 @@ def api_run(run_id: str) -> dict:
         "stage": info.stage,
         "exit_code": info.exit_code,
         "run": _run_meta(run_dir),
-        "last_stats": stats_rows[-1] if stats_rows else None,
+        # Bounded tail read: the detail needs one row, not the whole stream.
+        "last_stats": experiment_store.last_stats_row(run_dir),
         "summary": summary if isinstance(summary, dict) else None,
     }
 
@@ -382,8 +428,13 @@ def api_system_live() -> dict:
 
 # --- Preview rendering ------------------------------------------------------
 
-def _box(value: object) -> tuple[int, int, int, int] | None:
-    """A clamped, ordered integer rectangle from an xyxy list, or None."""
+def _box(value: object, size: tuple[int, int]) -> tuple[int, int, int, int] | None:
+    """An ordered integer rectangle from an xyxy list, clamped to ``size``.
+
+    Clamping is what bounds drawing: a human-edited coordinate like ``1e15``
+    would otherwise make the dashed loop iterate for hours. PIL clips drawing
+    at the canvas anyway, so nothing visible is lost.
+    """
     if not isinstance(value, (list, tuple)) or len(value) != 4:
         return None
     try:
@@ -396,7 +447,24 @@ def _box(value: object) -> tuple[int, int, int, int] | None:
         x0, x1 = x1, x0
     if y1 < y0:
         y0, y1 = y1, y0
-    return (int(round(x0)), int(round(y0)), int(round(x1)), int(round(y1)))
+    width, height = size
+
+    def clamp(part: float, limit: int) -> int:
+        return min(max(int(round(part)), 0), limit)
+
+    return (clamp(x0, width), clamp(y0, height),
+            clamp(x1, width), clamp(y1, height))
+
+
+def _scaled_box(value: object, scale: tuple[float, float],
+                size: tuple[int, int]) -> tuple[int, int, int, int] | None:
+    """Clamp a box to the source size, then map it onto the thumbnail."""
+    xy = _box(value, size)
+    if xy is None:
+        return None
+    sx, sy = scale
+    return (int(round(xy[0] * sx)), int(round(xy[1] * sy)),
+            int(round(xy[2] * sx)), int(round(xy[3] * sy)))
 
 
 def _dashed_rectangle(draw: ImageDraw.ImageDraw, xy, *, color,
@@ -429,18 +497,26 @@ def _draw_legend(draw: ImageDraw.ImageDraw, classes: list[str]) -> None:
 
 def _render_preview(image_path: Path, predictions: list[dict],
                     gold: list[dict]) -> bytes:
-    """Draw both box sets on the frame and encode it as PNG."""
+    """Draw both box sets on a bounded thumbnail and encode it as PNG."""
     with Image.open(image_path) as source:
+        original = source.size
+        # JPEGs decode at a reduced scale when the driver supports it, so a
+        # 20 MP frame never becomes a 60 MB RGB copy just to be thumbnailed.
+        source.draft("RGB", (PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE))
         image = source.convert("RGB")
+    if max(image.size) > PREVIEW_MAX_SIDE:
+        image.thumbnail((PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE),
+                        Image.Resampling.LANCZOS)
+    scale = (image.width / original[0], image.height / original[1])
     draw = ImageDraw.Draw(image)
     for box in predictions:
-        xy = _box(box.get("box_xyxy"))
+        xy = _scaled_box(box.get("box_xyxy"), scale, original)
         if xy is None:
             continue
         draw.rectangle(xy, outline=CLASS_COLORS.get(box.get("class"),
                                                    UNKNOWN_COLOR), width=4)
     for box in gold:
-        xy = _box(box.get("box_xyxy"))
+        xy = _scaled_box(box.get("box_xyxy"), scale, original)
         if xy is None:
             continue
         _dashed_rectangle(draw, xy,
@@ -454,13 +530,40 @@ def _render_preview(image_path: Path, predictions: list[dict],
     return buffer.getvalue()
 
 
+def _preview_png(image_path: Path, predictions: list[dict],
+                 gold: list[dict]) -> bytes:
+    """Render once per (frame, image mtime, overlay content), bounded FIFO."""
+    try:
+        mtime = image_path.stat().st_mtime_ns
+    except OSError:
+        mtime = None
+    key = (str(image_path), mtime,
+           json.dumps(predictions, sort_keys=True),
+           json.dumps(gold, sort_keys=True))
+    with _PREVIEW_LOCK:
+        cached = _PREVIEW_CACHE.get(key)
+    if cached is not None:
+        return cached
+    png = _render_preview(image_path, predictions, gold)
+    with _PREVIEW_LOCK:
+        if len(_PREVIEW_CACHE) >= _PREVIEW_CACHE_LIMIT:
+            _PREVIEW_CACHE.pop(next(iter(_PREVIEW_CACHE)))
+        _PREVIEW_CACHE[key] = png
+    return png
+
+
 def _predictions_for_frame(run_dir: Path, frame: str) -> list[dict]:
-    """The final boxes of one frame, from predictions.jsonl (empty if none)."""
+    """The final boxes of one frame, from predictions.jsonl (empty if none).
+
+    The run store writes one line per frame; should a frame appear twice, the
+    last line wins - it is the latest state, which is what "final" means.
+    """
+    boxes: list[dict] = []
     for row in experiment_store.JsonlTailer(
             run_dir / "predictions.jsonl").read():
         if row.get("frame") == frame and isinstance(row.get("boxes"), list):
-            return [box for box in row["boxes"] if isinstance(box, dict)]
-    return []
+            boxes = [box for box in row["boxes"] if isinstance(box, dict)]
+    return boxes
 
 
 def _gold_boxes(frame: str) -> list[dict]:
