@@ -8,7 +8,8 @@ predictions, stats, events and a final summary through
 ``experiment.record.RunStore``.
 
 Everything external is injectable: ``registry`` (stage name -> callable),
-``services`` (opaque bundle handed to the stages), ``clock`` and ``probe``
+``services`` (the run's service bundle, handed to the real registry and to
+the stages), ``clock`` and ``probe``
 (the stats sampler's time and hardware sources), ``size_probe`` (image size)
 and ``git_sha``. Tests pass fakes; the CLI passes the real registry and probe.
 
@@ -348,11 +349,21 @@ def _git_sha() -> str:
 
 # --- Registry ----------------------------------------------------------------
 
-def _real_registry() -> Mapping[str, Stage]:
-    """The real stage registry; it does not exist before Phase 3."""
-    from experiment.arms.registry import STAGE_REGISTRY
+def _real_registry(config: ArmConfig | None = None,
+                   services=None) -> Mapping[str, Stage]:
+    """Build the real stage registry for one run.
 
-    return STAGE_REGISTRY
+    The registry is per-run by design - ``track`` keeps one frame of
+    state in its stage object - so it is built from the run's arm config
+    and service bundle, never shared between runs.
+    """
+    from experiment.arms.registry import build_registry
+
+    if config is None:
+        raise RuntimeError(
+            "the real stage registry is built per run and needs the arm "
+            "config; pass registry={stage_name: callable}")
+    return build_registry(config, services)
 
 
 REGISTRY_MODULE = "experiment.arms.registry"
@@ -360,24 +371,27 @@ REGISTRY_MODULE = "experiment.arms.registry"
 
 def _missing_registry() -> RuntimeError:
     return RuntimeError(
-        "no stage registry is available: experiment.arms.registry "
-        "does not exist yet (Phases 2-3); pass "
-        "registry={stage_name: callable}")
+        "no stage registry is available: cannot import "
+        "experiment.arms.registry; pass registry={stage_name: callable}")
 
 
-def load_registry(registry=None) -> Mapping[str, Stage]:
-    """Return the injected registry, or the real one if it exists yet.
+def load_registry(registry=None, *, config: ArmConfig | None = None,
+                  services=None) -> Mapping[str, Stage]:
+    """Return the injected registry, or build the real one for this run.
 
-    Phases 2-3 build the real registry; until then a run without an
-    injected registry is refused with a clear error instead of inventing
-    stages. Only a missing registry module itself means "not built yet":
-    an import error raised inside an existing registry is a real error and
-    surfaces unchanged.
+    The real registry is a per-run factory (``experiment.arms.registry
+    .build_registry``): it needs the arm config and the service bundle,
+    so a call without them is refused with a clear error instead of
+    inventing stages. Only a missing registry module itself means "not
+    built": an import error raised inside an existing registry is a real
+    error and surfaces unchanged.
     """
     if registry is not None:
         return registry
     try:
-        return _real_registry()
+        if config is None:
+            return _real_registry()
+        return _real_registry(config, services)
     except ModuleNotFoundError as exc:
         name = exc.name or ""
         if name and (REGISTRY_MODULE == name
@@ -526,7 +540,8 @@ def run_arm(
         return plan
 
     clock = SystemClock() if clock is None else clock
-    registry = load_registry(registry)
+    registry = load_registry(
+        registry, config=plan.config, services=services)
     _require_stages(plan.config, registry)
     if run_id is None:
         run_id = make_run_id(

@@ -375,7 +375,7 @@ def test_cli_exits_nonzero_when_a_stage_raises(tmp_path, bench, monkeypatch):
     monkeypatch.setattr(run_arm, "SystemProbe", FakeProbe)
     monkeypatch.setattr(
         run_arm, "load_registry",
-        lambda registry=None: {"detect": _boom, "fuse": _fuse})
+        lambda registry=None, **_kwargs: {"detect": _boom, "fuse": _fuse})
     out_root = tmp_path / "runs"
 
     code = run_arm.main([
