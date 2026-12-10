@@ -291,6 +291,16 @@ def _write_json_atomic(path: Path, payload: dict) -> None:
     os.replace(tmp, path)
 
 
+def write_canonical_json(path: Path | str, payload: dict) -> None:
+    """Write one canonical JSON artifact atomically (the run store's format).
+
+    The run store owns the canonical serialization contract - sorted keys,
+    ``\\n`` line ending, tmp file + ``os.replace`` - so scorers and other
+    artifact writers reuse it instead of re-deriving it.
+    """
+    _write_json_atomic(Path(path), payload)
+
+
 def _ends_with_lf(path: Path) -> bool:
     with open(path, "rb") as handle:
         handle.seek(-1, os.SEEK_END)
