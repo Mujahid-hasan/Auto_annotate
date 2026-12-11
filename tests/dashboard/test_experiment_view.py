@@ -1,0 +1,236 @@
+"""Unit tests for the pure experiment identity, time and stage narrative."""
+
+from datetime import timedelta, timezone
+
+from dashboard import experiment_view as view
+
+UTC6 = timezone(timedelta(hours=6))
+
+
+# --- Time labels ------------------------------------------------------------
+
+def test_time_label_converts_utc_to_the_reader_timezone():
+    # The owner's example: a run started at 12:08Z is "6 p.m." at UTC+6.
+    assert view.time_label("2026-12-11T12:08:37Z", UTC6) == \
+        "11 Dec 2026, 6:08 p.m."
+
+
+def test_time_label_handles_midnight_and_noon():
+    assert view.time_label("2026-12-11T00:05:00Z", UTC6) == \
+        "11 Dec 2026, 6:05 a.m."
+    assert view.time_label("2026-12-11T18:00:00Z", UTC6) == \
+        "12 Dec 2026, 12:00 a.m."
+
+
+def test_time_label_missing_or_bad_is_a_sentence():
+    assert view.time_label(None) == "time not recorded"
+    assert view.time_label("") == "time not recorded"
+    assert view.time_label("yesterday") == "time not recorded"
+    assert view.time_label(1234) == "time not recorded"
+
+
+# --- Grouping ---------------------------------------------------------------
+
+def _run(run_id, arm, split, started, status="done", stages=()):
+    return {"run_id": run_id, "arm": arm, "split": split,
+            "started_at": started, "status": status, "stages": list(stages)}
+
+
+def test_experiment_key_is_stable_and_url_safe():
+    assert view.experiment_key("A5", "pilot") == "a5-pilot"
+    assert view.experiment_key("A5", "pilot") == view.experiment_key("A5", "pilot")
+    assert view.experiment_key("arm one", "pilot/sealed") == "arm-one-pilot-sealed"
+    assert view.experiment_key(None, None) == "unknown-unknown"
+    assert " " not in view.experiment_key("A 1", "x")
+
+
+def test_group_runs_one_row_per_arm_and_split():
+    runs = [
+        _run("r-new-a5", "A5", "pilot", "2026-12-11T12:08:37Z",
+             stages=["verify", "detect", "track"]),
+        _run("r-old-a5", "A5", "pilot", "2026-12-11T11:17:26Z"),
+        _run("r-a4", "A4", "pilot", "2026-12-11T08:35:21Z"),
+        _run("r-a5-sealed", "A5", "sealed", "2026-12-10T09:00:00Z"),
+    ]
+    groups = view.group_runs(runs)
+    assert [group["key"] for group in groups] == [
+        "a5-pilot", "a4-pilot", "a5-sealed"]
+    assert [group["run_count"] for group in groups] == [2, 1, 1]
+    assert [run["run_id"] for run in groups[0]["runs"]] == ["r-new-a5", "r-old-a5"]
+    # Newest run first, and only the group holding it is "current".
+    assert [group["current"] for group in groups] == [True, False, False]
+    assert groups[0]["latest_started_at"] == "2026-12-11T12:08:37Z"
+    assert groups[0]["latest_status"] == "done"
+    assert groups[0]["label"] == "A5 · pilot"
+
+
+def test_group_runs_keeps_the_input_order_inside_a_group():
+    runs = [_run("b", "A1", "pilot", "2026-12-10T10:00:00Z"),
+            _run("a", "A1", "pilot", "2026-12-09T10:00:00Z")]
+    group = view.group_runs(runs)[0]
+    assert [run["run_id"] for run in group["runs"]] == ["b", "a"]
+
+
+def test_group_runs_unions_stages_in_pipeline_order():
+    runs = [_run("r1", "A5", "pilot", "2026-12-11T12:00:00Z",
+                 stages=["fuse", "verify", "detect"]),
+            _run("r2", "A5", "pilot", "2026-12-10T12:00:00Z",
+                 stages=["track", "tile"])]
+    group = view.group_runs(runs)[0]
+    assert group["stages"] == ["tile", "detect", "verify", "track", "fuse"]
+    assert group["stage_summary"] == "tile → detect → verify → track → fuse"
+
+
+def test_group_runs_with_no_runs_is_empty():
+    assert view.group_runs([]) == []
+
+
+def test_group_runs_missing_fields_are_unknown_not_blank():
+    group = view.group_runs([{"run_id": "x"}])[0]
+    assert group["label"] == "Unknown arm · unknown split"
+    assert group["latest_time"] == "time not recorded"
+    assert group["stages"] == []
+
+
+def test_ordered_stages_puts_unknown_names_last_in_their_order():
+    assert view.ordered_stages(["z_stage", "verify", "tile", "a_stage"]) == [
+        "tile", "verify", "z_stage", "a_stage"]
+
+
+def test_stage_chain_empty():
+    assert view.stage_chain([]) == ""
+
+
+# --- Purpose ----------------------------------------------------------------
+
+def test_purpose_line_joins_the_recorded_stages():
+    assert view.purpose_line(["detect", "verify"]) == (
+        "This experiment detects objects and verifies each box with the VLM.")
+    assert view.purpose_line(["tighten"]) == \
+        "This experiment tightens each box."
+
+
+def test_purpose_line_without_stages_is_honest():
+    assert "not recorded" in view.purpose_line([])
+
+
+# --- Sidecar summaries -------------------------------------------------------
+
+def test_summarize_tiles_counts_frames_and_windows():
+    rows = [
+        {"frame": "a", "tile_size": 640, "overlap": 0.25,
+         "windows": [[0, 0, 640, 640], [1, 1, 10, 10]]},
+        {"frame": "b", "tile_size": 640, "overlap": 0.25, "windows": []},
+        {"frame": "c", "tile_size": 1024, "overlap": 0.1, "windows": [[0, 0, 1, 1]]},
+    ]
+    summary = view.summarize_tiles(rows)
+    assert summary == {"tile_sizes": [640, 1024], "overlaps": [0.1, 0.25],
+                       "frames": 3, "windows": 3}
+
+
+def test_summarize_tiles_none_without_rows():
+    assert view.summarize_tiles([]) is None
+    assert view.summarize_tiles(None) is None
+
+
+def test_summarize_verify_counts_decisions_and_reasons():
+    rows = [{"decision": "kept", "reason": "yes"},
+            {"decision": "kept", "reason": "yes"},
+            {"decision": "dropped", "reason": "clear_negative"},
+            {"decision": "kept", "reason": "score_gate"}]
+    summary = view.summarize_verify(rows)
+    assert summary["boxes"] == 4
+    assert summary["kept"] == 3 and summary["dropped"] == 1
+    assert summary["reasons"] == [("yes", 2), ("clear_negative", 1),
+                                  ("score_gate", 1)]
+
+
+def test_summarize_verify_none_without_rows():
+    assert view.summarize_verify([]) is None
+
+
+# --- The staged narrative ---------------------------------------------------
+
+def test_build_stage_view_describes_every_stage_in_pipeline_order():
+    built = view.build_stage_view()
+    assert built["stages"] == []
+    assert [row["name"] for row in built["missing"]] == list(view.STAGE_ORDER)
+    assert built["missing_text"].startswith("Not recorded in this run:")
+    assert "Tile" in built["missing_text"]
+
+
+def test_build_stage_view_keeps_only_recorded_stages_first():
+    built = view.build_stage_view(
+        stage_ms={"verify": 12000, "tile": 240}, frames=6,
+        last_stages=[{"stage": "detect", "in": "4", "out": "2",
+                      "detail": "candidates 9", "ms": "410 ms"}])
+    assert [row["name"] for row in built["stages"]] == [
+        "tile", "detect", "verify"]
+    assert [row["name"] for row in built["missing"]] == [
+        "nms", "tighten", "find_all", "track", "fuse"]
+    verify = next(row for row in built["stages"] if row["name"] == "verify")
+    assert "Time: 12.0 s" in verify["settings"]
+    assert "Per frame: 2.0 s" in verify["settings"]
+    detect = next(row for row in built["stages"] if row["name"] == "detect")
+    assert "Last frame: 4 in → 2 out · candidates 9 · 410 ms" in detect["settings"]
+
+
+def test_build_stage_view_tile_settings_come_from_the_real_rows():
+    tiles = [{"frame": "a", "tile_size": 640, "overlap": 0.25,
+              "image_size": [1280, 960],
+              "windows": [[0, 0, 640, 480], [640, 0, 640, 480]]}]
+    built = view.build_stage_view(tiles=tiles)
+    tile = built["stages"][0]
+    assert tile["name"] == "tile"
+    assert tile["state"] == "recorded"
+    assert "Tile 640 px" in tile["settings"]
+    assert "Overlap 25%" in tile["settings"]
+    assert "1 frame tiled · 2 windows" in tile["settings"]
+    assert tile["preview"]["kind"] == "tiles"
+    assert tile["preview"]["windows"] == [[0, 0, 640, 480], [640, 0, 640, 480]]
+    assert tile["definition"]["source"] == "docs/experiments/run-sidecars.md"
+
+
+def test_build_stage_view_verify_settings_and_definitions():
+    verify = [{"frame": "a", "class": "person", "decision": "kept",
+               "reason": "yes"},
+              {"frame": "a", "class": "person", "decision": "dropped",
+               "reason": "clear_negative"}]
+    definitions = [{"class": "person", "label": "Person",
+                    "file": "discriminators_person.yaml",
+                    "feature_question": "1. human_feature_visible?",
+                    "rule_text": "Requires all of: human_feature_visible.",
+                    "labels": ["person"], "sharpened": "", "note": ""}]
+    built = view.build_stage_view(verify=verify, definitions=definitions,
+                                  services={"vlm": "http://vlm:9013"})
+    entry = next(row for row in built["stages"] if row["name"] == "verify")
+    assert "2 boxes · 1 kept · 1 dropped" in entry["settings"]
+    assert "Reasons: clear_negative 1 · yes 1" in entry["settings"]
+    assert "Service vlm: http://vlm:9013" in entry["settings"]
+    assert entry["preview"]["items"] == [
+        {"label": "kept", "value": "1"}, {"label": "dropped", "value": "1"}]
+    assert entry["definition"]["text"]
+    [person] = entry["definition"]["classes"]
+    assert person["class"] == "person"
+    assert any("human_feature_visible" in line for line in person["lines"])
+
+
+def test_build_stage_view_definitions_only_for_documented_stages():
+    built = view.build_stage_view(stage_ms={"detect": 1000})
+    detect = built["stages"][0]
+    assert detect["definition"] is None
+
+
+def test_build_stage_view_ignores_corrupt_values():
+    built = view.build_stage_view(stage_ms={"detect": -5, "verify": "x",
+                                            "fuse": True})
+    assert built["stages"] == []
+
+
+def test_time_text_units():
+    assert view._time_text(0.011) == "11 ms"
+    assert view._time_text(8.25) == "8.2 s"
+    assert view._time_text(90) == "1.5 min"
+    assert view._time_text(7200) == "2.0 h"
+    assert view._time_text(None) == ""
+    assert view._time_text(-1) == ""

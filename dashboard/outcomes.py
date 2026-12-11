@@ -25,7 +25,12 @@ from __future__ import annotations
 
 import math
 
+from dashboard.sidecars import map_box, map_window
+
 IOU_THRESHOLD = 0.5
+# Below this overlap two boxes are not the same object at all: an overlap that
+# small is coincidence, not a box-position error.
+POSITION_FLOOR = 0.1
 
 # The state vocabulary of gold_manifest.json (its own label_states block).
 _STATE_PRESENT = "present"
@@ -377,4 +382,303 @@ def build_outcome_view(run_id: str, frame: str, *,
         "filters": {"class": class_filter, "reason": reason_filter,
                     "active": filtered},
         "notes": notes,
+    }
+
+# --- Right / wrong classification (the frame viewer) ------------------------
+# The owner reads the frame in two tabs: Ground truth, and the experiment's
+# result with every box marked right or wrong. The wrong ones are grouped by
+# kind - position, class, missed, extra - so the summary sentence can say what
+# actually went wrong instead of one opaque FP count.
+
+MATCH_CATEGORIES = (
+    ("accurate", "Accurate"),
+    ("position", "Wrong · position"),
+    ("class", "Wrong · class"),
+    ("extra", "Wrong · extra"),
+    ("missed", "Wrong · missed"),
+    ("unjudged", "Not judged"),
+)
+
+# The one legend: colour is the class, line style is the source/decision.
+MATCH_LEGEND = {
+    "classes": [("person", "Person"), ("telehandler", "Telehandler"),
+                ("mixer", "Mixer")],
+    "styles": [
+        ("solid", "Solid: kept box (final output or verify kept)"),
+        ("wrong", "Dash-dot: wrong box (position, class or extra)"),
+        ("gold", "Dashed: ground truth"),
+        ("dropped", "Dotted: discarded by verify"),
+        ("tiling", "Grey grid: tiling windows (off by default)"),
+    ],
+}
+
+
+def _class_label(name: str) -> str:
+    return name.replace("_", " ").capitalize()
+
+
+def classify_predictions(predictions: list[dict], gold_boxes: list[dict],
+                         judged=None) -> dict:
+    """Classify final prediction boxes against gold, greedy one-to-one.
+
+    Pairs are assigned highest IoU first. A pair is considered when the
+    classes agree (IoU >= ``POSITION_FLOOR``) or when the overlap is already
+    a match (IoU >= ``IOU_THRESHOLD``, any class). The assigned pair decides
+    the category:
+
+    * same class, IoU >= 0.5 -> ``accurate``;
+    * different class, IoU >= 0.5 -> ``class`` (right place, wrong label);
+    * same class, 0.1 <= IoU < 0.5 -> ``position`` (on the object, box off);
+    * otherwise the prediction -> ``extra`` (or ``unjudged`` when its class
+      was not annotated on this frame).
+
+    Gold left unmatched is ``missed``. Returns rows, missed gold and counts.
+    """
+    judged = judged or (lambda cls: True)
+    normalized = [normalize_box(pred.get("box_xyxy")) for pred in predictions]
+    pairs = []
+    for index, box in enumerate(normalized):
+        if box is None:
+            continue
+        for gold_index, gold in enumerate(gold_boxes):
+            value = iou(box, gold["box"])
+            same_class = predictions[index].get("class") == gold["class"]
+            if (same_class and value >= POSITION_FLOOR) or value >= IOU_THRESHOLD:
+                pairs.append((value, index, gold_index))
+    assigned: dict[int, tuple[int, float]] = {}
+    taken_gold: set[int] = set()
+    for value, index, gold_index in sorted(pairs, reverse=True):
+        if index in assigned or gold_index in taken_gold:
+            continue
+        assigned[index] = (gold_index, value)
+        taken_gold.add(gold_index)
+
+    rows = []
+    for index, prediction in enumerate(predictions):
+        cls = prediction.get("class") if isinstance(prediction.get("class"), str) else ""
+        match = assigned.get(index)
+        gold = gold_boxes[match[0]] if match else None
+        value = match[1] if match else None
+        if gold is None:
+            category = "unjudged" if not judged(cls) else "extra"
+        elif value is not None and value >= IOU_THRESHOLD:
+            category = "accurate" if cls == gold["class"] else "class"
+        elif cls == gold["class"]:
+            category = "position"
+        else:
+            category = "extra"
+        rows.append({
+            "key": f"pred-{index}",
+            "kind": "final",
+            "class": cls,
+            "class_label": _class_label(cls) if cls else "Unknown class",
+            "box": normalized[index],
+            "score": _score_text(prediction.get("score")),
+            "category": category,
+            "category_label": dict(MATCH_CATEGORIES).get(category, category),
+            "iou": f"{value:.2f}" if value is not None else "",
+            "gold_class": gold["class"] if gold else "",
+            "gold_box": gold["box"] if gold else None,
+        })
+    missed = [{"key": gold["key"], "class": gold["class"],
+               "class_label": _class_label(gold["class"]), "box": gold["box"]}
+              for index, gold in enumerate(gold_boxes)
+              if index not in taken_gold]
+    counts = {name: 0 for name, _ in MATCH_CATEGORIES}
+    for row in rows:
+        counts[row["category"]] = counts.get(row["category"], 0) + 1
+    counts["missed"] = len(missed)
+    counts["gold"] = len(gold_boxes)
+    counts["proposed"] = len(predictions)
+    return {"rows": rows, "missed": missed, "counts": counts}
+
+
+def _plural(count: int, one: str, many: str) -> str:
+    return one if count == 1 else many
+
+
+def match_summary(counts: dict, *, gold_available: bool = True) -> str:
+    """The owner-shaped sentence: truth, proposal, then each mismatch kind."""
+    if not gold_available:
+        return ("Gold labels are unavailable for this frame: the boxes are "
+                "listed but not scored.")
+    line = (f"Ground truth has {counts['gold']} "
+            f"{_plural(counts['gold'], 'object', 'objects')}; you proposed "
+            f"{counts['proposed']} - {counts['accurate']} accurate, "
+            f"{counts['position']} with clearly different box positions, "
+            f"{counts['class']} with a different class, "
+            f"{counts['missed']} missed, {counts['extra']} extra.")
+    if counts.get("unjudged"):
+        line += (f" {counts['unjudged']} not judged (the class is not "
+                 "annotated on this frame).")
+    return line
+
+
+def _ground_truth_summary(boxes: list[dict], states: dict[str, str],
+                          available: bool) -> str:
+    if not available:
+        return ("Gold labels are unavailable for this frame: no ground-truth "
+                "boxes can be shown.")
+    if not boxes:
+        return "Ground truth records no boxes for this frame."
+    per_class: dict[str, int] = {}
+    for box in boxes:
+        per_class[box["class"]] = per_class.get(box["class"], 0) + 1
+    line = (f"Ground truth: {len(boxes)} "
+            f"{_plural(len(boxes), 'object', 'objects')} - " +
+            ", ".join(f"{_class_label(name)} {count}"
+                      for name, count in sorted(per_class.items())) + ".")
+    unannotated = sorted(name for name, state in states.items()
+                         if state == "unannotated")
+    if unannotated:
+        line += (" Not annotated on this frame: " +
+                 ", ".join(_class_label(name) for name in unannotated) + ".")
+    return line
+
+
+def _rect(box, source_size, canvas_size) -> dict | None:
+    """A box mapped into the served canvas, or None when the canvas is unknown."""
+    if box is None or source_size is None or canvas_size is None:
+        return None
+    return map_box(box, source_size, canvas_size)
+
+
+def _toggle(value: str, label: str, count: int, attr: str) -> dict:
+    return {"value": value, "label": label, "count": count, "attr": attr,
+            "checked": True}
+
+
+def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
+                     verify_rows: list[dict], gold: GoldRead,
+                     source_size=None, canvas_size=None,
+                     tile_row: dict | None = None) -> dict:
+    """The frame viewer's two tabs: ground truth, and the classified result.
+
+    Every display string and every mapped rectangle is built here; the page
+    only creates SVG elements and switches tabs. ``source_size`` is the frame
+    coordinate space of the recorded boxes and ``canvas_size`` the served
+    image's space (both None when unknown: boxes are then listed, not drawn).
+    ``tile_row`` (a normalized tiles.jsonl row) adds the tiling windows as a
+    layer that is off by default and toggled with the other overlay layers.
+    """
+    classified = classify_predictions(predictions, list(gold.boxes),
+                                      gold.judged)
+    ground_truth = [{
+        "key": box["key"],
+        "class": box["class"],
+        "class_label": _class_label(box["class"]),
+        "box_text": box_text(box["box"]),
+        "rect": _rect(box["box"], source_size, canvas_size),
+        "state": gold.states.get(box["class"], "unknown"),
+    } for box in gold.boxes]
+
+    # One row per verify box, joined to a final prediction (same class, greedy
+    # at IoU 0.5) so the kept/dropped layer never draws a box twice.
+    verify_entries = [{"key": f"verify-{index}", "class": row["class"],
+                       "box": row["box_xyxy"], "row": row}
+                      for index, row in enumerate(verify_rows or [])]
+    pairs = [(iou(pred.get("box_xyxy"), entry["box"]), index, entry_index)
+             for index, pred in enumerate(predictions)
+             for entry_index, entry in enumerate(verify_entries)
+             if pred.get("class") == entry["class"]]
+    attached = _greedy_match(pairs, set(), set())
+    joined = {index: attached[index][0] for index in attached}
+    used_verify = set(joined.values())
+
+    result = []
+    for index, row in enumerate(classified["rows"]):
+        entry_index = joined.get(index)
+        decision = (verify_entries[entry_index]["row"]["decision"]
+                    if entry_index is not None else "")
+        result.append({
+            **row,
+            "style": "accurate" if row["category"] == "accurate" else "wrong",
+            "decision": decision,
+            "decision_label": decision.capitalize() if decision else "",
+            "rect": _rect(row["box"], source_size, canvas_size),
+            "title": (f"{row['category_label']} · {row['class_label']} "
+                      f"{row['score']}"
+                      + (f" · IoU {row['iou']}" if row["iou"] else "")
+                      + (f" · matched {_class_label(row['gold_class'])}"
+                         if row["gold_class"] else "")
+                      + (f" · verify {decision}" if decision else "")),
+        })
+    for entry_index, entry in enumerate(verify_entries):
+        if entry_index in used_verify:
+            continue
+        decision = entry["row"]["decision"]
+        result.append({
+            "key": entry["key"], "kind": "verify",
+            "class": entry["class"], "class_label": _class_label(entry["class"]),
+            "box": entry["box"], "score": _score_text(entry["row"].get("score")),
+            "category": "", "category_label": "",
+            "iou": "", "gold_class": "", "gold_box": None,
+            "style": "kept" if decision == "kept" else "dropped",
+            "decision": decision,
+            "decision_label": decision.capitalize(),
+            "rect": _rect(entry["box"], source_size, canvas_size),
+            "title": (f"Verify {decision} · {_class_label(entry['class'])} · "
+                      f"{_score_text(entry['row'].get('score'))} · "
+                      f"{entry['row'].get('reason') or 'no reason'}"),
+        })
+    missed = [{**row, "rect": _rect(row["box"], source_size, canvas_size),
+               "title": f"Missed ground truth · {row['class_label']}"}
+              for row in classified["missed"]]
+
+    counts = dict(classified["counts"])
+    counts["kept"] = sum(1 for row in verify_rows or []
+                        if row.get("decision") == "kept")
+    counts["dropped"] = sum(1 for row in verify_rows or []
+                          if row.get("decision") == "dropped")
+    gt_toggles = [_toggle("ground_truth", "Ground truth", len(ground_truth),
+                          "category")]
+    result_toggles = [_toggle(name, label, counts.get(name, 0), "category")
+                      for name, label in MATCH_CATEGORIES
+                      if counts.get(name)]
+    for decision in ("kept", "dropped"):
+        if counts[decision]:
+            result_toggles.append(_toggle(
+                decision, "Verify " + decision, counts[decision], "decision"))
+    # The tiling windows: a real layer, off by default (owner round 2 item 7:
+    # the slicing grid confuses; now it can be switched on when wanted).
+    tiling = []
+    if isinstance(tile_row, dict):
+        for index, window in enumerate(tile_row.get("windows") or []):
+            rect = map_window(window, tile_row.get("image_size"), canvas_size)
+            if rect is None:
+                continue
+            tiling.append({
+                "key": f"tile-{index}", **rect,
+                "title": (f"Tile {index + 1} · {rect['width']}×"
+                          f"{rect['height']} at {rect['x']},{rect['y']}"),
+            })
+    if tiling:
+        tile_toggle = _toggle("tiling", "Tiling windows", len(tiling),
+                              "category")
+        tile_toggle["checked"] = False
+        gt_toggles.append(dict(tile_toggle))
+        result_toggles.append(dict(tile_toggle))
+    return {
+        "run_id": run_id,
+        "frame": frame,
+        "canvas": ({"width": canvas_size[0], "height": canvas_size[1]}
+                   if canvas_size else None),
+        "legend": MATCH_LEGEND,
+        "tabs": [
+            {"value": "ground_truth", "label": "Ground truth", "active": True,
+             "summary": _ground_truth_summary(
+                 ground_truth, gold.states, gold.available),
+             "toggles": gt_toggles},
+            {"value": "result", "label": "Experiment result", "active": False,
+             "summary": match_summary(counts,
+                                      gold_available=gold.available),
+             "toggles": result_toggles},
+        ],
+        "ground_truth": ground_truth,
+        "result": result,
+        "missed": missed,
+        "tiling": tiling,
+        "counts": counts,
+        "notes": ([("The frame size is unknown, so the boxes are listed but "
+                    "not drawn.")] if canvas_size is None else []),
     }

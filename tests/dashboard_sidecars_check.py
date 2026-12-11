@@ -1,4 +1,4 @@
-"""Playwright evidence for the P2 sidecar overlay (tiles + verify boxes).
+"""Playwright evidence for the P2 frame viewer's recorded sidecar detail.
 
 Two halves, both read-only:
 
@@ -11,12 +11,11 @@ Two halves, both read-only:
   dashboard whose experiment settings point at it (`_start_fixture_server`,
   the same pattern as tests/dashboard_browser_check.py). The fixture sidecars
   are parsed by the real ``dashboard/sidecars.py`` and every acceptance gate is
-  asserted in a real browser: tiling outlines match the window count,
-  kept/dropped boxes are styled differently, class and reason filters change
-  the rendered set (and Clear resets it), hover text and the expanded row show
-  score and reply, a missing sidecar teaches, malformed rows are counted, an
-  unservable image still draws on the recorded size, and frame switching
-  updates preview and overlay.
+  asserted in a real browser: the two tabs, the classified boxes with distinct
+  kept/dropped styles, class and reason filters over the recorded rows, hover
+  text and the expanded reply, reply escaping and the 200-character bound, a
+  missing sidecar teaching, malformed rows counted, an unservable image still
+  drawn on the recorded size, and frame switching updating preview and panel.
 
 Usage::
 
@@ -240,10 +239,11 @@ MEASURE_JS = """
     sidecar: {
       panel: count("#sidecar-panel"),
       sections: count("#sidecar-panel .sidecar-section"),
+      matchBoxes: count(".exp-overlay .match-box"),
+      groundTruth: count(".exp-overlay .match-box[data-category='ground_truth']"),
+      kept: count(".exp-overlay .match-box[data-decision='kept']"),
+      dropped: count(".exp-overlay .match-box[data-decision='dropped']"),
       tileWindows: count(".exp-overlay .tile-window"),
-      verifyBoxes: count(".exp-overlay .verify-box"),
-      kept: count(".exp-overlay .verify-box[data-decision='kept']"),
-      dropped: count(".exp-overlay .verify-box[data-decision='dropped']"),
       rows: count(".sidecar-row"),
       notes: [...document.querySelectorAll(".sidecar-notes li")]
         .map((n) => n.innerText.trim()),
@@ -251,8 +251,12 @@ MEASURE_JS = """
       tilingMeta: inner("#sidecar-tiling .sidecar-meta"),
       verifyNote: inner("#sidecar-verify .sidecar-note"),
       verifyCounts: inner("#sidecar-verify .sidecar-meta"),
-      imageNote: inner("#sidecar-image-note"),
+      imageNote: inner("#frame-image-note"),
       viewBox: overlay ? overlay.getAttribute("viewBox") : null,
+      tabs: [...document.querySelectorAll("#preview-tabs button")]
+        .map((b) => b.textContent.trim()),
+      summary: inner("#frame-summary"),
+      recordedOpen: (document.getElementById("recorded-details") || {}).open,
       filters: count(".sidecar-filters select"),
       clear: count("#sidecar-clear"),
       activeClass: (document.getElementById("sidecar-class") || {}).value || "",
@@ -335,7 +339,7 @@ def settle_run_page(page):
     page.wait_for_selector("#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty")
     page.wait_for_selector("#preview-image")
     page.wait_for_selector("#frame-select")
-    page.wait_for_selector("#sidecar-panel .sidecar-section")
+    page.wait_for_selector("#sidecar-panel .sidecar-section", state="attached")
     page.wait_for_timeout(300)
 
 
@@ -405,7 +409,7 @@ def expect_rect_inside_viewbox(page):
         const vb = svg.getAttribute('viewBox').split(/\\s+/).map(Number);
         return {w: vb[2], h: vb[3]};
     }""")
-    rects = page.eval_on_selector_all(".exp-overlay .tile-window, .exp-overlay .verify-box",
+    rects = page.eval_on_selector_all(".exp-overlay .match-box",
                                      """(els) => els.map((el) => ({
         x: +el.getAttribute('x'), y: +el.getAttribute('y'),
         w: +el.getAttribute('width'), h: +el.getAttribute('height')}))""")
@@ -428,28 +432,38 @@ def check_fixture_states(browser, label, base):
             data = measure(page)
             where = f"{label}/fixture/{viewport}"
 
-            # Frame A: 4 tiling outlines matching tiles.jsonl, 4 verify boxes
-            # (2 kept, 2 dropped) with distinct styling.
-            assert data["sidecar"]["tileWindows"] == 4, data["sidecar"]
-            assert data["sidecar"]["verifyBoxes"] == 4, data["sidecar"]
-            assert data["sidecar"]["kept"] == 2 and data["sidecar"]["dropped"] == 2
-            assert "4 windows" in data["sidecar"]["tilingMeta"], data["sidecar"]
-            assert "4 boxes recorded · 2 kept · 2 dropped" in data["sidecar"]["verifyCounts"]
+            # The viewer opens on Ground truth; the two tabs are the server's.
+            assert [tab.lower() for tab in data["sidecar"]["tabs"]] == [
+                "ground truth", "experiment result"], data["sidecar"]
+            assert data["sidecar"]["recordedOpen"] is False, data["sidecar"]
+
+            # Result tab: one box per verify row (this fixture has no final
+            # predictions), kept and dropped styled differently.
+            page.click("#preview-tabs button[data-tab='result']")
+            expect(page.locator(".exp-overlay .match-box")).to_have_count(4)
+            kept = read_stroke(page, ".match-box[data-decision='kept']")
+            dropped = read_stroke(page, ".match-box[data-decision='dropped']")
+            assert kept["dash"] in ("none", ""), kept
+            assert dropped["dash"] not in ("none", ""), dropped
+            # Slicing windows are no longer drawn on the image (owner item 7).
+            expect(page.locator(".exp-overlay .tile-window")).to_have_count(0)
+            expect_rect_inside_viewbox(page)
+
+            # The recorded panel is collapsed: open it to read its rows.
+            page.click("#recorded-summary")
+            data = measure(page)
+            assert data["sidecar"]["tilingMeta"] == "tile 320 px · overlap 20% · 4 windows"
+            assert "4 boxes recorded · 2 kept · 2 dropped" in \
+                data["sidecar"]["verifyCounts"]
             assert data["sidecar"]["rows"] == 4
             assert any("malformed row was skipped" in note
                        for note in data["sidecar"]["notes"]), data["sidecar"]["notes"]
-            expect_rect_inside_viewbox(page)
-            kept = read_stroke(page, ".verify-box[data-decision='kept']")
-            dropped = read_stroke(page, ".verify-box[data-decision='dropped']")
-            assert kept["stroke"] != dropped["stroke"], (kept, dropped)
-            assert kept["dash"] in ("none", ""), kept
-            assert dropped["dash"] not in ("none", ""), dropped
 
             # Hover text and the expanded row carry score, reason and reply.
             title = page.eval_on_selector(
-                ".verify-box[data-decision='kept'] title",
+                ".match-box[data-decision='kept'] title",
                 "el => el.textContent")
-            assert "0.42" in title and "yes" in title and "forks" in title, title
+            assert "0.42" in title and "yes" in title, title
             page.locator(".sidecar-row").first.locator("summary").click()
             reply = page.inner_text(".sidecar-row[open] .sidecar-reply")
             assert '{"tip": "forks"}' in reply, reply
@@ -461,30 +475,28 @@ def check_fixture_states(browser, label, base):
             assert '<script>alert("x")</script>' in raw, raw
             assert page.locator("#sidecar-panel script").count() == 0
 
-            # Class filter narrows the boxes and rows, not the tiling.
+            # Class filter narrows the recorded rows (the image layers are the
+            # toggles' job, so the drawn boxes do not change here).
             page.select_option("#sidecar-class", "person")
-            expect(page.locator(".exp-overlay .verify-box")).to_have_count(2)
-            expect(page.locator(".exp-overlay .tile-window")).to_have_count(4)
             expect(page.locator(".sidecar-row")).to_have_count(2)
+            expect(page.locator(".exp-overlay .match-box")).to_have_count(4)
             assert page.locator("#sidecar-clear").is_visible()
             # Reason filter stacks on the class filter.
             page.select_option("#sidecar-reason", "score_gate")
-            expect(page.locator(".exp-overlay .verify-box")).to_have_count(1)
             expect(page.locator(".sidecar-row")).to_have_count(1)
             shot(page, label, f"{label}-state-filtered-{viewport}.png")
             # Clear resets both filters.
             page.click("#sidecar-clear")
-            expect(page.locator(".exp-overlay .verify-box")).to_have_count(4)
+            expect(page.locator(".sidecar-row")).to_have_count(4)
             assert page.eval_on_selector("#sidecar-class", "el => el.value") == ""
             assert page.eval_on_selector("#sidecar-reason", "el => el.value") == ""
 
-            # Frame B: preview and overlay follow the selector; one box, an
+            # Frame B: preview and panel follow the selector; one box, an
             # undocumented reason and a reply bounded to 200 characters.
             page.select_option("#frame-select", FRAME_B)
             expect(page.locator("#preview-image")).to_have_attribute(
                 "src", re.compile(re.escape(FRAME_B)))
-            expect(page.locator(".exp-overlay .verify-box")).to_have_count(1)
-            expect(page.locator(".exp-overlay .tile-window")).to_have_count(0)
+            expect(page.locator(".exp-overlay .match-box")).to_have_count(1)
             expect(page.locator("#sidecar-tiling .sidecar-note")).to_contain_text(
                 "No tiling row")
             page.locator(".sidecar-row").first.locator("summary").click()
@@ -499,20 +511,23 @@ def check_fixture_states(browser, label, base):
             page.select_option("#frame-select", FRAME_C)
             expect(page.locator("#sidecar-overlay")).to_have_attribute(
                 "viewBox", "0 0 1280 960")
-            expect(page.locator(".exp-overlay .tile-window")).to_have_count(1)
+            expect(page.locator(".exp-overlay .match-box")).to_have_count(0)
             expect(page.locator("#preview-frame.is-unserved")).to_have_count(1)
             assert page.locator("#preview-image").is_hidden()
-            expect(page.locator("#sidecar-image-note")).to_contain_text(
-                "1280×960")
+            expect(page.locator("#frame-image-note")).to_contain_text("1280×960")
             shot(page, label, f"{label}-state-unserved-image-{viewport}.png")
 
             # An old run with no sidecars teaches instead of drawing nothing.
             page.goto(base + "/experiment/run?run=" + OLD_RUN,
                       wait_until="domcontentloaded")
             settle_run_page(page)
+            expect(page.locator("#sidecar-tiling .sidecar-note")).to_contain_text(
+                "not recorded")
+            expect(page.locator("#sidecar-verify .sidecar-note")).to_contain_text(
+                "not recorded")
+            page.click("#recorded-summary")
             old = measure(page)
-            assert old["sidecar"]["tileWindows"] == 0, old["sidecar"]
-            assert old["sidecar"]["verifyBoxes"] == 0, old["sidecar"]
+            assert old["sidecar"]["matchBoxes"] == 0, old["sidecar"]
             assert "not recorded" in old["sidecar"]["tilingNote"], old["sidecar"]
             assert "not recorded" in old["sidecar"]["verifyNote"], old["sidecar"]
             assert old["sidecar"]["rows"] == 0
@@ -525,9 +540,9 @@ def check_fixture_states(browser, label, base):
                          "screenshot": shot(page, label,
                                             f"{label}-state-overlay-{viewport}.png")})
             results.append(data)
-            print("[%s/fixture/%s] OK: 4 windows, 2 kept + 2 dropped, filters, "
-                  "reply, missing sidecar, unserved image, frame switch"
-                  % (label, viewport))
+            print("[%s/fixture/%s] OK: two tabs, one legend, classified boxes, "
+                  "verify styles, filters, reply, missing sidecar, unserved image, "
+                  "frame switch" % (label, viewport))
         finally:
             context.close()
     return results

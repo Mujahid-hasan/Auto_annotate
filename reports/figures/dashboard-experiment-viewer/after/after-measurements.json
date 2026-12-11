@@ -1,0 +1,468 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 2452,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 14,
+  "experimentNav": 1,
+  "experimentGroups": 2,
+  "runs": 3,
+  "runTimes": [
+   "10 Dec 2026, 6:08 p.m.",
+   "10 Dec 2026, 4:00 p.m.",
+   "9 Dec 2026, 3:00 p.m."
+  ],
+  "stages": 6,
+  "stageWhat": [
+   "Cuts the frame into overlapping tiles so the detector sees small objects at their real size.",
+   "Runs the YOLO detector on every tile and maps each box back to frame coordinates.",
+   "Merges duplicate detections of the same object coming from overlapping tiles (non-maximum suppression).",
+   "Asks the VLM the per-class feature questions for each box and computes a keep or drop verdict from the answers.",
+   "Searches the whole frame with SAM3 for objects the detector missed.",
+   "Combines the surviving boxes from every stage into the run's final output."
+  ],
+  "tabs": [],
+  "toggles": [],
+  "summary": "",
+  "legend": 0,
+  "tileWindows": 0,
+  "matchBoxes": 0,
+  "accurate": 0,
+  "position": 0,
+  "classWrong": 0,
+  "extra": 0,
+  "missed": 0,
+  "groundTruth": 0,
+  "recordedOpen": null,
+  "zoom": "",
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Experiment runs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".experiment-name": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "A3 \u00b7 pilot"
+   },
+   ".experiment-meta": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "2 runs \u00b7 10 Dec 2026, 6:08 p.m."
+   },
+   ".experiment-stages": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "tile \u2192 detect \u2192 nms \u2192 verify \u2192 find_all \u2192 fuse"
+   },
+   ".run-time": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "10 Dec 2026, 6:08 p.m."
+   },
+   ".exp-frame-pick": null,
+   ".exp-tabs button": null,
+   ".overlay-toggle": null,
+   ".exp-frame-summary": null,
+   ".exp-legend li": null,
+   ".exp-recorded > summary": null,
+   ".stage-what": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Cuts the frame into overlapping tiles so the detector sees s"
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Time: 240 ms\nPer frame: 120 ms\nLast frame: \u2014 in \u2192 2 out \u00b7 10"
+   },
+   ".sidecar-section h4": null,
+   ".sidecar-meta": null,
+   ".sidecar-note": null
+  },
+  "state": "fixture-list",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-experiment-viewer\\after\\after-state-list-desktop.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1942,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 14,
+  "experimentNav": 1,
+  "experimentGroups": 0,
+  "runs": 0,
+  "runTimes": [],
+  "stages": 1,
+  "stageWhat": [
+   "Runs the YOLO detector on every tile and maps each box back to frame coordinates."
+  ],
+  "tabs": [
+   "Ground truth",
+   "Experiment result"
+  ],
+  "toggles": [
+   "Ground truth 4"
+  ],
+  "summary": "Ground truth: 4 objects - Person 3, Telehandler 1.",
+  "legend": 8,
+  "tileWindows": 0,
+  "matchBoxes": 4,
+  "accurate": 0,
+  "position": 0,
+  "classWrong": 0,
+  "extra": 0,
+  "missed": 0,
+  "groundTruth": 4,
+  "recordedOpen": false,
+  "zoom": "37%",
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".experiment-name": null,
+   ".experiment-meta": null,
+   ".experiment-stages": null,
+   ".run-time": null,
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260907_010840__3391786.jpg"
+   },
+   ".exp-tabs button": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "GROUND TRUTH"
+   },
+   ".overlay-toggle": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Ground truth\n4"
+   },
+   ".exp-frame-summary": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Ground truth: 4 objects - Person 3, Telehandler 1."
+   },
+   ".exp-legend li": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "Person"
+   },
+   ".exp-recorded > summary": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Recorded boxes and stats"
+   },
+   ".stage-what": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Runs the YOLO detector on every tile and maps each box back "
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Time: 1.0 s\nPer frame: 1.0 s\nService yolo11l: http://detecto"
+   },
+   ".sidecar-section h4": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   },
+   ".sidecar-meta": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": ""
+   },
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   }
+  },
+  "state": "fixture-run",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-experiment-viewer\\after\\after-state-run-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3794,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 14,
+  "experimentNav": 1,
+  "experimentGroups": 2,
+  "runs": 3,
+  "runTimes": [
+   "10 Dec 2026, 6:08 p.m.",
+   "10 Dec 2026, 4:00 p.m.",
+   "9 Dec 2026, 3:00 p.m."
+  ],
+  "stages": 6,
+  "stageWhat": [
+   "Cuts the frame into overlapping tiles so the detector sees small objects at their real size.",
+   "Runs the YOLO detector on every tile and maps each box back to frame coordinates.",
+   "Merges duplicate detections of the same object coming from overlapping tiles (non-maximum suppression).",
+   "Asks the VLM the per-class feature questions for each box and computes a keep or drop verdict from the answers.",
+   "Searches the whole frame with SAM3 for objects the detector missed.",
+   "Combines the surviving boxes from every stage into the run's final output."
+  ],
+  "tabs": [],
+  "toggles": [],
+  "summary": "",
+  "legend": 0,
+  "tileWindows": 0,
+  "matchBoxes": 0,
+  "accurate": 0,
+  "position": 0,
+  "classWrong": 0,
+  "extra": 0,
+  "missed": 0,
+  "groundTruth": 0,
+  "recordedOpen": null,
+  "zoom": "",
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Experiment runs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".experiment-name": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "A3 \u00b7 pilot"
+   },
+   ".experiment-meta": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "2 runs \u00b7 10 Dec 2026, 6:08 p.m."
+   },
+   ".experiment-stages": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "tile \u2192 detect \u2192 nms \u2192 verify \u2192 find_all \u2192 fuse"
+   },
+   ".run-time": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "10 Dec 2026, 6:08 p.m."
+   },
+   ".exp-frame-pick": null,
+   ".exp-tabs button": null,
+   ".overlay-toggle": null,
+   ".exp-frame-summary": null,
+   ".exp-legend li": null,
+   ".exp-recorded > summary": null,
+   ".stage-what": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Cuts the frame into overlapping tiles so the detector sees s"
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Time: 240 ms\nPer frame: 120 ms\nLast frame: \u2014 in \u2192 2 out \u00b7 10"
+   },
+   ".sidecar-section h4": null,
+   ".sidecar-meta": null,
+   ".sidecar-note": null
+  },
+  "state": "fixture-list",
+  "viewport": "narrow",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-experiment-viewer\\after\\after-state-list-narrow.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3149,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "navRows": 14,
+  "experimentNav": 1,
+  "experimentGroups": 0,
+  "runs": 0,
+  "runTimes": [],
+  "stages": 1,
+  "stageWhat": [
+   "Runs the YOLO detector on every tile and maps each box back to frame coordinates."
+  ],
+  "tabs": [
+   "Ground truth",
+   "Experiment result"
+  ],
+  "toggles": [
+   "Ground truth 4"
+  ],
+  "summary": "Ground truth: 4 objects - Person 3, Telehandler 1.",
+  "legend": 8,
+  "tileWindows": 0,
+  "matchBoxes": 4,
+  "accurate": 0,
+  "position": 0,
+  "classWrong": 0,
+  "extra": 0,
+  "missed": 0,
+  "groundTruth": 4,
+  "recordedOpen": false,
+  "zoom": "35%",
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".experiment-name": null,
+   ".experiment-meta": null,
+   ".experiment-stages": null,
+   ".run-time": null,
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260907_010840__3391786.jpg"
+   },
+   ".exp-tabs button": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "GROUND TRUTH"
+   },
+   ".overlay-toggle": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Ground truth\n4"
+   },
+   ".exp-frame-summary": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Ground truth: 4 objects - Person 3, Telehandler 1."
+   },
+   ".exp-legend li": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "Person"
+   },
+   ".exp-recorded > summary": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Recorded boxes and stats"
+   },
+   ".stage-what": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Runs the YOLO detector on every tile and maps each box back "
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Time: 1.0 s\nPer frame: 1.0 s\nService yolo11l: http://detecto"
+   },
+   ".sidecar-section h4": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   },
+   ".sidecar-meta": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": ""
+   },
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   }
+  },
+  "state": "fixture-run",
+  "viewport": "narrow",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-experiment-viewer\\after\\after-state-run-narrow.png"
+ }
+]

@@ -217,3 +217,188 @@ def test_reason_filter_requires_a_verify_row():
     body = view([entry([1, 1, 9, 9])], reason_filter="score_gate")
     assert body["shown"] == 0
     assert any("match the active filters" in note for note in body["notes"])
+
+
+# --- Right / wrong classification -------------------------------------------
+
+def gold_boxes(*entries):
+    return [{"key": f"gold-{index}", "class": cls, "box": outcomes.normalize_box(box)}
+            for index, (cls, box) in enumerate(entries)]
+
+
+def test_accurate_is_same_class_at_iou_half():
+    classified = outcomes.classify_predictions(
+        [entry([0, 0, 10, 10])], gold_boxes(("person", [0, 0, 10, 10])))
+    [row] = classified["rows"]
+    assert row["category"] == "accurate"
+    assert row["iou"] == "1.00"
+    assert classified["missed"] == []
+
+
+def test_position_mismatch_is_same_class_below_the_threshold():
+    # Half the box is off: IoU 50/150 = 0.33, same class.
+    classified = outcomes.classify_predictions(
+        [entry([0, 0, 10, 10])], gold_boxes(("person", [5, 0, 15, 10])))
+    [row] = classified["rows"]
+    assert row["category"] == "position"
+
+
+def test_class_mismatch_is_a_high_overlap_with_another_label():
+    classified = outcomes.classify_predictions(
+        [entry([0, 0, 10, 10], cls="mixer")],
+        gold_boxes(("person", [0, 0, 10, 10])))
+    [row] = classified["rows"]
+    assert row["category"] == "class"
+    assert row["gold_class"] == "person"
+
+
+def test_extra_is_a_box_with_no_real_overlap():
+    classified = outcomes.classify_predictions(
+        [entry([100, 100, 120, 120])], gold_boxes(("person", [0, 0, 10, 10])))
+    [row] = classified["rows"]
+    assert row["category"] == "extra"
+
+
+def test_missed_is_gold_left_unmatched():
+    classified = outcomes.classify_predictions(
+        [entry([0, 0, 10, 10])],
+        gold_boxes(("person", [0, 0, 10, 10]), ("telehandler", [50, 50, 80, 80])))
+    assert [row["class"] for row in classified["missed"]] == ["telehandler"]
+    assert classified["counts"]["missed"] == 1
+
+
+def test_unjudged_is_a_class_the_humans_did_not_annotate():
+    classified = outcomes.classify_predictions(
+        [entry([100, 100, 120, 120], cls="mixer")], gold_boxes(),
+        lambda cls: cls != "mixer")
+    [row] = classified["rows"]
+    assert row["category"] == "unjudged"
+
+
+def test_matching_is_one_to_one_and_greedy():
+    # Two overlapping proposals for one gold box: one accurate, one extra.
+    classified = outcomes.classify_predictions(
+        [entry([0, 0, 10, 10]), entry([1, 1, 11, 11])],
+        gold_boxes(("person", [0, 0, 10, 10])))
+    assert [row["category"] for row in classified["rows"]] == [
+        "accurate", "extra"]
+
+
+def test_counts_cover_every_kind():
+    classified = outcomes.classify_predictions(
+        [entry([0, 0, 10, 10]), entry([105, 0, 115, 10]),
+         entry([30, 30, 40, 40], cls="mixer"), entry([300, 300, 310, 310])],
+        gold_boxes(("person", [0, 0, 10, 10]),
+                   ("person", [100, 0, 110, 10]),
+                   ("person", [30, 30, 40, 40]),
+                   ("telehandler", [200, 200, 220, 220])))
+    counts = classified["counts"]
+    assert counts["gold"] == 4 and counts["proposed"] == 4
+    assert counts["accurate"] == 1
+    assert counts["position"] == 1
+    assert counts["class"] == 1
+    assert counts["missed"] == 1
+    assert counts["extra"] == 1
+
+
+def test_match_summary_is_the_owner_shaped_sentence():
+    counts = {"gold": 30, "proposed": 35, "accurate": 25, "position": 3,
+              "class": 2, "missed": 4, "extra": 1, "unjudged": 0}
+    line = outcomes.match_summary(counts)
+    assert line == ("Ground truth has 30 objects; you proposed 35 - 25 "
+                    "accurate, 3 with clearly different box positions, 2 with "
+                    "a different class, 4 missed, 1 extra.")
+
+
+def test_match_summary_singular_and_unjudged():
+    counts = {"gold": 1, "proposed": 2, "accurate": 1, "position": 0,
+              "class": 0, "missed": 0, "extra": 0, "unjudged": 1}
+    line = outcomes.match_summary(counts)
+    assert "has 1 object;" in line
+    assert "1 not judged" in line
+
+
+def test_match_summary_without_gold_is_honest():
+    line = outcomes.match_summary({}, gold_available=False)
+    assert "Gold labels are unavailable" in line
+    assert "not scored" in line
+
+
+def _gold_read(boxes, states=None, available=True):
+    return outcomes.GoldRead(
+        [{"key": f"gold-{index}", "class": cls, "box": outcomes.normalize_box(box)}
+         for index, (cls, box) in enumerate(boxes)],
+        states or {}, [], available)
+
+
+def test_build_match_view_two_tabs_and_one_legend():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg",
+        predictions=[entry([0, 0, 10, 10])],
+        verify_rows=[verify([0, 0, 10, 10]),
+                     verify([50, 50, 60, 60], decision="dropped",
+                            reason="ambiguous")],
+        gold=_gold_read([("person", [0, 0, 10, 10]),
+                         ("telehandler", [200, 200, 220, 220])]),
+        source_size=(320, 240), canvas_size=(160, 120))
+    assert [tab["label"] for tab in view["tabs"]] == [
+        "Ground truth", "Experiment result"]
+    assert [tab["value"] for tab in view["tabs"]] == [
+        "ground_truth", "result"]
+    # One legend: colour is the class, style is the source/decision.
+    assert [name for name, _ in view["legend"]["classes"]] == [
+        "person", "telehandler", "mixer"]
+    assert [style for style, _ in view["legend"]["styles"]] == [
+        "solid", "wrong", "gold", "dropped", "tiling"]
+    # Ground truth is mapped into the served canvas.
+    gt = view["ground_truth"][0]
+    assert gt["rect"]["x"] == 0 and gt["rect"]["width"] == 5
+    assert len(view["ground_truth"]) == 2
+    assert "Ground truth: 2 objects" in view["tabs"][0]["summary"]
+    # The verify box not in the final output is drawn separately, not doubled.
+    verify_only = [row for row in view["result"] if row["kind"] == "verify"]
+    assert len(verify_only) == 1
+    assert verify_only[0]["decision"] == "dropped"
+    assert verify_only[0]["style"] == "dropped"
+    assert view["counts"]["kept"] == 1 and view["counts"]["dropped"] == 1
+    values = [toggle["value"] for toggle in view["tabs"][1]["toggles"]]
+    assert "accurate" in values and "missed" in values
+    assert "kept" in values and "dropped" in values
+
+
+def test_build_match_view_without_canvas_lists_boxes_but_does_not_draw():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[entry([0, 0, 10, 10])],
+        verify_rows=[], gold=_gold_read([("person", [0, 0, 10, 10])]))
+    assert view["canvas"] is None
+    assert view["ground_truth"][0]["rect"] is None
+    assert view["result"][0]["rect"] is None
+    assert view["missed"] == []
+    assert any("not drawn" in note for note in view["notes"])
+
+
+def test_build_match_view_gold_unavailable_is_a_sentence():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[], verify_rows=[],
+        gold=outcomes.GoldRead([], {}, ["gold is missing"], False),
+        source_size=(10, 10), canvas_size=(10, 10))
+    assert "unavailable" in view["tabs"][0]["summary"]
+    assert "unavailable" in view["tabs"][1]["summary"]
+
+
+def test_build_match_view_tiling_is_a_toggle_off_by_default():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[],
+        verify_rows=[], gold=_gold_read([]),
+        source_size=(640, 480), canvas_size=(320, 240),
+        tile_row={"frame": "f.jpg", "image_size": [640, 480],
+                  "tile_size": 320, "overlap": 0.2,
+                  "windows": [[0, 0, 320, 480], [320, 0, 320, 480]]})
+    # Tiling windows are mapped into the canvas and offered as a layer.
+    assert len(view["tiling"]) == 2
+    assert view["tiling"][0]["width"] == 160
+    for tab in view["tabs"]:
+        toggle = next(entry for entry in tab["toggles"]
+                      if entry["value"] == "tiling")
+        assert toggle["checked"] is False
+        assert toggle["count"] == 2

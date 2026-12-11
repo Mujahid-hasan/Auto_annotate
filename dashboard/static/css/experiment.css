@@ -41,26 +41,68 @@
 .exp-card .spark { width: 100%; height: 26px; display: block; }
 .exp-card .spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 
-/* P2 stage pipeline */
+/* P1 experiment groups: one row per experiment, runs nested under it. */
+.exp-actions { display: flex; gap: 14px; margin: 0 0 12px; }
+.experiment-group { border: 1px solid var(--edge); background: var(--surface);
+  margin-bottom: 8px; }
+.experiment-summary { display: flex; flex-wrap: wrap; gap: 6px 14px;
+  align-items: center; padding: 8px 10px; cursor: pointer; }
+.experiment-summary::before { content: "▸"; color: var(--dim); }
+.experiment-group[open] > .experiment-summary::before { content: "▾"; }
+.experiment-name { font-weight: 600; font-size: 14px; }
+.experiment-current { border: 1px solid var(--accent); color: var(--accent);
+  font-size: 10px; padding: 0 4px; text-transform: uppercase;
+  letter-spacing: .06em; }
+.experiment-stages { font-size: 11px; }
+.experiment-meta { font-size: 11px; }
+.experiment-body { border-top: 1px solid var(--edge); padding: 10px; }
+.experiment-narrative .stage-cards { margin-bottom: 12px; }
+.experiment-runs-title { margin: 12px 0 4px; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.experiment-runs { list-style: none; margin: 0; padding: 0; }
+.experiment-run { display: flex; flex-wrap: wrap; gap: 4px 12px;
+  align-items: center; padding: 5px 0; border-top: 1px solid var(--edge);
+  font-size: 11px; }
+.run-link { color: var(--accent); font-weight: 600; text-decoration: none; }
+.run-link:hover { text-decoration: underline; }
+.run-time { color: var(--dim); }
+
+/* P2 stages: one card per recorded stage, described and grounded. */
 .exp-section { margin-bottom: 22px; }
 .exp-section h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase;
   letter-spacing: .1em; color: var(--dim); }
-.stage-pipeline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-  border-top: 1px solid var(--edge); padding-top: 10px; }
-.stage-chip { display: inline-flex; flex-direction: column; gap: 1px; min-width: 62px;
-  border: 1px solid var(--edge); background: var(--raised); padding: 4px 7px;
-  font-size: 11px; }
-.stage-chip .shape { font-size: 11px; }
-.stage-chip[data-state="done"] .shape { color: var(--emerald); }
-.stage-chip[data-state="running"] { outline: 2px solid var(--accent); }
-.stage-chip[data-state="running"] .shape { color: var(--amber); }
-.stage-chip[data-state="pending"] { opacity: .55; }
-.stage-chip[data-state="skipped"] { opacity: .45; text-decoration: line-through; }
-.stage-name { font-weight: 600; }
-.stage-state { color: var(--dim); font-size: 10px; text-transform: uppercase;
-  letter-spacing: .06em; }
-.stage-ms { color: var(--dim); font-size: 10px; }
-.stage-arrow { color: var(--dim); }
+.stage-cards { display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.stage-card { background: var(--surface); border: 1px solid var(--edge);
+  padding: 8px 10px; min-width: 0; }
+.stage-head { display: flex; justify-content: space-between; gap: 8px;
+  align-items: baseline; border-bottom: 1px solid var(--edge);
+  padding-bottom: 4px; margin-bottom: 6px; }
+.stage-head h4 { margin: 0; font-size: 13px; }
+.stage-state { font-size: 10px; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--dim); }
+.stage-what { margin: 0 0 6px; font-size: 12px; }
+.stage-settings { margin: 0 0 6px; padding-left: 16px; font-size: 11px;
+  color: var(--dim); }
+.stage-none { font-size: 11px; margin: 0 0 6px; }
+.stage-counts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px;
+  margin-bottom: 4px; }
+.stage-count b { font-size: 13px; }
+.stage-tile-preview { width: 100%; max-height: 90px; background: var(--raised);
+  border: 1px solid var(--edge); display: block; margin-bottom: 6px; }
+.stage-tile-preview rect { fill: none; stroke: var(--accent); stroke-width: 1;
+  vector-effect: non-scaling-stroke; }
+.stage-definition { border-top: 1px solid var(--edge); margin-top: 6px;
+  padding-top: 4px; font-size: 11px; }
+.stage-definition > summary { cursor: pointer; color: var(--dim); }
+.stage-definition p { margin: 4px 0; }
+.stage-definition-class { border-top: 1px dashed var(--edge); margin-top: 6px;
+  padding-top: 4px; scroll-margin-top: 10px; }
+.stage-definition-class h5 { margin: 0 0 2px; font-size: 12px; }
+.stage-definition pre { white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-data); font-size: 10px; background: var(--raised);
+  padding: 4px; }
+.stage-missing { margin-top: 8px; font-size: 11px; }
 
 /* P2/P3 charts */
 .exp-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -82,22 +124,7 @@
 
 /* P2 preview + counts */
 .exp-preview { margin: 0 0 10px; }
-.exp-preview img { max-width: 100%; border: 1px solid var(--edge); display: block; }
-.exp-preview img[hidden] { display: none; }
 .exp-preview figcaption { font-size: 10px; margin-top: 3px; }
-.exp-preview-frame { position: relative; display: inline-block; max-width: 100%;
-  line-height: 0; }
-.exp-preview-frame.is-unserved { display: block; width: 100%; min-height: 120px;
-  background: var(--raised); border: 1px dashed var(--edge); line-height: normal; }
-.exp-overlay { position: absolute; inset: 0; width: 100%; height: 100%;
-  pointer-events: none; }
-.exp-overlay .tile-window { fill: none; stroke: var(--dim); stroke-width: 1;
-  stroke-dasharray: 5 4; opacity: .7; vector-effect: non-scaling-stroke; }
-.exp-overlay .verify-box { fill: none; stroke-width: 2;
-  vector-effect: non-scaling-stroke; pointer-events: all; }
-.exp-overlay .verify-box[data-decision="kept"] { stroke: var(--emerald); }
-.exp-overlay .verify-box[data-decision="dropped"] { stroke: var(--rose);
-  stroke-dasharray: 6 4; }
 .exp-sidecar { border-top: 1px solid var(--edge); margin-top: 8px; padding-top: 8px; }
 .sidecar-section { margin-bottom: 12px; }
 .sidecar-section h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase;
@@ -160,26 +187,73 @@
 .exp-purpose { margin: -4px 0 10px; font-size: 11px; color: var(--dim);
   max-width: 80ch; }
 
-/* Frame inspector: zoom/pan viewport. The image and the SVG overlay share the
-   transformed frame element, so they can never drift apart. */
+/* Frame viewer: the image is panned/zoomed inside a clipped viewport. The
+   image and the SVG overlay share the transformed frame element, so they can
+   never drift apart. */
 .exp-preview-viewport { overflow: hidden; border: 1px solid var(--edge);
-  background: var(--raised); cursor: zoom-in; touch-action: none; }
-.exp-preview-viewport.is-zoomed { cursor: grab; }
+  background: var(--raised); cursor: grab; touch-action: none;
+  user-select: none; max-height: 62vh; min-height: 160px; }
 .exp-preview-viewport.is-panning { cursor: grabbing; }
+.exp-preview-frame { position: relative; display: inline-block; max-width: 100%;
+  line-height: 0; will-change: transform; }
+.exp-preview-frame img { max-width: 100%; display: block; user-select: none;
+  -webkit-user-drag: none; }
+.exp-preview-frame img[hidden] { display: none; }
+.exp-preview-frame.is-unserved { display: block; width: 100%; min-height: 120px;
+  background: var(--raised); border: 1px dashed var(--edge); line-height: normal; }
+.exp-overlay { position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; }
 .exp-preview-controls { display: flex; flex-wrap: wrap; gap: 10px;
   align-items: center; margin-top: 4px; font-size: 10px; color: var(--dim); }
 .exp-preview-controls button { background: var(--raised); color: var(--text);
   border: 1px solid var(--edge); padding: 3px 8px; font: inherit; cursor: pointer; }
 .exp-preview-controls button:hover { background: var(--high); }
+/* Exactly two tabs: ground truth, and the experiment's result. */
+.exp-tabs { display: flex; gap: 4px; margin: 8px 0 6px;
+  border-bottom: 1px solid var(--edge); }
+.exp-tabs button { background: none; border: 1px solid transparent;
+  border-bottom: none; color: var(--dim); font: inherit; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .08em; padding: 4px 8px;
+  cursor: pointer; }
+.exp-tabs button[aria-selected="true"] { color: var(--text);
+  border-color: var(--edge); background: var(--surface); margin-bottom: -1px; }
+.exp-overlay-toggles { display: flex; flex-wrap: wrap; gap: 4px 12px;
+  font-size: 11px; margin-bottom: 6px; }
+.overlay-toggle { display: inline-flex; align-items: center; gap: 3px;
+  cursor: pointer; }
+.exp-frame-summary { margin: 0 0 6px; font-size: 12px; }
 .exp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none;
   margin: 6px 0 0; padding: 0; font-size: 10px; color: var(--dim); }
-.legend-swatch { display: inline-block; width: 14px; height: 10px;
-  margin-right: 4px; vertical-align: middle; border: 2px solid var(--dim); }
-.legend-solid { border-color: var(--accent); }
-.legend-dashed { border-style: dashed; }
-.legend-tile { border-width: 1px; border-style: dashed; opacity: .8; }
-.legend-kept { border-color: var(--emerald); }
-.legend-dropped { border-color: var(--rose); border-style: dashed; }
+/* One legend: colour = class, line style = source/decision. */
+.legend-class { display: inline-block; width: 12px; height: 10px;
+  border: 2px solid var(--text); margin-right: 4px; vertical-align: middle; }
+.legend-class[data-class="person"] { border-color: var(--rose); }
+.legend-class[data-class="telehandler"] { border-color: var(--emerald); }
+.legend-class[data-class="mixer"] { border-color: var(--violet); }
+.legend-style { display: inline-block; width: 18px; height: 0;
+  border-top: 2px solid var(--text); margin-right: 4px; vertical-align: middle; }
+.legend-style[data-style="wrong"] { border-top-style: dashed; }
+.legend-style[data-style="gold"] { border-top-style: dashed; opacity: .7; }
+.legend-style[data-style="dropped"] { border-top-style: dotted; }
+.legend-style[data-style="tiling"] { border-top-style: dotted;
+  border-color: var(--dim); }
+/* Overlay boxes: colour is the class, stroke style the source/decision.
+   Thin outlines only - never a filled box over the image. */
+.match-box, .match-tile { fill: none; vector-effect: non-scaling-stroke; }
+.match-box { stroke: var(--text); stroke-width: 1.5; }
+.match-tile { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 2 4;
+  opacity: .55; }
+.match-box[data-class="person"] { stroke: var(--rose); }
+.match-box[data-class="telehandler"] { stroke: var(--emerald); }
+.match-box[data-class="mixer"] { stroke: var(--violet); }
+.match-box[data-style="gold"] { stroke-dasharray: 6 4; opacity: .8; }
+.match-box[data-style="wrong"] { stroke-dasharray: 10 3 2 3; }
+.match-box[data-style="dropped"] { stroke-dasharray: 2 3; }
+.match-box.is-hidden, .match-tile.is-hidden { display: none; }
+/* Recorded boxes and stats: collapsed secondary detail. */
+.exp-recorded { border: 1px solid var(--edge); margin-top: 10px;
+  background: var(--surface); }
+.exp-recorded > summary { cursor: pointer; padding: 6px 8px; font-size: 12px; }
 .tiling-list summary { cursor: pointer; font-size: 11px; color: var(--dim);
   margin-bottom: 4px; }
 
@@ -206,20 +280,6 @@
 .outcome-detail p { margin: 0 0 4px; }
 .outcome-missed { border: 1px dashed var(--edge); padding: 3px 6px;
   margin-bottom: 4px; font-size: 11px; }
-
-/* Checker definitions: collapsible, one section per class. */
-.exp-definitions { border: 1px solid var(--edge); background: var(--surface);
-  padding: 8px 10px; }
-.exp-definitions > summary { cursor: pointer; font-size: 12px; }
-.exp-definition-intro { font-size: 11px; color: var(--dim); margin: 6px 0;
-  max-width: 80ch; }
-.exp-definition { border-top: 1px solid var(--edge); margin-top: 10px;
-  padding-top: 8px; scroll-margin-top: 10px; }
-.exp-definition h4 { margin: 0 0 4px; font-size: 12px; }
-.exp-definition-source { margin: 0 0 6px; font-size: 11px; }
-.exp-definition-question { white-space: pre-wrap; overflow-wrap: anywhere;
-  font-family: var(--font-data); font-size: 10px; background: var(--raised);
-  border: 1px solid var(--edge); padding: 6px; margin: 0 0 6px; }
 
 /* Collapsed secondary content. */
 .exp-details > summary { cursor: pointer; font-size: 13px; text-transform:

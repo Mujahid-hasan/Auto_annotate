@@ -81,12 +81,15 @@ Experiment and hardware endpoints (`dashboard/experiment_api.py`, mounted by
 `app.py`; read-only over `reports/experiments/<run_id>/`):
 
 - `GET /api/experiment/runs` - run table rows (arm, split, status, frames, ETA, stage)
-- `GET /api/experiment/runs/{run_id}` - `run.json` + last stats row + summary if finished
+- `GET /api/experiment/experiments` - the same runs grouped into EXPERIMENTS: one row per arm·split with its runs nested, each run's local start time, its recorded stage chain and a `current` marker on the experiment of the newest run
+- `GET /api/experiment/experiments/{key}` - one experiment's staged narrative (stages in pipeline order, what each does, the recorded settings, the docs' definitions), built from its newest run; `key` is a lookup key, never a path
+- `GET /api/experiment/runs/{run_id}` - `run.json` + last stats row + summary if finished + the staged narrative (`stages`)
 - `GET /api/experiment/runs/{run_id}/stats?since=<seq>` - stats rows with `seq > since`
 - `GET /api/experiment/runs/{run_id}/events?since=<seq>` - event rows (`since` defaults to `-1`: events start at seq 0)
 - `GET /api/experiment/runs/{run_id}/stream` - SSE merged stats + events; ends with a `{"type": "done"}` event once the run is finalized (close on it: `EventSource` reconnects otherwise, and without Last-Event-ID resume a reconnect replays the run from the start, so dedupe by `seq`)
-- `GET /api/experiment/runs/{run_id}/preview/{frame}` - PNG overlay (bounded thumbnail, cached), predicted boxes solid vs gold dashed
+- `GET /api/experiment/runs/{run_id}/preview/{frame}` - PNG overlay (bounded thumbnail, cached), predicted boxes solid vs gold dashed; `?plain=1` serves the bare thumbnail (the frame viewer draws its own classified SVG overlay and one legend)
 - `GET /api/experiment/runs/{run_id}/sidecars/{frame}?class=&reason=` - the frame's sidecar view: tiling windows from `tiles.jsonl`, kept/dropped verify boxes from `verify_boxes.jsonl` (server-filtered), mapped into the served image's coordinate space, with "not recorded" notes and malformed-row counts. Both files are optional; a missing one is never an empty stage.
+- `GET /api/experiment/runs/{run_id}/outcomes/{frame}?class=&reason=` - per-box outcomes against gold, plus the viewer's `match` block: the two tabs (Ground truth / Experiment result), the one legend, per-category toggles, the accurate-vs-wrong summary and the mapped boxes
 - `GET /api/experiment/compare` - scored results per run (from each run's `results.json`)
 - `GET /api/system/live` - live GPU/RAM/CPU snapshot (`gpu` is `null` when NVML is unavailable, never zeros)
 
@@ -99,9 +102,11 @@ endpoint is the live view's data source and reports `status: "running"` with
 `summary: null` instead; artifacts that only exist after a run finishes
 (`results.json`) are simply absent from `compare`.
 Supporting modules: `experiment_store.py` (read-only run store and JSONL
-tailers), `sidecars.py` (tolerant sidecar parsing, filtering and overlay
-geometry), `system_probe.py` (NVML/psutil probe) and `format.py` (the single
-source of display strings for the API and the UI).
+tailers), `experiment_view.py` (pure experiment identity/grouping, local-time
+labels and the staged narrative), `sidecars.py` (tolerant sidecar parsing,
+filtering and overlay geometry), `outcomes.py` (gold matching and the frame
+viewer's right/wrong classification), `system_probe.py` (NVML/psutil probe)
+and `format.py` (the single source of display strings for the API and the UI).
 
 Control actions are preview-then-confirm and write `dashboard/events.jsonl`.
 `cancel` stops both scheduled tasks; `resume_last_frame` restarts `annotate_full`,

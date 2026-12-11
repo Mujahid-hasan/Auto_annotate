@@ -92,8 +92,98 @@
     return clean.length ? clean.reduce((sum, value) => sum + value, 0) / clean.length : null;
   }
 
+  // The last segment of a run id ("20261211T120835Z__A5__pilot__f49a5a" ->
+  // "f49a5a"): the part that distinguishes two runs of one experiment.
+  function shortRunId(runId) {
+    const parts = String(runId || "").split("__");
+    return parts.length > 1 ? parts[parts.length - 1] : String(runId || "");
+  }
+
+  function escAll(value) {
+    return value == null ? "" : esc(value);
+  }
+
+  // One stage card, shared by the experiment list's expanded row and the run
+  // page. Every string is server-built (dashboard/experiment_view.py); this
+  // maps it to elements and draws the tile preview from the recorded windows.
+  function stageCardHtml(stage) {
+    const preview = stage.preview || {};
+    let previewHtml = "";
+    if (preview.kind === "tiles" && preview.windows && preview.windows.length) {
+      const size = preview.image_size || [1, 1];
+      previewHtml = '<svg class="stage-tile-preview" viewBox="0 0 ' +
+        escAll(size[0]) + " " + escAll(size[1]) +
+        '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="' +
+        escAll("Recorded tile plan: " + preview.windows.length + " windows") + '">' +
+        preview.windows.map((window) =>
+          '<rect x="' + window[0] + '" y="' + window[1] + '" width="' +
+          window[2] + '" height="' + window[3] + '"></rect>').join("") + "</svg>";
+    } else if (preview.kind === "counts" && (preview.items || []).length) {
+      previewHtml = '<div class="stage-counts">' + preview.items.map((item) =>
+        '<span class="stage-count"><b class="num">' + escAll(item.value) +
+        "</b> " + escAll(item.label) + "</span>").join("") + "</div>";
+    }
+    const definition = stage.definition;
+    let definitionHtml = "";
+    if (definition) {
+      definitionHtml = '<details class="stage-definition"' +
+        (definition.classes ? ' id="checker-definitions"' : "") + ">" +
+        "<summary>" + escAll(definition.title || "Definition") +
+        (definition.source ? ' <span class="muted">(' +
+          escAll(definition.source) + ")</span>" : "") + "</summary>" +
+        (definition.text ? "<p>" + escAll(definition.text) + "</p>" : "") +
+        (definition.classes || []).map((entry) =>
+          '<section class="stage-definition-class" id="definition-' +
+          escAll(entry.class) + '"><h5>' + escAll(entry.label) +
+          ' <span class="muted">(' + escAll(entry.class) + ")</span></h5>" +
+          '<p class="muted">' + escAll(entry.file) + "</p>" +
+          (entry.lines || []).map((line) =>
+            "<p>" + escAll(line) + "</p>").join("") +
+          (entry.sharpened
+            ? "<details><summary>Full discriminator text</summary><pre>" +
+              escAll(entry.sharpened) + "</pre></details>" : "") +
+          (entry.note ? '<p class="muted">' + escAll(entry.note) + "</p>" : "") +
+          "</section>").join("") + "</details>";
+    }
+    return '<article class="stage-card" data-stage="' + escAll(stage.name) +
+      '" data-state="' + escAll(stage.state) + '">' +
+      '<header class="stage-head"><h4>' + escAll(stage.title) + "</h4>" +
+      '<span class="stage-state">' + escAll(stage.state) + "</span></header>" +
+      '<p class="stage-what">' + escAll(stage.what) + "</p>" +
+      ((stage.settings || []).length
+        ? '<ul class="stage-settings">' + stage.settings.map((setting) =>
+          "<li>" + escAll(setting) + "</li>").join("") + "</ul>"
+        : '<p class="muted stage-none">No numbers were recorded for this stage.</p>') +
+      previewHtml + definitionHtml + "</article>";
+  }
+
+  function stageCardsHtml(stages, missingText) {
+    if (!stages || !stages.length) {
+      return '<p class="empty-state" id="stage-empty">No stage was recorded ' +
+        "for this run.</p>";
+    }
+    return '<div class="stage-cards">' + stages.map(stageCardHtml).join("") +
+      "</div>" + (missingText
+        ? '<p class="muted stage-missing" id="stage-missing">' +
+          esc(missingText) + "</p>" : "");
+  }
+
+  // The one frame-viewer legend: colour is the class, line style is the
+  // source/decision. Counts live on the toggles, not here.
+  function matchLegendHtml(legend) {
+    if (!legend) return "";
+    const classes = (legend.classes || []).map(([name, label]) =>
+      '<li><span class="legend-class" data-class="' + escAll(name) +
+      '"></span>' + escAll(label) + "</li>").join("");
+    const styles = (legend.styles || []).map(([style, label]) =>
+      '<li><span class="legend-style" data-style="' + escAll(style) +
+      '"></span>' + escAll(label) + "</li>").join("");
+    return '<ul class="exp-legend match-legend" id="match-legend">' +
+      classes + styles + "</ul>";
+  }
+
   window.Experiment = {
     DASH, fmtPct100, fmtTemp, fmtMemory, fmtDuration, fmtHours, statusState,
-    chip, plot, mean,
+    chip, plot, mean, shortRunId, stageCardsHtml, matchLegendHtml,
   };
 })();

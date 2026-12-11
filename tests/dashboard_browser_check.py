@@ -633,10 +633,16 @@ def check_experiment_pages(browser, shot_dir):
 
         print("checking experiment P1")
         page.goto(base + "/experiment", wait_until="domcontentloaded")
-        table_head = page.locator("#runs-table thead")
-        expect(table_head).to_be_visible(timeout=10_000)
-        expect(table_head).to_contain_text(re.compile(r"arm", re.I),
-                                          timeout=10_000)
+        expect(page.locator(".experiment-group").first).to_be_visible(timeout=10_000)
+        # One row per EXPERIMENT, runs nested and each labelled with its time.
+        expect(page.locator(".experiment-run").first).to_be_attached(timeout=10_000)
+        expect(page.locator(".experiment-group").first).to_contain_text(
+            re.compile(r"A\d · (pilot|sealed)"), timeout=10_000)
+        page.locator(".experiment-group summary").first.click()
+        expect(page.locator(".experiment-narrative .stage-card").first
+               ).to_be_visible(timeout=10_000)
+        expect(page.locator(".experiment-run .run-time").first
+               ).to_contain_text(re.compile(r"\d{4}"), timeout=10_000)
         # The experiment pages are reachable from the rail now, not only by URL.
         page.wait_for_selector(".rail .nav-row")
         expect(page.locator('.rail .nav-row[href="/experiment"]')
@@ -655,43 +661,68 @@ def check_experiment_pages(browser, shot_dir):
             expect(gpu_card).to_contain_text(re.compile(re.escape(unit), re.I),
                                             timeout=10_000)
         expect(page.locator("#chart-gpu svg")).to_be_visible(timeout=10_000)
-        expect(page.locator("#stage-pipeline .stage-chip").first
+        # The staged narrative: one card per recorded stage, described.
+        expect(page.locator("#stage-cards .stage-card").first
                ).to_be_visible(timeout=10_000)
-        # Section 7.2 content beyond the cards: the last frame's per-stage
-        # counts, a 4th chart and a frame selector, every one waited for.
-        expect(page.locator("#stage-counts tbody tr").first
-               ).to_be_visible(timeout=10_000)
-        expect(page.locator("#chart-recall .recall-row").first
-               ).to_be_visible(timeout=10_000)
+        expect(page.locator("#stage-cards .stage-what").first
+               ).not_to_be_empty(timeout=10_000)
         expect(page.locator("#frame-select")).to_be_visible(timeout=10_000)
         page.select_option("#frame-select", _EXPERIMENT_FRAME_2)
         expect(page.locator("#preview-image")).to_have_attribute(
             "src", re.compile(re.escape(_EXPERIMENT_FRAME_2)), timeout=10_000)
         page.select_option("#frame-select", _EXPERIMENT_FRAME)
 
-        # Frame inspector: zoom controls, a legend and per-box outcomes.
-        expect(page.locator("#preview-reset")).to_be_visible(timeout=10_000)
-        expect(page.locator("#preview-legend li")).to_have_count(5, timeout=10_000)
+        # Frame viewer: exactly two tabs, server toggles, one summary, one
+        # legend, and the recorded panel collapsed by default.
+        expect(page.locator("#preview-tabs button")).to_have_count(2, timeout=10_000)
+        expect(page.locator("#frame-summary")).to_contain_text(
+            re.compile("Ground truth"), timeout=10_000)
+        expect(page.locator("#match-legend li").first).to_be_visible(timeout=10_000)
+        expect(page.locator(".match-box[data-category='ground_truth']").first
+               ).to_be_attached(timeout=10_000)
+        assert page.eval_on_selector("#recorded-details", "el => el.open") is False
+        page.click("#preview-tabs button[data-tab='result']")
+        expect(page.locator("#frame-summary")).to_contain_text(
+            re.compile("you proposed"), timeout=10_000)
+        expect(page.locator(".overlay-toggle").first).to_be_visible(timeout=10_000)
+        # Hiding a layer removes its boxes from the drawing.
+        drawn = page.locator(".match-box:not(.is-hidden)").count()
+        page.locator(".overlay-toggle input").first.uncheck()
+        assert page.locator(".match-box:not(.is-hidden)").count() < drawn
+        page.locator(".overlay-toggle input").first.check()
+        # Zoom, then drag: the frame moves and the page does not scroll.
+        page.click("#preview-zoom-in")
+        page.click("#preview-zoom-in")
+        before_transform = page.eval_on_selector(
+            "#preview-frame", "el => el.style.transform")
+        scroll_before = page.evaluate("window.scrollY")
+        box = page.locator("#preview-viewport").bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] / 2 - 100,
+                        box["y"] + box["height"] / 2 - 50, steps=6)
+        page.mouse.up()
+        assert page.eval_on_selector(
+            "#preview-frame", "el => el.style.transform") != before_transform
+        assert page.evaluate("window.scrollY") == scroll_before
+        page.click("#preview-fit")
+        expect(page.locator("#preview-zoom")).to_have_text(re.compile(r"\d+%"),
+                                                          timeout=10_000)
+        page.click("#preview-actual")
+        expect(page.locator("#preview-zoom")).to_have_text("100%", timeout=10_000)
+        page.locator("#frame-inspector").scroll_into_view_if_needed()
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-run-detail.png"))
+        # The recorded boxes and stats open on demand, with per-box outcomes.
+        page.click("#recorded-summary")
         expect(page.locator("#outcome-summary")).to_be_visible(timeout=10_000)
         expect(page.locator("#outcome-summary")).to_contain_text(
             re.compile(r"TP \d+ / FP \d+ / FN \d+"), timeout=10_000)
         expect(page.locator(".outcome-row").first).to_be_visible(timeout=10_000)
-        expect(page.locator(".outcome-row[data-kind='verify']").first
-               ).to_be_visible(timeout=10_000)
-        # Wheel zoom moves the label off 100%; Reset restores the view.
-        page.locator("#preview-viewport").hover()
-        page.mouse.wheel(0, -240)
-        expect(page.locator("#preview-zoom")).not_to_have_text("100%",
-                                                              timeout=10_000)
-        page.click("#preview-reset")
-        expect(page.locator("#preview-zoom")).to_have_text("100%", timeout=10_000)
-        page.locator("#frame-inspector").scroll_into_view_if_needed()
-        page.screenshot(path=str(shot_dir / "dashboard-experiment-run-detail.png"))
-        # The checker definitions panel opens from a box's definition link.
+        # The checker definitions live in the verify stage card.
         expect(page.locator("#checker-definitions")).to_be_attached(timeout=10_000)
         page.locator("#checker-definitions summary").first.click()
         expect(page.locator("#definition-person")).to_be_visible(timeout=10_000)
-        expect(page.locator("#definition-person .exp-definition-question")
+        expect(page.locator("#definition-person")
                ).to_contain_text("human_feature_visible", timeout=10_000)
         page.screenshot(path=str(shot_dir / "dashboard-experiment-run-definitions.png"))
 
@@ -715,9 +746,10 @@ def check_experiment_pages(browser, shot_dir):
             re.compile("Recall per class", re.I), timeout=10_000)
         page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=str(shot_dir / "dashboard-experiment-compare.png"))
-        print("experiment pages OK: nav links, P1 table header, P2 GPU card "
-              "%/GB/°C + SVG chart + stage chip + zoom/legend/outcomes/"
-              "definitions, P3 Pareto SVG + named quality checks")
+        print("experiment pages OK: nav links, P1 grouped experiment list with "
+              "run times + staged drill-down, P2 GPU card %/GB/°C + SVG chart + "
+              "two-tab viewer with toggles/summary/pan/fit + collapsed recorded "
+              "panel + definitions, P3 Pareto SVG + named quality checks")
     finally:
         if context is not None:
             context.close()
@@ -784,8 +816,9 @@ def check_experiment_fallback(browser, shot_dir):
         expect(page.locator("#run-tags .chip[data-state='down']")
                ).to_be_visible(timeout=15_000)
         # The detail-derived panels re-render from the polled detail.
-        expect(page.locator("#stage-totals")).to_be_visible(timeout=15_000)
-        expect(page.locator("#chart-recall .recall-row").first
+        expect(page.locator("#run-progress-text")).to_contain_text(
+            "100.0%", timeout=15_000)
+        expect(page.locator("#stage-cards .stage-card").first
                ).to_be_visible(timeout=15_000)
         # Nothing is running any more: both pollers must be gone.
         seen = len(stats_requests)

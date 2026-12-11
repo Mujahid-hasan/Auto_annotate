@@ -81,7 +81,8 @@ from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse
 from PIL import Image, ImageDraw, ImageFont
 
-from dashboard import config, experiment_store, format as fmt, outcomes, sidecars
+from dashboard import (config, experiment_store, experiment_view, format as fmt,
+                       outcomes, sidecars)
 from dashboard.system_probe import SystemProbe
 
 logger = logging.getLogger(__name__)
@@ -324,6 +325,56 @@ def _run_gpu_s(info: experiment_store.RunInfo) -> float | None:
     """The run's total GPU seconds from its summary (None while running)."""
     summary = _read_json(info.run_dir / experiment_store.SUMMARY_FILE)
     return _finite(summary.get("gpu_s_total")) if isinstance(summary, dict) else None
+
+
+def _run_row(info: experiment_store.RunInfo) -> dict:
+    """One run as the list endpoints print it: raw values + display strings.
+
+    ``stages`` is the recorded stage names (the summary's ``stage_ms`` keys),
+    which the experiment grouping unions into the experiment's stage chain.
+    """
+    summary = _read_json(info.run_dir / experiment_store.SUMMARY_FILE)
+    summary = summary if isinstance(summary, dict) else None
+    stage_ms = summary.get("stage_ms") if summary else None
+    gpu_s = _finite(summary.get("gpu_s_total")) if summary else None
+    return {
+        "run_id": info.run_id,
+        "arm": info.arm,
+        "split": info.split,
+        "status": info.status,
+        "frames_done": info.frames_done,
+        "frames_total": info.frames_total,
+        "elapsed_s": info.elapsed_s,
+        "eta_s": info.eta_s,
+        "stage": info.stage,
+        "started_at": info.started_at,
+        "exit_code": info.exit_code,
+        # GPU seconds come from the summary; elapsed_s above is wall time.
+        "gpu_s_total": gpu_s,
+        "stages": experiment_view.ordered_stages(
+            list(stage_ms) if isinstance(stage_ms, dict) else []),
+        "display": {**_run_display(info), "gpu_time": _duration(gpu_s),
+                    "started_at": experiment_view.time_label(info.started_at)},
+    }
+
+
+def _stage_view_for_run(info: experiment_store.RunInfo) -> dict:
+    """The staged narrative for one run, from its recorded artifacts only."""
+    run_dir = info.run_dir
+    meta = _run_meta(run_dir)
+    summary = _read_json(run_dir / experiment_store.SUMMARY_FILE)
+    summary = summary if isinstance(summary, dict) else None
+    last_prediction = experiment_store.last_jsonl_row(
+        run_dir / "predictions.jsonl")
+    read = sidecars.load_run_sidecars(run_dir)
+    return experiment_view.build_stage_view(
+        stage_ms=(summary or {}).get("stage_ms"),
+        frames=info.frames_done,
+        last_stages=(_prediction_display(last_prediction) or {}).get("stages"),
+        tiles=list(read.tiles.rows),
+        verify=list(read.verify.rows),
+        services=meta.get("services"),
+        definitions=_definition_entries())
 
 
 def _count(value: object) -> str:
@@ -620,32 +671,60 @@ def _stats_since(run_dir: Path, since: int) -> list[dict]:
 
 @router.get("/api/experiment/runs")
 def api_runs() -> list[dict]:
-    """The P1 run table, newest first (RunInfo already owns the ordering).
+    """The run table rows, newest first (RunInfo already owns the ordering).
 
     Every number is still here raw (the page sums ``gpu_s_total`` for its
     GPU-hours card - GPU time, not wall time) and the ``display`` block
     carries the formatted strings the table and chips print.
     """
-    rows = []
-    for info in experiment_store.list_runs(OUT_ROOT):
-        gpu_s = _run_gpu_s(info)
-        rows.append({
-            "run_id": info.run_id,
-            "arm": info.arm,
-            "split": info.split,
-            "status": info.status,
-            "frames_done": info.frames_done,
-            "frames_total": info.frames_total,
-            "elapsed_s": info.elapsed_s,
-            "eta_s": info.eta_s,
-            "stage": info.stage,
-            "started_at": info.started_at,
-            "exit_code": info.exit_code,
-            # GPU seconds come from the summary; elapsed_s above is wall time.
-            "gpu_s_total": gpu_s,
-            "display": {**_run_display(info), "gpu_time": _duration(gpu_s)},
-        })
-    return rows
+    return [_run_row(info) for info in experiment_store.list_runs(OUT_ROOT)]
+
+
+@router.get("/api/experiment/experiments")
+def api_experiments() -> list[dict]:
+    """Runs grouped into EXPERIMENTS: one row per arm·split, runs nested.
+
+    The list is what the owner reads first: an experiment, its recorded stage
+    chain, how many runs it has, and when it last ran (local time). The group
+    holding the newest run is marked ``current`` - the only "current" the
+    recorded data can prove.
+    """
+    rows = [_run_row(info) for info in experiment_store.list_runs(OUT_ROOT)]
+    return experiment_view.group_runs(rows)
+
+
+@router.get("/api/experiment/experiments/{key:path}")
+def api_experiment(key: str) -> dict:
+    """One experiment's staged narrative, from its newest run.
+
+    ``key`` is only ever a lookup key into the grouped list computed from real
+    run directories (arm·split), never a path fragment. The narrative
+    describes the newest run because that is the experiment's latest state;
+    every older run is listed and opens its own detail.
+    """
+    if not re.fullmatch(r"[0-9a-z\-]+", key):
+        raise HTTPException(
+            status_code=400,
+            detail=f"experiment key: expected lowercase letters, digits and "
+                   f"dashes, got {key!r}")
+    infos = experiment_store.list_runs(OUT_ROOT)
+    groups = experiment_view.group_runs([_run_row(info) for info in infos])
+    group = next((entry for entry in groups if entry["key"] == key), None)
+    if group is None:
+        raise HTTPException(status_code=404, detail=f"unknown experiment {key!r}")
+    newest_id = group["runs"][0]["run_id"]
+    newest = next(info for info in infos if info.run_id == newest_id)
+    stages = _stage_view_for_run(newest)
+    return {
+        **group,
+        "purpose": stages["purpose"],
+        "stages": stages["stages"],
+        "missing": stages["missing"],
+        "missing_text": stages["missing_text"],
+        "narrative_run": {"run_id": newest_id,
+                          "time": experiment_view.time_label(
+                              newest.started_at)},
+    }
 
 
 @router.get("/api/experiment/runs/{run_id}/stats")
@@ -722,14 +801,19 @@ async def api_run_stream(
 
 
 @router.get("/api/experiment/runs/{run_id}/preview/{frame:path}")
-def api_run_preview(run_id: str, frame: str) -> Response:
-    """PNG of the frame with predicted boxes (solid) and gold boxes (dashed)."""
+def api_run_preview(run_id: str, frame: str, plain: bool = False) -> Response:
+    """PNG of the frame with predicted boxes (solid) and gold boxes (dashed).
+
+    ``plain=1`` serves the bare thumbnail: the frame viewer draws its own
+    classified overlay in SVG, so a second box layer under it would double
+    every box and show a legend that contradicts the page's one legend.
+    """
     run_dir = _run_dir(run_id)
     image_path = _frame_path(frame, _run_meta(run_dir))
+    predictions = [] if plain else _predictions_for_frame(run_dir, frame)
+    gold = [] if plain else _gold_boxes(frame)
     try:
-        png = _preview_png(image_path,
-                           _predictions_for_frame(run_dir, frame),
-                           _gold_boxes(frame))
+        png = _preview_png(image_path, predictions, gold)
     except Image.DecompressionBombError as exc:
         # Not an OSError/ValueError: without this it would escape as a 500.
         raise HTTPException(
@@ -766,7 +850,7 @@ def api_run_sidecars(
             detail=f"frame {frame!r} is not part of this run")
     image_path, _ = _frame_image(frame, meta)
     preview_url = (f"/api/experiment/runs/{run_id}/preview/"
-                   f"{quote(frame)}") if image_path is not None else ""
+                   f"{quote(frame)}?plain=1") if image_path is not None else ""
     return sidecars.build_frame_view(
         run_id, frame, manifest_frames=frames, run_dir=run_dir,
         image_path=image_path, preview_url=preview_url,
@@ -797,15 +881,32 @@ def api_run_outcomes(
             detail=f"frame {frame!r} is not part of this run")
     sidecar_read = sidecars.load_run_sidecars(run_dir)
     verify_rows = sidecar_read.verify_by_frame.get(frame, [])
+    predictions = _predictions_for_frame(run_dir, frame)
     gold = outcomes.gold_from_payloads(
         _read_json(Path(GOLD_ANNOTATION_PATH)),
         _read_json(Path(GOLD_MANIFEST_PATH)), frame)
-    return outcomes.build_outcome_view(
+    view = outcomes.build_outcome_view(
         run_id, frame,
-        predictions=_predictions_for_frame(run_dir, frame),
+        predictions=predictions,
         verify_rows=verify_rows,
         gold=gold,
         class_filter=class_, reason_filter=reason)
+    # The viewer's two tabs need mapped geometry: resolve the canvas exactly
+    # like the sidecar view (served image first, then the recorded tiling size).
+    image_path, _ = _frame_image(frame, meta)
+    tile_row = sidecar_read.tile_by_frame.get(frame)
+    image_size = sidecars.image_dimensions(image_path)
+    canvas = sidecars.resolve_canvas(image_size, tile_row)
+    source_size = (tuple(tile_row["image_size"]) if tile_row is not None
+                   else image_size)
+    view["match"] = outcomes.build_match_view(
+        run_id=run_id, frame=frame, predictions=predictions,
+        verify_rows=verify_rows, gold=gold,
+        source_size=source_size,
+        canvas_size=((canvas["width"], canvas["height"])
+                     if canvas is not None else None),
+        tile_row=tile_row)
+    return view
 
 
 # --- Checker definitions ----------------------------------------------------
@@ -874,6 +975,11 @@ def _definition_entry(cls: str, label: str, filename: str) -> dict:
     return entry
 
 
+def _definition_entries() -> list[dict]:
+    """The three checker definitions, read from their fixed config files."""
+    return [_definition_entry(*item) for item in DISCRIMINATOR_FILES]
+
+
 @router.get("/api/experiment/definitions")
 def api_definitions() -> dict:
     """The VLM checker's questions per class, from the local config files.
@@ -881,7 +987,7 @@ def api_definitions() -> dict:
     Read-only and fixed: the three file names are module settings, so no
     request can choose a file. A missing or malformed config becomes a note.
     """
-    entries = [_definition_entry(*item) for item in DISCRIMINATOR_FILES]
+    entries = _definition_entries()
     return {
         "classes": entries,
         "notes": [f"{entry['file']}: {entry['note']}"
@@ -910,6 +1016,7 @@ def api_run(run_id: str) -> dict:
     last_stats = experiment_store.last_stats_row(run_dir)
     last_prediction = experiment_store.last_jsonl_row(
         run_dir / "predictions.jsonl")
+    stages = _stage_view_for_run(info)
     return {
         "run_id": info.run_id,
         "arm": info.arm,
@@ -927,6 +1034,7 @@ def api_run(run_id: str) -> dict:
         "last_prediction": last_prediction,
         "summary": summary,
         "results": results,
+        "stages": stages,
         "display": {
             "config_sha": _short_sha(meta.get("config_sha256")),
             "git_sha": _short_sha(meta.get("git_sha")),

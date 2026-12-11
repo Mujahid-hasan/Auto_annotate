@@ -122,7 +122,9 @@ def test_missing_sidecars_are_not_recorded_but_the_frame_is_served(run):
     body = client.get(url()).json()
     assert body["frame"] == FRAME
     assert body["image"]["servable"] is True
-    assert body["image"]["url"].endswith(f"/preview/{FRAME}")
+    # The viewer draws its own SVG overlay, so the served thumbnail is plain
+    # (no second box layer or legend underneath it).
+    assert body["image"]["url"].endswith(f"/preview/{FRAME}?plain=1")
     assert body["canvas"] == {"width": 320, "height": 240, "source": "image"}
     assert body["tiling"]["recorded"] is False
     assert "not recorded" in body["tiling"]["note"]

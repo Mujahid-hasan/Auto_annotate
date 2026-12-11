@@ -185,11 +185,11 @@ def isolated(tmp_path, monkeypatch):
 def make_run(isolated):
     """Fabricate one run directory (finished by default) plus its inputs."""
 
-    def _make(*, run_id=RUN_ID, summary=True):
+    def _make(*, run_id=RUN_ID, summary=True, meta=None):
         run_dir = isolated.root / run_id
         run_dir.mkdir(parents=True)
         (run_dir / "run.json").write_text(
-            json.dumps(_run_meta(run_id)), encoding="utf-8")
+            json.dumps(_run_meta(run_id, **(meta or {}))), encoding="utf-8")
         (run_dir / "stats.jsonl").touch()
         (run_dir / "events.jsonl").touch()
         _append(run_dir / "stats.jsonl",
@@ -971,3 +971,105 @@ def test_definitions_have_no_request_input(tmp_path, monkeypatch):
         params={"file": "../../etc/passwd", "path": "C:/Windows/win.ini"}).json()
 
     assert first == second
+
+
+# --- Experiment grouping and the viewer match -------------------------------
+
+def test_experiments_group_runs_by_arm_and_split(make_run):
+    make_run(run_id="20261209T140322Z__A3__pilot__aa11bb")
+    make_run(run_id="20261210T100000Z__A3__pilot__bb22cc",
+             meta={"started_at": "2026-12-10T10:00:00Z"})
+    make_run(run_id="20261209T150000Z__A1__pilot__cc33dd",
+             meta={"arm": "A1", "started_at": "2026-12-09T15:00:00Z"})
+    make_run(run_id="20261209T160000Z__A3__sealed__dd44ee",
+             meta={"split": "sealed", "started_at": "2026-12-09T16:00:00Z"})
+
+    groups = client.get("/api/experiment/experiments").json()
+
+    assert [group["key"] for group in groups] == [
+        "a3-pilot", "a3-sealed", "a1-pilot"]
+    assert [group["run_count"] for group in groups] == [2, 1, 1]
+    assert [group["current"] for group in groups] == [True, False, False]
+    assert groups[0]["label"] == "A3 · pilot"
+    assert [run["run_id"] for run in groups[0]["runs"]] == [
+        "20261210T100000Z__A3__pilot__bb22cc",
+        "20261209T140322Z__A3__pilot__aa11bb"]
+    # The stage chain comes from the runs' recorded summaries.
+    assert groups[0]["stage_summary"] == "tile → detect → fuse"
+    # Every run and the group print the same local-time label.
+    from dashboard import experiment_view
+    assert groups[0]["latest_time"] == experiment_view.time_label(
+        "2026-12-10T10:00:00Z")
+    assert groups[0]["runs"][0]["display"]["started_at"] == \
+        groups[0]["latest_time"]
+    assert "not recorded" not in groups[0]["latest_time"]
+
+
+def test_experiment_detail_stages_come_from_the_newest_run(make_run):
+    make_run(run_id="20261209T140322Z__A3__pilot__aa11bb")
+    body = client.get("/api/experiment/experiments/a3-pilot").json()
+    assert body["key"] == "a3-pilot"
+    assert body["purpose"].startswith("This experiment ")
+    assert [row["name"] for row in body["stages"]] == ["tile", "detect", "fuse"]
+    assert body["missing_text"].startswith("Not recorded in this run:")
+    assert body["narrative_run"]["run_id"] == \
+        "20261209T140322Z__A3__pilot__aa11bb"
+    verify = next(row for row in body["stages"] if row["name"] == "detect")
+    assert any("Time:" in setting for setting in verify["settings"])
+
+
+def test_experiment_detail_unknown_and_bad_keys(run):
+    assert client.get("/api/experiment/experiments/a9-nope").status_code == 404
+    assert client.get("/api/experiment/experiments/A3_PILOT").status_code == 400
+    assert client.get("/api/experiment/experiments/..%2Fetc").status_code == 400
+
+
+def test_run_detail_carries_the_staged_narrative(run):
+    body = client.get(f"/api/experiment/runs/{RUN_ID}").json()
+    stages = body["stages"]
+    assert stages["purpose"].startswith("This experiment ")
+    assert [row["name"] for row in stages["stages"]] == ["tile", "detect", "fuse"]
+    assert stages["missing"]
+
+
+def test_outcomes_carry_the_two_tab_match_view(run):
+    body = client.get(outcomes_url()).json()
+    match = body["match"]
+    assert [tab["label"] for tab in match["tabs"]] == [
+        "Ground truth", "Experiment result"]
+    # One legend: colour is the class, style is the source/decision.
+    assert [name for name, _ in match["legend"]["classes"]] == [
+        "person", "telehandler", "mixer"]
+    assert match["canvas"] == {"width": 320, "height": 240}
+    assert match["ground_truth"][0]["class"] == "person"
+    gt = match["ground_truth"][0]
+    assert gt["rect"]["width"] > 0
+    # The fixture prediction matches the person gold box: accurate.
+    accurate = next(row for row in match["result"]
+                    if row["category"] == "accurate")
+    assert accurate["iou"] == "0.69"
+    assert "accurate" in accurate["title"].lower()
+    assert match["counts"]["missed"] == 1
+    assert "Ground truth has 2 objects" in match["tabs"][1]["summary"]
+
+
+def test_outcomes_match_without_canvas_lists_boxes_but_does_not_draw(make_run):
+    fixture = make_run()
+    (fixture.gold / "frame_index.json").write_text(json.dumps({
+        "schema": 1, "frames": {FRAME: str(fixture.gold / "missing.png"),
+                               FRAME_2: str(fixture.gold / "missing.png")}}))
+    match = client.get(outcomes_url()).json()["match"]
+    assert match["canvas"] is None
+    assert match["ground_truth"][0]["rect"] is None
+    assert any("not drawn" in note for note in match["notes"])
+
+
+def test_plain_preview_serves_the_bare_thumbnail(run):
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}?plain=1")
+    assert response.status_code == 200
+    image = Image.open(io.BytesIO(response.content)).convert("RGB")
+    # No predicted/gold box and no legend: the points where the boxed preview
+    # draws a class-coloured outline are not class colours here.
+    assert image.getpixel((1, 2)) != experiment_api.CLASS_COLORS["person"]
+    assert image.getpixel((5, 5)) != experiment_api.CLASS_COLORS["telehandler"]
