@@ -1,0 +1,336 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 2230,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "sidecar": {
+   "panel": 1,
+   "sections": 2,
+   "tileWindows": 0,
+   "verifyBoxes": 0,
+   "kept": 0,
+   "dropped": 0,
+   "rows": 0,
+   "notes": [],
+   "tilingNote": "Tiling was not recorded for this run: there is no tiles.jsonl. Runs made before the sidecar contract, or arms without a detect stage, do not have one.",
+   "tilingMeta": "",
+   "verifyNote": "Verify boxes were not recorded for this run: there is no verify_boxes.jsonl. Runs made before the sidecar contract, or arms without a verify stage, do not have one.",
+   "verifyCounts": "",
+   "imageNote": "",
+   "viewBox": "0 0 7571 2619",
+   "filters": 0,
+   "clear": 0,
+   "activeClass": "",
+   "activeReason": ""
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260205_235023__2082487.jpg\n2025-12-11T04-33-57Z_164"
+   },
+   ".sidecar-section h4": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "TILING"
+   },
+   ".sidecar-meta": null,
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Tiling was not recorded for this run: there is no tiles.json"
+   },
+   ".sidecar-row summary": null,
+   ".sidecar-detail": null,
+   ".sidecar-filters label": null
+  },
+  "state": "real",
+  "run_id": "20261211T010127Z__A3__pilot__78d73d",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-sidecars\\after\\after-real-run-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 4131,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "sidecar": {
+   "panel": 1,
+   "sections": 2,
+   "tileWindows": 0,
+   "verifyBoxes": 0,
+   "kept": 0,
+   "dropped": 0,
+   "rows": 0,
+   "notes": [],
+   "tilingNote": "Tiling was not recorded for this run: there is no tiles.jsonl. Runs made before the sidecar contract, or arms without a detect stage, do not have one.",
+   "tilingMeta": "",
+   "verifyNote": "Verify boxes were not recorded for this run: there is no verify_boxes.jsonl. Runs made before the sidecar contract, or arms without a verify stage, do not have one.",
+   "verifyCounts": "",
+   "imageNote": "",
+   "viewBox": "0 0 7571 2619",
+   "filters": 0,
+   "clear": 0,
+   "activeClass": "",
+   "activeReason": ""
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260205_235023__2082487.jpg\n2025-12-11T04-33-57Z_164"
+   },
+   ".sidecar-section h4": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "TILING"
+   },
+   ".sidecar-meta": null,
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Tiling was not recorded for this run: there is no tiles.json"
+   },
+   ".sidecar-row summary": null,
+   ".sidecar-detail": null,
+   ".sidecar-filters label": null
+  },
+  "state": "real",
+  "run_id": "20261211T010127Z__A3__pilot__78d73d",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-sidecars\\after\\after-real-run-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 2097,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "sidecar": {
+   "panel": 1,
+   "sections": 2,
+   "tileWindows": 4,
+   "verifyBoxes": 4,
+   "kept": 2,
+   "dropped": 2,
+   "rows": 4,
+   "notes": [
+    "verify_boxes.jsonl: 1 malformed row was skipped (first: verify_boxes.jsonl:5: invalid JSON: Expecting property name enclosed in double quotes).",
+    "verify_boxes.jsonl: 1 row carry a reason outside the documented set; they are kept and shown as recorded.",
+    "verify_boxes.jsonl: 1 reply was longer than 200 characters and is shown truncated.",
+    "Sidecar rows were recorded for 3 of 3 manifest frames."
+   ],
+   "tilingNote": "",
+   "tilingMeta": "tile 320 px \u00b7 overlap 20% \u00b7 4 windows",
+   "verifyNote": "",
+   "verifyCounts": "4 boxes recorded \u00b7 2 kept \u00b7 2 dropped",
+   "imageNote": "",
+   "viewBox": "0 0 640 480",
+   "filters": 2,
+   "clear": 0,
+   "activeClass": "",
+   "activeReason": ""
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260907_010840__3391786.jpg\n20260907_010940__3391798"
+   },
+   ".sidecar-section h4": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "TILING"
+   },
+   ".sidecar-meta": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "tile 320 px \u00b7 overlap 20% \u00b7 4 windows"
+   },
+   ".sidecar-note": null,
+   ".sidecar-row summary": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Kept \u00b7 telehandler \u00b7 0.42 \u00b7 yes"
+   },
+   ".sidecar-detail": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": ""
+   },
+   ".sidecar-filters label": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "CLASS\nAll classes\nmixer\nperson\ntelehandler"
+   }
+  },
+  "state": "fixture",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-sidecars\\after\\after-state-overlay-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3363,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "sidecar": {
+   "panel": 1,
+   "sections": 2,
+   "tileWindows": 4,
+   "verifyBoxes": 4,
+   "kept": 2,
+   "dropped": 2,
+   "rows": 4,
+   "notes": [
+    "verify_boxes.jsonl: 1 malformed row was skipped (first: verify_boxes.jsonl:5: invalid JSON: Expecting property name enclosed in double quotes).",
+    "verify_boxes.jsonl: 1 row carry a reason outside the documented set; they are kept and shown as recorded.",
+    "verify_boxes.jsonl: 1 reply was longer than 200 characters and is shown truncated.",
+    "Sidecar rows were recorded for 3 of 3 manifest frames."
+   ],
+   "tilingNote": "",
+   "tilingMeta": "tile 320 px \u00b7 overlap 20% \u00b7 4 windows",
+   "verifyNote": "",
+   "verifyCounts": "4 boxes recorded \u00b7 2 kept \u00b7 2 dropped",
+   "imageNote": "",
+   "viewBox": "0 0 640 480",
+   "filters": 2,
+   "clear": 0,
+   "activeClass": "",
+   "activeReason": ""
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260907_010840__3391786.jpg\n20260907_010940__3391798"
+   },
+   ".sidecar-section h4": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "TILING"
+   },
+   ".sidecar-meta": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "tile 320 px \u00b7 overlap 20% \u00b7 4 windows"
+   },
+   ".sidecar-note": null,
+   ".sidecar-row summary": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Kept \u00b7 telehandler \u00b7 0.42 \u00b7 yes"
+   },
+   ".sidecar-detail": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": ""
+   },
+   ".sidecar-filters label": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "CLASS\nAll classes\nmixer\nperson\ntelehandler"
+   }
+  },
+  "state": "fixture",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-sidecars\\after\\after-state-overlay-narrow.png"
+ }
+]

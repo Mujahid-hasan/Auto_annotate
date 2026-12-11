@@ -47,6 +47,11 @@
   let liveGpu = null;
   let liveGpuDisplay = null;
   let renderPending = false;
+  // The sidecar overlay: one frame selection shared with the preview, and
+  // filters that survive frame switches (the server validates the values).
+  let selectedFrame = null;
+  let lastSidecarView = null;
+  let sidecarFilters = { class: "", reason: "" };
 
   function num(value) {
     return typeof value === "number" && isFinite(value) ? value : null;
@@ -452,19 +457,27 @@
     if (!host) return;
     const frames = detail.run && Array.isArray(detail.run.frames)
       ? detail.run.frames : [];
-    const selected = frames[0];
+    // The live detail refreshes every second while a run is writing; keep the
+    // user's frame selection instead of snapping back to the first frame.
+    const selected = selectedFrame && frames.indexOf(selectedFrame) >= 0
+      ? selectedFrame : frames[0];
     const picker = frames.length
       ? '<label class="exp-frame-pick">Frame <select id="frame-select">' +
         frames.map((frame, index) =>
           '<option value="' + esc(frame) + '"' +
-          (index === 0 ? " selected" : "") + ">" + esc(frame) + "</option>").join("") +
+          (frame === selected ? " selected" : "") + ">" + esc(frame) + "</option>").join("") +
         "</select></label>"
       : "";
     const preview = selected
-      ? '<figure class="exp-preview"><img id="preview-image" alt="' +
-        esc("Preview of " + selected) + '" src="' + base + "/preview/" +
-        encodeURIComponent(selected) + '"><figcaption class="muted">' +
-        esc(selected) + " · solid = predicted, dashed = gold</figcaption></figure>"
+      ? '<figure class="exp-preview"><div class="exp-preview-frame" id="preview-frame">' +
+        '<img id="preview-image" alt="' + esc("Preview of " + selected) +
+        '" src="' + base + "/preview/" + encodeURIComponent(selected) + '">' +
+        '<svg class="exp-overlay" id="sidecar-overlay" aria-hidden="true"></svg>' +
+        '</div><figcaption class="muted">' + esc(selected) +
+        " · solid = predicted, dashed = gold · overlay: tile windows, verify boxes" +
+        "</figcaption></figure>" +
+        '<div class="exp-sidecar" id="sidecar-panel" aria-live="polite">' +
+        "Loading sidecar overlay…</div>"
       : '<p class="muted">this run has no manifest frames</p>';
     const summary = detail.display && detail.display.summary;
     const totals = summary
@@ -478,10 +491,12 @@
     const select = document.getElementById("frame-select");
     if (select) {
       select.addEventListener("change", () => {
+        selectedFrame = select.value;
         const image = document.getElementById("preview-image");
-        if (!image) return;
-        image.src = base + "/preview/" + encodeURIComponent(select.value);
-        image.alt = "Preview of " + select.value;
+        if (image) {
+          image.src = base + "/preview/" + encodeURIComponent(select.value);
+          image.alt = "Preview of " + select.value;
+        }
         // Only the preview follows the selector: predictions are per frame and
         // the API serves one row, so say which frame the counts belong to -
         // and reset the note when the selection is that frame again.
@@ -492,8 +507,208 @@
             (select.value === last.frame ? ""
               : " · stage counts are for the last processed frame, not the selection");
         }
+        loadSidecars(select.value);
       });
     }
+    if (selected) {
+      selectedFrame = selected;
+      showSidecars(selected);
+    }
+  }
+
+  // --- Sidecar overlay (tiles + verify boxes) --------------------------------
+  // Every string printed below is built by dashboard/sidecars.py and served by
+  // GET /api/experiment/runs/{id}/sidecars/{frame}; this section only maps the
+  // view to SVG rectangles and DOM rows. Filters are server-side: changing one
+  // re-reads the endpoint, so the rows and the counts always agree.
+
+  function sidecarUrl(frame) {
+    const params = new URLSearchParams();
+    if (sidecarFilters.class) params.set("class", sidecarFilters.class);
+    if (sidecarFilters.reason) params.set("reason", sidecarFilters.reason);
+    const query = params.toString();
+    return base + "/sidecars/" + encodeURIComponent(frame) + (query ? "?" + query : "");
+  }
+
+  function loadSidecars(frame) {
+    const panel = document.getElementById("sidecar-panel");
+    if (!panel) return;
+    panel.textContent = "Loading sidecar overlay…";
+    getJson(sidecarUrl(frame)).then((view) => {
+      if (!view) {
+        panel.textContent = "The sidecar overlay could not be loaded for " +
+          frame + ".";
+        return;
+      }
+      lastSidecarView = view;
+      renderSidecars(view);
+    });
+  }
+
+  // The page re-renders on every live detail refresh; reuse the loaded view
+  // for the same frame instead of re-fetching and flashing "Loading…".
+  function showSidecars(frame) {
+    if (lastSidecarView && lastSidecarView.frame === frame) {
+      renderSidecars(lastSidecarView);
+    } else {
+      loadSidecars(frame);
+    }
+  }
+
+  function rectAttrs(rect) {
+    return ' x="' + rect.x + '" y="' + rect.y + '" width="' + rect.width +
+      '" height="' + rect.height + '"';
+  }
+
+  function tilingRects(tiling) {
+    if (!tiling || !tiling.recorded) return "";
+    return tiling.windows.map((window) =>
+      '<rect class="tile-window"' + rectAttrs(window) + "><title>" +
+      esc(window.label) + "</title></rect>").join("");
+  }
+
+  function verifyRects(verify) {
+    if (!verify || !verify.recorded) return "";
+    return verify.rows.filter((row) => row.rect).map((row) =>
+      '<rect class="verify-box" data-decision="' + esc(row.decision) +
+      '" data-class="' + esc(row.class) + '" data-reason="' + esc(row.reason) +
+      '"' + rectAttrs(row.rect) + "><title>" +
+      esc(row.summary + " · box " + row.box_text + " · " + row.reply_display) +
+      "</title></rect>").join("");
+  }
+
+  function notesHtml(notes) {
+    if (!notes || !notes.length) return "";
+    return '<ul class="sidecar-notes">' + notes.map((note) =>
+      "<li>" + esc(note) + "</li>").join("") + "</ul>";
+  }
+
+  function optionsHtml(options) {
+    return (options || []).map((option) =>
+      '<option value="' + esc(option.value) + '"' +
+      (option.selected ? " selected" : "") + ">" + esc(option.label) +
+      "</option>").join("");
+  }
+
+  function filtersHtml(filters) {
+    if (!filters || !filters.visible) return "";
+    return '<div class="exp-filters sidecar-filters">' +
+      '<label>Class <select id="sidecar-class">' +
+      optionsHtml(filters.classes) + "</select></label>" +
+      '<label>Reason <select id="sidecar-reason">' +
+      optionsHtml(filters.reasons) + "</select></label>" +
+      (filters.clear_visible
+        ? '<button type="button" class="sidecar-clear" id="sidecar-clear">' +
+          "Clear filters</button>"
+        : "") +
+      "</div>";
+  }
+
+  function sidecarSection(id, title, body) {
+    return '<section class="sidecar-section" id="' + id + '">' +
+      "<h4>" + title + "</h4>" + body + "</section>";
+  }
+
+  function tilingHtml(tiling) {
+    if (!tiling.recorded) {
+      return sidecarSection("sidecar-tiling", "Tiling",
+        '<p class="sidecar-note">' + esc(tiling.note) + "</p>");
+    }
+    return sidecarSection("sidecar-tiling", "Tiling",
+      '<p class="sidecar-meta num">' + esc(tiling.meta) + "</p>" +
+      (tiling.note
+        ? '<p class="sidecar-note">' + esc(tiling.note) + "</p>" : ""));
+  }
+
+  function verifyHtml(verify) {
+    if (!verify.recorded) {
+      return sidecarSection("sidecar-verify", "Verify boxes",
+        '<p class="sidecar-note">' + esc(verify.note) + "</p>");
+    }
+    const rows = verify.rows.map((row) =>
+      '<details class="sidecar-row" data-decision="' + esc(row.decision) + '">' +
+      '<summary><span class="sidecar-swatch" data-decision="' +
+      esc(row.decision) + '"></span>' + esc(row.summary) + "</summary>" +
+      '<div class="sidecar-detail"><p class="num">box ' + esc(row.box_text) +
+      (row.clipped ? " · clipped to the frame" : "") + "</p>" +
+      '<p class="sidecar-reply">' + esc(row.reply_display) + "</p></div></details>"
+    ).join("");
+    return sidecarSection("sidecar-verify", "Verify boxes",
+      (verify.counts
+        ? '<p class="sidecar-meta num">' + esc(verify.counts) + "</p>" : "") +
+      (verify.note
+        ? '<p class="sidecar-note">' + esc(verify.note) + "</p>" : "") +
+      rows);
+  }
+
+  function wireFilters(frame) {
+    const classSelect = document.getElementById("sidecar-class");
+    const reasonSelect = document.getElementById("sidecar-reason");
+    const clear = document.getElementById("sidecar-clear");
+    if (classSelect) {
+      classSelect.addEventListener("change", () => {
+        sidecarFilters.class = classSelect.value;
+        loadSidecars(frame);
+      });
+    }
+    if (reasonSelect) {
+      reasonSelect.addEventListener("change", () => {
+        sidecarFilters.reason = reasonSelect.value;
+        loadSidecars(frame);
+      });
+    }
+    if (clear) {
+      clear.addEventListener("click", () => {
+        sidecarFilters = { class: "", reason: "" };
+        loadSidecars(frame);
+      });
+    }
+  }
+
+  function renderSidecars(view) {
+    const panel = document.getElementById("sidecar-panel");
+    if (!panel) return;
+    const overlay = document.getElementById("sidecar-overlay");
+    const frame = document.getElementById("preview-frame");
+    const image = document.getElementById("preview-image");
+    const canvas = view.canvas;
+    if (overlay) {
+      if (canvas) {
+        overlay.setAttribute("viewBox",
+          "0 0 " + canvas.width + " " + canvas.height);
+        overlay.setAttribute("preserveAspectRatio", "none");
+        overlay.innerHTML = tilingRects(view.tiling) + verifyRects(view.verify);
+      } else {
+        overlay.removeAttribute("viewBox");
+        overlay.innerHTML = "";
+      }
+    }
+    if (frame) {
+      frame.classList.toggle("is-unserved", !view.image.servable);
+      frame.style.aspectRatio = canvas && !view.image.servable
+        ? canvas.width + " / " + canvas.height : "";
+    }
+    if (image) {
+      if (view.image.servable) {
+        image.hidden = false;
+        image.alt = "Preview of " + view.frame;
+        if (view.image.url && image.getAttribute("src") !== view.image.url) {
+          image.src = view.image.url;
+        }
+      } else {
+        // No servable image: say so (the note below does) instead of showing
+        // a broken image, and keep the overlay on the recorded frame size.
+        image.hidden = true;
+        image.removeAttribute("src");
+      }
+    }
+    panel.innerHTML =
+      (view.image.note
+        ? '<p class="sidecar-note" id="sidecar-image-note">' +
+          esc(view.image.note) + "</p>" : "") +
+      notesHtml(view.notes) + filtersHtml(view.filters) +
+      tilingHtml(view.tiling) + verifyHtml(view.verify);
+    wireFilters(view.frame);
   }
 
   // --- Log -------------------------------------------------------------------

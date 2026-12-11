@@ -74,13 +74,14 @@ import threading
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse
 from PIL import Image, ImageDraw, ImageFont
 
-from dashboard import config, experiment_store, format as fmt
+from dashboard import config, experiment_store, format as fmt, sidecars
 from dashboard.system_probe import SystemProbe
 
 logger = logging.getLogger(__name__)
@@ -467,31 +468,35 @@ def _run_meta(run_dir: Path) -> dict:
     return payload
 
 
-def _frame_path(frame: str, run_meta: dict) -> Path:
-    """The image path of a manifest frame, from frame_index.json only.
+def _frame_image(frame: str, run_meta: dict) -> tuple[Path | None, str]:
+    """Resolve a manifest frame to its image file, or say why it cannot be.
 
     ``frame`` is a lookup key, never a path fragment: it must be listed in the
-    run's manifest and then have an entry in the frame index.
+    run's manifest and then have an entry in the frame index. Returns
+    ``(path, "")`` or ``(None, reason)``; the reason is the 404 detail the
+    preview raises.
     """
     frames = run_meta.get("frames")
     if not isinstance(frames, list) or frame not in frames:
-        raise HTTPException(
-            status_code=404,
-            detail=f"frame {frame!r} is not part of this run")
+        return None, f"frame {frame!r} is not part of this run"
     index = _read_json(Path(FRAME_INDEX_PATH))
     entries = index.get("frames") if isinstance(index, dict) else None
     if not isinstance(entries, dict):
-        raise HTTPException(
-            status_code=404, detail="frame index is unavailable")
+        return None, "frame index is unavailable"
     entry = entries.get(frame)
     if not isinstance(entry, str) or not entry:
-        raise HTTPException(
-            status_code=404,
-            detail=f"frame {frame!r} is not in the frame index")
+        return None, f"frame {frame!r} is not in the frame index"
     path = Path(entry)
     if not path.is_file():
-        raise HTTPException(
-            status_code=404, detail=f"frame {frame!r} image is missing")
+        return None, f"frame {frame!r} image is missing"
+    return path, ""
+
+
+def _frame_path(frame: str, run_meta: dict) -> Path:
+    """The image path of a manifest frame, or a 404 with the reason."""
+    path, reason = _frame_image(frame, run_meta)
+    if path is None:
+        raise HTTPException(status_code=404, detail=reason)
     return path
 
 
@@ -664,6 +669,37 @@ def api_run_preview(run_id: str, frame: str) -> Response:
             status_code=404,
             detail=f"frame {frame!r} image is unreadable") from exc
     return Response(content=png, media_type="image/png")
+
+
+@router.get("/api/experiment/runs/{run_id}/sidecars/{frame:path}")
+def api_run_sidecars(
+        run_id: str, frame: str,
+        class_: str = Query("", alias="class", max_length=200,
+                            description="only verify boxes of this class"),
+        reason: str = Query("", max_length=200,
+                            description="only verify boxes with this reason")) -> dict:
+    """The frame's tiling windows and kept/dropped verify boxes, formatted.
+
+    The read is allowlisted exactly like the preview: ``run_id`` through the
+    run-store grammar and containment, ``frame`` as a manifest lookup key.
+    The sidecars are optional artifacts, so a run without them is a 200 with
+    "not recorded" notes - never a 404 and never an empty stage.
+    """
+    run_dir = _run_dir(run_id)
+    meta = _run_meta(run_dir)
+    frames = meta.get("frames")
+    frames = frames if isinstance(frames, list) else []
+    if frame not in frames:
+        raise HTTPException(
+            status_code=404,
+            detail=f"frame {frame!r} is not part of this run")
+    image_path, _ = _frame_image(frame, meta)
+    preview_url = (f"/api/experiment/runs/{run_id}/preview/"
+                   f"{quote(frame)}") if image_path is not None else ""
+    return sidecars.build_frame_view(
+        run_id, frame, manifest_frames=frames, run_dir=run_dir,
+        image_path=image_path, preview_url=preview_url,
+        class_filter=class_, reason_filter=reason)
 
 
 # ``{run_id:path}`` so an encoded traversal ("..%2F..%2Fetc") reaches the
