@@ -15,6 +15,11 @@ object, so a concept box sitting on an existing box is that same object
 already annotated - under whatever label - and adding it again would double
 count it. The same rule dedupes new boxes against each other.
 
+A candidate whose SAM3 score is below the arm's ``min_score`` floor is
+dropped before dedupe and before the ``max_new`` cap, so the cap only ever
+spends its slots on surviving boxes. The default ``min_score`` is 0.0:
+every candidate survives, exactly the pre-floor behavior.
+
 Accepted boxes keep the client's SAM3 concept score, keep the client's
 provenance and gain ``find_all``. At most ``max_new`` boxes are added per
 frame; when more survive dedupe, the highest scores win (stable sort, so
@@ -26,12 +31,15 @@ rule E1) and never drops an existing box. Interrupts (``BaseException``) are
 not service failures and propagate.
 
 Counts are the Stage's side output on ``ctx.stage_counts["find_all"]``:
-``candidates`` (boxes the client returned), ``duplicates``, ``added``,
-``capped``, ``invalid`` (clamped away) and ``find_all_error`` (failed
-concept calls).
+``candidates`` (boxes the client returned), ``below_min_score`` (dropped by
+the score floor), ``duplicates``, ``added``, ``capped``, ``invalid``
+(clamped away) and ``find_all_error`` (failed concept calls). Every
+candidate lands in exactly one of below_min_score/invalid/duplicates/
+capped/added.
 """
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Mapping, Protocol
 
@@ -44,6 +52,9 @@ SOURCE = "find_all"
 
 # A concept box this close to a known box is that object, not a new one.
 DUPLICATE_IOU = 0.5
+
+# No score floor by default: every SAM3 candidate survives, as before.
+DEFAULT_MIN_SCORE = 0.0
 
 
 class ConceptFinder(Protocol):
@@ -70,6 +81,22 @@ def _checked_max_new(max_new: int) -> int:
     return max_new
 
 
+def _checked_min_score(min_score: float) -> float:
+    """The SAM3 score floor, validated where it is bound.
+
+    Exactly a number in [0, 1] - never a bool (``True`` would silently mean
+    a floor of 1.0), a string from a hand-edited config, or NaN (which
+    defeats every comparison and would silently keep everything).
+    """
+    if (isinstance(min_score, bool)
+            or not isinstance(min_score, (int, float))
+            or not math.isfinite(min_score)
+            or not 0.0 <= min_score <= 1.0):
+        raise ValueError(
+            f"min_score: expected a number in [0, 1], got {min_score!r}")
+    return float(min_score)
+
+
 def _checked_concepts(concepts: Mapping[str, str]) -> dict[str, str]:
     """The concept -> canonical class mapping, validated.
 
@@ -93,19 +120,22 @@ def _checked_concepts(concepts: Mapping[str, str]) -> dict[str, str]:
 
 
 def make_find_all(finder: ConceptFinder, concepts: Mapping[str, str],
-                  *, max_new: int) -> Stage:
+                  *, max_new: int, min_score: float = DEFAULT_MIN_SCORE
+                  ) -> Stage:
     """Build the ``find_all`` stage for a registry.
 
     ``concepts`` maps each SAM3 concept phrase to the canonical class its
     boxes become, in the order the client is asked; ``max_new`` caps how
-    many boxes the auditor may add to one frame.
+    many boxes the auditor may add to one frame; ``min_score`` is the SAM3
+    score floor applied before dedupe and the cap (0.0 keeps everything).
     """
     concepts = _checked_concepts(concepts)
     max_new = _checked_max_new(max_new)
+    min_score = _checked_min_score(min_score)
 
     def find_all_stage(ctx, boxes):
-        counts = {"candidates": 0, "duplicates": 0, "added": 0,
-                  "capped": 0, "invalid": 0, "find_all_error": 0}
+        counts = {"candidates": 0, "below_min_score": 0, "duplicates": 0,
+                  "added": 0, "capped": 0, "invalid": 0, "find_all_error": 0}
         candidates: list[Box] = []
         for concept, cls in concepts.items():
             try:
@@ -116,6 +146,9 @@ def make_find_all(finder: ConceptFinder, concepts: Mapping[str, str],
                 continue
             for box in found:
                 counts["candidates"] += 1
+                if box.score < min_score:
+                    counts["below_min_score"] += 1
+                    continue
                 xyxy = clamp_box(box.xyxy, ctx.image_size)
                 if xyxy[2] <= xyxy[0] or xyxy[3] <= xyxy[1]:
                     counts["invalid"] += 1

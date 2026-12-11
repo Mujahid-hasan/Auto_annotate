@@ -7,6 +7,7 @@ invalid arms early, naming the offending key and value in every error.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 # The only valid stage names, in pipeline order.
@@ -57,15 +58,25 @@ def _require_text(raw: dict, key: str) -> str:
 def _validate_params(where: str, params: dict) -> None:
     """Check the parameters this schema knows about.
 
-    Only ``conf`` is checked for now; per-stage parameter schemas arrive with
-    the stage tasks.
+    Only the score thresholds are checked here - ``conf`` (detect) and
+    ``min_score`` (find_all); the per-stage allow-list and every other
+    parameter are enforced by the registry that binds them.
     """
-    if "conf" not in params:
-        return
-    conf = params["conf"]
-    if (isinstance(conf, bool) or not isinstance(conf, (int, float))
-            or not 0.0 <= conf <= 1.0):
-        raise ValueError(f"{where}.conf: expected a number in [0, 1], got {conf!r}")
+    if "conf" in params:
+        conf = params["conf"]
+        if (isinstance(conf, bool) or not isinstance(conf, (int, float))
+                or not 0.0 <= conf <= 1.0):
+            raise ValueError(
+                f"{where}.conf: expected a number in [0, 1], got {conf!r}")
+    if "min_score" in params:
+        min_score = params["min_score"]
+        if (isinstance(min_score, bool)
+                or not isinstance(min_score, (int, float))
+                or not math.isfinite(min_score)
+                or not 0.0 <= min_score <= 1.0):
+            raise ValueError(
+                f"{where}.min_score: expected a number in [0, 1], "
+                f"got {min_score!r}")
 
 
 def _validate_stage(index: int, raw: object, arm: str) -> StageConfig:

@@ -294,6 +294,84 @@ def test_find_all_the_cap_counts_new_boxes_only():
     assert len(out) == 3
 
 
+# --- find_all: the min_score floor -----------------------------------------
+
+def test_find_all_min_score_filters_before_the_cap():
+    """A below-floor box never reaches the cap: its slot stays available."""
+    from experiment.stages.find_all import make_find_all
+
+    finder = FakeFinder({"telehandler": [
+        _box("telehandler", (0, 0, 10, 10), 0.2),
+        _box("telehandler", (20, 20, 30, 30), 0.9),
+    ]})
+    ctx = _ctx()
+
+    out = make_find_all(
+        finder, {"telehandler": "telehandler"}, max_new=1,
+        min_score=0.85)(ctx, [])
+
+    assert [box.score for box in out] == [0.9]
+    assert ctx.stage_counts["find_all"]["candidates"] == 2
+    assert ctx.stage_counts["find_all"]["below_min_score"] == 1
+    assert ctx.stage_counts["find_all"]["capped"] == 0
+
+
+def test_find_all_min_score_filters_before_dedupe():
+    """A below-floor box is gone before coverage is checked."""
+    from experiment.stages.find_all import make_find_all
+
+    existing = [_box("telehandler", (0, 0, 100, 100))]
+    finder = FakeFinder(
+        {"telehandler": [_box("telehandler", (0, 0, 100, 100), 0.2)]})
+    ctx = _ctx()
+
+    out = make_find_all(
+        finder, {"telehandler": "telehandler"}, max_new=5,
+        min_score=0.85)(ctx, existing)
+
+    assert out == existing
+    assert ctx.stage_counts["find_all"]["duplicates"] == 0
+
+
+@pytest.mark.parametrize("floor", [None, 0.0])
+def test_find_all_min_score_default_keeps_every_candidate(floor):
+    from experiment.stages.find_all import make_find_all
+
+    finder = FakeFinder({"telehandler": [
+        _box("telehandler", (0, 0, 10, 10), 0.0),
+        _box("telehandler", (20, 20, 30, 30), 0.5),
+    ]})
+    kwargs = {} if floor is None else {"min_score": floor}
+
+    out = make_find_all(
+        finder, {"telehandler": "telehandler"}, max_new=5,
+        **kwargs)(_ctx(), [])
+
+    assert [box.score for box in out] == [0.5, 0.0]
+
+
+def test_find_all_min_score_keeps_a_box_at_the_floor():
+    from experiment.stages.find_all import make_find_all
+
+    finder = FakeFinder(
+        {"telehandler": [_box("telehandler", (0, 0, 10, 10), 0.85)]})
+
+    out = make_find_all(
+        finder, {"telehandler": "telehandler"}, max_new=5,
+        min_score=0.85)(_ctx(), [])
+
+    assert len(out) == 1
+
+
+@pytest.mark.parametrize("bad", [-0.1, 1.1, True, "0.85", float("nan")])
+def test_find_all_rejects_a_bad_min_score(bad):
+    from experiment.stages.find_all import make_find_all
+
+    with pytest.raises(ValueError, match="min_score"):
+        make_find_all(FakeFinder(), {"telehandler": "telehandler"},
+                      max_new=1, min_score=bad)
+
+
 # --- find_all: failures and counts ------------------------------------------
 
 def test_find_all_counts_a_service_error_and_keeps_searching():
@@ -353,7 +431,7 @@ def test_find_all_counts_exist_with_no_boxes():
         FakeFinder(), {"telehandler": "telehandler"}, max_new=1)(ctx, [])
 
     assert ctx.stage_counts["find_all"] == {
-        "candidates": 0, "duplicates": 0, "added": 0,
+        "candidates": 0, "below_min_score": 0, "duplicates": 0, "added": 0,
         "capped": 0, "invalid": 0, "find_all_error": 0}
 
 

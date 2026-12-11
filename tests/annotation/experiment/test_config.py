@@ -17,6 +17,7 @@ from conftest import REPO
 sys.path.insert(0, str(REPO / "scripts" / "annotation"))
 
 A1_CONFIG = REPO / "configs" / "experiments" / "a1_detector.json"
+A4_CONFIG = REPO / "configs" / "experiments" / "a4_find_all.json"
 
 
 def _valid_raw():
@@ -130,6 +131,17 @@ def test_negative_conf_is_rejected():
     message = _rejection(raw, "stages[1].params.conf")
 
     assert "-0.1" in message
+
+
+def test_out_of_range_min_score_is_rejected():
+    raw = json.loads(A4_CONFIG.read_text(encoding="utf-8"))
+    find_all = next(
+        stage for stage in raw["stages"] if stage["stage"] == "find_all")
+    find_all["params"]["min_score"] = 1.5
+
+    message = _rejection(raw, "min_score")
+
+    assert "1.5" in message
 
 
 def test_empty_service_is_rejected():

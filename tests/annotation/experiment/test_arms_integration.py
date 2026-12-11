@@ -103,8 +103,9 @@ class FakeSam3:
         origin = 100.0 + 50.0 * self._find_all_calls
         # The real client's Box.cls is the concept text verbatim; the stage
         # is the one that maps it to the arm's canonical class.
+        # Above A4's min_score floor (0.85): the stage must still add it.
         return [_box(concept, (origin, origin, origin + 80, origin + 80),
-                     score=0.6, sources=("find_all",))]
+                     score=0.9, sources=("find_all",))]
 
 
 class FakeVerifier:
@@ -270,8 +271,8 @@ def _check_stage_counts(stage, counts):
         assert counts["accepted"] > 0
     elif stage == "find_all":
         assert counts["candidates"] == (
-            counts["invalid"] + counts["duplicates"] + counts["capped"]
-            + counts["added"])
+            counts["below_min_score"] + counts["invalid"]
+            + counts["duplicates"] + counts["capped"] + counts["added"])
         assert count_out == count_in + counts["added"]
         assert counts["added"] > 0
     elif stage == "track":

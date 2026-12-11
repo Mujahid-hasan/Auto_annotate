@@ -32,8 +32,8 @@ size/overlap configure ``detect`` (the ``tile`` entry itself is an
 explicit passthrough - see :func:`_tile_stage`); ``detect.conf`` is the
 detector score floor; ``nms.iou``, ``fuse.rule``/``fuse.iou``,
 ``track.iou``/``track.min_cc``/``track.require_anchor``,
-``verify.pad``/``verify.specs`` and ``find_all.concepts``/``max_new``
-bind the rest. ``STAGE_PARAMS`` is the complete allow-list per stage: an
+``verify.pad``/``verify.specs`` and ``find_all.concepts``/``max_new``/
+``find_all.min_score`` bind the rest. ``STAGE_PARAMS`` is the complete allow-list per stage: an
 arm config is the pre-registered contract, so a key no builder consumes
 (a typo like ``ioul``) is rejected here instead of silently falling back
 to a default.
@@ -47,7 +47,7 @@ from ..config import ArmConfig, StageConfig
 from ..services.detector import CANONICAL_MAP
 from ..stages import Box, FrameContext, Stage
 from ..stages.detect import DEFAULT_CONF, make_detect
-from ..stages.find_all import make_find_all
+from ..stages.find_all import DEFAULT_MIN_SCORE, make_find_all
 from ..stages.fuse import DEFAULT_IOU as FUSE_IOU
 from ..stages.fuse import make_fuse
 from ..stages.nms import DEFAULT_IOU as NMS_IOU
@@ -80,7 +80,7 @@ STAGE_PARAMS: dict[str, frozenset[str]] = {
     "nms": frozenset({"iou"}),
     "tighten": frozenset(),
     "verify": frozenset({"specs", "pad", "protect_score"}),
-    "find_all": frozenset({"concepts", "max_new"}),
+    "find_all": frozenset({"concepts", "max_new", "min_score"}),
     "track": frozenset({"iou", "min_cc", "require_anchor"}),
     "fuse": frozenset({"rule", "iou"}),
 }
@@ -232,7 +232,8 @@ def _build_stage(stage: StageConfig, config: ArmConfig,
                     f"arm {arm}: stage 'find_all' needs params.{key}")
         return make_find_all(
             _service(stage, services, arm), params["concepts"],
-            max_new=params["max_new"])
+            max_new=params["max_new"],
+            min_score=params.get("min_score", DEFAULT_MIN_SCORE))
     if name == "track":
         warper = services[WARPER] if WARPER in services else ecc_warper
         return make_track(
