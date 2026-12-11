@@ -1,6 +1,6 @@
 {
   "updated_at": "2026-12-10T00:00:00Z",
-  "headline": "G2 held - A1/A3 pilots measured at 640 tiling; A4 blocked on SAM3 generation frames",
+  "headline": "G2 held - A4 find_all pilot measured: recall +.011 but precision -.114 (net F1 loss)",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
@@ -44,7 +44,7 @@
     {"id": "6.2", "title": "System probe + formatters", "status": "done", "note": "single SystemProbe (MiB), NVML lifecycle, fmt_* single source, live accuracy test skip-marked; 2 review rounds"},
     {"id": "6.3", "title": "Experiment API router", "status": "done", "note": "8 endpoints, SSE with done event, containment allowlist + frame_index only, bounded cached preview; 33 tests, 2 review rounds"},
     {"id": "6.4", "title": "Dashboard pages", "status": "done", "note": "P1/P2/P3 pages + API display strings, hermetic browser check; 3 review rounds"},
-    {"id": "7.1", "title": "Pilot dry run (A1)", "status": "current", "note": "A1@640 R .725; A3 tuned verify P .824 R .692 F1 .752 (VLM calls -77%); A4 blocked - SAM3 generation holds no pilot frame; G2 held"},
+    {"id": "7.1", "title": "Pilot dry run (A1)", "status": "current", "note": "A1@640 F1 .752; A3 tuned verify F1 .752 (VLM -77%); A4 find_all R .736 P .667 F1 .700 - 50 added boxes 10 TP/40 FP, max_new=5 cap; G2 held"},
     {"id": "7.2", "title": "Sealed run (all arms)", "status": "todo", "note": "single-shot, explicit go-ahead, hash predictions"},
     {"id": "7.3", "title": "Score and decide", "status": "todo", "note": "DECISION.md, gate G4 re-derivation"},
     {"id": "7.4", "title": "Closeout", "status": "todo", "note": "CONTEXT.md, ADR, handoff"}
