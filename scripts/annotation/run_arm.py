@@ -18,6 +18,11 @@ probe.
 
 ``summary.json`` follows the run store schema: ``exit_status`` is the
 symbolic outcome ("ok" | "failed") and ``exit_code`` the process exit code.
+
+Beside the required artifacts the runner also feeds the optional stage
+provenance sidecars (``verify_boxes.jsonl``, ``tiles.jsonl``): each frame is
+flushed in a ``finally``, so a crash keeps what the stages already recorded.
+They are additive - ``predictions.jsonl`` is unchanged by them.
 """
 from __future__ import annotations
 
@@ -40,7 +45,8 @@ from typing import Callable, Mapping, Sequence
 
 from experiment.config import ArmConfig, StageConfig, validate_arm_config
 from experiment.record import (
-    RUN_ID_PATTERN, RUN_SCHEMA_VERSION, RunExistsError, RunStore)
+    RUN_ID_PATTERN, RUN_SCHEMA_VERSION, ProvenanceRecorder, RunExistsError,
+    RunStore)
 from experiment.stages import Box, FrameContext, Stage
 from experiment.stats import SamplerThread, SystemClock, iso_z
 from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
@@ -573,6 +579,10 @@ def run_arm(
         "host": platform.node() or "unknown",
     })
 
+    # Optional sidecars (verify_boxes.jsonl, tiles.jsonl): the stages record
+    # through the frame context, the loop below flushes each frame in a
+    # finally so a crash keeps everything already recorded.
+    provenance = ProvenanceRecorder(store.run_dir)
     events = _Events(store, clock)
     events.emit(
         "info", None,
@@ -598,7 +608,7 @@ def run_arm(
             image_size = (size_probe or _image_size)(frame.path)
             context = FrameContext(
                 frame.path, image_size, plan.config.arm, plan.config.seed,
-                services)
+                services, provenance=provenance)
             frame_started = clock.monotonic()
             if sampler is not None:
                 sampler.set_frame(
@@ -608,10 +618,14 @@ def run_arm(
                     # runs without a thread here, so the row is deterministic.
                     sampler._tick()
                     peak_vram = max(peak_vram, _drain(sampler, store))
-            boxes, timing, counts = run_frame(
-                context, plan.config.stages, registry, clock,
-                on_stage=_stage_notifier(
-                    sampler, index, len(plan.frames)))
+            provenance.begin_frame(frame.name)
+            try:
+                boxes, timing, counts = run_frame(
+                    context, plan.config.stages, registry, clock,
+                    on_stage=_stage_notifier(
+                        sampler, index, len(plan.frames)))
+            finally:
+                provenance.flush_frame()
             store.append_prediction({
                 "frame": frame.name,
                 "arm": plan.config.arm,

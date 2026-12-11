@@ -17,6 +17,13 @@ Merging is plain concatenation in tile order, then detector order:
 overlaps between neighbouring tiles are expected and the ``nms`` stage
 removes them. The cropper is injected (tests pass a fake that writes
 nothing), and every box keeps the detector's class, score and sources.
+
+The window plan actually used is the tiling provenance: when the context
+carries a provenance sink, one ``tiles.jsonl`` row per frame records the
+frame size, the tile size/overlap and every ``[x, y, w, h]`` window. The
+``tile`` DAG entry is an explicit passthrough (a tile is not a Box), so
+detect - the stage that plans and consumes the windows - is where the plan
+is recorded.
 """
 from __future__ import annotations
 
@@ -69,7 +76,14 @@ def make_detect(detector: Detector, cropper: Cropper, *,
     def detect_stage(ctx, _boxes):
         found: list[Box] = []
         below_conf = 0
-        for tile in tile_windows(ctx.image_size, tile_size, overlap):
+        windows = tile_windows(ctx.image_size, tile_size, overlap)
+        if ctx.provenance is not None:
+            ctx.provenance.record_tiles(
+                image_size=ctx.image_size, tile_size=tile_size,
+                overlap=overlap,
+                windows=[(x0, y0, x1 - x0, y1 - y0)
+                         for x0, y0, x1, y1 in windows])
+        for tile in windows:
             tile_path = cropper(ctx.frame_path, tile)
             for box in detector.detect(tile_path):
                 if box.score < conf:

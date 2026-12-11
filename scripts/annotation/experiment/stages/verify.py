@@ -37,9 +37,15 @@ would buy nothing the client's path API does not already do).
 
 Counts are the Stage's side output on ``ctx.stage_counts["verify"]``:
 ``accepted``, ``rejected``, ``verify_error`` and ``no_spec``.
+
+When the context carries a provenance sink, every evaluated box is also
+recorded there (``verify_boxes.jsonl``): class, box, score, kept/dropped,
+the reason and a bounded excerpt of the reply. Recording never changes what
+the stage returns.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping, Protocol, Sequence
@@ -155,6 +161,20 @@ def _tagged(sources: tuple[str, ...], source: str) -> tuple[str, ...]:
     return sources + (source,)
 
 
+def _answers_text(answers: Mapping[str, bool | str]) -> str:
+    """The parsed reply as one line; the provenance sink bounds its length."""
+    return json.dumps(dict(answers), sort_keys=True, default=str)
+
+
+def _record(ctx, box: Box, decision: str, reason: str,
+            reply: str = "") -> None:
+    """Record one box decision when the context has a provenance sink."""
+    if ctx.provenance is not None:
+        ctx.provenance.record_verify(
+            cls=box.cls, xyxy=box.xyxy, score=box.score,
+            decision=decision, reason=reason, reply=reply)
+
+
 def _text_keys(rule: dict) -> tuple[str, ...]:
     """The non-boolean questions this rule actually reads."""
     if "veto_tips" in rule or "allowed_tips" in rule:
@@ -247,12 +267,14 @@ def make_verify(
             spec = specs.get(box.cls)
             if spec is None:
                 counts["no_spec"] += 1
+                _record(ctx, box, "kept", "no_spec")
                 kept.append(box)
                 continue
             if protect_score is not None and box.score >= protect_score:
                 # A confident box is kept without asking the VLM. The tag
                 # says so, so no consumer mistakes it for a verified box.
                 counts["skipped"] += 1
+                _record(ctx, box, "kept", "score_gate")
                 kept.append(Box(
                     box.cls, box.xyxy, box.score,
                     _tagged(box.sources, SKIPPED_SOURCE)))
@@ -263,9 +285,11 @@ def make_verify(
                     feature_rules.feature_prompt(spec.question),
                     feature_rules.feature_keys(spec.rule),
                     text_keys=_text_keys(spec.rule))
-            except Exception:
+            except Exception as exc:
                 # Accounted for below; the box itself is kept unchanged.
                 counts["verify_error"] += 1
+                _record(ctx, box, "kept", "verify_error",
+                        f"{type(exc).__name__}: {exc}")
                 kept.append(box)
                 continue
             answers = dict(answers)
@@ -273,18 +297,25 @@ def make_verify(
             if verdict is None:
                 # Nothing usable parsed: not a no, so it is an error.
                 counts["verify_error"] += 1
+                _record(ctx, box, "kept", "verify_error",
+                        _answers_text(answers))
                 kept.append(box)
             elif verdict:
                 counts["accepted"] += 1
+                _record(ctx, box, "kept", "yes", _answers_text(answers))
                 kept.append(Box(
                     box.cls, box.xyxy, box.score,
                     _tagged(box.sources, VERIFIED_SOURCE)))
             elif _clear_negative(answers, spec.rule):
                 counts["rejected"] += 1
+                _record(ctx, box, "dropped", "clear_negative",
+                        _answers_text(answers))
             else:
                 # The no rests on a question the model never answered:
                 # keep the box and make the ambiguity visible.
                 counts["ambiguous"] += 1
+                _record(ctx, box, "kept", "ambiguous",
+                        _answers_text(answers))
                 kept.append(box)
         ctx.stage_counts["verify"] = counts
         return kept

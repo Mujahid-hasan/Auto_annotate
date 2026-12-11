@@ -754,6 +754,88 @@ def test_predictions_are_deterministic_across_runs(tmp_path, bench):
         second.run_dir / "predictions.jsonl").read_bytes()
 
 
+# --- Stage provenance sidecars --------------------------------------------
+
+def _verify_arm(tmp_path):
+    """The toy arm plus a verify entry, so a recording stage can run."""
+    return _write_arm(tmp_path, {
+        **ARM,
+        "stages": [
+            {"stage": "detect", "service": "fake", "params": {"conf": 0.25}},
+            {"stage": "verify", "service": "fake", "params": {}},
+            {"stage": "fuse", "params": {"rule": "all"}},
+        ],
+    })
+
+
+def test_no_sidecars_when_no_stage_records(tmp_path, bench):
+    result = _run(tmp_path, bench)
+
+    assert not (result.run_dir / "verify_boxes.jsonl").exists()
+    assert not (result.run_dir / "tiles.jsonl").exists()
+
+
+def test_a_recording_stage_writes_its_sidecar_without_changing_predictions(
+        tmp_path, bench):
+    from run_arm import Box
+
+    frames_file = tmp_path / "frames.txt"
+    frames_file.write_text(f"{bench.pilot[0]}\n", encoding="utf-8")
+    arm = _verify_arm(tmp_path)
+
+    def _plain(ctx, boxes):
+        return [Box("person", (1.0, 2.0, 3.0, 4.0), 0.9, ("detect",))]
+
+    def _recording(ctx, boxes):
+        ctx.provenance.record_verify(
+            cls="person", xyxy=(1.0, 2.0, 3.0, 4.0), score=0.9,
+            decision="kept", reason="yes", reply='{"boom": true}')
+        return _plain(ctx, boxes)
+
+    plain = _run(
+        tmp_path, bench, arm=arm, frames_file=frames_file,
+        registry={"detect": _detect, "verify": _plain, "fuse": _fuse},
+        out_root=tmp_path / "runs_plain")
+    recorded = _run(
+        tmp_path, bench, arm=arm, frames_file=frames_file,
+        registry={"detect": _detect, "verify": _recording, "fuse": _fuse},
+        out_root=tmp_path / "runs_recorded")
+
+    assert (plain.run_dir / "predictions.jsonl").read_bytes() == (
+        recorded.run_dir / "predictions.jsonl").read_bytes()
+    assert not (plain.run_dir / "verify_boxes.jsonl").exists()
+    assert _jsonl(recorded.run_dir / "verify_boxes.jsonl") == [{
+        "frame": bench.pilot[0],
+        "class": "person",
+        "box_xyxy": [1.0, 2.0, 3.0, 4.0],
+        "score": 0.9,
+        "decision": "kept",
+        "reason": "yes",
+        "reply": '{"boom": true}',
+    }]
+
+
+def test_a_failing_frame_still_flushes_its_recorded_rows(tmp_path, bench):
+    frames_file = tmp_path / "frames.txt"
+    frames_file.write_text(f"{bench.pilot[0]}\n", encoding="utf-8")
+    arm = _verify_arm(tmp_path)
+
+    def _record_then_fail(ctx, boxes):
+        ctx.provenance.record_verify(
+            cls="person", xyxy=(1.0, 2.0, 3.0, 4.0), score=0.9,
+            decision="kept", reason="yes")
+        raise RuntimeError("vlm exploded")
+
+    result = _run(
+        tmp_path, bench, arm=arm, frames_file=frames_file,
+        registry={"detect": _detect, "verify": _record_then_fail,
+                  "fuse": _fuse})
+
+    assert result.exit_status == "failed"
+    rows = _jsonl(result.run_dir / "verify_boxes.jsonl")
+    assert [row["reason"] for row in rows] == ["yes"]
+
+
 def test_box_record_uses_the_fixed_serialization_mapping():
     from experiment.record import BOX_FIELDS
     from run_arm import Box, box_to_record

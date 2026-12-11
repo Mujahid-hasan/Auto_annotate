@@ -7,6 +7,17 @@ at the end with an atomic replace. Every artifact is validated against the
 schema constants below before it is written and serialized as canonical JSON
 (``sort_keys=True``) with ``\\n`` line endings, so a run directory is
 byte-deterministic on Windows and safe to hash.
+
+Two OPTIONAL sidecars sit beside those required artifacts:
+``verify_boxes.jsonl`` (one row per box the verify stage evaluated) and
+``tiles.jsonl`` (one row per frame the detect stage tiled). They are written
+by the stages through :class:`ProvenanceRecorder`, buffered per frame and
+flushed per frame, so a crash keeps every completed frame. They are additive:
+``predictions.jsonl`` still keeps only surviving boxes, an old run simply
+lacks them, and a reader must treat a missing sidecar as "not recorded",
+never as an empty stage. Their schemas are the constants and validators
+below (``VERIFY_ROW_FIELDS`` / ``TILE_ROW_FIELDS``); see
+``docs/experiments/run-sidecars.md`` for the contract.
 """
 from __future__ import annotations
 
@@ -63,6 +74,31 @@ EXIT_STATUSES = ("ok", "failed")
 
 # The append-only streams created with the run; summary.json is final.
 STREAMS = ("predictions.jsonl", "stats.jsonl", "events.jsonl")
+
+# --- Optional stage-provenance sidecars -------------------------------------
+# Additive artifacts written by the stages through ProvenanceRecorder. They
+# are not part of STREAMS: an old run lacks them, and a run that never ran a
+# recording stage never creates them (a missing file means "not recorded").
+
+VERIFY_SIDECAR = "verify_boxes.jsonl"
+TILES_SIDECAR = "tiles.jsonl"
+SIDECARS = (VERIFY_SIDECAR, TILES_SIDECAR)
+
+# verify_boxes.jsonl: one row per box the verify stage evaluated. reply is a
+# bounded, image-free excerpt (at most REPLY_MAX_CHARS): the parsed VLM
+# answers as canonical JSON, the error text for verify_error, or "" when the
+# VLM was never asked (score_gate, no_spec).
+VERIFY_ROW_FIELDS = (
+    "frame", "class", "box_xyxy", "score", "decision", "reason", "reply")
+VERIFY_DECISIONS = ("kept", "dropped")
+VERIFY_REASONS = (
+    "score_gate", "clear_negative", "ambiguous", "verify_error", "no_spec",
+    "yes")
+REPLY_MAX_CHARS = 200
+
+# tiles.jsonl: one row per frame the detect stage tiled. windows is the
+# [x, y, w, h] list in frame pixels, row by row, top-left first.
+TILE_ROW_FIELDS = ("frame", "image_size", "tile_size", "overlap", "windows")
 
 
 class RunExistsError(Exception):
@@ -265,6 +301,62 @@ def validate_summary(summary: dict) -> dict:
             "expected one of " + ", ".join(EXIT_STATUSES))
     _integer("summary.json.exit_code", summary["exit_code"])
     return summary
+
+
+def validate_verify_row(row: dict) -> dict:
+    """Validate one optional verify_boxes.jsonl provenance row."""
+    _object("verify_boxes", row, VERIFY_ROW_FIELDS)
+    _text("verify_boxes.frame", row["frame"])
+    _text("verify_boxes.class", row["class"])
+    xyxy = _list("verify_boxes.box_xyxy", row["box_xyxy"])
+    if len(xyxy) != 4:
+        raise ValueError(
+            f"verify_boxes.box_xyxy: expected 4 numbers, got {len(xyxy)}")
+    for axis, value in enumerate(xyxy):
+        _number(f"verify_boxes.box_xyxy[{axis}]", value)
+    _number("verify_boxes.score", row["score"], minimum=0.0, maximum=1.0)
+    decision = _text("verify_boxes.decision", row["decision"])
+    if decision not in VERIFY_DECISIONS:
+        raise ValueError(
+            f"verify_boxes.decision: unknown decision {decision!r}; "
+            "expected one of " + ", ".join(VERIFY_DECISIONS))
+    reason = _text("verify_boxes.reason", row["reason"])
+    if reason not in VERIFY_REASONS:
+        raise ValueError(
+            f"verify_boxes.reason: unknown reason {reason!r}; "
+            "expected one of " + ", ".join(VERIFY_REASONS))
+    reply = _text("verify_boxes.reply", row["reply"])
+    if len(reply) > REPLY_MAX_CHARS:
+        raise ValueError(
+            f"verify_boxes.reply: expected at most {REPLY_MAX_CHARS} chars, "
+            f"got {len(reply)}")
+    return row
+
+
+def validate_tile_row(row: dict) -> dict:
+    """Validate one optional tiles.jsonl provenance row."""
+    _object("tiles", row, TILE_ROW_FIELDS)
+    _text("tiles.frame", row["frame"])
+    size = _list("tiles.image_size", row["image_size"])
+    if len(size) != 2:
+        raise ValueError(
+            f"tiles.image_size: expected (width, height), got {size!r}")
+    for axis, value in enumerate(size):
+        _integer(f"tiles.image_size[{axis}]", value, minimum=1)
+    _integer("tiles.tile_size", row["tile_size"], minimum=1)
+    overlap = _number("tiles.overlap", row["overlap"], minimum=0.0)
+    if overlap >= 1.0:
+        raise ValueError(
+            f"tiles.overlap: expected a fraction in [0, 1), got {overlap!r}")
+    for index, window in enumerate(_list("tiles.windows", row["windows"])):
+        where = f"tiles.windows[{index}]"
+        if not isinstance(window, list) or len(window) != 4:
+            raise ValueError(
+                f"{where}: expected [x, y, w, h], got {window!r}")
+        for axis, value in enumerate(window):
+            _integer(f"{where}[{axis}]", value,
+                     minimum=1 if axis >= 2 else 0)
+    return row
 
 
 # --- Writing ----------------------------------------------------------------
@@ -499,3 +591,90 @@ class RunStore:
             raise RuntimeError(f"{final}: summary was already written")
         _write_json_atomic(final, summary)
         self._summary_written = True
+
+
+class ProvenanceRecorder:
+    """Optional per-stage provenance sidecars, buffered per frame.
+
+    A stage records through the frame context (``record_verify`` /
+    ``record_tiles``); the runner opens a frame with :meth:`begin_frame` and
+    flushes it with :meth:`flush_frame` in a ``finally`` block. Rows are
+    buffered until the flush, so a crash keeps every completed frame and the
+    rows of the frame that failed - at most the current frame is lost.
+
+    Each sidecar is created on its first row: a run that never ran a
+    recording stage has no such file, and a reader treats a missing file as
+    "not recorded". Like :class:`RunStore`, the recorder assumes one writer
+    thread or process per run.
+    """
+
+    def __init__(self, run_dir: Path | str):
+        self.run_dir = Path(run_dir)
+        self._frame: str | None = None
+        self._rows: dict[str, list[dict]] = {name: [] for name in SIDECARS}
+
+    @property
+    def frame(self) -> str | None:
+        """The frame currently open for recording, or None."""
+        return self._frame
+
+    def begin_frame(self, frame: str) -> None:
+        """Open one frame; its rows are buffered until ``flush_frame``."""
+        _text("provenance.frame", frame)
+        if self._frame is not None:
+            raise RuntimeError(
+                f"provenance: frame {self._frame!r} was never flushed")
+        self._frame = frame
+
+    def _current_frame(self) -> str:
+        if self._frame is None:
+            raise RuntimeError(
+                "provenance: no frame is open; call begin_frame first")
+        return self._frame
+
+    def record_verify(self, *, cls: str, xyxy, score: float,
+                      decision: str, reason: str, reply: str = "") -> None:
+        """Buffer one verify_boxes.jsonl row for the open frame.
+
+        ``reply`` is bounded here, not by the caller: at most
+        ``REPLY_MAX_CHARS`` characters are kept.
+        """
+        row = {
+            "frame": self._current_frame(),
+            "class": cls,
+            "box_xyxy": list(xyxy),
+            "score": score,
+            "decision": decision,
+            "reason": reason,
+            "reply": reply[:REPLY_MAX_CHARS] if isinstance(reply, str)
+            else reply,
+        }
+        validate_verify_row(row)
+        self._rows[VERIFY_SIDECAR].append(row)
+
+    def record_tiles(self, *, image_size, tile_size: int, overlap: float,
+                     windows) -> None:
+        """Buffer one tiles.jsonl row for the open frame."""
+        row = {
+            "frame": self._current_frame(),
+            "image_size": list(image_size),
+            "tile_size": tile_size,
+            "overlap": overlap,
+            "windows": [list(window) for window in windows],
+        }
+        validate_tile_row(row)
+        self._rows[TILES_SIDECAR].append(row)
+
+    def flush_frame(self) -> None:
+        """Append the open frame's buffered rows to the sidecars, then clear.
+
+        A no-op when no frame is open. Files are created lazily, so a frame
+        that recorded nothing writes nothing.
+        """
+        if self._frame is None:
+            return
+        for name, rows in self._rows.items():
+            for row in rows:
+                _append_line(self.run_dir / name, row)
+            rows.clear()
+        self._frame = None
