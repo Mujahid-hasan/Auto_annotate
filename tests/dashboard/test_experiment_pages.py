@@ -56,10 +56,23 @@ def test_experiment_page_allowlist_is_server_side_only():
     assert served.path == config.DASHBOARD_DIR / "experiment_pages" / "experiment.html"
 
 
-def test_experiment_pages_are_not_operator_console_navigation():
-    """They are experiment views, deliberately outside the console nav."""
-    # routes.py is the operator console's manifest and not part of this task's
-    # commit: a checkout without it skips this assertion instead of failing.
+def test_experiment_pages_are_in_the_navigation():
+    """The experiment views are reachable from the rail, without internal names."""
     routes = pytest.importorskip("dashboard.routes")
-    assert not any(page["route"].startswith("/experiment")
-                   for page in routes.PAGES)
+    nav = {page["route"]: page for page in routes.NAV_PAGES}
+    assert nav["/experiment"]["title"] == "Experiment runs"
+    assert nav["/experiment/compare"]["title"] == "Compare arms"
+    assert nav["/experiment"]["group"] == nav["/experiment/compare"]["group"]
+    # The run detail needs a run id: routed, but reached by clicking a run.
+    assert "/experiment/run" in routes.PAGE_FILES
+    assert "/experiment/run" not in nav
+    for page in nav.values():
+        assert "P1" not in page["title"] and "P2" not in page["title"]
+        assert "P3" not in page["title"]
+
+
+def test_run_detail_page_renders_without_a_run_id():
+    """No run id is an honest empty state, not an error page."""
+    response = client.get("/experiment/run")
+    assert response.status_code == 200
+    assert 'data-page="experiment-run"' in response.text

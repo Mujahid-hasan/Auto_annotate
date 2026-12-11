@@ -81,7 +81,7 @@ from fastapi.responses import Response
 from fastapi.sse import EventSourceResponse
 from PIL import Image, ImageDraw, ImageFont
 
-from dashboard import config, experiment_store, format as fmt, sidecars
+from dashboard import config, experiment_store, format as fmt, outcomes, sidecars
 from dashboard.system_probe import SystemProbe
 
 logger = logging.getLogger(__name__)
@@ -92,6 +92,18 @@ OUT_ROOT = config.REPORTS / "experiments"
 GOLD_DIR = config.REPORTS / "annotation" / "gold_set"
 FRAME_INDEX_PATH = GOLD_DIR / "frame_index.json"
 GOLD_REFERENCES_PATH = GOLD_DIR / "gold_references.json"
+# Box outcomes (dashboard/outcomes.py) read the human labels themselves; both
+# files are read-only inputs and are never written back.
+GOLD_ANNOTATION_PATH = GOLD_DIR / "gold_annotation.json"
+GOLD_MANIFEST_PATH = GOLD_DIR / "gold_manifest.json"
+# The VLM checker definitions shown in the run page's panel. Fixed file names:
+# no request input ever reaches this path.
+DISCRIMINATOR_DIR = config.REPO / "configs"
+DISCRIMINATOR_FILES = (
+    ("person", "Person", "discriminators_person.yaml"),
+    ("telehandler", "Telehandler", "discriminators_telehandler.yaml"),
+    ("mixer", "Mixer", "discriminators_mixer.yaml"),
+)
 
 # Mirrors scripts/annotation/experiment/record.py RUN_ID_PATTERN: the writer
 # and the reader accept the same run-id grammar.
@@ -395,6 +407,66 @@ def _summary_display(summary: dict) -> dict:
     }
 
 
+def _score_counts_display(results: object) -> dict:
+    """Summed per-class TP/FP/FN from results.json, formatted once.
+
+    A run without scored results (still running, or not scored) shows the em
+    dash: the counts are evidence, never a zero.
+    """
+    per_class = results.get("per_class") if isinstance(results, dict) else None
+    totals = {"tp": 0, "fp": 0, "fn": 0}
+    counted = False
+    if isinstance(per_class, dict):
+        for metrics in per_class.values():
+            if not isinstance(metrics, dict):
+                continue
+            for key in totals:
+                value = _finite(metrics.get(key))
+                if value is not None and value.is_integer() and value >= 0:
+                    totals[key] += int(value)
+                    counted = True
+    if not counted:
+        return {"tp": DASH, "fp": DASH, "fn": DASH, "text": DASH}
+    return {
+        **{key: str(value) for key, value in totals.items()},
+        "text": f"TP {totals['tp']} · FP {totals['fp']} · FN {totals['fn']}",
+    }
+
+
+# Human names for the pre-registered gating bars (scripts/annotation/decide.py
+# GATING_BARS; B6 is cost, recorded but never gated). The experiment pages never
+# show a bare "B1": the id stays for traceability, the name says what it means.
+BAR_INFO = {
+    "B1": ("Recall per class",
+           "share of the real boxes the pipeline found (proposer side: tiling "
+           "coverage, detector threshold, clustering)."),
+    "B2": ("Precision per class",
+           "share of the reported boxes that are real (verifier side: the "
+           "checker must reject false boxes)."),
+    "B3": ("Overall F1",
+           "pooled quality over both sides; the bar is a micro-F1 of at least "
+           "0.82."),
+    "B5": ("Box tightness",
+           "predicted boxes sit close to the real object size."),
+    "B6": ("Cost",
+           "recorded, never gated: GPU seconds per frame rank the arms that "
+           "pass."),
+}
+
+
+def _bar_entry(name: str, bar: dict) -> dict:
+    human, explainer = BAR_INFO.get(name, (name, ""))
+    passed = bar.get("pass") is True
+    return {
+        "id": name,
+        "name": human,
+        "label": f"{name} - {human}" if human != name else name,
+        "explainer": explainer,
+        "pass": passed,
+        "text": "PASS" if passed else "FAIL",
+    }
+
+
 def _compare_display(row: dict) -> dict:
     """The P3 table cells and recall bars, formatted once."""
     per_class = row.get("per_class")
@@ -427,8 +499,7 @@ def _compare_display(row: dict) -> dict:
                    "f1": _pct(metrics.get("f1"))}
             for name, metrics in per_class.items() if isinstance(metrics, dict)
         },
-        "bars": [{"name": name, "pass": (bar or {}).get("pass") is True,
-                  "text": f"{name} {'PASS' if (bar or {}).get('pass') is True else 'FAIL'}"}
+        "bars": [_bar_entry(name, bar)
                  for name, bar in sorted(bars.items()) if isinstance(bar, dict)],
     }
 
@@ -702,6 +773,122 @@ def api_run_sidecars(
         class_filter=class_, reason_filter=reason)
 
 
+@router.get("/api/experiment/runs/{run_id}/outcomes/{frame:path}")
+def api_run_outcomes(
+        run_id: str, frame: str,
+        class_: str = Query("", alias="class", max_length=200,
+                            description="only boxes of this class"),
+        reason: str = Query("", max_length=200,
+                            description="only boxes with this verify reason")) -> dict:
+    """Per-box outcomes for one frame: TP/FP against gold, plus missed gold.
+
+    The read is allowlisted like the sidecar view: ``run_id`` through the run
+    store grammar and containment, ``frame`` as a manifest lookup key. Gold
+    labels are module settings (tests redirect them), never request input, so
+    no browser value can reach a gold path and nothing is ever written there.
+    """
+    run_dir = _run_dir(run_id)
+    meta = _run_meta(run_dir)
+    frames = meta.get("frames")
+    frames = frames if isinstance(frames, list) else []
+    if frame not in frames:
+        raise HTTPException(
+            status_code=404,
+            detail=f"frame {frame!r} is not part of this run")
+    sidecar_read = sidecars.load_run_sidecars(run_dir)
+    verify_rows = sidecar_read.verify_by_frame.get(frame, [])
+    gold = outcomes.gold_from_payloads(
+        _read_json(Path(GOLD_ANNOTATION_PATH)),
+        _read_json(Path(GOLD_MANIFEST_PATH)), frame)
+    return outcomes.build_outcome_view(
+        run_id, frame,
+        predictions=_predictions_for_frame(run_dir, frame),
+        verify_rows=verify_rows,
+        gold=gold,
+        class_filter=class_, reason_filter=reason)
+
+
+# --- Checker definitions ----------------------------------------------------
+
+def _rule_text(rule: dict) -> str:
+    """One sentence per rule part, so the page prints a server string."""
+    parts = []
+    required = rule.get("require_all")
+    if isinstance(required, list) and required:
+        parts.append("Requires all of: " + ", ".join(map(str, required)) + ".")
+    veto_flags = rule.get("veto_flags")
+    if isinstance(veto_flags, list) and veto_flags:
+        parts.append("Vetoes: " + ", ".join(map(str, veto_flags)) + ".")
+    veto_tips = rule.get("veto_tips")
+    if isinstance(veto_tips, list) and veto_tips:
+        parts.append("Vetoed tips: " + ", ".join(map(str, veto_tips)) + ".")
+    allowed = rule.get("allowed_tips")
+    if isinstance(allowed, list) and allowed:
+        parts.append("Allowed tips: " + ", ".join(map(str, allowed)) + ".")
+    return " ".join(parts)
+
+
+def _definition_entry(cls: str, label: str, filename: str) -> dict:
+    """One discriminator config as display strings; a bad file is a note."""
+    entry = {"class": cls, "label": label, "file": filename,
+             "config_class": "", "labels": [], "feature_question": "",
+             "rule": {}, "rule_text": "", "sharpened": "", "note": ""}
+    path = Path(DISCRIMINATOR_DIR) / filename
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        entry["note"] = "the file could not be read."
+        return entry
+    try:
+        import yaml
+        payload = yaml.safe_load(text)
+    except ImportError:
+        entry["note"] = "the YAML reader is not installed."
+        return entry
+    except Exception as exc:  # yaml.YAMLError is not imported without yaml
+        entry["note"] = f"the file is not valid YAML ({exc})."
+        return entry
+    if not isinstance(payload, dict):
+        entry["note"] = "the file is not a YAML object."
+        return entry
+    meta = payload.get("meta")
+    if isinstance(meta, dict) and isinstance(meta.get("class"), str):
+        entry["config_class"] = meta["class"]
+    labels = payload.get("labels")
+    if isinstance(labels, list):
+        entry["labels"] = [str(value) for value in labels]
+    for key in ("feature_question", "sharpened"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            entry[key] = value.strip()
+        else:
+            entry["note"] = (entry["note"] + " " if entry["note"] else "") + \
+                f"{key} is not recorded."
+    rule = payload.get("feature_rule")
+    if isinstance(rule, dict):
+        entry["rule"] = rule
+        entry["rule_text"] = _rule_text(rule)
+    else:
+        entry["note"] = (entry["note"] + " " if entry["note"] else "") + \
+            "feature_rule is not recorded."
+    return entry
+
+
+@router.get("/api/experiment/definitions")
+def api_definitions() -> dict:
+    """The VLM checker's questions per class, from the local config files.
+
+    Read-only and fixed: the three file names are module settings, so no
+    request can choose a file. A missing or malformed config becomes a note.
+    """
+    entries = [_definition_entry(*item) for item in DISCRIMINATOR_FILES]
+    return {
+        "classes": entries,
+        "notes": [f"{entry['file']}: {entry['note']}"
+                  for entry in entries if entry["note"]],
+    }
+
+
 # ``{run_id:path}`` so an encoded traversal ("..%2F..%2Fetc") reaches the
 # allowlist and gets its documented 400 instead of a routing 404. Registered
 # after every more-specific /runs/... route so it never shadows them.
@@ -716,6 +903,8 @@ def api_run(run_id: str) -> dict:
     meta = _run_meta(run_dir)
     summary = _read_json(run_dir / "summary.json")
     summary = summary if isinstance(summary, dict) else None
+    results = _read_json(run_dir / "results.json")
+    results = results if isinstance(results, dict) else None
     # Bounded tail reads: the detail needs one row of each stream, not the
     # whole file. The predictions row carries the last frame's stage counts.
     last_stats = experiment_store.last_stats_row(run_dir)
@@ -737,6 +926,7 @@ def api_run(run_id: str) -> dict:
         "last_stats": last_stats,
         "last_prediction": last_prediction,
         "summary": summary,
+        "results": results,
         "display": {
             "config_sha": _short_sha(meta.get("config_sha256")),
             "git_sha": _short_sha(meta.get("git_sha")),
@@ -745,6 +935,7 @@ def api_run(run_id: str) -> dict:
             "hardware": _hardware_display(_probe_snapshot()),
             "last_prediction": _prediction_display(last_prediction),
             "summary": _summary_display(summary) if summary else None,
+            "score_counts": _score_counts_display(results),
         },
     }
 

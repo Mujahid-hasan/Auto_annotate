@@ -147,10 +147,87 @@
   margin-bottom: 4px; font-size: 11px; }
 .recall-label { color: var(--dim); overflow-wrap: anywhere; }
 .exp-badges { display: flex; flex-wrap: wrap; gap: 3px; }
+.exp-quality-list { margin: 0; padding-left: 18px; font-size: 11px;
+  color: var(--dim); }
+.exp-quality-list li { margin-bottom: 3px; }
+.exp-quality-list b { color: var(--text); }
 .bar-badge { border: 1px solid var(--edge); padding: 0 5px; font-size: 10px;
   white-space: nowrap; }
 .bar-badge[data-pass="true"] { border-color: var(--emerald); color: var(--emerald); }
 .bar-badge[data-pass="false"] { border-color: var(--rose); color: var(--rose); }
+
+/* One-sentence purpose under every section title. */
+.exp-purpose { margin: -4px 0 10px; font-size: 11px; color: var(--dim);
+  max-width: 80ch; }
+
+/* Frame inspector: zoom/pan viewport. The image and the SVG overlay share the
+   transformed frame element, so they can never drift apart. */
+.exp-preview-viewport { overflow: hidden; border: 1px solid var(--edge);
+  background: var(--raised); cursor: zoom-in; touch-action: none; }
+.exp-preview-viewport.is-zoomed { cursor: grab; }
+.exp-preview-viewport.is-panning { cursor: grabbing; }
+.exp-preview-controls { display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center; margin-top: 4px; font-size: 10px; color: var(--dim); }
+.exp-preview-controls button { background: var(--raised); color: var(--text);
+  border: 1px solid var(--edge); padding: 3px 8px; font: inherit; cursor: pointer; }
+.exp-preview-controls button:hover { background: var(--high); }
+.exp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none;
+  margin: 6px 0 0; padding: 0; font-size: 10px; color: var(--dim); }
+.legend-swatch { display: inline-block; width: 14px; height: 10px;
+  margin-right: 4px; vertical-align: middle; border: 2px solid var(--dim); }
+.legend-solid { border-color: var(--accent); }
+.legend-dashed { border-style: dashed; }
+.legend-tile { border-width: 1px; border-style: dashed; opacity: .8; }
+.legend-kept { border-color: var(--emerald); }
+.legend-dropped { border-color: var(--rose); border-style: dashed; }
+.tiling-list summary { cursor: pointer; font-size: 11px; color: var(--dim);
+  margin-bottom: 4px; }
+
+/* Box outcomes: one row per recorded box, grouped by what it turned out to be. */
+.outcome-summary { font-size: 13px; font-weight: 600; }
+.outcome-heading { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--dim); }
+.outcome-row { border: 1px solid var(--edge); margin-bottom: 4px;
+  background: var(--surface); }
+.outcome-row summary { cursor: pointer; padding: 3px 6px; font-size: 11px;
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.outcome-row[data-kind="verify"] { opacity: .85; }
+.outcome-swatch { display: inline-block; width: 10px; height: 10px;
+  border: 2px solid var(--dim); }
+.outcome-row[data-outcome="tp"] .outcome-swatch { border-color: var(--emerald); }
+.outcome-row[data-outcome="fp"] .outcome-swatch { border-color: var(--rose); }
+.outcome-row[data-outcome="unjudged"] .outcome-swatch { border-color: var(--amber); }
+.outcome-badge { border: 1px solid var(--edge); padding: 0 4px;
+  font-size: 10px; white-space: nowrap; }
+.outcome-row[data-outcome="tp"] .outcome-badge:first-of-type { color: var(--emerald); }
+.outcome-row[data-outcome="fp"] .outcome-badge:first-of-type { color: var(--rose); }
+.outcome-class { font-weight: 600; }
+.outcome-detail { padding: 4px 8px 6px; font-size: 11px; }
+.outcome-detail p { margin: 0 0 4px; }
+.outcome-missed { border: 1px dashed var(--edge); padding: 3px 6px;
+  margin-bottom: 4px; font-size: 11px; }
+
+/* Checker definitions: collapsible, one section per class. */
+.exp-definitions { border: 1px solid var(--edge); background: var(--surface);
+  padding: 8px 10px; }
+.exp-definitions > summary { cursor: pointer; font-size: 12px; }
+.exp-definition-intro { font-size: 11px; color: var(--dim); margin: 6px 0;
+  max-width: 80ch; }
+.exp-definition { border-top: 1px solid var(--edge); margin-top: 10px;
+  padding-top: 8px; scroll-margin-top: 10px; }
+.exp-definition h4 { margin: 0 0 4px; font-size: 12px; }
+.exp-definition-source { margin: 0 0 6px; font-size: 11px; }
+.exp-definition-question { white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-data); font-size: 10px; background: var(--raised);
+  border: 1px solid var(--edge); padding: 6px; margin: 0 0 6px; }
+
+/* Collapsed secondary content. */
+.exp-details > summary { cursor: pointer; font-size: 13px; text-transform:
+  uppercase; letter-spacing: .1em; color: var(--dim); margin-bottom: 8px; }
+.exp-raw { border: 1px solid var(--edge); margin: 8px 0; background: var(--surface); }
+.exp-raw > summary { cursor: pointer; padding: 4px 6px; font-size: 11px; }
+.exp-raw pre { margin: 0; padding: 6px 8px; overflow: auto; max-height: 260px;
+  font-family: var(--font-data); font-size: 10px; }
 
 @media (max-width: 900px) {
   .exp-hw-grid, .exp-charts, .exp-charts-wide { grid-template-columns: 1fr; }

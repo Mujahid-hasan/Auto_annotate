@@ -173,6 +173,10 @@ def isolated(tmp_path, monkeypatch):
                         gold / "frame_index.json")
     monkeypatch.setattr(experiment_api, "GOLD_REFERENCES_PATH",
                         gold / "gold_references.json")
+    monkeypatch.setattr(experiment_api, "GOLD_ANNOTATION_PATH",
+                        gold / "gold_annotation.json")
+    monkeypatch.setattr(experiment_api, "GOLD_MANIFEST_PATH",
+                        gold / "gold_manifest.json")
     monkeypatch.setattr(experiment_api, "PROBE", FakeProbe())
     return SimpleNamespace(root=root, gold=gold)
 
@@ -215,6 +219,27 @@ def make_run(isolated):
             "telehandler": {FRAME: [{"box_xyxy": [5, 5, 20, 20],
                                      "status": "good", "drawn": True}]},
             "mixer": {},
+        }), encoding="utf-8")
+        (isolated.gold / "gold_annotation.json").write_text(json.dumps({
+            "schema": 1,
+            "references": {
+                "person": {FRAME: [{"box_xyxy": [2, 3, 30, 40],
+                                    "status": "good", "drawn": True}]},
+                "telehandler": {FRAME: [{"box_xyxy": [5, 5, 20, 20],
+                                         "status": "good", "drawn": True}]},
+                "mixer": {},
+            },
+        }), encoding="utf-8")
+        (isolated.gold / "gold_manifest.json").write_text(json.dumps({
+            "schema_version": 1,
+            "frames": [{"image": FRAME,
+                        "states": {"person": "present",
+                                   "telehandler": "present",
+                                   "mixer": "unannotated"}},
+                       {"image": FRAME_2,
+                        "states": {"person": "present",
+                                   "telehandler": "verified absent",
+                                   "mixer": "unannotated"}}],
         }), encoding="utf-8")
         return SimpleNamespace(run_dir=run_dir, gold=isolated.gold,
                                root=isolated.root)
@@ -715,8 +740,14 @@ def test_compare_rows_carry_display_strings(run):
     assert display["per_class"]["person"]["recall"] == "80.0%"
     assert display["per_class"]["person"]["recall_fill"] == "80.0%"
     assert [bar["text"] for bar in display["bars"]] == [
-        "B1 PASS", "B2 PASS", "B3 PASS", "B5 FAIL"]
+        "PASS", "PASS", "PASS", "FAIL"]
     assert [bar["pass"] for bar in display["bars"]] == [True, True, True, False]
+    # The id stays for traceability, the human name says what it means.
+    assert [bar["id"] for bar in display["bars"]] == ["B1", "B2", "B3", "B5"]
+    assert [bar["label"] for bar in display["bars"]] == [
+        "B1 - Recall per class", "B2 - Precision per class",
+        "B3 - Overall F1", "B5 - Box tightness"]
+    assert all(bar["explainer"] for bar in display["bars"])
 
 
 def test_compare_skips_runs_without_results(run):
@@ -778,3 +809,165 @@ def test_system_live_carries_display_strings():
     assert display["cpu"]["text"] == "35.2%"
     assert body["disk"]["free_mb"] >= 0
     assert re.search(r"\d\.\d (B|KB|MB|GB|TB)$", display["disk"]["free"])
+
+
+# --- Box outcomes endpoint ---------------------------------------------------
+
+def outcomes_url(frame=FRAME, **params):
+    query = "&".join(f"{key}={value}" for key, value in params.items())
+    return (f"/api/experiment/runs/{RUN_ID}/outcomes/{frame}"
+            + (f"?{query}" if query else ""))
+
+
+def test_outcomes_join_predictions_against_gold(run):
+    body = client.get(outcomes_url()).json()
+    assert body["gold"]["available"] is True
+    assert body["summary"]["tp"] == 1
+    assert body["summary"]["fp"] == 0
+    assert body["summary"]["fn"] == 1
+    assert body["summary"]["text"] == "TP 1 / FP 0 / FN 1"
+    [row] = [row for row in body["rows"] if row["kind"] == "final"]
+    assert row["outcome"] == "tp" and row["outcome_label"] == "Correct"
+    assert row["iou"] == "0.69"
+    assert row["verify"] is None
+    [missed] = body["missed"]
+    assert missed["class"] == "telehandler"
+
+
+def test_outcomes_attach_the_verify_decision(run):
+    _append(run.run_dir / "verify_boxes.jsonl", json.dumps({
+        "frame": FRAME, "class": "person", "box_xyxy": [1, 2, 30, 30],
+        "score": 0.91, "decision": "dropped", "reason": "ambiguous",
+        "reply": "not sure"}))
+    body = client.get(outcomes_url()).json()
+    [row] = [row for row in body["rows"] if row["kind"] == "final"]
+    assert row["verify"]["decision"] == "dropped"
+    assert row["discarded"] is True
+    assert body["summary"]["discarded"] == 1
+
+
+def test_outcomes_missing_gold_file_is_honest(run):
+    (run.gold / "gold_annotation.json").unlink()
+    response = client.get(outcomes_url())
+    assert response.status_code == 200
+    body = response.json()
+    assert body["gold"]["available"] is False
+    assert any("gold annotations are missing" in note for note in body["notes"])
+    assert body["rows"]  # the boxes are still listed, just not scored
+
+
+def test_outcomes_malformed_gold_file_is_honest(run):
+    (run.gold / "gold_annotation.json").write_text("{not json", encoding="utf-8")
+    response = client.get(outcomes_url())
+    assert response.status_code == 200
+    assert response.json()["gold"]["available"] is False
+
+
+def test_outcomes_unknown_class_is_listed_not_counted_as_fp(run):
+    _append(run.run_dir / "verify_boxes.jsonl", json.dumps({
+        "frame": FRAME, "class": "ufo", "box_xyxy": [200, 200, 260, 260],
+        "score": 0.4, "decision": "kept", "reason": "future_reason",
+        "reply": ""}))
+    body = client.get(outcomes_url()).json()
+    row = next(row for row in body["rows"] if row["class"] == "ufo")
+    assert row["outcome"] == "unjudged"
+    assert body["summary"]["fp"] == 0
+
+
+def test_outcomes_run_id_allowlist_refuses_traversal(run):
+    response = client.get("/api/experiment/runs/..%5C..%5Cetc/outcomes/x.jpg")
+    assert response.status_code == 400
+
+
+def test_outcomes_unknown_run_and_foreign_frame_are_not_found(run):
+    assert client.get(
+        "/api/experiment/runs/no-such-run/outcomes/x.jpg").status_code == 404
+    assert client.get(outcomes_url(frame=OTHER_FRAME)).status_code == 404
+
+
+def test_run_detail_carries_score_counts(run):
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
+    assert display["score_counts"]["text"] == "TP 8 · FP 1 · FN 2"
+
+
+def test_run_detail_without_results_has_no_score_counts(make_run):
+    make_run(summary=False)
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
+    assert display["score_counts"]["text"] == "—"
+
+
+# --- Checker definitions ----------------------------------------------------
+
+def _write_configs(directory, person_text=None):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "discriminators_person.yaml").write_text(
+        person_text if person_text is not None else
+        "meta:\n  class: person\nlabels:\n  - person\n  - other\n"
+        "feature_question: |\n  1. human_feature_visible: can you see one?\n"
+        "feature_rule:\n  require_all: [human_feature_visible]\n"
+        "  veto_flags: [vest_only]\n"
+        "sharpened: |\n  Decide whether a person is visible.\n",
+        encoding="utf-8")
+    (directory / "discriminators_telehandler.yaml").write_text(
+        "meta:\n  class: telehandler\nfeature_question: |\n  1. chassis_visible?\n"
+        "feature_rule:\n  require_all: [chassis_visible]\n"
+        "sharpened: |\n  Decide what the machine is.\n",
+        encoding="utf-8")
+    (directory / "discriminators_mixer.yaml").write_text(
+        "meta:\n  class: concrete_mixer_truck\nfeature_question: |\n"
+        "  1. drum_visible?\nfeature_rule:\n  require_all: [drum_visible]\n"
+        "sharpened: |\n  Decide whether a drum is visible.\n",
+        encoding="utf-8")
+
+
+def test_definitions_list_each_class_question_plainly(tmp_path, monkeypatch):
+    configs = tmp_path / "configs"
+    _write_configs(configs)
+    monkeypatch.setattr(experiment_api, "DISCRIMINATOR_DIR", configs)
+
+    body = client.get("/api/experiment/definitions").json()
+
+    assert [entry["class"] for entry in body["classes"]] == [
+        "person", "telehandler", "mixer"]
+    person = body["classes"][0]
+    assert person["label"] == "Person"
+    assert person["config_class"] == "person"
+    assert "human_feature_visible" in person["feature_question"]
+    assert person["rule_text"] == (
+        "Requires all of: human_feature_visible. Vetoes: vest_only.")
+    assert person["sharpened"] == "Decide whether a person is visible."
+    assert person["labels"] == ["person", "other"]
+    assert body["notes"] == []
+
+
+def test_definitions_missing_and_malformed_files_are_notes(tmp_path, monkeypatch):
+    configs = tmp_path / "configs"
+    _write_configs(configs, person_text="meta: [unclosed")
+    (configs / "discriminators_mixer.yaml").unlink()
+    monkeypatch.setattr(experiment_api, "DISCRIMINATOR_DIR", configs)
+
+    response = client.get("/api/experiment/definitions")
+
+    assert response.status_code == 200
+    body = response.json()
+    joined = " ".join(body["notes"])
+    assert "discriminators_person.yaml" in joined
+    assert "discriminators_mixer.yaml" in joined
+    assert "could not be read" in joined
+    # A broken file never hides the other classes.
+    assert next(entry for entry in body["classes"]
+                if entry["class"] == "telehandler")["feature_question"]
+
+
+def test_definitions_have_no_request_input(tmp_path, monkeypatch):
+    """The file names are fixed settings: a query can never choose a file."""
+    configs = tmp_path / "configs"
+    _write_configs(configs)
+    monkeypatch.setattr(experiment_api, "DISCRIMINATOR_DIR", configs)
+
+    first = client.get("/api/experiment/definitions").json()
+    second = client.get(
+        "/api/experiment/definitions",
+        params={"file": "../../etc/passwd", "path": "C:/Windows/win.ini"}).json()
+
+    assert first == second

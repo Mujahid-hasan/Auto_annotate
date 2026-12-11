@@ -117,9 +117,10 @@ _STATIC_DIR = config.DASHBOARD_DIR / "static"
 
 
 def _serve_page(filename):
-    if filename not in routes.PAGE_FILES.values():
+    entry = routes.PAGE_BY_FILE.get(filename)
+    if entry is None:
         raise ValueError("page not allowlisted")
-    return FileResponse(_STATIC_DIR / filename)
+    return FileResponse(routes.page_path(entry))
 
 
 def _page_route(filename):
@@ -753,15 +754,14 @@ async def api_workflow_execute(name: str, payload: dict):
 
 # --- Experiment dashboard pages (Phase 6, Task 6.4) -------------------------
 # The experiment views answer questions about one experiment, not about the
-# day-to-day control panel, so they stay out of the operator-console
-# navigation and live in their own directory: dashboard/static is the
-# operator console's page manifest (one static page per routes.PAGES entry).
-# The mapping is server-side only, so a request can never choose a file.
+# day-to-day control panel, so they live in their own directory; dashboard/
+# routes.py registers them (page_dir="experiment_pages") and the generic page
+# loop above serves them. The mapping below stays the explicit allowlist the
+# experiment page helper checks, and nothing is registered twice.
 EXPERIMENT_PAGES_DIR = config.DASHBOARD_DIR / "experiment_pages"
 EXPERIMENT_PAGE_FILES = {
-    "/experiment": "experiment.html",
-    "/experiment/run": "experiment_run.html",
-    "/experiment/compare": "experiment_compare.html",
+    page["route"]: page["page_file"] for page in routes.PAGES
+    if page.get("page_dir") == "experiment_pages"
 }
 
 
@@ -770,14 +770,3 @@ def _experiment_page(filename: str):
     if filename not in EXPERIMENT_PAGE_FILES.values():
         raise ValueError("page not allowlisted")
     return FileResponse(EXPERIMENT_PAGES_DIR / filename)
-
-
-def _experiment_route(filename: str):
-    def endpoint():
-        return _experiment_page(filename)
-    return endpoint
-
-
-for _route, _filename in EXPERIMENT_PAGE_FILES.items():
-    app.add_api_route(_route, _experiment_route(_filename), methods=["GET"],
-                      include_in_schema=False)

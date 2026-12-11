@@ -110,6 +110,9 @@
     panel.classList.remove("pending");
     if (!document.getElementById("runs-host")) {
       panel.innerHTML =
+        '<p class="lede">Every experiment run recorded on this machine, ' +
+        "newest first. Open a run to inspect its frames and boxes, or compare " +
+        "arms side by side.</p>" +
         '<div class="kpi-band exp-cards" id="experiment-cards"></div>' +
         filtersHtml() + '<div id="runs-host"></div>';
       document.getElementById("arm-filter").addEventListener("change", (event) => {

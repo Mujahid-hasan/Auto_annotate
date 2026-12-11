@@ -86,8 +86,7 @@ def test_favicon_is_served_and_linked_from_every_page():
     assert client.get("/favicon.ico").status_code == 200
     assert client.get("/static/favicon.svg").status_code == 200
     for page in routes.PAGES:
-        html = (config.DASHBOARD_DIR / "static" / page["page_file"]).read_text(
-            encoding="utf-8")
+        html = routes.page_path(page).read_text(encoding="utf-8")
         assert 'rel="icon"' in html, page["page_file"]
         assert "/static/favicon.svg" in html, page["page_file"]
 

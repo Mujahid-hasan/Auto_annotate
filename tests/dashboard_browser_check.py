@@ -481,6 +481,28 @@ def _write_experiment_fixture(root):
         {"person": {_EXPERIMENT_FRAME: [{"box_xyxy": [2, 3, 30, 40],
                                         "status": "good", "drawn": True}]},
          "telehandler": {}, "mixer": {}}), encoding="utf-8")
+    # The annotation file the outcome list scores against, plus the manifest
+    # states: one missed telehandler box makes the FN count real.
+    (gold / "gold_annotation.json").write_text(json.dumps({
+        "schema": 1,
+        "references": {
+            "person": {_EXPERIMENT_FRAME: [
+                {"box_xyxy": [2, 3, 30, 40], "status": "good", "drawn": True}]},
+            "telehandler": {_EXPERIMENT_FRAME: [
+                {"box_xyxy": [200, 100, 280, 200], "status": "good",
+                 "drawn": True}]},
+            "mixer": {},
+        }}), encoding="utf-8")
+    (gold / "gold_manifest.json").write_text(json.dumps({
+        "schema_version": 1,
+        "frames": [{"image": _EXPERIMENT_FRAME,
+                    "states": {"person": "present",
+                               "telehandler": "present",
+                               "mixer": "unannotated"}},
+                   {"image": _EXPERIMENT_FRAME_2,
+                    "states": {"person": "present",
+                               "telehandler": "verified absent",
+                               "mixer": "unannotated"}}]}), encoding="utf-8")
 
     def write_run(run_id, arm, split, f1, gpu_s):
         run_dir = root / "experiments" / run_id
@@ -515,6 +537,23 @@ def _write_experiment_fixture(root):
                        "score": 0.91, "sources": ["detect"]}],
             "timing_ms": {"detect": 410, "total": 413},
             "stages": {"detect": {"candidates": 1}}}) + "\n", encoding="utf-8")
+        # Recorded tiling and checker boxes: the frame inspector's overlay,
+        # outcome list and definition links all render from these.
+        (run_dir / "tiles.jsonl").write_text(json.dumps({
+            "frame": _EXPERIMENT_FRAME, "image_size": [320, 240],
+            "tile_size": 160, "overlap": 0.2,
+            "windows": [[0, 0, 160, 120], [160, 0, 160, 120]]}) + "\n",
+            encoding="utf-8")
+        (run_dir / "verify_boxes.jsonl").write_text("".join(
+            json.dumps(row) + "\n" for row in [
+                {"frame": _EXPERIMENT_FRAME, "class": "person",
+                 "box_xyxy": [1.0, 2.0, 30.0, 30.0], "score": 0.91,
+                 "decision": "kept", "reason": "score_gate", "reply": ""},
+                {"frame": _EXPERIMENT_FRAME, "class": "person",
+                 "box_xyxy": [100.0, 100.0, 150.0, 180.0], "score": 0.4,
+                 "decision": "dropped", "reason": "ambiguous",
+                 "reply": "{\"human_feature_visible\": false}"},
+            ]), encoding="utf-8")
         (run_dir / "results.json").write_text(
             json.dumps(_results_payload(run_id, arm, split, f1, gpu_s)),
             encoding="utf-8")
@@ -541,10 +580,14 @@ def _start_fixture_server(root, probe=None):
     from dashboard.app import app
 
     saved = (experiment_api.OUT_ROOT, experiment_api.FRAME_INDEX_PATH,
-             experiment_api.GOLD_REFERENCES_PATH, experiment_api.PROBE)
+             experiment_api.GOLD_REFERENCES_PATH,
+             experiment_api.GOLD_ANNOTATION_PATH,
+             experiment_api.GOLD_MANIFEST_PATH, experiment_api.PROBE)
     experiment_api.OUT_ROOT = root / "experiments"
     experiment_api.FRAME_INDEX_PATH = root / "gold" / "frame_index.json"
     experiment_api.GOLD_REFERENCES_PATH = root / "gold" / "gold_references.json"
+    experiment_api.GOLD_ANNOTATION_PATH = root / "gold" / "gold_annotation.json"
+    experiment_api.GOLD_MANIFEST_PATH = root / "gold" / "gold_manifest.json"
     experiment_api.PROBE = probe or _FakeProbe()
     server = uvicorn.Server(uvicorn.Config(
         app, host="127.0.0.1", port=0, log_level="warning"))
@@ -562,6 +605,8 @@ def _start_fixture_server(root, probe=None):
         thread.join(timeout=10)
         (experiment_api.OUT_ROOT, experiment_api.FRAME_INDEX_PATH,
          experiment_api.GOLD_REFERENCES_PATH,
+         experiment_api.GOLD_ANNOTATION_PATH,
+         experiment_api.GOLD_MANIFEST_PATH,
          experiment_api.PROBE) = saved
 
     return "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1], stop
@@ -592,7 +637,14 @@ def check_experiment_pages(browser, shot_dir):
         expect(table_head).to_be_visible(timeout=10_000)
         expect(table_head).to_contain_text(re.compile(r"arm", re.I),
                                           timeout=10_000)
-        page.screenshot(path=str(shot_dir / "dashboard-experiment-p1.png"))
+        # The experiment pages are reachable from the rail now, not only by URL.
+        page.wait_for_selector(".rail .nav-row")
+        expect(page.locator('.rail .nav-row[href="/experiment"]')
+               ).to_have_count(1, timeout=10_000)
+        expect(page.locator('.rail .nav-row[href="/experiment/compare"]')
+               ).to_have_count(1, timeout=10_000)
+        page.evaluate("window.scrollTo(0, 0)")
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-runs.png"))
 
         print("checking experiment P2")
         page.goto(base + "/experiment/run?run=" + _EXPERIMENT_RUN,
@@ -615,7 +667,33 @@ def check_experiment_pages(browser, shot_dir):
         page.select_option("#frame-select", _EXPERIMENT_FRAME_2)
         expect(page.locator("#preview-image")).to_have_attribute(
             "src", re.compile(re.escape(_EXPERIMENT_FRAME_2)), timeout=10_000)
-        page.screenshot(path=str(shot_dir / "dashboard-experiment-p2.png"))
+        page.select_option("#frame-select", _EXPERIMENT_FRAME)
+
+        # Frame inspector: zoom controls, a legend and per-box outcomes.
+        expect(page.locator("#preview-reset")).to_be_visible(timeout=10_000)
+        expect(page.locator("#preview-legend li")).to_have_count(5, timeout=10_000)
+        expect(page.locator("#outcome-summary")).to_be_visible(timeout=10_000)
+        expect(page.locator("#outcome-summary")).to_contain_text(
+            re.compile(r"TP \d+ / FP \d+ / FN \d+"), timeout=10_000)
+        expect(page.locator(".outcome-row").first).to_be_visible(timeout=10_000)
+        expect(page.locator(".outcome-row[data-kind='verify']").first
+               ).to_be_visible(timeout=10_000)
+        # Wheel zoom moves the label off 100%; Reset restores the view.
+        page.locator("#preview-viewport").hover()
+        page.mouse.wheel(0, -240)
+        expect(page.locator("#preview-zoom")).not_to_have_text("100%",
+                                                              timeout=10_000)
+        page.click("#preview-reset")
+        expect(page.locator("#preview-zoom")).to_have_text("100%", timeout=10_000)
+        page.locator("#frame-inspector").scroll_into_view_if_needed()
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-run-detail.png"))
+        # The checker definitions panel opens from a box's definition link.
+        expect(page.locator("#checker-definitions")).to_be_attached(timeout=10_000)
+        page.locator("#checker-definitions summary").first.click()
+        expect(page.locator("#definition-person")).to_be_visible(timeout=10_000)
+        expect(page.locator("#definition-person .exp-definition-question")
+               ).to_contain_text("human_feature_visible", timeout=10_000)
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-run-definitions.png"))
 
         print("checking experiment P3")
         page.goto(base + "/experiment/compare", wait_until="domcontentloaded")
@@ -630,9 +708,16 @@ def check_experiment_pages(browser, shot_dir):
                ).to_have_count(2, timeout=10_000)
         expect(page.locator("#pareto-chart .chart-note")
                ).to_contain_text(re.compile("pilot", re.I), timeout=10_000)
-        page.screenshot(path=str(shot_dir / "dashboard-experiment-p3.png"))
-        print("experiment pages OK: P1 table header, P2 GPU card %/GB/°C + SVG "
-              "chart + stage chip, P3 Pareto SVG + one row per arm")
+        # The bars are named in plain language, never a bare B1.
+        expect(page.locator("#quality-checks .exp-quality-list li").first
+               ).to_be_visible(timeout=10_000)
+        expect(page.locator("#quality-checks")).to_contain_text(
+            re.compile("Recall per class", re.I), timeout=10_000)
+        page.evaluate("window.scrollTo(0, 0)")
+        page.screenshot(path=str(shot_dir / "dashboard-experiment-compare.png"))
+        print("experiment pages OK: nav links, P1 table header, P2 GPU card "
+              "%/GB/°C + SVG chart + stage chip + zoom/legend/outcomes/"
+              "definitions, P3 Pareto SVG + named quality checks")
     finally:
         if context is not None:
             context.close()
@@ -807,7 +892,7 @@ def main():
                     assert any(word.lower() in shown for word in expected)
                     # The nav fills from the async /api/nav fetch.
                     page.wait_for_selector(".rail .nav-row")
-                    assert page.locator(".rail .nav-row").count() == 12, route
+                    assert page.locator(".rail .nav-row").count() == 14, route
                     active = page.locator('.rail .nav-row[aria-current="page"]')
                     assert active.count() == 1, route
                     numbered = page.eval_on_selector_all(

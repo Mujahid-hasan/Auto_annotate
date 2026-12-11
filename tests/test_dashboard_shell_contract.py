@@ -72,7 +72,7 @@ def test_full_widget_lives_only_on_the_compute_page():
     assert "Operator.mount(" not in JS
     assert "Operator.mount(" not in OPERATOR_JS
     for page in routes.PAGES:
-        text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+        text = routes.page_path(page).read_text(encoding="utf-8")
         if page["route"] == "/compute":
             continue
         assert "compute.js" not in text, page["page_file"]
@@ -307,7 +307,7 @@ def test_only_the_shell_owns_main_page_and_panels_are_relocated():
     assert JS.count('<main id="page">') == 1
     assert 'getElementById("page-panels")' in JS
     for page in routes.PAGES:
-        text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+        text = routes.page_path(page).read_text(encoding="utf-8")
         assert 'id="page-panels"' in text, page["page_file"]
         assert '<main id="page">' not in text, page["page_file"]
         assert "js/shell.js" in text and "js/operator.js" in text, page["page_file"]
@@ -315,7 +315,7 @@ def test_only_the_shell_owns_main_page_and_panels_are_relocated():
 
 def test_every_manifest_page_file_exists_and_is_html():
     for page in routes.PAGES:
-        text = (STATIC / page["page_file"]).read_text(encoding="utf-8")
+        text = routes.page_path(page).read_text(encoding="utf-8")
         assert "<!doctype html>" in text.lower(), page["page_file"]
         assert 'id="shell"' in text and 'id="page-panels"' in text, page["page_file"]
         assert "css/tokens.css" in text and "css/shell.css" in text, page["page_file"]

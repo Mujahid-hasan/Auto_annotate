@@ -476,7 +476,7 @@ def test_frame_view_says_which_frames_have_sidecar_rows(run_dir):
         "run-1", "a.jpg", manifest_frames=["a.jpg", "b.jpg", "c.jpg"],
         run_dir=run_dir, image_path=None, preview_url="")
     joined = " ".join(view["notes"])
-    assert "recorded for 2 of 3 manifest frames" in joined
+    assert "Recorded rows cover 2 of 3 frames" in joined
     assert "not in the run manifest: extra.jpg" in joined
 
 

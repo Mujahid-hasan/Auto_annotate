@@ -23,7 +23,7 @@ def page_modules():
 
 def test_every_page_mounts_the_shell_and_loads_the_operator():
     for page in routes.PAGES:
-        html = read(page["page_file"])
+        html = routes.page_path(page).read_text(encoding="utf-8")
         assert 'id="shell"' in html, page["page_file"]
         assert 'id="page-panels"' in html, page["page_file"]
         assert f'data-page="{page["page"]}"' in html, page["page_file"]

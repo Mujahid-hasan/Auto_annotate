@@ -9,6 +9,14 @@ the navigation from the ``/api/nav`` payload it backs, and the HTML files only
 carry ``data-page`` as a mount hint. Adding, renaming or moving a page is one
 edit here plus its page file - the navigation, the routes and the tests all
 follow.
+
+Optional keys:
+
+* ``page_dir`` - the directory under ``dashboard/`` that holds the page file
+  (default ``static``: the operator console). The experiment views live in
+  ``experiment_pages`` and share the same shell.
+* ``nav`` - ``False`` keeps the route registered but out of the navigation
+  (a detail page that only makes sense with a selection, like one run).
 """
 
 PAGES = (
@@ -21,6 +29,18 @@ PAGES = (
     {"route": "/inference", "title": "Single-image Inference",
      "group": "Workflows", "page": "inference",
      "page_file": "inference.html"},
+    {"route": "/experiment", "title": "Experiment runs",
+     "group": "Experiment", "page": "experiment",
+     "page_file": "experiment.html", "page_dir": "experiment_pages"},
+    {"route": "/experiment/compare", "title": "Compare arms",
+     "group": "Experiment", "page": "experiment-compare",
+     "page_file": "experiment_compare.html", "page_dir": "experiment_pages"},
+    # One run's detail page needs a run id, so it is routed but not in the nav:
+    # the runs table links into it.
+    {"route": "/experiment/run", "title": "Run detail",
+     "group": "Experiment", "page": "experiment-run",
+     "page_file": "experiment_run.html", "page_dir": "experiment_pages",
+     "nav": False},
     {"route": "/classifier/results", "title": "Classifier Results",
      "group": "Results", "page": "results",
      "page_file": "classifier/results.html"},
@@ -55,11 +75,22 @@ PAGE_FILES = {page["route"]: page["page_file"] for page in PAGES}
 PAGE_BY_ROUTE = {page["route"]: page for page in PAGES}
 PAGE_BY_FILE = {page["page_file"]: page for page in PAGES}
 
+# Pages the shell's navigation lists (a detail page can opt out with nav=False).
+NAV_PAGES = tuple(page for page in PAGES if page.get("nav", True))
+
+
+def page_path(page: dict):
+    """The HTML file of one manifest entry, under its declared directory."""
+    from dashboard import config
+
+    return (config.DASHBOARD_DIR / page.get("page_dir", "static")
+            / page["page_file"])
+
 
 def groups():
     """Navigation group names in manifest order (first appearance wins)."""
     ordered = []
-    for page in PAGES:
+    for page in NAV_PAGES:
         if page["group"] not in ordered:
             ordered.append(page["group"])
     return ordered
@@ -70,5 +101,5 @@ def nav_payload():
     return {
         "groups": groups(),
         "pages": [{"route": p["route"], "title": p["title"], "group": p["group"]}
-                  for p in PAGES],
+                  for p in NAV_PAGES],
     }

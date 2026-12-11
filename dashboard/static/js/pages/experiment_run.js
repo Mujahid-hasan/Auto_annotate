@@ -1,8 +1,13 @@
-// dashboard/static/js/pages/experiment_run.js — P2: one run, live.
+// dashboard/static/js/pages/experiment_run.js — one run, live.
 // Data: GET /api/experiment/runs/{id} for the header/summary/predictions,
+// /api/experiment/runs/{id}/sidecars/{frame} and /outcomes/{frame} for the
+// frame inspector, /api/experiment/definitions for the checker panel,
 // /api/system/live for the hardware cards, and the run's SSE stream for stats
 // and events. The stream ends with {"type": "done"}; EventSource would
 // reconnect and replay, so the page closes on done and dedupes by seq.
+//
+// Layout order is the owner's: summary, frame inspector, stage timeline,
+// metrics, then logs and raw details collapsed.
 (function () {
   "use strict";
   const { escapeHtml: esc, getJson } = window.Dash;
@@ -15,8 +20,8 @@
 
   if (!runId) {
     panel.classList.remove("pending");
-    panel.innerHTML = '<p class="empty-state">No run selected. ' +
-      'Open one from the <a href="/experiment">run overview</a>.</p>';
+    panel.innerHTML = '<p class="empty-state" id="run-empty">No run selected. ' +
+      'Open one from the <a href="/experiment">experiment runs</a>.</p>';
     return;
   }
 
@@ -27,6 +32,8 @@
   // Charts and tables only ever need a window, and a long run must not grow
   // the browser's memory without bound.
   const MAX_ROWS = 600;
+  const ZOOM_MIN = 1;
+  const ZOOM_MAX = 8;
 
   let detail = null;
   let stats = [];
@@ -47,11 +54,17 @@
   let liveGpu = null;
   let liveGpuDisplay = null;
   let renderPending = false;
-  // The sidecar overlay: one frame selection shared with the preview, and
-  // filters that survive frame switches (the server validates the values).
+  // The frame inspector: one frame selection shared by the preview, the
+  // overlay and the outcome list, and filters that survive frame switches
+  // (the server validates the values).
   let selectedFrame = null;
-  let lastSidecarView = null;
+  let inspectorKey = null;
   let sidecarFilters = { class: "", reason: "" };
+  let frameViews = { key: null, sidecar: null, outcome: null };
+  let panelRenderKey = null;
+  // Zoom and pan of the preview. The SVG overlay lives inside the same
+  // transformed element as the image, so it stays aligned by construction.
+  const zoom = { scale: 1, x: 0, y: 0 };
 
   function num(value) {
     return typeof value === "number" && isFinite(value) ? value : null;
@@ -101,21 +114,36 @@
       '<div class="bar-fill" id="run-progress-fill"></div></div>' +
       '<span class="muted num" id="run-progress-text"></span></div>' +
       '<div class="exp-last-sample muted num" id="last-sample"></div></div>' +
+
+      '<section class="exp-section" id="frame-inspector"><h3>Frame inspector</h3>' +
+      '<p class="exp-purpose">Pick a frame to see the image, the tiling plan and ' +
+      'every box the pipeline recorded for it - correct, accepted or discarded.</p>' +
+      '<div id="frame-inspector-body"></div></section>' +
+
+      '<section class="exp-section" id="checker-definitions-host"></section>' +
+
+      '<section class="exp-section" id="stage-timeline"><h3>Stage timeline</h3>' +
+      '<p class="exp-purpose">The stages a frame goes through, in order, with ' +
+      'their recorded timings and counts.</p>' +
+      '<div class="stage-pipeline" id="stage-pipeline"></div>' +
+      '<div id="stage-timeline-tables"></div></section>' +
+
+      '<section class="exp-section" id="metrics"><h3>Metrics and charts</h3>' +
+      '<p class="exp-purpose">Live hardware, throughput and scored quality for ' +
+      'this run.</p>' +
       '<div class="exp-hw-grid" id="hardware-cards">' +
       hwCard("gpu", "GPU") + hwCard("ram", "RAM") +
       hwCard("cpu", "CPU") + hwCard("disk", "Disk") + "</div>" +
-      '<section class="exp-section"><h3>Stage pipeline</h3>' +
-      '<div class="stage-pipeline" id="stage-pipeline"></div></section>' +
-      '<section class="exp-section"><h3>Charts</h3><div class="exp-charts">' +
+      '<div class="exp-charts">' +
       chartFigure("chart-gpu", "GPU utilisation and VRAM",
         "util % (left, solid) · VRAM (right, dashed)") +
       chartFigure("chart-temp", "GPU temperature", "°C") +
       chartFigure("chart-throughput", "Throughput", "frames/min") +
       chartFigure("chart-recall", "Per-class recall", "scored results") +
-      "</div></section>" +
-      '<section class="exp-section" id="stage-output"><h3>Stage output</h3>' +
-      '<div id="stage-output-body"></div></section>' +
-      '<section class="exp-section"><h3>Log</h3>' +
+      "</div><div id=\"metrics-tables\"></div></section>" +
+
+      '<details class="exp-section exp-details" id="log-details">' +
+      '<summary>Log and raw details</summary>' +
       '<div class="exp-filters"><label>Level <select id="log-level">' +
       '<option value="">All</option><option value="info">info</option>' +
       '<option value="warning">warning</option><option value="error">error</option>' +
@@ -124,7 +152,7 @@
       '<div class="exp-log-wrap" id="log-wrap">' +
       '<table class="data" id="log-table"><thead><tr><th>Time</th><th>Level</th>' +
       '<th>Stage</th><th>Message</th></tr></thead><tbody id="log-body"></tbody>' +
-      "</table></div></section>";
+      "</table></div><div id=\"raw-details\"></div></details>";
     document.getElementById("log-level").addEventListener("change", (event) => {
       level = event.target.value;
       renderLog();
@@ -140,16 +168,18 @@
 
   function renderHeader() {
     const display = detail.display || {};
+    const counts = display.score_counts || {};
     document.getElementById("run-tags").innerHTML =
       Ex.chip("arm " + (detail.arm || DASH), "verdict") +
       Ex.chip(detail.split || DASH, "verdict") +
       Ex.chip(detail.status, Ex.statusState(detail.status));
     document.getElementById("run-header-stats").innerHTML = [
       ["started", display.started_at],
-      ["elapsed", display.elapsed],
+      ["wall time", display.elapsed],
       ["ETA", display.eta],
       ["frames", display.frames],
       ["stage", currentStage()],
+      ["TP / FP / FN", counts.text],
       ["exit", display.exit_code],
       ["config", display.config_sha],
       ["git", display.git_sha],
@@ -201,7 +231,7 @@
 
   function seriesFor(field, windowSeconds) {
     // The cards' min/avg/max cover the whole run; the sparkline only the last
-    // 60 s (plan 7.2), so the window filters rows before mapping.
+    // 60 s, so the window filters rows before mapping.
     const lastTime = stats.length ? secondsSinceStart(stats[stats.length - 1]) : 0;
     return stats
       .filter((row) => !windowSeconds ||
@@ -248,7 +278,7 @@
     });
   }
 
-  // --- Stage pipeline --------------------------------------------------------
+  // --- Stage pipeline and timeline -------------------------------------------
 
   function lastPrediction() {
     return (detail.display && detail.display.last_prediction) || null;
@@ -290,6 +320,105 @@
         (timing ? '<span class="stage-ms num">' + esc(timing) + "</span>" : "") +
         "</div>";
     }).join('<span class="stage-arrow" aria-hidden="true">→</span>');
+  }
+
+  function stageTimelineRows() {
+    // One row per recorded stage, in first-appearance order. "Time in stage"
+    // is the span between its first and last stats sample - a measurement of
+    // what was recorded, not the exact stage cost (summary.json has that).
+    const order = [];
+    const byStage = {};
+    stats.forEach((row) => {
+      const name = row.stage || "unknown";
+      if (!byStage[name]) {
+        byStage[name] = { stage: name, samples: 0, first: null, last: null,
+          firstTs: "", lastTs: "" };
+        order.push(name);
+      }
+      const entry = byStage[name];
+      entry.samples += 1;
+      const seconds = secondsSinceStart(row);
+      if (entry.first == null || seconds < entry.first) {
+        entry.first = seconds;
+        entry.firstTs = row.ts || "";
+      }
+      if (entry.last == null || seconds > entry.last) {
+        entry.last = seconds;
+        entry.lastTs = row.ts || "";
+      }
+    });
+    return order.map((name) => {
+      const entry = byStage[name];
+      const span = entry.first != null && entry.last != null
+        ? entry.last - entry.first : null;
+      return { stage: name, samples: String(entry.samples),
+        span: span == null ? DASH : Ex.fmtDuration(span),
+        first: entry.firstTs, last: entry.lastTs };
+    });
+  }
+
+  function stageCountsTable(last) {
+    if (!last || !last.stages.length) {
+      return '<p class="muted" id="stage-counts-empty">no per-stage counts ' +
+        "recorded for the last frame yet</p>";
+    }
+    return '<table class="data" id="stage-counts"><thead><tr><th>Stage</th>' +
+      "<th>In</th><th>Out</th><th>Detail</th><th>ms</th></tr></thead><tbody>" +
+      last.stages.map((row) =>
+        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.in) +
+        '</td><td class="num">' + esc(row.out) + "</td><td>" + esc(row.detail) +
+        '</td><td class="num">' + esc(row.ms) + "</td></tr>").join("") +
+      '</tbody></table><p class="muted chart-note" id="stage-counts-frame">' +
+      "last frame " + esc(last.frame) + "</p>";
+  }
+
+  function stageRecordedTable() {
+    const rows = stageTimelineRows();
+    if (!rows.length) {
+      return '<p class="muted" id="stage-recorded-empty">No stats samples ' +
+        "recorded yet.</p>";
+    }
+    return '<table class="data" id="stage-recorded"><thead><tr><th>Stage</th>' +
+      "<th>Samples</th><th>Time in stage</th><th>First sample</th>" +
+      "<th>Last sample</th></tr></thead><tbody>" +
+      rows.map((row) =>
+        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.samples) +
+        '</td><td class="num">' + esc(row.span) + "</td><td>" +
+        esc(clock(row.first)) + '</td><td>' + esc(clock(row.last)) +
+        "</td></tr>").join("") + "</tbody></table>" +
+      '<p class="muted chart-note">Time in stage is the span between the first ' +
+      "and last recorded sample of that stage; the exact per-stage totals " +
+      "are in the run summary.</p>";
+  }
+
+  function stageTotalsTable(summary) {
+    if (!summary || !summary.stages.length) return "";
+    return '<table class="data" id="stage-totals"><thead><tr><th>Stage</th>' +
+      "<th>Total</th><th>Per frame</th></tr></thead><tbody>" +
+      summary.stages.map((row) =>
+        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.total) +
+        '</td><td class="num">' + esc(row.per_frame) + "</td></tr>").join("") +
+      "</tbody></table>";
+  }
+
+  let timelineKey = null;
+
+  function renderStageTimeline() {
+    renderPipeline();
+    const host = document.getElementById("stage-timeline-tables");
+    if (!host) return;
+    // The stats stream appends every second; only a new stage or a new row may
+    // rebuild the table (the browser check keeps the rest of the DOM stable).
+    const key = stats.length + "|" +
+      (stats.length ? (stats[stats.length - 1].stage || "") : "") + "|" +
+      (detail.display && detail.display.summary ? "summary" : "") + "|" +
+      ((lastPrediction() || {}).frame || "");
+    if (key === timelineKey) return;
+    timelineKey = key;
+    const summary = detail.display && detail.display.summary;
+    host.innerHTML = stageRecordedTable() +
+      '<div class="exp-tables">' + stageCountsTable(lastPrediction()) +
+      stageTotalsTable(summary) + "</div>";
   }
 
   // --- Charts ----------------------------------------------------------------
@@ -413,32 +542,7 @@
       "over frames is not served by the API.</p>";
   }
 
-  // --- Stage output panel ----------------------------------------------------
-
-  function stageCountsTable(last) {
-    if (!last || !last.stages.length) {
-      return '<p class="muted" id="stage-counts-empty">no per-stage counts ' +
-        "recorded for the last frame yet</p>";
-    }
-    return '<table class="data" id="stage-counts"><thead><tr><th>Stage</th>' +
-      "<th>In</th><th>Out</th><th>Detail</th><th>ms</th></tr></thead><tbody>" +
-      last.stages.map((row) =>
-        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.in) +
-        '</td><td class="num">' + esc(row.out) + "</td><td>" + esc(row.detail) +
-        '</td><td class="num">' + esc(row.ms) + "</td></tr>").join("") +
-      '</tbody></table><p class="muted chart-note" id="stage-counts-frame">' +
-      "last frame " + esc(last.frame) + "</p>";
-  }
-
-  function stageTotalsTable(summary) {
-    if (!summary || !summary.stages.length) return "";
-    return '<table class="data" id="stage-totals"><thead><tr><th>Stage</th>' +
-      "<th>Total</th><th>Per frame</th></tr></thead><tbody>" +
-      summary.stages.map((row) =>
-        "<tr><td>" + esc(row.stage) + '</td><td class="num">' + esc(row.total) +
-        '</td><td class="num">' + esc(row.per_frame) + "</td></tr>").join("") +
-      "</tbody></table>";
-  }
+  // --- Metrics tables --------------------------------------------------------
 
   function classCountsTable(summary) {
     if (!summary || !summary.per_class.length) {
@@ -452,42 +556,159 @@
         "</td></tr>").join("") + "</tbody></table>";
   }
 
-  function renderStageOutput() {
-    const host = document.getElementById("stage-output-body");
+  function renderMetricsTables() {
+    const host = document.getElementById("metrics-tables");
     if (!host) return;
-    const frames = detail.run && Array.isArray(detail.run.frames)
-      ? detail.run.frames : [];
-    // The live detail refreshes every second while a run is writing; keep the
-    // user's frame selection instead of snapping back to the first frame.
-    const selected = selectedFrame && frames.indexOf(selectedFrame) >= 0
-      ? selectedFrame : frames[0];
-    const picker = frames.length
-      ? '<label class="exp-frame-pick">Frame <select id="frame-select">' +
-        frames.map((frame, index) =>
-          '<option value="' + esc(frame) + '"' +
-          (frame === selected ? " selected" : "") + ">" + esc(frame) + "</option>").join("") +
-        "</select></label>"
-      : "";
-    const preview = selected
-      ? '<figure class="exp-preview"><div class="exp-preview-frame" id="preview-frame">' +
-        '<img id="preview-image" alt="' + esc("Preview of " + selected) +
-        '" src="' + base + "/preview/" + encodeURIComponent(selected) + '">' +
-        '<svg class="exp-overlay" id="sidecar-overlay" aria-hidden="true"></svg>' +
-        '</div><figcaption class="muted">' + esc(selected) +
-        " · solid = predicted, dashed = gold · overlay: tile windows, verify boxes" +
-        "</figcaption></figure>" +
-        '<div class="exp-sidecar" id="sidecar-panel" aria-live="polite">' +
-        "Loading sidecar overlay…</div>"
-      : '<p class="muted">this run has no manifest frames</p>';
     const summary = detail.display && detail.display.summary;
     const totals = summary
       ? '<p class="exp-totals muted">GPU time ' + esc(summary.gpu_time) +
         " · wall " + esc(summary.wall_time) + " · peak VRAM " +
         esc(summary.peak_vram) + "</p>"
       : "";
-    host.innerHTML = picker + preview + totals +
-      '<div class="exp-tables">' + classCountsTable(summary) +
-      stageCountsTable(lastPrediction()) + stageTotalsTable(summary) + "</div>";
+    host.innerHTML = totals + classCountsTable(summary);
+  }
+
+  // --- Raw details -----------------------------------------------------------
+
+  function renderRawDetails() {
+    const host = document.getElementById("raw-details");
+    if (!host) return;
+    const blocks = [
+      ["Run metadata (run.json)", detail.run],
+      ["Last stats sample", detail.last_stats],
+      ["Run summary (summary.json)", detail.summary],
+      ["Scored results (results.json)", detail.results],
+    ].filter(([, value]) => value != null);
+    host.innerHTML = blocks.map(([title, value]) =>
+      '<details class="exp-raw"><summary>' + esc(title) + "</summary>" +
+      "<pre>" + esc(JSON.stringify(value, null, 2)) + "</pre></details>"
+    ).join("") || '<p class="muted">No raw artifacts recorded.</p>';
+  }
+
+  // --- Frame inspector -------------------------------------------------------
+
+  function fmtZoom() {
+    return Math.round(zoom.scale * 100) + "%";
+  }
+
+  function applyView() {
+    const frame = document.getElementById("preview-frame");
+    if (frame) {
+      frame.style.transformOrigin = "0 0";
+      frame.style.transform = "translate(" + zoom.x + "px," + zoom.y +
+        "px) scale(" + zoom.scale + ")";
+    }
+    const label = document.getElementById("preview-zoom");
+    if (label) label.textContent = fmtZoom();
+    const viewport = document.getElementById("preview-viewport");
+    if (viewport) viewport.classList.toggle("is-zoomed", zoom.scale > 1);
+  }
+
+  function resetView() {
+    zoom.scale = 1;
+    zoom.x = 0;
+    zoom.y = 0;
+    applyView();
+  }
+
+  function wireViewport() {
+    const viewport = document.getElementById("preview-viewport");
+    if (!viewport || viewport.dataset.wired === "1") return;
+    viewport.dataset.wired = "1";
+    // Wheel zooms around the cursor: the point under it stays under it.
+    viewport.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
+      const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
+      const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom.scale * factor));
+      const ratio = next / zoom.scale;
+      zoom.x = px - (px - zoom.x) * ratio;
+      zoom.y = py - (py - zoom.y) * ratio;
+      zoom.scale = next;
+      applyView();
+    }, { passive: false });
+    let drag = null;
+    viewport.addEventListener("pointerdown", (event) => {
+      if (zoom.scale <= 1) return;
+      drag = { x: event.clientX, y: event.clientY, ox: zoom.x, oy: zoom.y };
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add("is-panning");
+    });
+    viewport.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      zoom.x = drag.ox + event.clientX - drag.x;
+      zoom.y = drag.oy + event.clientY - drag.y;
+      applyView();
+    });
+    const end = () => {
+      drag = null;
+      viewport.classList.remove("is-panning");
+    };
+    viewport.addEventListener("pointerup", end);
+    viewport.addEventListener("pointercancel", end);
+  }
+
+  function legendHtml() {
+    return '<ul class="exp-legend" id="preview-legend">' +
+      '<li><span class="legend-swatch legend-solid"></span>solid: predicted box</li>' +
+      '<li><span class="legend-swatch legend-dashed"></span>dashed: gold (human) box</li>' +
+      '<li><span class="legend-swatch legend-tile"></span>thin rectangle: tile window</li>' +
+      '<li><span class="legend-swatch legend-kept"></span>green: kept by the checker</li>' +
+      '<li><span class="legend-swatch legend-dropped"></span>red dashed: discarded by the checker</li>' +
+      "</ul>";
+  }
+
+  function previewHtml(frame) {
+    return '<figure class="exp-preview"><div class="exp-preview-viewport" ' +
+      'id="preview-viewport"><div class="exp-preview-frame" id="preview-frame">' +
+      '<img id="preview-image" alt="' + esc("Preview of " + frame) +
+      '" src="' + base + "/preview/" + encodeURIComponent(frame) + '">' +
+      '<svg class="exp-overlay" id="sidecar-overlay" aria-hidden="true"></svg>' +
+      "</div></div>" +
+      '<div class="exp-preview-controls">' +
+      '<button type="button" id="preview-reset">Reset view</button>' +
+      '<span class="num" id="preview-zoom">100%</span>' +
+      '<span class="muted">scroll to zoom · drag to pan</span></div>' +
+      '<figcaption class="muted">' + esc(frame) + "</figcaption>" +
+      legendHtml() + "</figure>" +
+      '<div class="exp-sidecar" id="sidecar-panel" aria-live="polite">' +
+      "Loading the frame overlay…</div>";
+  }
+
+  function renderFrameInspector() {
+    const host = document.getElementById("frame-inspector-body");
+    if (!host) return;
+    const frames = detail.run && Array.isArray(detail.run.frames)
+      ? detail.run.frames : [];
+    // The live detail refreshes every second while a run is writing; keep the
+    // user's frame selection and the zoom instead of snapping back.
+    const selected = selectedFrame && frames.indexOf(selectedFrame) >= 0
+      ? selectedFrame : frames[0];
+    const key = frames.join("\u0000") + "\u0001" + (selected || "");
+    if (key === inspectorKey) {
+      if (selected) showFrameDetails(selected);
+      return;
+    }
+    inspectorKey = key;
+    panelRenderKey = null;
+    if (!frames.length) {
+      host.innerHTML = '<p class="muted">this run has no manifest frames</p>';
+      return;
+    }
+    host.innerHTML =
+      '<label class="exp-frame-pick">Frame <select id="frame-select">' +
+      frames.map((frame) =>
+        '<option value="' + esc(frame) + '"' +
+        (frame === selected ? " selected" : "") + ">" + esc(frame) +
+        "</option>").join("") + "</select></label>" +
+      previewHtml(selected);
+    selectedFrame = selected;
+    resetView();
+    wireViewport();
+    const reset = document.getElementById("preview-reset");
+    if (reset) reset.addEventListener("click", resetView);
     const select = document.getElementById("frame-select");
     if (select) {
       select.addEventListener("change", () => {
@@ -507,52 +728,76 @@
             (select.value === last.frame ? ""
               : " · stage counts are for the last processed frame, not the selection");
         }
-        loadSidecars(select.value);
+        resetView();
+        loadFrameDetails(select.value);
       });
     }
-    if (selected) {
-      selectedFrame = selected;
-      showSidecars(selected);
-    }
+    loadFrameDetails(selected);
   }
 
-  // --- Sidecar overlay (tiles + verify boxes) --------------------------------
-  // Every string printed below is built by dashboard/sidecars.py and served by
-  // GET /api/experiment/runs/{id}/sidecars/{frame}; this section only maps the
-  // view to SVG rectangles and DOM rows. Filters are server-side: changing one
-  // re-reads the endpoint, so the rows and the counts always agree.
+  // --- Frame overlay, outcomes and checker definitions -----------------------
+  // Every string printed below is built by dashboard/sidecars.py or
+  // dashboard/outcomes.py and served by the experiment API; this section only
+  // maps the views to SVG rectangles and DOM rows. Filters are server-side:
+  // changing one re-reads both endpoints, so the rows and counts always agree.
+
+  function filterQuery(filters) {
+    const params = new URLSearchParams();
+    if (filters.class) params.set("class", filters.class);
+    if (filters.reason) params.set("reason", filters.reason);
+    const query = params.toString();
+    return query ? "?" + query : "";
+  }
 
   function sidecarUrl(frame) {
-    const params = new URLSearchParams();
-    if (sidecarFilters.class) params.set("class", sidecarFilters.class);
-    if (sidecarFilters.reason) params.set("reason", sidecarFilters.reason);
-    const query = params.toString();
-    return base + "/sidecars/" + encodeURIComponent(frame) + (query ? "?" + query : "");
+    return base + "/sidecars/" + encodeURIComponent(frame) + filterQuery(sidecarFilters);
   }
 
-  function loadSidecars(frame) {
-    const panel = document.getElementById("sidecar-panel");
-    if (!panel) return;
-    panel.textContent = "Loading sidecar overlay…";
-    getJson(sidecarUrl(frame)).then((view) => {
-      if (!view) {
-        panel.textContent = "The sidecar overlay could not be loaded for " +
-          frame + ".";
-        return;
+  function outcomeUrl(frame) {
+    return base + "/outcomes/" + encodeURIComponent(frame) + filterQuery(sidecarFilters);
+  }
+
+  function frameKey(frame) {
+    return frame + "|" + sidecarFilters.class + "|" + sidecarFilters.reason;
+  }
+
+  function panelKey(frame, sidecar, outcome) {
+    // The live detail refreshes every second: only a real change may rebuild
+    // the panel, or every open row would collapse on each refresh.
+    return frameKey(frame) + "|" + sidecar.verify.counts + "|" +
+      (outcome ? outcome.summary.text + "|" + outcome.shown : "no-outcomes");
+  }
+
+  function showFrameDetails(frame) {
+    const key = frameKey(frame);
+    if (frameViews.key === key && frameViews.sidecar) {
+      renderOverlay(frameViews.sidecar);
+      const next = panelKey(frame, frameViews.sidecar, frameViews.outcome);
+      if (next !== panelRenderKey) {
+        panelRenderKey = next;
+        renderSidecarPanel(frameViews.sidecar, frameViews.outcome);
       }
-      lastSidecarView = view;
-      renderSidecars(view);
-    });
+      return;
+    }
+    loadFrameDetails(frame);
   }
 
-  // The page re-renders on every live detail refresh; reuse the loaded view
-  // for the same frame instead of re-fetching and flashing "Loading…".
-  function showSidecars(frame) {
-    if (lastSidecarView && lastSidecarView.frame === frame) {
-      renderSidecars(lastSidecarView);
-    } else {
-      loadSidecars(frame);
-    }
+  function loadFrameDetails(frame) {
+    const host = document.getElementById("sidecar-panel");
+    if (!host) return;
+    host.textContent = "Loading the frame overlay…";
+    Promise.all([getJson(sidecarUrl(frame)), getJson(outcomeUrl(frame))])
+      .then(([sidecar, outcome]) => {
+        if (!sidecar) {
+          host.textContent = "The frame overlay could not be loaded for " +
+            frame + ".";
+          return;
+        }
+        frameViews = { key: frameKey(frame), sidecar: sidecar, outcome: outcome };
+        panelRenderKey = panelKey(frame, sidecar, outcome);
+        renderOverlay(sidecar);
+        renderSidecarPanel(sidecar, outcome);
+      });
   }
 
   function rectAttrs(rect) {
@@ -575,6 +820,44 @@
       '"' + rectAttrs(row.rect) + "><title>" +
       esc(row.summary + " · box " + row.box_text + " · " + row.reply_display) +
       "</title></rect>").join("");
+  }
+
+  function renderOverlay(view) {
+    const overlay = document.getElementById("sidecar-overlay");
+    const frame = document.getElementById("preview-frame");
+    const image = document.getElementById("preview-image");
+    const canvas = view.canvas;
+    if (overlay) {
+      if (canvas) {
+        overlay.setAttribute("viewBox",
+          "0 0 " + canvas.width + " " + canvas.height);
+        overlay.setAttribute("preserveAspectRatio", "none");
+        overlay.innerHTML = tilingRects(view.tiling) + verifyRects(view.verify);
+      } else {
+        overlay.removeAttribute("viewBox");
+        overlay.innerHTML = "";
+      }
+    }
+    if (frame) {
+      frame.classList.toggle("is-unserved", !view.image.servable);
+      frame.style.aspectRatio = canvas && !view.image.servable
+        ? canvas.width + " / " + canvas.height : "";
+    }
+    if (image) {
+      if (view.image.servable) {
+        image.hidden = false;
+        image.alt = "Preview of " + view.frame;
+        if (view.image.url && image.getAttribute("src") !== view.image.url) {
+          image.src = view.image.url;
+        }
+      } else {
+        // No servable image: say so (the note below does) instead of showing
+        // a broken image, and keep the overlay on the recorded frame size.
+        image.hidden = true;
+        image.removeAttribute("src");
+      }
+    }
+    applyView();
   }
 
   function notesHtml(notes) {
@@ -611,18 +894,30 @@
 
   function tilingHtml(tiling) {
     if (!tiling.recorded) {
-      return sidecarSection("sidecar-tiling", "Tiling",
+      return sidecarSection("sidecar-tiling", "Tiling plan",
         '<p class="sidecar-note">' + esc(tiling.note) + "</p>");
     }
-    return sidecarSection("sidecar-tiling", "Tiling",
+    const windows = tiling.windows.length
+      ? '<details class="tiling-list"><summary>' + tiling.windows.length +
+        " window" + (tiling.windows.length === 1 ? "" : "s") + " recorded</summary>" +
+        '<table class="data"><thead><tr><th>Tile</th><th>Position</th>' +
+        "<th>Size</th></tr></thead><tbody>" +
+        tiling.windows.map((window, index) =>
+          "<tr><td>" + (index + 1) + '</td><td class="num">' +
+          esc(window.x + ", " + window.y) + '</td><td class="num">' +
+          esc(window.width + " × " + window.height) + "</td></tr>").join("") +
+        "</tbody></table></details>"
+      : "";
+    return sidecarSection("sidecar-tiling", "Tiling plan",
       '<p class="sidecar-meta num">' + esc(tiling.meta) + "</p>" +
       (tiling.note
-        ? '<p class="sidecar-note">' + esc(tiling.note) + "</p>" : ""));
+        ? '<p class="sidecar-note">' + esc(tiling.note) + "</p>" : "") +
+      windows);
   }
 
   function verifyHtml(verify) {
     if (!verify.recorded) {
-      return sidecarSection("sidecar-verify", "Verify boxes",
+      return sidecarSection("sidecar-verify", "Recorded boxes",
         '<p class="sidecar-note">' + esc(verify.note) + "</p>");
     }
     const rows = verify.rows.map((row) =>
@@ -631,14 +926,88 @@
       esc(row.decision) + '"></span>' + esc(row.summary) + "</summary>" +
       '<div class="sidecar-detail"><p class="num">box ' + esc(row.box_text) +
       (row.clipped ? " · clipped to the frame" : "") + "</p>" +
-      '<p class="sidecar-reply">' + esc(row.reply_display) + "</p></div></details>"
-    ).join("");
-    return sidecarSection("sidecar-verify", "Verify boxes",
+      '<p class="sidecar-reply">' + esc(row.reply_display) + "</p>" +
+      '<p><a href="#" class="exp-link" data-definition="' + esc(row.class) +
+      '">Checker definition for ' + esc(row.class) + " →</a></p>" +
+      "</div></details>").join("");
+    return sidecarSection("sidecar-verify", "Recorded boxes",
       (verify.counts
         ? '<p class="sidecar-meta num">' + esc(verify.counts) + "</p>" : "") +
       (verify.note
         ? '<p class="sidecar-note">' + esc(verify.note) + "</p>" : "") +
       rows);
+  }
+
+  function outcomeRowHtml(row) {
+    const verify = row.verify;
+    const badges = ['<span class="outcome-badge">' + esc(row.outcome_label) +
+      "</span>"];
+    if (row.accepted) badges.push('<span class="outcome-badge">accepted</span>');
+    if (row.discarded) badges.push('<span class="outcome-badge">discarded</span>');
+    return '<details class="outcome-row" data-outcome="' + esc(row.outcome) +
+      '" data-kind="' + esc(row.kind) + '" data-class="' + esc(row.class) +
+      '" data-reason="' + esc(verify ? verify.reason : "") + '">' +
+      "<summary><span class=\"outcome-swatch\"></span>" +
+      badges.join("") +
+      '<span class="outcome-class">' + esc(row.class_label) + "</span>" +
+      '<span class="num">' + esc(row.score) + "</span>" +
+      (row.iou ? '<span class="muted num">IoU ' + esc(row.iou) + "</span>" : "") +
+      (verify
+        ? '<span class="muted">' + esc(verify.decision_label) + " · " +
+          esc(verify.reason) + "</span>"
+        : '<span class="muted">no checker row</span>') +
+      "</summary><div class=\"outcome-detail\">" +
+      "<p><b>" + esc(row.kind_label) + "</b> · box " + esc(row.box_text) +
+      (row.gold_text
+        ? " · matched gold " + esc(row.gold_class) + " box " + esc(row.gold_text)
+        : "") + "</p>" +
+      (verify
+        ? "<p>Checker: " + esc(verify.decision_label) + " · reason " +
+          esc(verify.reason) + (verify.reason_documented ? "" : " (not documented)") +
+          (verify.reply_truncated ? " · reply truncated" : "") + "</p>" +
+          '<p class="sidecar-reply">' + esc(verify.reply_display) + "</p>"
+        : "<p>This box has no verify record (the checker was skipped for it).</p>") +
+      '<p><a href="#" class="exp-link" data-definition="' + esc(row.class) +
+      '">Checker definition for ' + esc(row.class) + " →</a></p>" +
+      "</div></details>";
+  }
+
+  function outcomesHtml(outcome) {
+    if (!outcome) {
+      return sidecarSection("sidecar-outcomes", "Box outcomes",
+        '<p class="sidecar-note">The outcome list could not be loaded.</p>');
+    }
+    if (!outcome.gold.available) {
+      return sidecarSection("sidecar-outcomes", "Box outcomes",
+        '<p class="sidecar-meta num outcome-summary">' +
+        esc(outcome.summary.text) + "</p>" +
+        '<p class="sidecar-note">Gold labels are not available for this frame, ' +
+        "so boxes are listed but not scored.</p>" +
+        notesHtml(outcome.gold.notes) +
+        outcome.rows.map(outcomeRowHtml).join(""));
+    }
+    const states = (outcome.gold.judged_classes || []).map((entry) =>
+      entry.class + ": " + entry.state).join(" · ");
+    const missed = outcome.missed.length
+      ? '<h5 class="outcome-heading">Missed gold boxes (' + outcome.missed.length +
+        ")</h5>" + outcome.missed.map((row) =>
+          '<div class="outcome-missed" data-class="' + esc(row.class) + '">' +
+          '<span class="outcome-badge">missed</span>' +
+          esc(row.class_label) + " · box " + esc(row.box_text) +
+          ' <span class="muted">(' + esc(row.state) + ")</span></div>").join("")
+      : "";
+    return sidecarSection("sidecar-outcomes", "Box outcomes",
+      '<p class="sidecar-meta num outcome-summary" id="outcome-summary">' +
+      esc(outcome.summary.text) + "</p>" +
+      '<p class="sidecar-note">' + esc(outcome.summary.detail) +
+      ". Compared with the gold boxes at IoU 0.5; a dropped box is listed " +
+      "separately so a checker mistake stays visible.</p>" +
+      (states ? '<p class="sidecar-note">Gold state: ' + esc(states) + "</p>" : "") +
+      notesHtml(outcome.notes) +
+      (outcome.filters.active
+        ? '<p class="sidecar-note">showing ' + outcome.shown + " of " +
+          outcome.total_rows + " recorded boxes</p>" : "") +
+      outcome.rows.map(outcomeRowHtml).join("") + missed);
   }
 
   function wireFilters(frame) {
@@ -648,68 +1017,99 @@
     if (classSelect) {
       classSelect.addEventListener("change", () => {
         sidecarFilters.class = classSelect.value;
-        loadSidecars(frame);
+        loadFrameDetails(frame);
       });
     }
     if (reasonSelect) {
       reasonSelect.addEventListener("change", () => {
         sidecarFilters.reason = reasonSelect.value;
-        loadSidecars(frame);
+        loadFrameDetails(frame);
       });
     }
     if (clear) {
       clear.addEventListener("click", () => {
         sidecarFilters = { class: "", reason: "" };
-        loadSidecars(frame);
+        loadFrameDetails(frame);
       });
     }
   }
 
-  function renderSidecars(view) {
-    const panel = document.getElementById("sidecar-panel");
-    if (!panel) return;
-    const overlay = document.getElementById("sidecar-overlay");
-    const frame = document.getElementById("preview-frame");
-    const image = document.getElementById("preview-image");
-    const canvas = view.canvas;
-    if (overlay) {
-      if (canvas) {
-        overlay.setAttribute("viewBox",
-          "0 0 " + canvas.width + " " + canvas.height);
-        overlay.setAttribute("preserveAspectRatio", "none");
-        overlay.innerHTML = tilingRects(view.tiling) + verifyRects(view.verify);
-      } else {
-        overlay.removeAttribute("viewBox");
-        overlay.innerHTML = "";
-      }
-    }
-    if (frame) {
-      frame.classList.toggle("is-unserved", !view.image.servable);
-      frame.style.aspectRatio = canvas && !view.image.servable
-        ? canvas.width + " / " + canvas.height : "";
-    }
-    if (image) {
-      if (view.image.servable) {
-        image.hidden = false;
-        image.alt = "Preview of " + view.frame;
-        if (view.image.url && image.getAttribute("src") !== view.image.url) {
-          image.src = view.image.url;
-        }
-      } else {
-        // No servable image: say so (the note below does) instead of showing
-        // a broken image, and keep the overlay on the recorded frame size.
-        image.hidden = true;
-        image.removeAttribute("src");
-      }
-    }
-    panel.innerHTML =
+  function renderSidecarPanel(view, outcome) {
+    const host = document.getElementById("sidecar-panel");
+    if (!host) return;
+    host.innerHTML =
       (view.image.note
         ? '<p class="sidecar-note" id="sidecar-image-note">' +
           esc(view.image.note) + "</p>" : "") +
       notesHtml(view.notes) + filtersHtml(view.filters) +
-      tilingHtml(view.tiling) + verifyHtml(view.verify);
+      tilingHtml(view.tiling) + verifyHtml(view.verify) +
+      outcomesHtml(outcome);
     wireFilters(view.frame);
   }
+
+  function definitionHtml(entry) {
+    return '<section class="exp-definition" id="definition-' + esc(entry.class) +
+      '"><h4>' + esc(entry.label) + ' <span class="muted">(' +
+      esc(entry.class) + ")</span></h4>" +
+      '<p class="muted exp-definition-source">Questions from ' +
+      esc(entry.file) + " · the verdict is computed from the answers, " +
+      "never asked of the model.</p>" +
+      '<pre class="exp-definition-question">' +
+      esc(entry.feature_question || "No question text is recorded.") + "</pre>" +
+      (entry.rule_text
+        ? "<p><b>How the verdict is computed:</b> " + esc(entry.rule_text) + "</p>"
+        : "") +
+      (entry.labels.length
+        ? '<p class="muted">Label menu: ' + esc(entry.labels.join(", ")) + "</p>"
+        : "") +
+      (entry.sharpened
+        ? '<details class="exp-raw"><summary>Full discriminator text</summary>' +
+          '<pre>' + esc(entry.sharpened) + "</pre></details>"
+        : "") +
+      (entry.note
+        ? '<p class="sidecar-note">' + esc(entry.note) + "</p>" : "") +
+      "</section>";
+  }
+
+  function renderDefinitions(payload) {
+    const host = document.getElementById("checker-definitions-host");
+    if (!host) return;
+    const classes = payload.classes || [];
+    host.innerHTML = '<details class="exp-definitions" id="checker-definitions">' +
+      "<summary><b>Checker definitions</b> " +
+      '<span class="muted">- the VLM questions behind the verify stage</span>' +
+      "</summary>" +
+      '<p class="exp-definition-intro">Each class has its own question set. ' +
+      "Open one to see exactly what the checker was asked and how its answer " +
+      "becomes a keep or drop decision.</p>" +
+      classes.map(definitionHtml).join("") +
+      notesHtml(payload.notes) + "</details>";
+  }
+
+  function loadDefinitions() {
+    const host = document.getElementById("checker-definitions-host");
+    if (!host) return;
+    getJson("/api/experiment/definitions").then((payload) => {
+      if (!payload) {
+        host.innerHTML = '<p class="empty-state">Checker definitions could ' +
+          "not be loaded.</p>";
+        return;
+      }
+      renderDefinitions(payload);
+    });
+  }
+
+  // One delegated handler: any "checker definition" link opens the panel and
+  // scrolls to the class it names.
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-definition]");
+    if (!link) return;
+    event.preventDefault();
+    const details = document.getElementById("checker-definitions");
+    if (details) details.open = true;
+    const target = document.getElementById("definition-" + link.dataset.definition);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   // --- Log -------------------------------------------------------------------
 
@@ -748,7 +1148,7 @@
     renderPending = true;
     window.requestAnimationFrame(() => {
       renderPending = false;
-      renderPipeline();
+      renderStageTimeline();
       renderCharts();
       renderCardRanges();
       renderSparks();
@@ -790,8 +1190,10 @@
 
   function renderDetail() {
     renderHeader();
-    renderPipeline();
-    renderStageOutput();
+    renderFrameInspector();
+    renderStageTimeline();
+    renderMetricsTables();
+    renderRawDetails();
   }
 
   function refreshCompare() {
@@ -890,6 +1292,7 @@
 
   function load() {
     skeleton();
+    loadDefinitions();
     getJson(base).then((payload) => {
       if (!payload) {
         panel.innerHTML = '<p class="empty-state">Run ' + esc(runId) +

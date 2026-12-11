@@ -12,8 +12,27 @@
   let rows = [];
 
   function barBadge(bar) {
-    return '<span class="bar-badge" data-pass="' + (bar.pass ? "true" : "false") + '">' +
-      esc(bar.text) + "</span>";
+    return '<span class="bar-badge" data-pass="' + (bar.pass ? "true" : "false") +
+      '" title="' + esc(bar.explainer || "") + '">' +
+      esc(bar.label || bar.id || bar.name) + ": " + esc(bar.text) + "</span>";
+  }
+
+  function qualityLegend() {
+    // One entry per bar id, taken from the first scored row that carries it.
+    const seen = {};
+    rows.forEach((row) => {
+      (row.display.bars || []).forEach((bar) => {
+        if (!seen[bar.id]) seen[bar.id] = bar;
+      });
+    });
+    const entries = Object.keys(seen).sort().map((id) => seen[id]);
+    if (!entries.length) {
+      return '<p class="muted">No scored runs yet, so no quality checks are ' +
+        "shown.</p>";
+    }
+    return '<ul class="exp-quality-list">' + entries.map((bar) =>
+      "<li><b>" + esc(bar.label) + "</b> - " + esc(bar.explainer) + "</li>"
+    ).join("") + "</ul>";
   }
 
   function armLabel(row, pool) {
@@ -120,7 +139,7 @@
     return '<table class="data" id="compare-table"><thead><tr><th>Arm</th>' +
       "<th>Split</th><th>Micro F1 (95% CI)</th><th>mIoU</th><th>Tightness</th>" +
       "<th>GPU-s/frame</th><th>Wall s/frame</th><th>Peak VRAM</th>" +
-      "<th>$/1k frames</th><th>Bars</th></tr></thead><tbody>" +
+      "<th>$/1k frames</th><th>Quality checks</th></tr></thead><tbody>" +
       (body || '<tr><td colspan="10" class="muted">No scored runs yet.</td></tr>') +
       "</tbody></table>";
   }
@@ -146,18 +165,25 @@
   function paint() {
     panel.classList.remove("pending");
     panel.innerHTML =
-      '<p class="lede">One row per scored run. The Pareto front is cost against ' +
-      "quality: a grey point is dominated by a cheaper, better arm.</p>" +
+      '<p class="lede">One row per scored run, so two arms can be read side by ' +
+      "side. The cost-vs-quality chart (Pareto) puts cheap and good up and to " +
+      "the left; a grey point is beaten by a cheaper, better arm.</p>" +
       '<div class="exp-charts exp-charts-wide">' +
-      '<figure class="exp-chart" id="pareto-chart"><figcaption><b>Pareto</b> ' +
-      '<span class="muted">sealed runs · x = GPU-s/frame · y = micro-F1</span>' +
-      "</figcaption>" +
+      '<figure class="exp-chart" id="pareto-chart"><figcaption><b>Cost vs quality ' +
+      '(Pareto)</b> <span class="muted">sealed runs · x = GPU-s/frame · ' +
+      "y = micro-F1</span></figcaption>" +
       '<div id="pareto-body">' + paretoSvg() + "</div></figure>" +
       '<figure class="exp-chart" id="recall-chart"><figcaption><b>Per-class recall</b>' +
       "</figcaption><div>" + recallChart() + "</div></figure></div>" +
-      '<section class="exp-section"><h3>Arm metrics</h3>' + compareTable() +
+      '<section class="exp-section" id="quality-checks"><h3>What the quality ' +
+      "checks mean</h3>" + qualityLegend() + "</section>" +
+      '<section class="exp-section"><h3>Arm metrics</h3>' +
+      '<p class="exp-purpose">One row per scored run: quality, cost and the ' +
+      "gating checks, so two arms can be read side by side.</p>" + compareTable() +
       "</section>" +
-      '<section class="exp-section"><h3>Per class</h3>' + perClassTable() +
+      '<section class="exp-section"><h3>Per class</h3>' +
+      '<p class="exp-purpose">Precision, recall and F1 for each class, per arm ' +
+      "- the detail behind the pooled numbers above.</p>" + perClassTable() +
       "</section>";
   }
 

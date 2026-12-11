@@ -175,10 +175,14 @@ def _start_fixture_server(root):
     from dashboard.app import app
 
     saved = (experiment_api.OUT_ROOT, experiment_api.FRAME_INDEX_PATH,
-             experiment_api.GOLD_REFERENCES_PATH, experiment_api.PROBE)
+             experiment_api.GOLD_REFERENCES_PATH,
+             experiment_api.GOLD_ANNOTATION_PATH,
+             experiment_api.GOLD_MANIFEST_PATH, experiment_api.PROBE)
     experiment_api.OUT_ROOT = root / "experiments"
     experiment_api.FRAME_INDEX_PATH = root / "gold" / "frame_index.json"
     experiment_api.GOLD_REFERENCES_PATH = root / "gold" / "gold_references.json"
+    experiment_api.GOLD_ANNOTATION_PATH = root / "gold" / "gold_annotation.json"
+    experiment_api.GOLD_MANIFEST_PATH = root / "gold" / "gold_manifest.json"
     experiment_api.PROBE = FakeProbe()
     server = uvicorn.Server(uvicorn.Config(
         app, host="127.0.0.1", port=0, log_level="warning"))
@@ -196,7 +200,8 @@ def _start_fixture_server(root):
         thread.join(timeout=10)
         (experiment_api.OUT_ROOT, experiment_api.FRAME_INDEX_PATH,
          experiment_api.GOLD_REFERENCES_PATH,
-         experiment_api.PROBE) = saved
+         experiment_api.GOLD_ANNOTATION_PATH,
+         experiment_api.GOLD_MANIFEST_PATH, experiment_api.PROBE) = saved
 
     return "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1], stop
 

@@ -431,7 +431,7 @@ def filter_verify_rows(rows: list[dict], class_filter: str,
 def _verify_note(read: JsonlRead, frame_rows: list[dict]) -> str:
     if not read.exists:
         return ("Verify boxes were not recorded for this run: there is no "
-                "verify_boxes.jsonl. Runs made before the sidecar contract, "
+                "verify_boxes.jsonl. Runs made before the recording contract, "
                 "or arms without a verify stage, do not have one.")
     if not frame_rows:
         return "No verify boxes were recorded for this frame."
@@ -441,7 +441,7 @@ def _verify_note(read: JsonlRead, frame_rows: list[dict]) -> str:
 def _tiling_note(read: JsonlRead, tile_row: dict | None) -> str:
     if not read.exists:
         return ("Tiling was not recorded for this run: there is no "
-                "tiles.jsonl. Runs made before the sidecar contract, or arms "
+                "tiles.jsonl. Runs made before the recording contract, or arms "
                 "without a detect stage, do not have one.")
     if tile_row is None:
         return "No tiling row was recorded for this frame."
@@ -503,11 +503,11 @@ def build_frame_view(run_id: str, frame: str, *,
         ordered = sidecars.ordered_frames(manifest_frames)
         extras = [name for name in ordered if name not in manifest_frames]
         in_manifest = len(ordered) - len(extras)
-        notes.append(f"Sidecar rows were recorded for {in_manifest} of "
-                     f"{len(manifest_frames)} manifest frames.")
+        notes.append(f"Recorded rows cover {in_manifest} of "
+                     f"{len(manifest_frames)} frames in this run.")
         if extras:
             shown = ", ".join(extras[:3]) + ("…" if len(extras) > 3 else "")
-            notes.append(f"{len(extras)} sidecar frame"
+            notes.append(f"{len(extras)} recorded frame"
                          f"{'' if len(extras) == 1 else 's'} "
                          f"{'is' if len(extras) == 1 else 'are'} not in the "
                          f"run manifest: {shown}.")
@@ -517,7 +517,7 @@ def build_frame_view(run_id: str, frame: str, *,
     elif (tile_row is not None and image_size is not None
           and list(image_size) != list(tile_row["image_size"])):
         width, height = tile_row["image_size"]
-        notes.append(f"The tiling sidecar records {width}×{height} but the "
+        notes.append(f"The tiling plan records {width}×{height} but the "
                      f"served image is {image_size[0]}×{image_size[1]}; the "
                      "overlay is scaled to the image.")
 
@@ -527,7 +527,7 @@ def build_frame_view(run_id: str, frame: str, *,
                       "or missing on disk), so no preview is shown.")
         if canvas is not None:
             image_note += (" The overlay below uses the frame size recorded in "
-                           f"the tiling sidecar ({canvas['width']}×"
+                           f"the tiling plan ({canvas['width']}×"
                            f"{canvas['height']}).")
 
     windows = []

@@ -36,6 +36,16 @@
 
   // GPU-hours for the overview card: no API aggregate exists, so this is the
   // one place the pages round a sum themselves.
+  // Mirrors format.fmt_duration: HH:MM:SS, seconds truncated, hours widen.
+  function fmtDuration(seconds) {
+    const total = Math.max(0, Math.floor(seconds));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    const pad = (v) => String(v).padStart(2, "0");
+    return pad(hours) + ":" + pad(minutes) + ":" + pad(secs);
+  }
+
   function fmtHours(seconds) {
     return (seconds / 3600).toFixed(1) + " h";
   }
@@ -83,6 +93,7 @@
   }
 
   window.Experiment = {
-    DASH, fmtPct100, fmtTemp, fmtMemory, fmtHours, statusState, chip, plot, mean,
+    DASH, fmtPct100, fmtTemp, fmtMemory, fmtDuration, fmtHours, statusState,
+    chip, plot, mean,
   };
 })();
