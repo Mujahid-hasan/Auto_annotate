@@ -1,0 +1,35 @@
+{
+  "arm": "A4",
+  "name": "detector_verify_find_all_merge",
+  "seed": 0,
+  "stages": [
+    {"stage": "tile", "params": {"tile": 640, "overlap": 0.25}},
+    {"stage": "detect", "service": "yolo11l", "params": {"conf": 0.25}},
+    {"stage": "nms", "params": {"iou": 0.5}},
+    {"stage": "verify", "service": "vlm",
+     "params": {
+       "specs": {
+         "telehandler": "configs/discriminators_telehandler.yaml",
+         "person": "configs/discriminators_person.yaml",
+         "mixer": "configs/discriminators_mixer.yaml"
+       },
+       "pad": 0.5
+     }},
+    {"stage": "find_all", "service": "sam3",
+     "params": {
+       "concepts": {
+         "person": "person",
+         "telehandler": "telehandler",
+         "concrete mixer truck": "mixer"
+       },
+       "max_new": 5,
+       "min_score": 0.85
+     }},
+    {"stage": "merge", "params": {"rule": "containment", "threshold": 0.8}},
+    {"stage": "fuse", "params": {"rule": "all"}}
+  ],
+  "thresholds": {
+    "conf_0.15": {"detect": {"conf": 0.15}},
+    "conf_0.40": {"detect": {"conf": 0.4}}
+  }
+}

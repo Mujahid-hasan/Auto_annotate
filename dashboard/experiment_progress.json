@@ -1,6 +1,6 @@
 {
   "updated_at": "2026-12-10T00:00:00Z",
-  "headline": "G2 held - pilot matrix complete: best A4+min_score F1 .775; A2 tighten passes B5; A5 track hurts",
+  "headline": "G2 held - A4+containment merge is the best pilot: F1 .816, P .906; B3 0.004 short",
   "phases": [
     {"id": "0", "title": "Benchmark lockdown", "status": "done", "note": "0.1 hash lock | 0.2 stratified 10/20 split | 0.3 frame index 30/30 | 33/33 tests, all reviews approved"},
     {"id": "1", "title": "Experiment core", "status": "done", "note": "1.1-1.4 all reviewed | 127 experiment tests green"},
@@ -44,7 +44,7 @@
     {"id": "6.2", "title": "System probe + formatters", "status": "done", "note": "single SystemProbe (MiB), NVML lifecycle, fmt_* single source, live accuracy test skip-marked; 2 review rounds"},
     {"id": "6.3", "title": "Experiment API router", "status": "done", "note": "8 endpoints, SSE with done event, containment allowlist + frame_index only, bounded cached preview; 33 tests, 2 review rounds"},
     {"id": "6.4", "title": "Dashboard pages", "status": "done", "note": "P1/P2/P3 pages + API display strings, hermetic browser check; 3 review rounds"},
-    {"id": "7.1", "title": "Pilot dry run (A1)", "status": "current", "note": "A1 .752; A3 .752; A4+ms .775 best (B3 .045 short); A2 tighten F1 .731 but B5 PASS (share .906); A5 track F1 .649 - 69 propagated boxes all FP; full suite green; G2 held"},
+    {"id": "7.1", "title": "Pilot dry run (A1)", "status": "current", "note": "A1 .752; A3 .752; A4+ms .775; A4+merge F1 .816 P .906 best (16 dup FP removed, 0 TP lost; B3 .004 short); A2 B5 PASS; A5 track F1 .649; full suite green; G2 held"},
     {"id": "7.2", "title": "Sealed run (all arms)", "status": "todo", "note": "single-shot, explicit go-ahead, hash predictions"},
     {"id": "7.3", "title": "Score and decide", "status": "todo", "note": "DECISION.md, gate G4 re-derivation"},
     {"id": "7.4", "title": "Closeout", "status": "todo", "note": "CONTEXT.md, ADR, handoff"}

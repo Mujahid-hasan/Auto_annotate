@@ -11,7 +11,8 @@ import math
 from dataclasses import dataclass, field
 
 # The only valid stage names, in pipeline order.
-STAGES = ("tile", "detect", "nms", "tighten", "verify", "find_all", "track", "fuse")
+STAGES = ("tile", "detect", "nms", "tighten", "verify", "find_all", "track",
+          "merge", "fuse")
 
 # Terminal stage every arm must end with.
 TERMINAL_STAGE = "fuse"

@@ -30,8 +30,8 @@ The service bundle
 Stage parameters come from the stage's own config entry: ``tile``'s tile
 size/overlap configure ``detect`` (the ``tile`` entry itself is an
 explicit passthrough - see :func:`_tile_stage`); ``detect.conf`` is the
-detector score floor; ``nms.iou``, ``fuse.rule``/``fuse.iou``,
-``track.iou``/``track.min_cc``/``track.require_anchor``,
+detector score floor; ``nms.iou``, ``merge.rule``/``merge.threshold``,
+``fuse.rule``/``fuse.iou``, ``track.iou``/``track.min_cc``/``track.require_anchor``,
 ``verify.pad``/``verify.specs`` and ``find_all.concepts``/``max_new``/
 ``find_all.min_score`` bind the rest. ``STAGE_PARAMS`` is the complete allow-list per stage: an
 arm config is the pre-registered contract, so a key no builder consumes
@@ -50,6 +50,8 @@ from ..stages.detect import DEFAULT_CONF, make_detect
 from ..stages.find_all import DEFAULT_MIN_SCORE, make_find_all
 from ..stages.fuse import DEFAULT_IOU as FUSE_IOU
 from ..stages.fuse import make_fuse
+from ..stages.merge import DEFAULT_THRESHOLD as MERGE_THRESHOLD
+from ..stages.merge import make_merge
 from ..stages.nms import DEFAULT_IOU as NMS_IOU
 from ..stages.nms import make_nms
 from ..stages.tighten import make_tighten
@@ -78,6 +80,7 @@ STAGE_PARAMS: dict[str, frozenset[str]] = {
     "tile": frozenset({"tile", "overlap"}),
     "detect": frozenset({"conf"}),
     "nms": frozenset({"iou"}),
+    "merge": frozenset({"rule", "threshold"}),
     "tighten": frozenset(),
     "verify": frozenset({"specs", "pad", "protect_score"}),
     "find_all": frozenset({"concepts", "max_new", "min_score"}),
@@ -217,6 +220,10 @@ def _build_stage(stage: StageConfig, config: ArmConfig,
             conf=params.get("conf", DEFAULT_CONF))
     if name == "nms":
         return make_nms(params.get("iou", NMS_IOU))
+    if name == "merge":
+        return make_merge(
+            params.get("rule", "containment"),
+            threshold=params.get("threshold", MERGE_THRESHOLD))
     if name == "tighten":
         return make_tighten(_service(stage, services, arm))
     if name == "verify":
