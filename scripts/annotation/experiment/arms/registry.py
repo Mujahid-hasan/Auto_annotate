@@ -57,7 +57,8 @@ from ..stages.tile import tile_windows
 from ..stages.track import DEFAULT_IOU as TRACK_IOU
 from ..stages.track import DEFAULT_MIN_CC, ecc_warper, make_track
 from ..stages.verify import (
-    DiscriminatorSpec, crop_frame, load_discriminator_spec, make_verify)
+    DEFAULT_PROTECT_SCORE, DiscriminatorSpec, crop_frame,
+    load_discriminator_spec, make_verify)
 
 Services = Mapping[str, object]
 
@@ -78,7 +79,7 @@ STAGE_PARAMS: dict[str, frozenset[str]] = {
     "detect": frozenset({"conf"}),
     "nms": frozenset({"iou"}),
     "tighten": frozenset(),
-    "verify": frozenset({"specs", "pad"}),
+    "verify": frozenset({"specs", "pad", "protect_score"}),
     "find_all": frozenset({"concepts", "max_new"}),
     "track": frozenset({"iou", "min_cc", "require_anchor"}),
     "fuse": frozenset({"rule", "iou"}),
@@ -222,7 +223,8 @@ def _build_stage(stage: StageConfig, config: ArmConfig,
         return make_verify(
             _service(stage, services, arm), _verify_specs(stage, arm),
             cropper=services.get(FRAME_CROPPER, crop_frame),
-            pad=params.get("pad", 0.0))
+            pad=params.get("pad", 0.0),
+            protect_score=params.get("protect_score", DEFAULT_PROTECT_SCORE))
     if name == "find_all":
         for key in ("concepts", "max_new"):
             if key not in params:

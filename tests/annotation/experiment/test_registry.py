@@ -30,7 +30,7 @@ FRAME = (2048, 1536)
 from experiment.arms.registry import STAGE_PARAMS  # noqa: E402
 
 
-def _box(cls="person", xyxy=(0, 0, 100, 100), score=0.5, sources=()):
+def _box(cls="person", xyxy=(0, 0, 100, 100), score=0.25, sources=()):
     from experiment.stages import Box
 
     return Box(cls, xyxy, score, sources)

@@ -140,10 +140,12 @@ class FakeWarper:
         return None
 
 
+# Scores below the verify stage's protect line (0.5), so every box is really
+# sent to the (fake) VLM and the verify count relations stay exercised.
 DETECT_BOXES = [
-    _box("person", (10, 10, 110, 210), 0.9, ("detect",)),
-    _box("telehandler", (200, 200, 500, 600), 0.8, ("detect",)),
-    _box("mixer", (600, 100, 900, 400), 0.7, ("detect",)),
+    _box("person", (10, 10, 110, 210), 0.45, ("detect",)),
+    _box("telehandler", (200, 200, 500, 600), 0.4, ("detect",)),
+    _box("mixer", (600, 100, 900, 400), 0.35, ("detect",)),
 ]
 
 
@@ -262,7 +264,8 @@ def _check_stage_counts(stage, counts):
     elif stage == "verify":
         assert counts["verify_error"] == 0  # the fakes never fail
         assert (counts["accepted"] + counts["rejected"]
-                + counts["no_spec"] + counts["verify_error"]) == count_in
+                + counts["no_spec"] + counts["verify_error"]
+                + counts["skipped"] + counts["ambiguous"]) == count_in
         assert count_out == count_in - counts["rejected"]
         assert counts["accepted"] > 0
     elif stage == "find_all":

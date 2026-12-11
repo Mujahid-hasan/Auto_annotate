@@ -39,7 +39,7 @@ GOOD_TELEHANDLER_REPLY = (
     '"front_mast": false, "wide_bucket_at_front": false, "tip": "forks"}')
 
 
-def _box(cls="telehandler", xyxy=(0, 0, 100, 100), score=0.5,
+def _box(cls="telehandler", xyxy=(0, 0, 100, 100), score=0.25,
          sources=("detect",)):
     from experiment.stages import Box
 
@@ -127,15 +127,20 @@ def test_no_drops_the_box():
     assert len(verifier.calls) == 1  # a parsed no is never retried
 
 
-def test_a_missing_required_answer_is_a_no():
-    """The rule reads only an explicit yes as evidence."""
+def test_an_unanswered_required_question_is_ambiguous_and_kept():
+    """A no built only from a missing answer is not a parsed negative."""
     from experiment.stages.verify import make_verify
+
+    box = _box()
+    ctx = _ctx()
 
     out = make_verify(
         FakeVerifier({0: {"something_else": True}}), {"telehandler": _spec()},
-        cropper=FakeCropper())(_ctx(), [_box()])
+        cropper=FakeCropper())(ctx, [box])
 
-    assert out == []
+    assert out == [box]
+    assert ctx.stage_counts["verify"]["ambiguous"] == 1
+    assert ctx.stage_counts["verify"]["rejected"] == 0
 
 
 def test_an_empty_answer_set_is_kept_and_counted_as_an_error():
@@ -151,6 +156,156 @@ def test_an_empty_answer_set_is_kept_and_counted_as_an_error():
 
     assert out == [box]
     assert ctx.stage_counts["verify"]["verify_error"] == 1
+
+
+# --- selective verify: the score gate ---------------------------------------
+# The A3 pilot measured verify dropping 15 TP and 15 FP; above detector score
+# 0.5 the drops were 10 TP / 4 FP, below it 5 TP / 11 FP. A confident box is
+# kept without asking the VLM, and skipped boxes carry their own provenance.
+
+def test_a_high_score_box_skips_the_vlm_and_is_kept():
+    from experiment.stages.verify import make_verify
+
+    box = _box(score=0.9, sources=("detect", "tile"))
+    verifier = FakeVerifier({0: {"boom": False}})  # would have said no
+    ctx = _ctx()
+
+    out = make_verify(
+        verifier, {"telehandler": _spec()},
+        cropper=FakeCropper())(ctx, [box])
+
+    assert out == [
+        _box(score=0.9, sources=("detect", "tile", "verify_skipped"))]
+    assert verifier.calls == []  # the VLM was never asked
+    assert ctx.stage_counts["verify"]["skipped"] == 1
+    assert ctx.stage_counts["verify"]["rejected"] == 0
+
+
+def test_the_score_gate_is_inclusive():
+    from experiment.stages.verify import make_verify
+
+    verifier = FakeVerifier()
+    ctx = _ctx()
+
+    make_verify(
+        verifier, {"telehandler": _spec()}, cropper=FakeCropper(),
+        protect_score=0.6)(ctx, [_box(score=0.6)])
+
+    assert verifier.calls == []
+    assert ctx.stage_counts["verify"]["skipped"] == 1
+
+
+def test_the_score_gate_is_configurable():
+    from experiment.stages.verify import make_verify
+
+    verifier = FakeVerifier({0: {"boom": True}})
+    ctx = _ctx()
+
+    out = make_verify(
+        verifier, {"telehandler": _spec()}, cropper=FakeCropper(),
+        protect_score=0.6)(ctx, [_box(score=0.59)])
+
+    assert len(verifier.calls) == 1
+    assert [box.sources for box in out] == [("detect", "verify")]
+
+
+def test_protect_score_none_disables_the_gate():
+    from experiment.stages.verify import make_verify
+
+    verifier = FakeVerifier({0: {"boom": True}})
+    ctx = _ctx()
+
+    out = make_verify(
+        verifier, {"telehandler": _spec()}, cropper=FakeCropper(),
+        protect_score=None)(ctx, [_box(score=0.99)])
+
+    assert len(verifier.calls) == 1
+    assert [box.sources for box in out] == [("detect", "verify")]
+    assert ctx.stage_counts["verify"]["skipped"] == 0
+
+
+@pytest.mark.parametrize("bad_score", [-0.1, 1.5, "0.5", True])
+def test_a_bad_protect_score_is_rejected(bad_score):
+    from experiment.stages.verify import make_verify
+
+    with pytest.raises(ValueError, match="protect_score"):
+        make_verify(FakeVerifier(), {}, cropper=FakeCropper(),
+                    protect_score=bad_score)
+
+
+# --- selective verify: a drop needs a parsed negative ----------------------
+# The rule treats a missing answer as not-yes, so a partial reply can read as
+# a no. That inferred no is ambiguous, not evidence: only a no that survives
+# answering every missing question in the model's favour drops a box.
+
+@pytest.mark.parametrize("answers", [
+    {"boom": True},
+    {"front_mast": False},
+    {"tip": "forks"},
+    {"boom": True, "tip": "forks"},
+    {"something_else": True},
+])
+def test_a_box_is_never_dropped_without_a_negative_answer(answers):
+    from experiment.stages.verify import make_verify
+
+    box = _box()
+    ctx = _ctx()
+    spec = _spec(rule={
+        "require_all": ["boom"], "veto_flags": ["front_mast"],
+        "veto_tips": ["hook on a cable"], "allowed_tips": ["forks"]})
+
+    out = make_verify(
+        FakeVerifier({0: answers}), {"telehandler": spec},
+        cropper=FakeCropper())(ctx, [box])
+
+    assert len(out) == 1  # never dropped: no answer here is a negative
+    assert (out[0].cls, out[0].xyxy) == (box.cls, box.xyxy)
+    assert ctx.stage_counts["verify"]["rejected"] == 0
+
+
+def test_an_explicit_veto_is_a_negative_even_when_required_keys_are_missing():
+    from experiment.stages.verify import make_verify
+
+    spec = _spec(rule={
+        "require_all": ["boom"], "veto_flags": ["front_mast"]})
+    ctx = _ctx()
+
+    out = make_verify(
+        FakeVerifier({0: {"front_mast": True}}), {"telehandler": spec},
+        cropper=FakeCropper())(ctx, [_box()])
+
+    assert out == []
+    assert ctx.stage_counts["verify"]["rejected"] == 1
+
+
+def test_a_missing_tip_is_ambiguous_when_the_rule_allows_only_some_tips():
+    from experiment.stages.verify import make_verify
+
+    spec = _spec(rule={"require_all": ["boom"], "allowed_tips": ["forks"]})
+    box = _box()
+    ctx = _ctx()
+
+    out = make_verify(
+        FakeVerifier({0: {"boom": True}}), {"telehandler": spec},
+        cropper=FakeCropper())(ctx, [box])
+
+    assert out == [box]
+    assert ctx.stage_counts["verify"]["ambiguous"] == 1
+
+
+def test_an_empty_tip_is_treated_as_missing():
+    from experiment.stages.verify import make_verify
+
+    spec = _spec(rule={"require_all": ["boom"], "allowed_tips": ["forks"]})
+    box = _box()
+    ctx = _ctx()
+
+    out = make_verify(
+        FakeVerifier({0: {"boom": True, "tip": ""}}), {"telehandler": spec},
+        cropper=FakeCropper())(ctx, [box])
+
+    assert out == [box]
+    assert ctx.stage_counts["verify"]["ambiguous"] == 1
 
 
 # --- the rule's vetoes ------------------------------------------------------
@@ -343,7 +498,8 @@ def test_counts_are_recorded_on_the_context():
     assert [box.cls for box in out] == [
         "telehandler", "telehandler", "person"]
     assert ctx.stage_counts["verify"] == {
-        "accepted": 1, "rejected": 1, "verify_error": 1, "no_spec": 1}
+        "accepted": 1, "rejected": 1, "verify_error": 1, "no_spec": 1,
+        "skipped": 0, "ambiguous": 0}
 
 
 def test_counts_exist_even_with_no_boxes():
@@ -355,7 +511,8 @@ def test_counts_exist_even_with_no_boxes():
         FakeVerifier(), {}, cropper=FakeCropper())(ctx, [])
 
     assert ctx.stage_counts["verify"] == {
-        "accepted": 0, "rejected": 0, "verify_error": 0, "no_spec": 0}
+        "accepted": 0, "rejected": 0, "verify_error": 0, "no_spec": 0,
+        "skipped": 0, "ambiguous": 0}
 
 
 def test_the_cropper_is_called_once_per_box_with_the_pad():
