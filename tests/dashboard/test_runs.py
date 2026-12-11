@@ -604,3 +604,49 @@ def test_every_page_payload_has_no_banned_strings():
         text = json.dumps(runs.run_report(run, all_runs, now_ts=NOW))
         for banned in ("null", "not_measured", "NaN", "undefined"):
             assert banned not in text, banned
+
+
+# --- run names --------------------------------------------------------------
+
+def test_run_name_is_the_workflow_plus_the_start_date():
+    found = build([infer("2026-12-10T07:08:00+00:00")])
+    assert runs.run_name(found[0]) == "Inference run · 10 Dec 2026"
+
+
+def test_run_name_says_last_data_when_no_start_is_recorded():
+    assert runs.run_name_for("Annotation", last="2026-11-17T18:56:21+00:00") == (
+        "Annotation run · last data 17 Nov 2026")
+
+
+def test_run_name_appends_a_version_only_when_recorded():
+    assert runs.run_name_for(
+        "Classifier comparison", started="2026-11-27T06:56:14Z") == (
+            "Classifier comparison run · 27 Nov 2026")
+    assert runs.run_name_for(
+        "Classifier comparison", started="2026-11-27T06:56:14Z",
+        version="1.1") == "Classifier comparison run · 27 Nov 2026 · v1.1"
+
+
+def test_schema_version_is_never_printed_as_a_run_version():
+    found = build([event("2026-12-10T07:00:00+00:00", action="infer",
+                         status="ok", schema_version=2)])
+    assert "v2" not in runs.run_name(found[0])
+    assert runs.recorded_version(found[0]) is None
+
+
+def test_recorded_version_reads_the_event_field_or_argv():
+    by_field = build([event("2026-12-10T07:00:00+00:00", action="infer",
+                            status="ok", version="2.3")])
+    assert runs.recorded_version(by_field[0]) == "2.3"
+    by_argv = build([event("2026-12-10T07:00:00+00:00", action="infer",
+                           status="ok", argv=["tool", "--version", "1.1"])])
+    assert runs.recorded_version(by_argv[0]) == "1.1"
+
+
+def test_run_row_and_report_header_carry_the_name():
+    events = [infer("2026-12-10T07:08:00+00:00")]
+    found = build(events)
+    row = runs.run_row(found[0], runs.parse_ts(NOW))
+    assert row["name"] == "Inference run · 10 Dec 2026"
+    report = runs.run_report(found[0], found, now_ts=NOW)
+    assert report["run"]["name"] == row["name"]

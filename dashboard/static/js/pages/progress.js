@@ -1,19 +1,22 @@
 // dashboard/static/js/pages/progress.js — renders the server-built Progress view.
 // The five default charts tell one story (state, quality, health); every other
 // dial lives behind "All metrics" and is drawn only when a filter asks for it.
-// Formatting, aggregation, axis labels and tooltip strings are all computed in
-// dashboard/progress.py: this renderer maps numbers to pixels and prints strings.
+// The stale banner, the run facts, the run selector and every tooltip string are
+// built in dashboard/progress.py: this renderer maps payload to DOM and prints
+// strings, it formats nothing.
 (function () {
   "use strict";
   const { escapeHtml: esc, getJson, onSnapshot } = window.Dash;
   const PROGRESS = "/api/progress";
   const CURVES = "/api/progress/curves";
+  const RUNS = "/api/progress/runs";
 
   const SVG_W = 720;
   const SVG_H = 260;
   const PAD = { left: 58, right: 18, top: 14, bottom: 44 };
   let live = null;
   let curves = null;
+  let detail = null;
   let shown = 12;
 
   function scale(value, min, max, start, end) {
@@ -127,9 +130,26 @@
     return charts.sort((a, b) => (a.order || 0) - (b.order || 0));
   }
 
+  // --- freshness banner -----------------------------------------------------
+
+  function paintFreshness() {
+    const host = document.getElementById("progress-freshness");
+    const fresh = live && live.freshness;
+    if (!host || !fresh) return;
+    host.innerHTML =
+      `<div class="progress-banner" data-state="${esc(fresh.state)}" role="status">` +
+      `<span class="progress-badge">${esc(fresh.badge)}</span>` +
+      `<div class="progress-banner-body">` +
+      `<p class="progress-banner-headline">${esc(fresh.headline)}</p>` +
+      (fresh.when ? `<p class="progress-banner-when num">${esc(fresh.when)}</p>` : "") +
+      `<p class="progress-banner-detail">${esc(fresh.detail)}</p>` +
+      `</div></div>`;
+  }
+
   function paintLive() {
     const summary = document.getElementById("progress-summary");
     if (!summary || !live) return;
+    paintFreshness();
     summary.innerHTML = live.summary.map((item) =>
       `<div class="progress-kpi"><div class="k">${esc(item.key)}</div>` +
       `<div class="v num">${esc(item.value)}</div></div>`).join("");
@@ -138,6 +158,99 @@
     host.innerHTML = defaultCharts().map(renderChart).join("");
     bindTips(host);
   }
+
+  // --- run selector + facts -------------------------------------------------
+
+  function selectedEntry() {
+    if (!detail) return null;
+    const entries = detail.entries || [];
+    return entries.find((entry) => entry.selected) || entries[0] || null;
+  }
+
+  function metricsHtml(entry) {
+    return (entry.metrics || []).map((metric) =>
+      `<span class="run-metric-chip"><b>${esc(metric.key)}</b> ` +
+      `<span class="num">${esc(metric.value)}</span></span>`).join("");
+  }
+
+  function factsHtml(entry) {
+    return (entry.facts || []).map((fact) =>
+      `<div class="progress-fact"><span class="k">${esc(fact.key)}</span>` +
+      (fact.value
+        ? `<span class="v num">${esc(fact.value)}</span>`
+        : `<span class="v progress-missing">${esc(fact.reason)}</span>`) + `</div>`).join("");
+  }
+
+  function paintFacts() {
+    const host = document.getElementById("progress-facts");
+    const entry = selectedEntry();
+    if (!host || !entry) return;
+    const progress = entry.progress
+      ? `<p class="run-progress"><b class="num">${esc(entry.progress.text)}</b>` +
+        (entry.progress.pct != null ? ` · ${esc(entry.progress.pct)}%` : "") +
+        (entry.seeds_text ? ` · ${esc(entry.seeds_text)}` : "") + `</p>`
+      : "";
+    host.innerHTML =
+      `<h3 class="facts-title">Run facts · ${esc(entry.name)}</h3>` +
+      `<p class="chart-caption">${esc(entry.source)} · ` +
+      `${esc((entry.status || {}).word || "")}` +
+      (entry.window_text ? ` · ${esc(entry.window_text)}` : "") + `</p>` +
+      progress +
+      `<div class="progress-facts-grid">${factsHtml(entry)}</div>` +
+      `<div class="run-metric-chips">${metricsHtml(entry)}</div>`;
+  }
+
+  function paintRuns() {
+    const host = document.getElementById("progress-runs");
+    if (!host || !detail) return;
+    const entries = detail.entries || [];
+    const summary = detail.summary || {};
+    const buttons = entries.map((entry) =>
+      `<button type="button" class="run-choice" data-run="${esc(entry.id)}" ` +
+      `aria-pressed="${entry.selected ? "true" : "false"}">` +
+      `<span class="run-choice-name">${esc(entry.name)}</span>` +
+      `<span class="run-choice-meta"><span class="run-status" ` +
+      `data-tone="${esc((entry.status || {}).tone || "neutral")}">` +
+      `${esc((entry.status || {}).word || "")}</span> · ` +
+      `${esc(entry.source)}</span></button>`).join("");
+    host.innerHTML =
+      `<details class="progress-runs-details">` +
+      `<summary>${esc(detail.title)} · ${esc(summary.text || "")}</summary>` +
+      `<p class="chart-caption">${esc(summary.note || "")}</p>` +
+      `<div class="run-choices">${buttons ||
+        `<p class="muted">${esc((detail.empty || {}).title || "")}</p>`}</div>` +
+      (detail.hidden_note ? `<p class="chart-note">${esc(detail.hidden_note)}</p>` : "") +
+      `<p class="chart-note">${esc(detail.legend || "")}</p>` +
+      `</details>`;
+  }
+
+  function openRun(id, push) {
+    if (!id) return;
+    if (push) {
+      const url = new URL(location.href);
+      url.searchParams.set("run", id);
+      history.pushState(null, "", url);
+    }
+    loadDetail(id);
+  }
+
+  function loadDetail(requested) {
+    const query = requested ? "?run=" + encodeURIComponent(requested) : "";
+    return getJson(RUNS + query).then((payload) => {
+      if (!payload) return;
+      detail = payload;
+      paintRuns();
+      paintFacts();
+      const entry = selectedEntry();
+      if (entry && !requested) {
+        const url = new URL(location.href);
+        url.searchParams.set("run", entry.id);
+        history.replaceState(null, "", url);
+      }
+    });
+  }
+
+  // --- drill-down -----------------------------------------------------------
 
   const ALL_LABELS = { metric: "All metrics", arm: "All arms", column: "All columns" };
 
@@ -180,8 +293,11 @@
 
   function mount() {
     document.getElementById("progress-panel").innerHTML =
+      `<div id="progress-freshness" class="progress-freshness"></div>` +
       `<div id="progress-summary" class="progress-summary"></div>` +
       `<p id="progress-provenance" class="progress-provenance"></p>` +
+      `<section id="progress-facts" class="progress-facts"></section>` +
+      `<section id="progress-runs" class="progress-runs"></section>` +
       `<section id="progress-charts" class="progress-charts"></section>` +
       `<details id="progress-all" class="progress-all"><summary>All metrics</summary>` +
       `<div class="progress-filters">` +
@@ -201,6 +317,10 @@
       shown += 12;
       renderDrilldown();
     });
+    document.getElementById("progress-runs").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-run]");
+      if (button) openRun(button.getAttribute("data-run"), true);
+    });
   }
 
   function showError() {
@@ -219,6 +339,7 @@
       paintLive();
       fillFilters(curves ? curves.drilldown.filters : null);
       renderDrilldown();
+      loadDetail(new URLSearchParams(location.search).get("run"));
     });
   }
 
@@ -228,6 +349,9 @@
     if (!document.getElementById("progress-summary")) mount();
     paintLive();
   });
+
+  window.addEventListener("popstate", () =>
+    loadDetail(new URLSearchParams(location.search).get("run")));
 
   document.getElementById("progress-panel").classList.remove("pending");
   mount();

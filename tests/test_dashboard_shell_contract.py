@@ -226,6 +226,17 @@ def test_results_page_fetches_settings_and_renders_comparison_drawer():
     assert "column.help" in results_js and "column.short" in results_js
 
 
+def test_results_page_prints_the_metric_table_and_keeps_failed_models():
+    # Owner feedback round 1: both sections are server-built strings; the
+    # renderer only maps them to DOM and formats nothing.
+    results_js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
+    assert "metrics_table" in results_js and "metric-table" in results_js
+    assert "view.failed" in results_js and "failed-tag" in results_js
+    assert "failed-reasons" in results_js
+    for marker in ("toFixed", "Math.round", "Intl.NumberFormat", "parseFloat"):
+        assert marker not in results_js, marker
+
+
 def test_analysis_pr_chart_viewbox_scales_with_its_container():
     # Slice 7: the SVG uses a fixed data viewBox and CSS makes it fluid, so it
     # cannot overflow its container at any width (the old renderer measured
@@ -334,6 +345,7 @@ def test_progress_page_owns_only_progress_endpoints():
     js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
     assert '"/api/progress"' in js
     assert '"/api/progress/curves"' in js
+    assert '"/api/progress/runs"' in js
     for path in ("/api/metrics", "/api/curve", "/api/charts"):
         assert f'"{path}"' not in js, path
     assert "/api/logs" not in js and "/api/classifier" not in js
@@ -345,6 +357,8 @@ def test_progress_page_renders_the_server_view_and_formats_nothing():
     js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
     assert "progress.view" in js
     assert "live.summary" in js and "live.provenance" in js
+    # The freshness banner, the facts and the run selector are server-built.
+    assert "live.freshness" in js and "entry.facts" in js and "entry.selected" in js
     assert '"null"' not in js
     for marker in ("toFixed", "Intl.NumberFormat", "NumberFormat(", "Math.round",
                    "parseFloat", "%'"):
@@ -399,6 +413,9 @@ def test_runs_page_renders_the_server_view_and_formats_nothing():
                    "view.run", "view.metrics", "view.charts",
                    "view.artifacts", "view.log"):
         assert marker in RUNS_JS, marker
+    # Owner feedback round 1: the human run name is server-derived and the
+    # renderer prints it in the list and in the report title.
+    assert "run.name" in RUNS_JS
     assert '"null"' not in RUNS_JS
     for marker in ("toFixed", "Intl.NumberFormat", "NumberFormat(", "parseFloat"):
         assert marker not in RUNS_JS, marker

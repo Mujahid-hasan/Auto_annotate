@@ -1,0 +1,140 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1338,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "FRAMES\n307 / 680\nTOKENS\n147.6M\nERRORS\n75\nQUARANTINED\n75\nTILES\n15,076 / 30,046\n\nUpdated 23 d ago \u00b7 307 frames read \u00b7 Latest frame 20260810_054941__3184133.jpg \u00b7 No per-frame timestamps, so throughput and ETA are unavailable\n\nHow far along is the run?\n\n307 of 680 frames done (45%)\n\n45.1% Done\n54.9% Remaining\nDone\nRemaining\nHow often are bad crops accepted?\n\nFalse accept rate per arm \u00b7 Twins allowed \u00b7 Wilson 95% band\n\n0%\n2%\n4%\n6%\n8%\n0%\n25%\n50%\n75%\n100%\nScore threshold\nFalse accept rate\n1% false-accept limit\nArm A \u00b7 Mixer\nArm B \u00b7 Mixer\nArm C \u00b7 Mixer\nArm A \u00b7 Telehandler\nArm B \u00b7 Telehandler\nHow often are good crops rejected?\n\nFalse reject rate per arm \u00b7 Twins allowed \u00b7 Wilson 95% band\n\n0%\n20%\n40%\n60%\n0%\n25%\n50%\n75%\n100%\nScore threshold\nFalse reject rate\nArm A \u00b7 Mixer\nArm B \u00b7 Mixer\nArm C \u00b7 Mixer\nArm A \u00b7 Telehandler\nArm B \u00b7 Telehandler\nAre errors piling up?\n\nCumulative count by processed frame\n\n0\n20\n40\n60\n80\n0\n100\n200\n300\nFrame\nCount\nErrors / quarantined\nIs it slowing down?\n\nNot enough data yet\n\nLatency p50 / p95 are not recorded in the annotation log yet.\n\nAll metrics",
+  "charts": 5,
+  "tables": 0,
+  "rows": 0,
+  "selects": 3,
+  "route": "/progress",
+  "name": "progress",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\before\\before-progress-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 2444,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "FRAMES\n307 / 680\nTOKENS\n147.6M\nERRORS\n75\nQUARANTINED\n75\nTILES\n15,076 / 30,046\n\nUpdated 23 d ago \u00b7 307 frames read \u00b7 Latest frame 20260810_054941__3184133.jpg \u00b7 No per-frame timestamps, so throughput and ETA are unavailable\n\nHow far along is the run?\n\n307 of 680 frames done (45%)\n\n45.1% Done\n54.9% Remaining\nDone\nRemaining\nHow often are bad crops accepted?\n\nFalse accept rate per arm \u00b7 Twins allowed \u00b7 Wilson 95% band\n\n0%\n2%\n4%\n6%\n8%\n0%\n25%\n50%\n75%\n100%\nScore threshold\nFalse accept rate\n1% false-accept limit\nArm A \u00b7 Mixer\nArm B \u00b7 Mixer\nArm C \u00b7 Mixer\nArm A \u00b7 Telehandler\nArm B \u00b7 Telehandler\nHow often are good crops rejected?\n\nFalse reject rate per arm \u00b7 Twins allowed \u00b7 Wilson 95% band\n\n0%\n20%\n40%\n60%\n0%\n25%\n50%\n75%\n100%\nScore threshold\nFalse reject rate\nArm A \u00b7 Mixer\nArm B \u00b7 Mixer\nArm C \u00b7 Mixer\nArm A \u00b7 Telehandler\nArm B \u00b7 Telehandler\nAre errors piling up?\n\nCumulative count by processed frame\n\n0\n20\n40\n60\n80\n0\n100\n200\n300\nFrame\nCount\nErrors / quarantined\nIs it slowing down?\n\nNot enough data yet\n\nLatency p50 / p95 are not recorded in the annotation log yet.\n\nAll metrics",
+  "charts": 5,
+  "tables": 0,
+  "rows": 0,
+  "selects": 3,
+  "route": "/progress",
+  "name": "progress",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\before\\before-progress-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 3517,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "39 models ranked by AP\n\nPrimary table \u00b7 mean over the seeds each model ran \u00b7 higher AP is better\n\nAP (average precision) is the area under the precision-recall curve: 1 is a perfect ranking, and a random ranking scores about the share of positive images. Higher is better.\n\nBaseline pinned: resnet18 AP 0.243\n\nAverage precision per model (higher is better)\n0.00\n0.25\n0.50\n0.75\n1.00\n\u2605\nresnet18BASELINE\n0.243\n1\nefficientnet_b4\n0.633\n2\nresnet50\n0.601\n3\nrepvit_m1\n0.585\n4\nsiglip_base\n0.506\n5\nsiglip2_b16\n0.471\n6\nefficientnet_b0\n0.459\n7\nvit_in21k\n0.435\n8\nmobilevitv2_100\n0.433\n9\ncaformer_s18\n0.431\n10\nconvnextv2_tiny\n0.421\n11\ndinov3_vitb\n0.409\n12\ndinov2_vitb\n0.407\n13\ndinov2_vits14\n0.407\n14\nconvnextv2_base\n0.398\n15\nconvnext_small\n0.393\n\nThe baseline is pinned first and highlighted. The dots are the individual seeds behind each mean.\n\nShow all 39 models\nFIND A MODEL\n\nShown: 47 of 47\n\nPrimary - frozen production recipe\nMODEL\tAP \u25bc\t\u0394 VS BASELINE\nresnet18 BASELINE\n3 seeds\n\t0.243\treference\nefficientnet_b4\n3 seeds\n\t0.633\t+0.390 better\nresnet50\n3 seeds\n\t0.601\t+0.358 better\nrepvit_m1\n3 seeds\n\t0.585\t+0.342 better\nsiglip_base\n3 seeds\n\t0.506\t+0.263 better\nsiglip2_b16\n3 seeds\n\t0.471\t+0.229 better\nefficientne",
+  "charts": 0,
+  "tables": 2,
+  "rows": 47,
+  "selects": 0,
+  "route": "/classifier/results",
+  "name": "classifier-results",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\before\\before-classifier-results-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 4144,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "39 models ranked by AP\n\nPrimary table \u00b7 mean over the seeds each model ran \u00b7 higher AP is better\n\nAP (average precision) is the area under the precision-recall curve: 1 is a perfect ranking, and a random ranking scores about the share of positive images. Higher is better.\n\nBaseline pinned: resnet18 AP 0.243\n\nAverage precision per model (higher is better)\n0.00\n0.25\n0.50\n0.75\n1.00\nresnet18BASELINE\n0.243\nefficientnet_b4\n0.633\nresnet50\n0.601\nrepvit_m1\n0.585\nsiglip_base\n0.506\nsiglip2_b16\n0.471\nefficientnet_b0\n0.459\nvit_in21k\n0.435\nmobilevitv2_100\n0.433\ncaformer_s18\n0.431\nconvnextv2_tiny\n0.421\ndinov3_vitb\n0.409\ndinov2_vitb\n0.407\ndinov2_vits14\n0.407\nconvnextv2_base\n0.398\nconvnext_small\n0.393\n\nThe baseline is pinned first and highlighted. The dots are the individual seeds behind each mean.\n\nShow all 39 models\nFIND A MODEL\n\nShown: 47 of 47\n\nPrimary - frozen production recipe\nMODEL\tAP \u25bc\t\u0394 VS BASELINE\nresnet18 BASELINE\n3 seeds\n\t0.243\treference\nefficientnet_b4\n3 seeds\n\t0.633\t+0.390 better\nresnet50\n3 seeds\n\t0.601\t+0.358 better\nrepvit_m1\n3 seeds\n\t0.585\t+0.342 better\nsiglip_base\n3 seeds\n\t0.506\t+0.263 better\nsiglip2_b16\n3 seeds\n\t0.471\t+0.229 better\nefficientnet_b0\n3 seeds\n\t0.459\t+0.216 better\nvit_",
+  "charts": 0,
+  "tables": 2,
+  "rows": 47,
+  "selects": 0,
+  "route": "/classifier/results",
+  "name": "classifier-results",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\before\\before-classifier-results-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "DATE RANGE\nLast 24 hours\nLast 7 days\nLast 30 days\nAll time\nWORKFLOW\nAll workflows\nAnnotation\nCrop verification\nInference\nExport\nSTATUS\nAll statuses\nRunning\nSucceeded\nFailed\nCancelled\nStale\nSEARCH ID OR PATH\nApply\n\nShowing the last 24 hours \u00b7 0 runs\n\nNo runs recorded yet\n\nA run is one execution of a workflow - annotation, crop verification, inference or export - with its inputs, artifacts and audit trail.\n\nThe audit log has no executed run events.\n\nStart annotation from Controls\nRun a workflow\n\nRunning: still open and the job is running \u00b7 Succeeded: finished with no recorded failure \u00b7 Failed: an event recorded an error \u00b7 Cancelled: closed by cancel \u00b7 Stale: no end or outcome recorded",
+  "charts": 0,
+  "tables": 0,
+  "rows": 0,
+  "selects": 3,
+  "route": "/runs",
+  "name": "runs",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\before\\before-runs-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1382,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "DATE RANGE\nLast 24 hours\nLast 7 days\nLast 30 days\nAll time\nWORKFLOW\nAll workflows\nAnnotation\nCrop verification\nInference\nExport\nSTATUS\nAll statuses\nRunning\nSucceeded\nFailed\nCancelled\nStale\nSEARCH ID OR PATH\nApply\n\nShowing the last 24 hours \u00b7 0 runs\n\nNo runs recorded yet\n\nA run is one execution of a workflow - annotation, crop verification, inference or export - with its inputs, artifacts and audit trail.\n\nThe audit log has no executed run events.\n\nStart annotation from Controls\nRun a workflow\n\nRunning: still open and the job is running \u00b7 Succeeded: finished with no recorded failure \u00b7 Failed: an event recorded an error \u00b7 Cancelled: closed by cancel \u00b7 Stale: no end or outcome recorded",
+  "charts": 0,
+  "tables": 0,
+  "rows": 0,
+  "selects": 3,
+  "route": "/runs",
+  "name": "runs",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\before\\before-runs-narrow.png"
+ }
+]

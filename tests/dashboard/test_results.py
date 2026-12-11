@@ -644,3 +644,111 @@ def test_controls_page_teaches_an_empty_history():
     assert view["history"]["rows"] == []
     assert view["history"]["empty"]["what"]
     assert_clean(view)
+
+
+# --- extra per-model metrics ------------------------------------------------
+
+def test_model_metrics_averages_over_seeds_and_omits_unrecorded_ones():
+    rows = [classifier_row("a", seed=1, ap=0.4, F1=0.4, MCC=None),
+            classifier_row("a", seed=2, ap=0.6, F1=0.6, MCC=None)]
+    metrics = {metric["id"]: metric for metric in results.model_metrics(rows)}
+    assert metrics["F1"]["text"] == "0.500"
+    # MCC was never measured: absent, never 0.000.
+    assert "MCC" not in metrics
+
+
+def test_accuracy_is_computed_from_the_confusion_counts():
+    row = classifier_row("a", ap=0.5, confusion_matrix={
+        "pooled": {"TP": 8, "FP": 2, "FN": 1, "TN": 9}})
+    assert results._accuracy(row) == pytest.approx(0.85)
+    metrics = {metric["id"]: metric for metric in results.model_metrics([row])}
+    assert metrics["accuracy"]["text"] == "0.850"
+    # Sites are summed only when the pooled block is absent.
+    sites = classifier_row("b", ap=0.5, confusion_matrix={
+        "per_site": {"s1": {"TP": 1, "FP": 0, "FN": 0, "TN": 1},
+                     "s2": {"TP": 2, "FP": 1, "FN": 0, "TN": 1}}})
+    assert results._accuracy(sites) == pytest.approx(5 / 6)
+    assert results._accuracy(classifier_row("c", ap=0.5)) is None
+
+
+def test_metrics_table_lists_only_columns_some_model_records():
+    ranked = results.rank_models([
+        classifier_row("a", ap=0.6, F1=0.5, MCC=0.2),
+        classifier_row("b", ap=0.4, F1=0.3, MCC=None),
+    ], baseline_model="b")
+    rows = [results._ranking_row(entry, None) for entry in ranked]
+    table = results.metrics_table(rows)
+    ids = [column["id"] for column in table["columns"]]
+    assert ids == ["F1", "MCC"]  # ordered by the declared reading order
+    assert [row["model"] for row in table["rows"]] == ["a", "b"]
+    assert table["rows"][1]["values"] == {"F1": "0.300"}
+    assert "lower" in table["note"].lower()
+
+
+# --- gate-failed models stay visible ---------------------------------------
+
+def gate_row(model, passed, failures=None, seed=1337, ap=0.5, table="primary"):
+    row = classifier_row(model, table=table, seed=seed, ap=ap)
+    row["gate"] = {"passed": passed, "version": "gate-v1"}
+    if failures is not None:
+        row["gate"]["failures"] = failures
+    return row
+
+
+def test_gate_failures_reads_the_verdict_never_invents_one():
+    assert results.gate_failures(gate_row("a", True)) is None
+    assert results.gate_failures(gate_row("a", False, ["AP below chance"])) == [
+        "AP below chance"]
+    assert results.gate_failures(gate_row("a", False)) == [
+        "The gate failed without a recorded reason."]
+    assert results.gate_failures({"model": "a"}) is None
+
+
+def test_rank_models_never_ranks_a_gate_failed_row():
+    rows = [gate_row("bad", False, ["below floor"]), gate_row("good", True)]
+    ranked = results.rank_models(rows)
+    assert [entry["model"] for entry in ranked] == ["good"]
+
+
+def test_failed_models_keeps_the_tag_and_every_reason():
+    rows = [gate_row("bad", False, ["AP below chance", "site floor"], seed=1),
+            gate_row("bad", False, ["AP below chance"], seed=2),
+            gate_row("good", True)]
+    failed = results.failed_models(rows)
+    assert len(failed) == 1
+    entry = failed[0]
+    assert entry["model"] == "bad" and entry["tag"] == "Failed"
+    assert entry["reasons"] == ["AP below chance", "site floor"]
+    assert entry["seeds_text"] == "2 seeds"
+
+
+def test_results_page_keeps_a_gate_failed_model_visible_with_reasons():
+    payload = result_payload([
+        gate_row("bad", False, ["AP below chance"]),
+        classifier_row("good", ap=0.6),
+        classifier_row("resnet18", ap=0.3),
+    ])
+    view = results.results_page(payload)
+    assert [row["model"] for row in view["ranking"]] == ["good", "resnet18"]
+    assert [entry["model"] for entry in view["failed"]] == ["bad"]
+    assert view["failed"][0]["reasons"] == ["AP below chance"]
+    assert view["failed"][0]["tag"] == "Failed"
+    assert view["failed_title"] == "Failed the adequacy gate"
+    assert "bad" not in [row["model"] for row in view["chart"]["rows"]]
+    assert_clean(view)
+
+
+def test_results_page_has_no_failed_section_without_gate_verdicts():
+    view = results.results_page(result_payload([
+        classifier_row("good", ap=0.6, F1=0.5),
+        classifier_row("resnet18", ap=0.3, F1=0.4)]))
+    assert view["failed"] == []
+    assert view["metrics_table"]["columns"]
+
+
+def test_results_page_says_when_no_model_passed_the_gate():
+    view = results.results_page(result_payload([
+        gate_row("bad", False, ["below floor"]),
+        gate_row("worse", False, ["below floor", "nan"])]))
+    assert view["headline"] == "No model passed the adequacy gate"
+    assert len(view["failed"]) == 2

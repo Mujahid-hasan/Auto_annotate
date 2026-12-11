@@ -199,6 +199,28 @@ def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
     return _strip_forbidden_progress_metrics(data)
 
 
+def all_progress(root=config.CLASSIFIER_RESULTS_ROOT):
+    """Every class folder's progress.json - more than one run can exist at once.
+
+    ``any_progress_running`` already iterates all classes because concurrent
+    harness runs are possible; the run selector needs the same full list, not
+    just the first sorted file ``load_progress`` returns. Each entry keeps its
+    own ``class`` so two runs are never merged.
+    """
+    root = Path(root)
+    if not root.is_dir():
+        return []
+    entries = []
+    for path in sorted(root.glob("*/progress.json")):
+        data = load_progress(root, class_name=path.parent.name)
+        if data is None:
+            continue
+        if not data.get("class"):
+            data["class"] = path.parent.name
+        entries.append(data)
+    return entries
+
+
 def chart_key(row):
     """Charts are keyed by model + table + seed, never by rank."""
     return f"{row.get('model', '?')}|{row.get('table', '?')}|{row.get('seed', '?')}"

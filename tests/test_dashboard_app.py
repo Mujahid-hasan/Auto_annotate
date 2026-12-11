@@ -62,6 +62,7 @@ def hermetic_dashboard(monkeypatch, tmp_path):
     # raising=True makes a renamed or missing reader fail loudly. The real
     # functions are captured at module scope above (insight #84).
     monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
+    monkeypatch.setattr(classifier, "all_progress", lambda *a, **k: [], raising=True)
     monkeypatch.setattr(classifier, "any_progress_running", lambda *a, **k: False, raising=True)
 
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
@@ -171,9 +172,45 @@ def test_progress_endpoint_keeps_raw_keys_and_carries_the_view(monkeypatch):
     data = client.get("/api/progress").json()
     assert data["done"] == 2 and data["eta_s"] == 60.0
     assert data["view"] == view
+    assert "freshness" in data["view"] and data["view"]["freshness"]["state"]
     text = json.dumps(data["view"])
     for banned in ("null", "not_measured", "NaN", "undefined"):
         assert banned not in text, banned
+
+
+def test_progress_runs_endpoint_lists_runs_and_selects_one():
+    # The run selector: the annotation run always, classifier runs from their
+    # own progress files, and the selection is server-side (?run=).
+    data = client.get("/api/progress/runs").json()
+    assert data["title"] == "Runs this dashboard can see"
+    assert [entry["id"] for entry in data["entries"]] == ["annotation"]
+    assert data["entries"][0]["selected"] is True
+    assert [fact["key"] for fact in data["entries"][0]["facts"]] == [
+        "Elapsed runtime", "Estimated finish", "Throughput", "Epoch",
+        "GPUs in use", "VRAM used", "RAM used"]
+    assert data["summary"]["text"] == "No run is active now"
+    assert "one annotation job at a time" in data["summary"]["note"]
+    text = json.dumps(data)
+    for banned in ("null", "not_measured", "NaN", "undefined"):
+        assert banned not in text, banned
+
+
+def test_progress_runs_endpoint_classifier_entries_are_selectable(monkeypatch):
+    monkeypatch.setattr(classifier, "all_progress", lambda *a, **k: [
+        {"class": "excavator", "status": "running",
+         "started_at": "2026-11-27T06:56:14Z",
+         "updated_at": "2026-11-27T07:02:17Z",
+         "current_epoch": 4, "epochs_total": 8}])
+    chosen = client.get("/api/progress/runs", params={"run": "classifier:excavator"}).json()
+    assert [entry["id"] for entry in chosen["entries"]] == [
+        "annotation", "classifier:excavator"]
+    assert [entry["id"] for entry in chosen["entries"] if entry["selected"]] == [
+        "classifier:excavator"]
+    assert chosen["summary"]["active_count"] == 1
+    # An unknown id falls back to the first entry instead of selecting nothing.
+    fallback = client.get("/api/progress/runs", params={"run": "nope"}).json()
+    assert [entry["id"] for entry in fallback["entries"] if entry["selected"]] == [
+        "annotation"]
 
 
 def test_progress_curves_endpoint_returns_two_quality_charts_and_catalog():
@@ -792,6 +829,7 @@ def test_runs_endpoint_lists_derived_runs_and_narrows_filters():
     assert all(row["id"] for row in data["runs"])
     assert data["runs"][-1]["status_label"] == "Succeeded"
     assert data["runs"][-1]["duration_label"] == "30 min"
+    assert data["runs"][-1]["name"].startswith("Annotation run · ")
     assert data["count_label"] == "3 runs"
     only = client.get("/api/runs", params={"workflow": "inference"}).json()
     assert [row["workflow"] for row in only["runs"]] == ["inference"]
@@ -814,6 +852,7 @@ def test_run_report_endpoint_has_every_section_and_404s_unknown():
     run_id = client.get("/api/runs").json()["runs"][-1]["id"]
     report = client.get(f"/api/runs/{run_id}").json()
     assert report["run"]["id"] == run_id
+    assert report["run"]["name"].startswith("Annotation run · ")
     assert report["run"]["status_label"] == "Succeeded"
     assert report["run"]["facts"]
     assert report["metrics"]["rows"]

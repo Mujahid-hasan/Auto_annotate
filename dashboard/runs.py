@@ -168,6 +168,78 @@ def duration_label(seconds):
     return f"{days} d {hrs} h" if hrs else f"{days} d"
 
 
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def date_label(moment):
+    """A datetime -> ``27 Nov 2026`` (deterministic, no locale)."""
+    if not isinstance(moment, datetime):
+        return None
+    return f"{moment.day} {MONTHS[moment.month - 1]} {moment.year}"
+
+
+def recorded_version(run):
+    """The first run version the run's events really record, or None.
+
+    Only a ``version`` / ``run_version`` event field or an argv
+    ``--version <value>`` counts. A ``schema_version`` is a file format, not a
+    run version, and is never printed as one.
+    """
+    for item in run.get("events") or []:
+        raw = item.get("raw") or {}
+        for key in ("version", "run_version"):
+            value = raw.get(key)
+            if (isinstance(value, (str, int, float))
+                    and not isinstance(value, bool) and str(value).strip()):
+                return str(value).strip()
+        argv = item.get("argv") or []
+        for index, token in enumerate(argv):
+            if token == "--version" and index + 1 < len(argv):
+                value = str(argv[index + 1]).strip()
+                if value and not value.startswith("--"):
+                    return value
+    return None
+
+
+def _moment(value):
+    """A datetime or an ISO string -> aware datetime (None when unusable)."""
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    return parse_ts(value)
+
+
+def run_name_for(workflow_label, started=None, last=None, version=None,
+                 subject=None):
+    """``<Workflow> run · [subject ·] <date> · v<version>`` - deterministic.
+
+    The date is the run's start date (UTC) when recorded, else its last event
+    date prefixed with ``last data``. The version is appended only when the
+    caller has a version the data really records - never invented.
+    """
+    parts = [f"{workflow_label} run"]
+    if subject:
+        parts.append(str(subject))
+    moment = _moment(started)
+    qualifier = ""
+    if moment is None:
+        moment = _moment(last)
+        qualifier = "last data " if moment is not None else ""
+    label = date_label(moment)
+    if label:
+        parts.append(f"{qualifier}{label}")
+    if version not in (None, ""):
+        parts.append(f"v{version}")
+    return " · ".join(parts)
+
+
+def run_name(run):
+    """The human name of one derived run (the rule above)."""
+    return run_name_for(WORKFLOW_LABELS[run["workflow"]],
+                        started=run.get("started"), last=run.get("last_event"),
+                        version=recorded_version(run))
+
+
 def count_label(count, noun="run"):
     count = int(count or 0)
     return f"{fmt.fmt_count(count)} {noun}" + ("" if count == 1 else "s")
@@ -582,6 +654,7 @@ def run_row(run, now, filters=None, file_size=None):
         f"{key}={quote(value)}" for key, value in query.items())
     return {
         "id": run["id"],
+        "name": run_name(run),
         "href": href,
         "workflow": run["workflow"],
         "workflow_label": WORKFLOW_LABELS[run["workflow"]],
@@ -737,6 +810,7 @@ def run_header(run, now):
     ]
     return {
         "id": run["id"],
+        "name": run_name(run),
         "workflow": run["workflow"],
         "workflow_label": WORKFLOW_LABELS[run["workflow"]],
         "action_label": run["events"][0]["label"] or "",

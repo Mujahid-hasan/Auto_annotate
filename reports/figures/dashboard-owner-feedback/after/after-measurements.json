@@ -1,0 +1,654 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1732,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "STALE\n\nSTALE - last data 23 d ago\n\nLast write 2026-11-17 18:56 UTC\n\nNothing has arrived since. Every number, chart and fact below is the last recorded value, not live progress.\n\nFRAMES\n307 / 680\nTOKENS\n147.6M\nERRORS\n75\nQUARANTINED\n75\nTILES\n15,076 / 30,046\n\n307 frames read \u00b7 Latest frame 20260810_054941__3184133.jpg \u00b7 No per-frame timestamps, so throughput and ETA are unavailable\n\nRun facts \u00b7 Annotation run \u00b7 last data 17 Nov 2026\n\nLive annotation log \u00b7 Stalled \u00b7 Last data 23 d ago\n\n307 of 680 frames \u00b7 45%\n\nELAPSED RUNTIME\nThe annotation log records no start time or per-frame timestamps.\nESTIMATED FINISH\nETA needs per-frame timestamps; the log records none.\nTHROUGHPUT\nThroughput needs per-frame timestamps; the log records none.\nEPOCH\nNot applicable - annotation is not epoch-based; the classifier comparison run below records epochs.\nGPUS IN USE\nbigbeast \u00b7 0 of 2 cards in use \u00b7 sampled 11 h ago\nVRAM USED\nbigbeast \u00b7 2 MiB of 48.0 GiB used \u00b7 sampled 11 h ago\nRAM USED\nThe stored hardware samples record GPU memory only; no RAM sample exists for this run.\nFrames 307 / 680\nTokens 147.6M\nErrors 75\nQuarantined 75\nTiles 15,076 / 30,046\nRuns this dashboard can see \u00b7 No run is active now\nHow far along is the run?\n\n307 of 680 frames done (45%)\n\n45.1% Done\n54.9% Remaining\nDone\nRemaining\nHow often are bad crops accepted?\n\nFalse accept rate per arm \u00b7 Twins allowed \u00b7 Wilson 95% band\n\n0%\n2%\n4%\n6%\n8%\n0%\n25%\n50%\n75%\n100%\nScore threshold\nFalse accept rate\n1% false-accept limit\nArm A \u00b7 Mixer\nArm B \u00b7 Mixer\nArm C \u00b7 Mixer\nArm A \u00b7 Telehandler\nArm B \u00b7 Telehandler\nHow often are good crops rejected?\n\nFal",
+  "progress": {
+   "banner": 1,
+   "bannerState": "stale",
+   "bannerText": "STALE\n\nSTALE - last data 23 d ago\n\nLast write 2026-11-17 18:56 UTC\n\nNothing has arrived since. Every number, chart and fact below is the last recorded value, not live progress.",
+   "facts": 7,
+   "factKeys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "missing": 5,
+   "factValues": [
+    "The annotation log records no start time or per-frame timestamps.",
+    "ETA needs per-frame timestamps; the log records none.",
+    "Throughput needs per-frame timestamps; the log records none.",
+    "Not applicable - annotation is not epoch-based; the classifier comparison run below records epochs.",
+    "bigbeast \u00b7 0 of 2 cards in use \u00b7 sampled 11 h ago",
+    "bigbeast \u00b7 2 MiB of 48.0 GiB used \u00b7 sampled 11 h ago",
+    "The stored hardware samples record GPU memory only; no RAM sample exists for this run."
+   ],
+   "runChoices": 2,
+   "pressed": 1,
+   "runsSummary": "Runs this dashboard can see \u00b7 No run is active now",
+   "factsTitle": "Run facts \u00b7 Annotation run \u00b7 last data 17 Nov 2026",
+   "metricChips": 5
+  },
+  "results": {
+   "metricTable": 0,
+   "metricColumns": 0,
+   "metricRows": 0,
+   "metricFirstValue": "",
+   "failed": 0,
+   "failedTags": [],
+   "failedReasons": [],
+   "rankingRows": 0,
+   "baselineRows": 0,
+   "deltaWords": [],
+   "sentence": ""
+  },
+  "runs": {
+   "rows": 0,
+   "workflowCells": [],
+   "reportName": "",
+   "empty": 0
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf unreachable\nCompute \u2192"
+   },
+   ".progress-kpi .k": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "FRAMES"
+   },
+   ".progress-banner-headline": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "16px",
+    "text": "STALE - last data 23 d ago"
+   },
+   ".progress-banner-detail": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Nothing has arrived since. Every number, chart and fact belo"
+   },
+   ".progress-fact .k": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "ELAPSED RUNTIME"
+   },
+   ".progress-missing": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "The annotation log records no start time or per-frame timest"
+   },
+   ".chart-question": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "How far along is the run?"
+   },
+   ".chart-caption": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Live annotation log \u00b7 Stalled \u00b7 Last data 23 d ago"
+   }
+  },
+  "state": "real",
+  "page": "progress",
+  "route": "/progress",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\after\\after-progress-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3010,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "STALE\n\nSTALE - last data 23 d ago\n\nLast write 2026-11-17 18:56 UTC\n\nNothing has arrived since. Every number, chart and fact below is the last recorded value, not live progress.\n\nFRAMES\n307 / 680\nTOKENS\n147.6M\nERRORS\n75\nQUARANTINED\n75\nTILES\n15,076 / 30,046\n\n307 frames read \u00b7 Latest frame 20260810_054941__3184133.jpg \u00b7 No per-frame timestamps, so throughput and ETA are unavailable\n\nRun facts \u00b7 Annotation run \u00b7 last data 17 Nov 2026\n\nLive annotation log \u00b7 Stalled \u00b7 Last data 23 d ago\n\n307 of 680 frames \u00b7 45%\n\nELAPSED RUNTIME\nThe annotation log records no start time or per-frame timestamps.\nESTIMATED FINISH\nETA needs per-frame timestamps; the log records none.\nTHROUGHPUT\nThroughput needs per-frame timestamps; the log records none.\nEPOCH\nNot applicable - annotation is not epoch-based; the classifier comparison run below records epochs.\nGPUS IN USE\nbigbeast \u00b7 0 of 2 cards in use \u00b7 sampled 11 h ago\nVRAM USED\nbigbeast \u00b7 2 MiB of 48.0 GiB used \u00b7 sampled 11 h ago\nRAM USED\nThe stored hardware samples record GPU memory only; no RAM sample exists for this run.\nFrames 307 / 680\nTokens 147.6M\nErrors 75\nQuarantined 75\nTiles 15,076 / 30,046\nRuns this dashboard can see \u00b7 No run is active now\nHow far along is the run?\n\n307 of 680 frames done (45%)\n\n45.1% Done\n54.9% Remaining\nDone\nRemaining\nHow often are bad crops accepted?\n\nFalse accept rate per arm \u00b7 Twins allowed \u00b7 Wilson 95% band\n\n0%\n2%\n4%\n6%\n8%\n0%\n25%\n50%\n75%\n100%\nScore threshold\nFalse accept rate\n1% false-accept limit\nArm A \u00b7 Mixer\nArm B \u00b7 Mixer\nArm C \u00b7 Mixer\nArm A \u00b7 Telehandler\nArm B \u00b7 Telehandler\nHow often are good crops rejected?\n\nFal",
+  "progress": {
+   "banner": 1,
+   "bannerState": "stale",
+   "bannerText": "STALE\n\nSTALE - last data 23 d ago\n\nLast write 2026-11-17 18:56 UTC\n\nNothing has arrived since. Every number, chart and fact below is the last recorded value, not live progress.",
+   "facts": 7,
+   "factKeys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "missing": 5,
+   "factValues": [
+    "The annotation log records no start time or per-frame timestamps.",
+    "ETA needs per-frame timestamps; the log records none.",
+    "Throughput needs per-frame timestamps; the log records none.",
+    "Not applicable - annotation is not epoch-based; the classifier comparison run below records epochs.",
+    "bigbeast \u00b7 0 of 2 cards in use \u00b7 sampled 11 h ago",
+    "bigbeast \u00b7 2 MiB of 48.0 GiB used \u00b7 sampled 11 h ago",
+    "The stored hardware samples record GPU memory only; no RAM sample exists for this run."
+   ],
+   "runChoices": 2,
+   "pressed": 1,
+   "runsSummary": "Runs this dashboard can see \u00b7 No run is active now",
+   "factsTitle": "Run facts \u00b7 Annotation run \u00b7 last data 17 Nov 2026",
+   "metricChips": 5
+  },
+  "results": {
+   "metricTable": 0,
+   "metricColumns": 0,
+   "metricRows": 0,
+   "metricFirstValue": "",
+   "failed": 0,
+   "failedTags": [],
+   "failedReasons": [],
+   "rankingRows": 0,
+   "baselineRows": 0,
+   "deltaWords": [],
+   "sentence": ""
+  },
+  "runs": {
+   "rows": 0,
+   "workflowCells": [],
+   "reportName": "",
+   "empty": 0
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable\nbigbeast \u25cf unreachable\nCompute \u2192"
+   },
+   ".progress-kpi .k": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "FRAMES"
+   },
+   ".progress-banner-headline": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "16px",
+    "text": "STALE - last data 23 d ago"
+   },
+   ".progress-banner-detail": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Nothing has arrived since. Every number, chart and fact belo"
+   },
+   ".progress-fact .k": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "ELAPSED RUNTIME"
+   },
+   ".progress-missing": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "The annotation log records no start time or per-frame timest"
+   },
+   ".chart-question": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "How far along is the run?"
+   },
+   ".chart-caption": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Live annotation log \u00b7 Stalled \u00b7 Last data 23 d ago"
+   }
+  },
+  "state": "real",
+  "page": "progress",
+  "route": "/progress",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\after\\after-progress-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 3574,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "39 models ranked by AP\n\nPrimary table \u00b7 mean over the seeds each model ran \u00b7 higher AP is better\n\nAP (average precision) is the area under the precision-recall curve: 1 is a perfect ranking, and a random ranking scores about the share of positive images. Higher is better.\n\nBaseline pinned: resnet18 AP 0.243\n\nAverage precision per model (higher is better)\n0.00\n0.25\n0.50\n0.75\n1.00\n\u2605\nresnet18BASELINE\n0.243\n1\nefficientnet_b4\n0.633\n2\nresnet50\n0.601\n3\nrepvit_m1\n0.585\n4\nsiglip_base\n0.506\n5\nsiglip2_b16\n0.471\n6\nefficientnet_b0\n0.459\n7\nvit_in21k\n0.435\n8\nmobilevitv2_100\n0.433\n9\ncaformer_s18\n0.431\n10\nconvnextv2_tiny\n0.421\n11\ndinov3_vitb\n0.409\n12\ndinov2_vitb\n0.407\n13\ndinov2_vits14\n0.407\n14\nconvnextv2_base\n0.398\n15\nconvnext_small\n0.393\n\nThe baseline is pinned first and highlighted. The dots are the individual seeds behind each mean.\n\nShow all 39 models\nFIND A MODEL\n\nShown: 47 of 47\n\nPrimary - frozen production recipe\nMODEL\tAP \u25bc\t\u0394 VS BASELINE\nresnet18 BASELINE\n3 seeds\n\t0.243\treference\nefficientnet_b4\n3 seeds\n\t0.633\t+0.390 better\nresnet50\n3 seeds\n\t0.601\t+0.358 better\nrepvit_m1\n3 seeds\n\t0.585\t+0.342 better\nsiglip_base\n3 seeds\n\t0.506\t+0.263 better\nsiglip2_b16\n3 seeds\n\t0.471\t+0.229 better\nefficientnet_b0\n3 seeds\n\t0.459\t+0.216 better\nvit_in21k\n3 seeds\n\t0.435\t+0.192 better\nmobilevitv2_100\n3 seeds\n\t0.433\t+0.190 better\ncaformer_s18\n3 seeds\n\t0.431\t+0.189 better\nconvnextv2_tiny\n3 seeds\n\t0.421\t+0.178 better\ndinov3_vitb\n3 seeds\n\t0.409\t+0.166 better\ndinov2_vitb\n3 seeds\n\t0.407\t+0.164 better\ndinov2_vits14\n3 seeds\n\t0.407\t+0.164 better\nconvnextv2_base\n3 seeds\n\t0.398\t+0.155 better\nconvnext_small\n3 seeds\n\t0",
+  "progress": {
+   "banner": 0,
+   "bannerState": null,
+   "bannerText": "",
+   "facts": 0,
+   "factKeys": [],
+   "missing": 0,
+   "factValues": [],
+   "runChoices": 0,
+   "pressed": 0,
+   "runsSummary": "",
+   "factsTitle": "",
+   "metricChips": 0
+  },
+  "results": {
+   "metricTable": 1,
+   "metricColumns": 14,
+   "metricRows": 39,
+   "metricFirstValue": "",
+   "failed": 0,
+   "failedTags": [],
+   "failedReasons": [],
+   "rankingRows": 47,
+   "baselineRows": 2,
+   "deltaWords": [
+    "reference",
+    "+0.390 better",
+    "+0.358 better",
+    "+0.342 better",
+    "+0.263 better",
+    "+0.229 better"
+   ],
+   "sentence": "AP (average precision) is the area under the precision-recall curve: 1 is a perfect ranking, and a random ranking scores about the share of positive images. Higher is better."
+  },
+  "runs": {
+   "rows": 0,
+   "workflowCells": [],
+   "reportName": "",
+   "empty": 0
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Classifier Results"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".page-heading h2": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "22px",
+    "text": "39 models ranked by AP"
+   },
+   ".metric-sentence": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "AP (average precision) is the area under the precision-recal"
+   },
+   ".rank-table th": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "MODEL"
+   },
+   ".rank-value": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "0.243"
+   },
+   ".rank-delta": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "reference"
+   },
+   ".metric-block > summary": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Every metric per model (13 metrics, 39 models)"
+   }
+  },
+  "state": "real",
+  "page": "classifier-results",
+  "route": "/classifier/results",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\after\\after-classifier-results-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 4202,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "39 models ranked by AP\n\nPrimary table \u00b7 mean over the seeds each model ran \u00b7 higher AP is better\n\nAP (average precision) is the area under the precision-recall curve: 1 is a perfect ranking, and a random ranking scores about the share of positive images. Higher is better.\n\nBaseline pinned: resnet18 AP 0.243\n\nAverage precision per model (higher is better)\n0.00\n0.25\n0.50\n0.75\n1.00\nresnet18BASELINE\n0.243\nefficientnet_b4\n0.633\nresnet50\n0.601\nrepvit_m1\n0.585\nsiglip_base\n0.506\nsiglip2_b16\n0.471\nefficientnet_b0\n0.459\nvit_in21k\n0.435\nmobilevitv2_100\n0.433\ncaformer_s18\n0.431\nconvnextv2_tiny\n0.421\ndinov3_vitb\n0.409\ndinov2_vitb\n0.407\ndinov2_vits14\n0.407\nconvnextv2_base\n0.398\nconvnext_small\n0.393\n\nThe baseline is pinned first and highlighted. The dots are the individual seeds behind each mean.\n\nShow all 39 models\nFIND A MODEL\n\nShown: 47 of 47\n\nPrimary - frozen production recipe\nMODEL\tAP \u25bc\t\u0394 VS BASELINE\nresnet18 BASELINE\n3 seeds\n\t0.243\treference\nefficientnet_b4\n3 seeds\n\t0.633\t+0.390 better\nresnet50\n3 seeds\n\t0.601\t+0.358 better\nrepvit_m1\n3 seeds\n\t0.585\t+0.342 better\nsiglip_base\n3 seeds\n\t0.506\t+0.263 better\nsiglip2_b16\n3 seeds\n\t0.471\t+0.229 better\nefficientnet_b0\n3 seeds\n\t0.459\t+0.216 better\nvit_in21k\n3 seeds\n\t0.435\t+0.192 better\nmobilevitv2_100\n3 seeds\n\t0.433\t+0.190 better\ncaformer_s18\n3 seeds\n\t0.431\t+0.189 better\nconvnextv2_tiny\n3 seeds\n\t0.421\t+0.178 better\ndinov3_vitb\n3 seeds\n\t0.409\t+0.166 better\ndinov2_vitb\n3 seeds\n\t0.407\t+0.164 better\ndinov2_vits14\n3 seeds\n\t0.407\t+0.164 better\nconvnextv2_base\n3 seeds\n\t0.398\t+0.155 better\nconvnext_small\n3 seeds\n\t0.393\t+0.150 better\nconvnext_tiny\n3 see",
+  "progress": {
+   "banner": 0,
+   "bannerState": null,
+   "bannerText": "",
+   "facts": 0,
+   "factKeys": [],
+   "missing": 0,
+   "factValues": [],
+   "runChoices": 0,
+   "pressed": 0,
+   "runsSummary": "",
+   "factsTitle": "",
+   "metricChips": 0
+  },
+  "results": {
+   "metricTable": 1,
+   "metricColumns": 14,
+   "metricRows": 39,
+   "metricFirstValue": "",
+   "failed": 0,
+   "failedTags": [],
+   "failedReasons": [],
+   "rankingRows": 47,
+   "baselineRows": 2,
+   "deltaWords": [
+    "reference",
+    "+0.390 better",
+    "+0.358 better",
+    "+0.342 better",
+    "+0.263 better",
+    "+0.229 better"
+   ],
+   "sentence": "AP (average precision) is the area under the precision-recall curve: 1 is a perfect ranking, and a random ranking scores about the share of positive images. Higher is better."
+  },
+  "runs": {
+   "rows": 0,
+   "workflowCells": [],
+   "reportName": "",
+   "empty": 0
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Classifier Results"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".page-heading h2": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "22px",
+    "text": "39 models ranked by AP"
+   },
+   ".metric-sentence": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "AP (average precision) is the area under the precision-recal"
+   },
+   ".rank-table th": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "MODEL"
+   },
+   ".rank-value": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "0.243"
+   },
+   ".rank-delta": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "reference"
+   },
+   ".metric-block > summary": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Every metric per model (13 metrics, 39 models)"
+   }
+  },
+  "state": "real",
+  "page": "classifier-results",
+  "route": "/classifier/results",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\after\\after-classifier-results-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 945,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "DATE RANGE\nLast 24 hours\nLast 7 days\nLast 30 days\nAll time\nWORKFLOW\nAll workflows\nAnnotation\nCrop verification\nInference\nExport\nSTATUS\nAll statuses\nRunning\nSucceeded\nFailed\nCancelled\nStale\nSEARCH ID OR PATH\nApply\n\nShowing the last 24 hours \u00b7 0 runs\n\nNo runs recorded yet\n\nA run is one execution of a workflow - annotation, crop verification, inference or export - with its inputs, artifacts and audit trail.\n\nThe audit log has no executed run events.\n\nStart annotation from Controls\nRun a workflow\n\nRunning: still open and the job is running \u00b7 Succeeded: finished with no recorded failure \u00b7 Failed: an event recorded an error \u00b7 Cancelled: closed by cancel \u00b7 Stale: no end or outcome recorded",
+  "progress": {
+   "banner": 0,
+   "bannerState": null,
+   "bannerText": "",
+   "facts": 0,
+   "factKeys": [],
+   "missing": 0,
+   "factValues": [],
+   "runChoices": 0,
+   "pressed": 0,
+   "runsSummary": "",
+   "factsTitle": "",
+   "metricChips": 0
+  },
+  "results": {
+   "metricTable": 0,
+   "metricColumns": 0,
+   "metricRows": 0,
+   "metricFirstValue": "",
+   "failed": 0,
+   "failedTags": [],
+   "failedReasons": [],
+   "rankingRows": 0,
+   "baselineRows": 0,
+   "deltaWords": [],
+   "sentence": ""
+  },
+  "runs": {
+   "rows": 0,
+   "workflowCells": [],
+   "reportName": "",
+   "empty": 1
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Runs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".runs-range": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Showing the last 24 hours \u00b7 0 runs"
+   },
+   ".runs-legend": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Running: still open and the job is running \u00b7 Succeeded: fini"
+   },
+   ".runs-empty p": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "A run is one execution of a workflow - annotation, crop veri"
+   }
+  },
+  "state": "real",
+  "page": "runs",
+  "route": "/runs",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\after\\after-runs-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 1382,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "panelText": "DATE RANGE\nLast 24 hours\nLast 7 days\nLast 30 days\nAll time\nWORKFLOW\nAll workflows\nAnnotation\nCrop verification\nInference\nExport\nSTATUS\nAll statuses\nRunning\nSucceeded\nFailed\nCancelled\nStale\nSEARCH ID OR PATH\nApply\n\nShowing the last 24 hours \u00b7 0 runs\n\nNo runs recorded yet\n\nA run is one execution of a workflow - annotation, crop verification, inference or export - with its inputs, artifacts and audit trail.\n\nThe audit log has no executed run events.\n\nStart annotation from Controls\nRun a workflow\n\nRunning: still open and the job is running \u00b7 Succeeded: finished with no recorded failure \u00b7 Failed: an event recorded an error \u00b7 Cancelled: closed by cancel \u00b7 Stale: no end or outcome recorded",
+  "progress": {
+   "banner": 0,
+   "bannerState": null,
+   "bannerText": "",
+   "facts": 0,
+   "factKeys": [],
+   "missing": 0,
+   "factValues": [],
+   "runChoices": 0,
+   "pressed": 0,
+   "runsSummary": "",
+   "factsTitle": "",
+   "metricChips": 0
+  },
+  "results": {
+   "metricTable": 0,
+   "metricColumns": 0,
+   "metricRows": 0,
+   "metricFirstValue": "",
+   "failed": 0,
+   "failedTags": [],
+   "failedReasons": [],
+   "rankingRows": 0,
+   "baselineRows": 0,
+   "deltaWords": [],
+   "sentence": ""
+  },
+  "runs": {
+   "rows": 0,
+   "workflowCells": [],
+   "reportName": "",
+   "empty": 1
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Runs"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".runs-range": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "Showing the last 24 hours \u00b7 0 runs"
+   },
+   ".runs-legend": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Running: still open and the job is running \u00b7 Succeeded: fini"
+   },
+   ".runs-empty p": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "A run is one execution of a workflow - annotation, crop veri"
+   }
+  },
+  "state": "real",
+  "page": "runs",
+  "route": "/runs",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-owner-feedback\\after\\after-runs-narrow.png"
+ }
+]

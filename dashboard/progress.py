@@ -22,7 +22,7 @@ from __future__ import annotations
 import math
 import re
 
-from dashboard import format as fmt
+from dashboard import config, format as fmt, gpu_strip, operators, runs
 from dashboard.charts import progress_segments
 
 # The column the report carries forward (twins-allowed matches Phase 2;
@@ -362,15 +362,12 @@ def summary_items(progress):
 
 
 def provenance_line(progress, now_ts=None):
-    """Plain words about freshness and what the log can and cannot measure."""
+    """Plain words about what was read; freshness is the banner's job."""
     progress = progress or {}
     done = _num(progress.get("done"))
     if not done:
         return "No frames read yet - waiting for the annotation log to record its first frame."
     parts = []
-    age = fmt.fmt_age(progress.get("last_write"), now_ts)
-    if age:
-        parts.append(f"Updated {age}")
     parts.append(f"{fmt.fmt_count(done)} frames read")
     frame = progress.get("last_frame")
     if frame:
@@ -387,6 +384,7 @@ def build_progress_view(rows, progress, now_ts=None):
     """Everything the page renders from the live annotation log."""
     charts = [overall_chart(progress), error_chart(rows), latency_chart(rows)]
     return {"summary": summary_items(progress),
+            "freshness": freshness_view(progress, now_ts),
             "provenance": provenance_line(progress, now_ts),
             "charts": [chart for chart in charts if chart]}
 
@@ -595,3 +593,576 @@ def build_curve_view(curves_by_source, score_points=()):
             "cap": DRILLDOWN_CAP,
         },
     }
+
+
+# --- freshness: is this page live or is it old? ----------------------------
+#
+# The owner could not tell live progress from 23-day-old data: freshness is a
+# state of the whole page, so it is a banner (badge word + age headline +
+# absolute time + what the reader should conclude), never one muted sentence.
+# The threshold is the backend's own stall rule (config.STALL_SECONDS), the
+# same one state.active_job uses, so the page and the job state cannot disagree.
+
+def _age_seconds(timestamp, now_ts=None):
+    parsed = fmt.parse_ts(timestamp)
+    reference = fmt.parse_ts(now_ts) if now_ts else None
+    if parsed is None or reference is None:
+        return None
+    return round((reference - parsed).total_seconds(), 1)
+
+
+def utc_label(timestamp):
+    """``2026-11-17T18:56:21+00:00`` -> ``2026-11-17 18:56 UTC`` (one absolute time)."""
+    parsed = fmt.parse_ts(timestamp)
+    return parsed.strftime("%Y-%m-%d %H:%M UTC") if parsed else None
+
+
+def freshness_view(progress, now_ts=None, stall_seconds=None):
+    """The stale/live banner for the annotation progress snapshot.
+
+    ``stale`` when the backend already flagged the snapshot stalled or the last
+    write is older than the stall threshold, ``live`` when it is inside it, and
+    ``unknown`` when no timestamp was recorded - never "live" without proof.
+    """
+    progress = progress or {}
+    threshold = config.STALL_SECONDS if stall_seconds is None else stall_seconds
+    last = progress.get("last_write")
+    age_s = _age_seconds(last, now_ts)
+    age = fmt.fmt_age(last, now_ts)
+    when = utc_label(last)
+    if last and (progress.get("stalled") is True
+                 or (age_s is not None and age_s > threshold)):
+        banner = {"state": "stale", "badge": "STALE",
+                  "headline": f"STALE - last data {age or 'at an unknown time'}",
+                  "detail": ("Nothing has arrived since. Every number, chart and "
+                             "fact below is the last recorded value, not live progress.")}
+    elif last and age_s is not None and age_s <= threshold:
+        banner = {"state": "live", "badge": "LIVE",
+                  "headline": f"Live - updated {age}",
+                  "detail": ("The log is advancing; the values below update as "
+                             "frames arrive.")}
+    else:
+        banner = {"state": "unknown", "badge": "NO TIMESTAMP",
+                  "headline": "Freshness unknown - no timestamp was recorded",
+                  "detail": ("The log records no last-write time, so these values "
+                             "cannot be called live.")}
+    if when:
+        banner["when"] = f"Last write {when}"
+    return banner
+
+
+# --- operational facts: a value, or the reason it is missing ---------------
+#
+# Every fact the owner asked for is one row: either a real value or an explicit
+# "not recorded" with the source that lacks it. A reason is a sentence, never a
+# blank and never a zero standing in for an unknown.
+
+def _fact(key, value=None, reason=None, tone=None):
+    row = {"key": key}
+    if value is not None:
+        row["value"] = value
+    else:
+        row["reason"] = reason or "not recorded"
+    if tone:
+        row["tone"] = tone
+    return row
+
+
+def _mib_text(mib):
+    """MiB -> ``512 MiB`` below one GiB, ``24.0 GiB`` above (never ``0.0 GiB``)."""
+    mib = _num(mib)
+    if mib is None or mib < 0:
+        return None
+    if mib < 1024:
+        return f"{mib:,.0f} MiB"
+    return f"{gpu_strip.gib(mib)} GiB"
+
+
+def hardware_summary(samples, now_ts=None):
+    """Latest stored hardware state from the GPU sample rows, or None.
+
+    ``samples`` are ``operators.history`` rows (``{ts, host, gpus, error}``).
+    The newest sample sets the sample age; the newest sample **with GPU rows**
+    provides the cards, so a failed probe never erases the last real
+    measurement - it is labelled with its own age instead. Occupancy is
+    ``operators.is_occupied``, the rule the GPU selection guard uses.
+    """
+    rows = []
+    for sample in samples or []:
+        if not isinstance(sample, dict):
+            continue
+        ts = fmt.parse_ts(sample.get("ts"))
+        if ts is None:
+            continue
+        rows.append((ts, sample))
+    if not rows:
+        return None
+    rows.sort(key=lambda item: item[0])
+    newest_ts, _newest = rows[-1]
+    latest_by_host, latest_gpu_by_host = {}, {}
+    for ts, sample in rows:
+        host = str(sample.get("host") or "host")
+        latest_by_host[host] = (ts, sample)
+        cards = sample.get("gpus")
+        if isinstance(cards, list) and cards:
+            latest_gpu_by_host[host] = (ts, sample)
+    summary = {"sample_age": fmt.fmt_age(newest_ts.isoformat(), now_ts),
+               "state": "unavailable"}
+    ram_used, ram_total, ram_hosts = [], [], []
+    for host, (ts, sample) in sorted(latest_by_host.items()):
+        used = _num(sample.get("ram_used_mb"))
+        total = _num(sample.get("ram_total_mb"))
+        if used is not None and total is not None and total > 0:
+            ram_used.append(used)
+            ram_total.append(total)
+            ram_hosts.append(host)
+    if ram_used:
+        summary.update({
+            "ram_used_text": fmt.fmt_bytes(sum(ram_used) * 1024 * 1024),
+            "ram_total_text": fmt.fmt_bytes(sum(ram_total) * 1024 * 1024),
+            "ram_hosts": ram_hosts,
+        })
+        summary["ram_text"] = (f"{summary['ram_used_text']} of "
+                               f"{summary['ram_total_text']} used")
+    if not latest_gpu_by_host:
+        summary["note"] = "No stored hardware sample recorded GPU rows."
+        return summary
+    # The newest sample with GPU rows is the only one whose age can be stated
+    # for the cards; older hosts are on the Compute page, never mixed in here.
+    gpu_host, (gpu_ts, gpu_sample) = max(latest_gpu_by_host.items(),
+                                        key=lambda item: item[1][0])
+    gpu_age = fmt.fmt_age(gpu_ts.isoformat(), now_ts)
+    cards = [card for card in gpu_sample.get("gpus") or []
+             if isinstance(card, dict)]
+    used = [_num(c.get("used_mib", c.get("mib"))) for c in cards]
+    total = [_num(c.get("total_mib")) for c in cards]
+    utils = [_num(c.get("util_pct")) for c in cards]
+    temps = [_num(c.get("temp_c")) for c in cards]
+    used_sum = sum(v for v in used if v is not None)
+    total_sum = sum(v for v in total if v is not None)
+    known_used = any(v is not None for v in used)
+    known_total = any(v is not None for v in total)
+    summary.update({
+        "state": "measured",
+        "hosts_text": gpu_host,
+        "gpu_host": gpu_host,
+        "gpu_age": gpu_age,
+        "gpu_count": len(cards),
+        "in_use": sum(1 for card in cards if operators.is_occupied(card)),
+    })
+    if known_used and known_total and total_sum > 0:
+        summary["vram_used_mib"] = used_sum
+        summary["vram_total_mib"] = total_sum
+        summary["vram_text"] = (f"{_mib_text(used_sum)} of "
+                                f"{gpu_strip.gib(total_sum)} GiB used")
+    util = max((v for v in utils if v is not None), default=None)
+    if util is not None:
+        summary["util_text"] = f"{util:.0f}%"
+    temp = max((v for v in temps if v is not None), default=None)
+    if temp is not None:
+        summary["temp_text"] = f"{round(temp)}°C"
+    if newest_ts > gpu_ts:
+        summary["note"] = ("The newest hardware sample recorded no GPU rows; "
+                           "the last sample with GPUs is shown.")
+    return summary
+
+
+def _gpu_fact_rows(hardware):
+    """The three hardware fact rows: GPUs in use, VRAM used, RAM used."""
+    hardware = hardware or {}
+    age = hardware.get("gpu_age")
+    host = hardware.get("gpu_host")
+    where = f"{host} · " if host else ""
+    tone = "warning" if hardware.get("state") == "unavailable" else None
+    gpu_value = None
+    if hardware.get("gpu_count"):
+        gpu_value = (f"{where}{hardware.get('in_use', 0)} of "
+                     f"{hardware['gpu_count']} cards in use" +
+                     (f" · sampled {age}" if age else ""))
+    vram_value = None
+    if hardware.get("vram_text"):
+        vram_value = (f"{where}{hardware['vram_text']}" +
+                      (f" · sampled {age}" if age else ""))
+    return [
+        _fact("GPUs in use", gpu_value,
+              reason="No stored hardware sample recorded GPU rows.", tone=tone),
+        _fact("VRAM used", vram_value,
+              reason="No stored hardware sample recorded GPU memory.", tone=tone),
+        _fact("RAM used", hardware.get("ram_text"),
+              reason=("The stored hardware samples record GPU memory only; "
+                      "no RAM sample exists for this run.")),
+    ]
+
+
+def annotation_facts(progress, hardware=None, now_ts=None):
+    """The owner's fact list for the annotation run: value or explicit reason."""
+    progress = progress or {}
+    facts = []
+    elapsed = _num(progress.get("elapsed_s"))
+    facts.append(_fact(
+        "Elapsed runtime",
+        (runs.duration_label(elapsed) if elapsed is not None else None),
+        reason=("The annotation log records no start time or per-frame "
+                "timestamps.")))
+    eta = fmt.fmt_eta(progress.get("eta_s"))
+    facts.append(_fact(
+        "Estimated finish", (f"in {eta}" if eta else None),
+        reason="ETA needs per-frame timestamps; the log records none."))
+    rate = fmt.fmt_tokens_per_s(_num(progress.get("tokens_per_s")))
+    facts.append(_fact(
+        "Throughput", rate,
+        reason=("Throughput needs per-frame timestamps; the log records "
+                "none.")))
+    facts.append(_fact(
+        "Epoch",
+        reason=("Not applicable - annotation is not epoch-based; the "
+                "classifier comparison run below records epochs.")))
+    facts.extend(_gpu_fact_rows(hardware))
+    return facts
+
+
+def _span_seconds(start, end):
+    first, last = fmt.parse_ts(start), fmt.parse_ts(end)
+    if first is None or last is None or last < first:
+        return None
+    return round((last - first).total_seconds(), 1)
+
+
+def classifier_facts(entry_progress, now_ts=None):
+    """The same fact list for one classifier comparison run."""
+    data = entry_progress or {}
+    started = data.get("started_at")
+    updated = data.get("updated_at") or data.get("last_update_at")
+    elapsed = _span_seconds(started, updated)
+    facts = [_fact("Elapsed runtime",
+                   runs.duration_label(elapsed) if elapsed is not None else None,
+                   reason="The progress file records no start or update time.")]
+    eta = fmt.fmt_eta(_num(data.get("eta_s")))
+    if eta is None and _num(data.get("eta")) is not None:
+        eta = fmt.fmt_eta(_num(data.get("eta")))
+    facts.append(_fact(
+        "Estimated finish", (f"in {eta}" if eta else None),
+        reason="The progress file records no numeric ETA."))
+    seeds = _num(data.get("seeds_completed"))
+    rate_text = None
+    if elapsed and elapsed > 0 and seeds is not None:
+        per_hour = seeds / (elapsed / 3600)
+        rate_text = (f"{fmt.fmt_count(seeds)} seeds in "
+                     f"{runs.duration_label(elapsed)} "
+                     f"(about {fmt.fmt_count(round(per_hour))} seeds/h)")
+    facts.append(_fact("Throughput", rate_text,
+                       reason="No elapsed time and seed count to derive a rate."))
+    epoch, epochs = _num(data.get("current_epoch")), _num(data.get("epochs_total"))
+    facts.append(_fact(
+        "Epoch",
+        (f"{fmt.fmt_count(epoch)} of {fmt.fmt_count(epochs)}"
+         if epoch is not None and epochs is not None else None),
+        reason="The progress file records no epoch."))
+    device = data.get("cuda_cudnn_versions")
+    device_text = None
+    if isinstance(device, dict):
+        name = device.get("gpu")
+        index = device.get("device_index")
+        if name:
+            device_text = (f"not recorded - the file names the device it ran "
+                           f"on: {name}" +
+                           (f" (device {index})" if index is not None else ""))
+    facts.append(_fact("GPUs in use", reason=device_text or "not recorded"))
+    metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
+    vram = _mib_text(_num(metrics.get("peak_VRAM_alloc_MiB")))
+    facts.append(_fact(
+        "VRAM used",
+        (f"{vram} peak allocated (current model)" if vram else None),
+        reason="The progress file records no VRAM for the current model."))
+    facts.append(_fact(
+        "RAM used",
+        reason="The progress file records no RAM sample."))
+    return facts
+
+
+# --- run selector: every run the dashboard can identify --------------------
+#
+# The owner asked whether several runs at once can be handled. The backend
+# tracks ONE annotation job (runner lock + one progress log); classifier
+# comparison runs are separate writers with one progress.json per class. The
+# selector lists what really exists, each entry with its own progress, metrics
+# and facts, and states the concurrency it can prove.
+
+STATUS_LEGEND = (
+    "Running: the source says it is active · Stalled: the annotation log has "
+    "not advanced past the stall threshold · Complete / Failed: the classifier "
+    "progress file's own status · Succeeded / Cancelled / Stale: the audit-log "
+    "run status")
+
+
+def _progress_block(done, planned, unit="frames"):
+    done = _num(done)
+    planned = _num(planned)
+    if done is None and planned is None:
+        return None
+    if done is not None and planned is not None and planned > 0:
+        return {"done": int(done), "planned": int(planned),
+                "pct": max(0, min(100, round(100 * done / planned))),
+                "text": (f"{fmt.fmt_count(done)} of {fmt.fmt_count(planned)} "
+                         f"{unit}")}
+    if done is not None:
+        return {"done": int(done), "text": f"{fmt.fmt_count(done)} {unit}"}
+    return None
+
+
+def annotation_run_entry(progress, hardware=None, now_ts=None):
+    """The live annotation run: one entry with its own progress, metrics, facts."""
+    progress = progress or {}
+    freshness = freshness_view(progress, now_ts)
+    status = {"stale": {"word": "Stalled", "tone": "warning"},
+              "live": {"word": "Running", "tone": "live"},
+              "unknown": {"word": "Unknown", "tone": "neutral"}}[freshness["state"]]
+    entry = {
+        "id": "annotation",
+        "name": runs.run_name_for("Annotation", last=progress.get("last_write")),
+        "source": "Live annotation log",
+        "source_tone": "accent",
+        "status": status,
+        "active": freshness["state"] == "live",
+        "window": ({"end": progress.get("last_write")}
+                   if progress.get("last_write") else None),
+        "window_text": (f"Last data {fmt.fmt_age(progress.get('last_write'), now_ts)}"
+                        if fmt.parse_ts(progress.get("last_write"))
+                        else "No timestamp recorded"),
+        "progress": _progress_block(progress.get("done"), progress.get("planned")),
+        "metrics": summary_items(progress)[:6],
+        "facts": annotation_facts(progress, hardware, now_ts),
+        "facts_label": "Recorded for this run",
+    }
+    return entry
+
+
+CLASSIFIER_METRICS = (
+    ("AP", "AP"), ("F1", "F1"), ("ROC_AUC", "ROC AUC"),
+    ("balanced_accuracy", "Bal. acc."), ("precision", "Precision"),
+    ("recall", "Recall"), ("specificity", "Specificity"),
+    ("Brier", "Brier"), ("ECE", "ECE"),
+)
+
+
+def _classifier_subject(progress):
+    name = str(progress.get("class") or "").strip()
+    if name:
+        return name
+    source = progress.get("source_path")
+    return source and source.replace("\\", "/").rstrip("/").split("/")[-2] or None
+
+
+def classifier_run_entry(progress, now_ts=None):
+    """One classifier comparison run from one progress.json."""
+    data = progress or {}
+    status_key = str(data.get("status") or "")
+    status = {"running": {"word": "Running", "tone": "live"},
+              "complete": {"word": "Complete", "tone": "ok"},
+              "failed": {"word": "Failed", "tone": "error"}}.get(
+                  status_key, {"word": "Unknown", "tone": "neutral"})
+    started = fmt.parse_ts(data.get("started_at"))
+    version = data.get("version") or data.get("run_version")
+    metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
+    metric_rows = []
+    for key, label in CLASSIFIER_METRICS:
+        value = _num(metrics.get(key))
+        if value is None:
+            continue
+        digits = 3 if abs(value) < 10 else 1
+        metric_rows.append({"key": label, "value": f"{value:.{digits}f}"})
+    subject = _classifier_subject(data)
+    updated_age = fmt.fmt_age(data.get("updated_at"), now_ts)
+    window_parts = []
+    if started:
+        window_parts.append(f"Started {run_date_text(started)}")
+    if updated_age:
+        window_parts.append(f"updated {updated_age}")
+    return {
+        "id": f"classifier:{subject or 'run'}",
+        "name": runs.run_name_for("Classifier comparison", started=started,
+                                  version=version, subject=subject),
+        "source": "Classifier progress file",
+        "source_tone": "violet",
+        "status": status,
+        "active": status_key == "running",
+        "window": ({"start": data.get("started_at"),
+                    "end": data.get("updated_at") or data.get("last_update_at")}
+                   if started and (data.get("updated_at") or data.get("last_update_at"))
+                   else None),
+        "window_text": " · ".join(window_parts) or "No timestamp recorded",
+        "progress": _progress_block(data.get("current_epoch"),
+                                    data.get("epochs_total"), "epochs"),
+        "seeds_text": (f"{fmt.fmt_count(data.get('seeds_completed'))} of "
+                       f"{fmt.fmt_count(data.get('seeds_total'))} seeds"
+                       if _num(data.get("seeds_completed")) is not None
+                       and _num(data.get("seeds_total")) is not None else None),
+        "metrics": metric_rows,
+        "facts": classifier_facts(data, now_ts),
+        "facts_label": "Recorded for this run",
+    }
+
+
+def run_date_text(moment):
+    """A datetime -> ``27 Nov 2026`` (deterministic, no locale)."""
+    if moment is None:
+        return "an unknown date"
+    return f"{moment.day} {runs.MONTHS[moment.month - 1]} {moment.year}"
+
+
+def _run_window(run, now):
+    start = runs.parse_ts(run.get("started"))
+    if start is None:
+        return None
+    end = runs.parse_ts(run.get("ended")) or now
+    return start, end
+
+
+def _runs_overlap(a, b, now):
+    window_a, window_b = _run_window(a, now), _run_window(b, now)
+    if window_a is None or window_b is None:
+        return False
+    return window_a[0] < window_b[1] and window_b[0] < window_a[1]
+
+
+def concurrent_audit_runs(audit_runs, now_ts=None, cap=5):
+    """Audit runs that are running or overlap another run, and the total kept.
+
+    A finished run that shares no time with any other run is history, not a
+    concurrent run - it stays on the Runs page. Today the audit log has no run
+    events, so this is empty; the rule is unit-tested with seeded events.
+    """
+    now = runs.parse_ts(now_ts) or datetime_now()
+    kept = []
+    for run in audit_runs or []:
+        if run.get("status") == "running" or any(
+                _runs_overlap(run, other, now)
+                for other in audit_runs or [] if other is not run):
+            kept.append(run)
+    return kept[:cap], len(kept)
+
+
+def datetime_now():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc)
+
+
+def audit_run_entry(run, now_ts=None):
+    """One overlapping audit-log run as a selector entry."""
+    now = runs.parse_ts(now_ts) or datetime_now()
+    row = runs.run_row(run, now)
+    return {
+        "id": f"audit:{run['id']}",
+        "name": runs.run_name(run),
+        "source": "Audit log",
+        "source_tone": "amber",
+        "status": {"word": run["status_label"], "tone": run["status_tone"]},
+        "active": run["status"] == "running",
+        "window": {"start": run["started"].isoformat(),
+                   "end": (run["ended"] or now).isoformat()},
+        "window_text": row["started_label"] or "",
+        "progress": None,
+        "metrics": runs.run_numbers(run),
+        "facts": [_fact("Workflow", value=runs.WORKFLOW_LABELS[run["workflow"]]),
+                  _fact("Status", value=run["status_label"]),
+                  _fact("Duration", value=row["duration_label"])],
+        "facts_label": "Recorded for this run",
+        "href": "/runs?run=" + runs.quote(run["id"]),
+    }
+
+
+def select_run(entries, requested=None):
+    """Mark exactly one entry selected: the requested id, else the first."""
+    entries = [dict(entry) for entry in entries or []]
+    if not entries:
+        return []
+    wanted = str(requested or "").strip()
+    chosen = next((entry for entry in entries if entry["id"] == wanted), entries[0])
+    for entry in entries:
+        entry["selected"] = entry is chosen
+    return entries
+
+
+def concurrency_summary(entries):
+    """How many runs exist, how many are active, and what really overlaps."""
+    entries = entries or []
+    active = [entry for entry in entries if entry.get("active")]
+    windows = [entry for entry in entries
+               if entry.get("window") and entry["window"].get("start")]
+    overlaps = 0
+    for index, first in enumerate(windows):
+        for second in windows[index + 1:]:
+            if _windows_overlap(first["window"], second["window"]):
+                overlaps += 1
+    if len(active) > 1:
+        text = f"{len(active)} runs are active at the same time"
+    elif len(active) == 1:
+        text = "1 run is active now"
+    else:
+        text = "No run is active now"
+    note = ("The dashboard tracks one annotation job at a time (the runner "
+            "lock and its progress log); there is no run queue. Classifier "
+            "comparison runs are read from their own progress files, one per "
+            "class folder.")
+    if overlaps:
+        note += (f" {overlaps} pair" + ("s" if overlaps != 1 else "") +
+                 " of recorded runs overlap in time.")
+    elif windows:
+        note += " No recorded runs overlap in time."
+    return {"text": text, "active_count": len(active),
+            "identified_count": len(entries),
+            "overlap_count": overlaps, "note": note}
+
+
+def _windows_overlap(a, b):
+    start_a, end_a = fmt.parse_ts(a.get("start")), fmt.parse_ts(a.get("end"))
+    start_b, end_b = fmt.parse_ts(b.get("start")), fmt.parse_ts(b.get("end"))
+    if None in (start_a, end_a, start_b, end_b):
+        return False
+    return start_a < end_b and start_b < end_a
+
+
+def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_samples=(),
+                    now_ts=None, requested=None):
+    """The run selector and the selected run's facts: everything it prints."""
+    entries = []
+    if progress:
+        entries.append(annotation_run_entry(progress, hardware_summary(
+            hardware_samples, now_ts), now_ts))
+    for item in classifier_runs or []:
+        entries.append(classifier_run_entry(item, now_ts))
+    kept, kept_total = concurrent_audit_runs(audit_runs, now_ts)
+    for run in kept:
+        entries.append(audit_run_entry(run, now_ts))
+    # Window metadata for the overlap sentence (the annotation run has no
+    # recorded start, so it can never claim an overlap).
+    for entry in entries:
+        window = entry.get("window")
+        entry["window_known"] = bool(window and window.get("start"))
+    entries = select_run(entries, requested)
+    view = {
+        "title": "Runs this dashboard can see",
+        "legend": STATUS_LEGEND,
+        "legend_title": "Status words",
+        "summary": concurrency_summary(entries),
+        "entries": entries,
+        "empty": (None if entries else {
+            "title": "No run is recorded yet",
+            "what": ("A run is one execution of a workflow; this selector lists "
+                     "the runs the dashboard can identify."),
+            "why": "Neither the annotation log nor a classifier progress file has data.",
+        }),
+    }
+    if kept_total > len(kept):
+        view["hidden_note"] = (f"{kept_total - len(kept)} more overlapping audit "
+                               "runs are on the Runs page.")
+    return _prune(view)
+
+
+def _prune(value):
+    """Drop unknown values: a None entry disappears, so no renderer sees one."""
+    if isinstance(value, dict):
+        return {key: _prune(item) for key, item in value.items() if item is not None}
+    if isinstance(value, list):
+        return [_prune(item) for item in value]
+    return value

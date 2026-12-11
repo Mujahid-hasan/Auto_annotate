@@ -298,6 +298,26 @@ def api_progress(planned: int = Query(config.PLANNED_FRAMES, ge=1, le=100000)):
                                     view_builder=progress.build_progress_view)
 
 
+@app.get("/api/progress/runs")
+def api_progress_runs(run: str = Query("")):
+    """The run selector and the selected run's facts (dashboard/progress.py).
+
+    The annotation run comes from the live progress snapshot; classifier
+    comparison runs from every class folder's progress.json; audit runs from
+    the same derivation the Runs page uses; GPU facts from the stored samples.
+    Selection is server-side (`?run=<id>`), so the page only renders it.
+    """
+    snapshot = state.progress_from_file(view_builder=progress.build_progress_view)
+    return progress.build_runs_view(
+        snapshot,
+        classifier_runs=classifier.all_progress(),
+        audit_runs=_current_runs(),
+        hardware_samples=operators.history(limit=config.GPU_SAMPLE_LIMIT),
+        now_ts=state.now(),
+        requested=run,
+    )
+
+
 # --- Runs: history derived from the audit log, never invented -----------------
 # The Runs page reads only these endpoints. Run identity, status, filters and
 # every display string are built in dashboard/runs.py from the real event rows;

@@ -177,8 +177,184 @@ def _summary(rows, is_baseline):
         "seed_rows_text": " · ".join(
             f"{seed}: {score(ap)}" for seed, ap in sorted(
                 _seed_values(rows), key=lambda item: str(item[0]))),
+        "metrics": model_metrics(rows),
         "is_baseline": is_baseline,
     }
+
+
+# Every extra metric the results rows really record, in reading order.
+# (id, short label, long label, help, unit) - a metric no seed recorded is
+# omitted from the row, never printed as zero.
+EXTRA_METRICS = (
+    ("F1", "F1", "F1 score",
+     "Harmonic mean of precision and recall.", "rate"),
+    ("balanced_accuracy", "Bal. acc.", "Balanced accuracy",
+     "The mean of recall and specificity - fair when the classes are uneven.", "rate"),
+    ("ROC_AUC", "ROC AUC", "ROC AUC",
+     "How well the scores separate good crops from bad (0.5 is chance).", "rate"),
+    ("precision", "Precision", "Precision",
+     "Of the crops called good, how many really were.", "rate"),
+    ("recall", "Recall", "Recall",
+     "Of the good crops, how many were found.", "rate"),
+    ("specificity", "Specificity", "Specificity",
+     "Of the bad crops, how many were rejected.", "rate"),
+    ("accuracy", "Accuracy", "Accuracy",
+     "Share of calls that were right, computed from the confusion counts.", "rate"),
+    ("Brier", "Brier", "Brier score",
+     "Calibration error - lower is better.", "score"),
+    ("ECE", "ECE", "Expected calibration error",
+     "How far the confidences are from the real rates - lower is better.", "score"),
+    ("MCC", "MCC", "Matthews correlation",
+     "One number over all four confusion cells (-1 to 1, 0 is chance).", "score"),
+    ("latency_p50_ms", "Latency p50", "Median latency",
+     "Median time per image.", "ms"),
+    ("throughput_img_s", "Throughput", "Throughput",
+     "Images per second.", "img/s"),
+    ("peak_VRAM_alloc_MiB", "Peak VRAM", "Peak allocated VRAM",
+     "Highest GPU memory used.", "mib"),
+)
+
+
+def _confusion_counts(row):
+    """TP/FP/FN/TN summed from the row's pooled matrix (or its sites)."""
+    matrix = ((row.get("metrics") or {}).get("confusion_matrix")
+              if isinstance(row, dict) else None)
+    if not isinstance(matrix, dict):
+        return None
+    blocks = []
+    pooled = matrix.get("pooled")
+    if isinstance(pooled, dict):
+        blocks = [pooled]
+    elif isinstance(matrix.get("per_site"), dict):
+        blocks = [counts for counts in matrix["per_site"].values()
+                  if isinstance(counts, dict)]
+    if not blocks:
+        return None
+    total = {"TP": 0, "FP": 0, "FN": 0, "TN": 0}
+    for counts in blocks:
+        for key in total:
+            value = number(counts.get(key))
+            if value is not None:
+                total[key] += int(value)
+    return total if sum(total.values()) else None
+
+
+def _accuracy(row):
+    counts = _confusion_counts(row)
+    if not counts:
+        return None
+    total = sum(counts.values())
+    return (counts["TP"] + counts["TN"]) / total if total else None
+
+
+def _metric_value(row, key):
+    if key == "accuracy":
+        return _accuracy(row)
+    return number((row.get("metrics") or {}).get(key))
+
+
+def _format_metric(value, unit):
+    if value is None:
+        return None
+    if unit == "ms":
+        return f"{value:.1f} ms"
+    if unit == "img/s":
+        return f"{value:.0f} img/s"
+    if unit == "mib":
+        return f"{value:,.0f} MiB"
+    return f"{value:.3f}"
+
+
+def model_metrics(rows):
+    """Mean over seeds of every extra metric the rows record, formatted."""
+    out = []
+    for key, short, label, help_text, unit in EXTRA_METRICS:
+        values = [value for value in (_metric_value(row, key) for row in rows)
+                  if value is not None]
+        centre = mean(values)
+        text = _format_metric(centre, unit)
+        if text is None:
+            continue
+        out.append({"id": key, "short": short, "label": label,
+                    "help": help_text, "text": text, "value": centre})
+    return out
+
+
+def metrics_table(ranking_rows):
+    """One row per ranked model, one column per metric that any model records."""
+    columns = [{"id": key, "label": short, "help": help_text}
+               for key, short, _label, help_text, _unit in EXTRA_METRICS
+               if any(any(metric["id"] == key for metric in row.get("metrics") or [])
+                      for row in ranking_rows or [])]
+    rows = []
+    for row in ranking_rows or []:
+        by_id = {metric["id"]: metric["text"] for metric in row.get("metrics") or []}
+        rows.append({
+            "model": row["model"], "label": row["label"],
+            "is_baseline": row["is_baseline"],
+            "values": {column["id"]: by_id[column["id"]]
+                       for column in columns if column["id"] in by_id},
+        })
+    return {"title": "Every metric per model", "columns": columns, "rows": rows,
+            "note": ("Mean over the seeds each model ran; a metric no seed "
+                     "recorded is left out, never shown as zero. Lower is better "
+                     "for Brier and ECE.")}
+
+
+def gate_failures(row):
+    """The gate's own failure strings for a failed row, or None when it passed.
+
+    Schema v2 of the results file gives every row a ``gate`` verdict
+    (``{passed, failures, version}``). A row that failed is kept visible but
+    never ranked - the harness's rule - and its reasons are shown verbatim.
+    """
+    gate = row.get("gate") if isinstance(row, dict) else None
+    if not isinstance(gate, dict) or gate.get("passed") is not False:
+        return None
+    reasons = [str(item).strip() for item in gate.get("failures") or []
+               if str(item).strip()]
+    if not reasons and str(gate.get("reason") or "").strip():
+        reasons = [str(gate["reason"]).strip()]
+    return reasons or ["The gate failed without a recorded reason."]
+
+
+def failed_models(rows, baseline_model=None):
+    """Gate-failed models, kept visible with their reasons, grouped by model."""
+    grouped = {}
+    order = []
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        reasons = gate_failures(row)
+        if reasons is None:
+            continue
+        model = str(row.get("model") or "model")
+        table = str(row.get("table") or "primary")
+        key = (model, table)
+        if key not in grouped:
+            grouped[key] = {"model": model, "table": table, "reasons": [],
+                            "seeds": []}
+            order.append(key)
+        entry = grouped[key]
+        for reason in reasons:
+            if reason not in entry["reasons"]:
+                entry["reasons"].append(reason)
+        if row.get("seed") is not None:
+            entry["seeds"].append(str(row["seed"]))
+    out = []
+    for key in order:
+        entry = grouped[key]
+        count = len(entry["seeds"])
+        out.append({
+            "model": entry["model"], "table": entry["table"],
+            "tag": "Failed", "tone": "error",
+            "label": _plain_label(entry, entry["model"] == baseline_model),
+            "reasons": entry["reasons"],
+            "seed_count": count,
+            "seeds_text": (None if not count else
+                           "1 seed" if count == 1 else f"{count} seeds"),
+        })
+    return sorted(out, key=lambda item: (item["table"] != "primary", item["model"]))
 
 
 def _plain_label(row, is_baseline):
@@ -204,6 +380,8 @@ def rank_models(rows, baseline_model=None):
     for row in rows or []:
         if not isinstance(row, dict):
             continue
+        if gate_failures(row) is not None:
+            continue  # a gate-failed row is never ranked
         ap = _seed_ap(row)
         if ap is None:
             continue
@@ -257,6 +435,7 @@ def _ranking_row(entry, baseline_ap):
             "delta": None if delta is None else round(
                 (ap - baseline_ap) if baseline_ap is not None else 0.0, 6),
         },
+        "metrics": entry["metrics"],
         "bar_pct": percent(ap),
         "seed_dots": [{"left_pct": percent(row["ap_value"]), "label": row["ap"]}
                       for row in entry["seed_rows"]],
@@ -349,6 +528,8 @@ def results_page(result, settings=None, progress=None, now=None):
     secondary_rows = [_ranking_row(entry, baseline_ap) for entry in secondary]
     chart = ranking_chart(primary_rows)
     model_count = len(primary)
+    failed = failed_models(result.get("rows") or [], baseline_model)
+    metric_table = metrics_table(primary_rows)
     in_flight = [{"model": str(row.get("model") or "run"),
                   "state": "in flight - not yet scored"}
                  for row in (result.get("rows") or [])
@@ -357,10 +538,15 @@ def results_page(result, settings=None, progress=None, now=None):
     generated = _generated_at(result)
     source_path = result.get("source_path")
     split = str(result.get("split_id") or "")
+    if model_count:
+        headline = f"{model_count} models ranked by AP"
+    elif failed:
+        headline = "No model passed the adequacy gate"
+    else:
+        headline = "No model has a numeric AP yet"
     view = {
         "state": "running" if running else "data",
-        "headline": (f"{model_count} models ranked by AP"
-                     if model_count else "No model has a numeric AP yet"),
+        "headline": headline,
         "subline": ("Primary table · mean over the seeds each model ran · "
                     "higher AP is better"),
         "metric_sentence": AP_SENTENCE,
@@ -375,6 +561,12 @@ def results_page(result, settings=None, progress=None, now=None):
         "secondary_note": RESULT_TABLE_NOTE,
         "chart": chart,
         "scale": ap_scale(),
+        "metrics_table": metric_table,
+        "failed": failed,
+        "failed_title": "Failed the adequacy gate",
+        "failed_note": ("Kept visible, not ranked: the comparison harness "
+                        "excludes a row that fails the gate. The reasons are the "
+                        "gate's own record."),
         "filter": {"label": "Find a model",
                    "placeholder": "model name",
                    "count_template": "Shown: {shown} of {total}"},
@@ -400,7 +592,8 @@ def results_page(result, settings=None, progress=None, now=None):
         },
         "note": ("Delta AP compares each model's mean AP with the baseline's "
                  "mean AP. A model without a numeric AP is omitted, never "
-                 "shown as zero."),
+                 "shown as zero; a model that fails the adequacy gate is listed "
+                 "separately with its reasons and never ranked."),
     }
     if running:
         view["running_note"] = ("The comparison is still running; scored rows "
@@ -461,6 +654,8 @@ def analysis_models(rows, baseline_model=None):
     for row in rows or []:
         if not isinstance(row, dict) or _seed_ap(row) is None:
             continue
+        if gate_failures(row) is not None:
+            continue  # a gate-failed row is never explained as a valid result
         model = str(row.get("model") or "")
         if not model:
             continue

@@ -61,6 +61,14 @@ def classifier_payload():
         return json.load(response)
 
 
+def measured_gpu_cards():
+    """How many GPU cards the stored host samples really measured."""
+    with urllib.request.urlopen(BASE + "/api/operator/hosts", timeout=5) as response:
+        hosts = json.load(response)
+    return sum(len((host.get("latest") or {}).get("gpus") or [])
+               for host in hosts if isinstance(host, dict))
+
+
 def check_annotation_tabs(page):
     """Assert rendered tabs, 30 queued frames, and three distinct marker shapes."""
     page.wait_for_selector("#tab-gold[role='tab']")
@@ -82,7 +90,16 @@ def check_annotation_tabs(page):
     # assert its allowed vocabulary rather than requiring three distinct glyphs.
     # The full state-shape contract is checked by tests/test_dashboard_contrast.py.
     assert len(shapes) == 3, shapes
-    assert shapes[0] == "□" and shapes[2] == "⊘", shapes
+    # The progress glyph is state, not a constant: ● only when every frame is
+    # done, □ otherwise (annotation_gold.js paintShellChip). Read the chip's own
+    # "N / M done" text so the check follows the saved progress instead of a
+    # hardcoded stale state.
+    chip = page.inner_text("#gold-progress")
+    match = re.search(r"(\d+)\s*/\s*(\d+)\s*done", chip)
+    assert match, chip
+    done, total = int(match.group(1)), int(match.group(2))
+    assert shapes[0] == ("●" if total and done == total else "□"), (shapes, chip)
+    assert shapes[2] == "⊘", shapes
     assert shapes[1] in ("□", "▲", "●"), shapes
     assert not page.locator("#gold-save-warning").is_visible()
 
@@ -811,8 +828,13 @@ def main():
                     assert page.locator("#gpu-strip").count() == 1
                     if route == "/compute":
                         assert page.locator("#compute-panel .compute-host").count() == 2
-                        assert page.locator(".compute-gpu").count() >= 1
-                        assert page.locator(".compute-chart").count() >= 1
+                        # GPU rows are a measurement: the stored samples decide
+                        # how many cards exist. A failed probe (no rows) must
+                        # not be asserted as if cards were measured.
+                        cards = measured_gpu_cards()
+                        assert page.locator(".compute-gpu").count() == cards
+                        if cards:
+                            assert page.locator(".compute-chart").count() >= 1
                     else:
                         assert page.locator("#compute-panel").count() == 0, route
                         assert page.locator(".compute-host").count() == 0, route
@@ -900,6 +922,10 @@ def main():
 if __name__ == "__main__":
     import sys
 
+    # --base lets the same read-only sweep run against another live instance
+    # (the default stays the long-standing 8123 dashboard).
+    if "--base" in sys.argv[1:]:
+        BASE = sys.argv[sys.argv.index("--base") + 1]
     if "--experiment-only" in sys.argv[1:]:
         experiment_main()
     else:

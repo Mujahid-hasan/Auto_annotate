@@ -155,6 +155,44 @@
       "</table></div></section>";
   }
 
+  // --- extra metrics (server-built table) ------------------------------------
+
+  function metricsTableHtml() {
+    const table = view.metrics_table || {};
+    const columns = table.columns || [];
+    const rows = table.rows || [];
+    if (!columns.length || !rows.length) return "";
+    const head = columns.map((column) =>
+      `<th scope="col" title="${esc(column.help || "")}">${esc(column.label)}</th>`).join("");
+    const body = rows.map((row) =>
+      `<tr${row.is_baseline ? ' data-baseline="true"' : ""}>` +
+      `<td class="rank-model">${esc(row.model)}</td>` +
+      columns.map((column) =>
+        `<td class="num">${esc((row.values || {})[column.id] || "")}</td>`).join("") +
+      "</tr>").join("");
+    return `<details class="metric-block" id="metric-table"><summary>` +
+      `${esc(table.title)} (${columns.length} metrics, ${rows.length} models)</summary>` +
+      `<div class="rank-table-wrap"><table class="metric-table"><thead><tr>` +
+      `<th scope="col">Model</th>${head}</tr></thead><tbody>${body}</tbody>` +
+      `</table></div><p class="chart-note">${esc(table.note)}</p></details>`;
+  }
+
+  // --- gate-failed models stay visible --------------------------------------
+
+  function failedHtml() {
+    const failed = view.failed || [];
+    if (!failed.length) return "";
+    const rows = failed.map((entry) =>
+      `<li class="failed-model" data-model="${esc(entry.model)}">` +
+      `<span class="failed-tag" data-tone="error">${esc(entry.tag)}</span> ` +
+      `<b>${esc(entry.model)}</b>` +
+      (entry.seeds_text ? ` <span class="muted">${esc(entry.seeds_text)}</span>` : "") +
+      `<ul class="failed-reasons">${entry.reasons.map((reason) =>
+        `<li>${esc(reason)}</li>`).join("")}</ul></li>`).join("");
+    return `<section class="failed-models"><h3>${esc(view.failed_title)}</h3>` +
+      `<p class="chart-note">${esc(view.failed_note)}</p><ul>${rows}</ul></section>`;
+  }
+
   // --- settings -------------------------------------------------------------
 
   function settingsHtml() {
@@ -217,6 +255,8 @@
       "</label>" +
       `<p id="rank-count" class="muted"></p></div>` +
       tableHtml(view.ranking || [], "Primary - frozen production recipe") +
+      metricsTableHtml() +
+      failedHtml() +
       '<div id="rank-secondary">' + secondary + "</div>" +
       inflight + settingsHtml() +
       `<p class="page-note">${esc(view.note)}</p>` +

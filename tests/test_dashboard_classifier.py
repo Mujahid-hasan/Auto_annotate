@@ -590,3 +590,16 @@ def test_compact_curve_payload_skips_oversized_integer_points():
         "points": [[0.2, 0.3]]
     }
 
+
+
+def test_all_progress_lists_every_class_folder_separately(tmp_path):
+    for name, status in (("excavator", "running"), ("telehandler", "complete")):
+        folder = tmp_path / name
+        folder.mkdir(parents=True)
+        (folder / "progress.json").write_text(
+            json.dumps({"status": status, "current_epoch": 1, "epochs_total": 2}),
+            encoding="utf-8")
+    entries = classifier.all_progress(tmp_path)
+    assert [entry["class"] for entry in entries] == ["excavator", "telehandler"]
+    assert [entry["status"] for entry in entries] == ["running", "complete"]
+    assert classifier.all_progress(tmp_path / "missing") == []

@@ -118,7 +118,7 @@
       `<td><a class="run-id" href="${esc(run.href)}" ` +
       `data-run-link="${esc(run.id)}">${esc(run.id)}</a></td>` +
       `<td class="run-workflow"><span class="workflow-word">` +
-      `${esc(run.workflow_label)}</span><span class="run-action">` +
+      `${esc(run.name || run.workflow_label)}</span><span class="run-action">` +
       `${esc(run.action_label)}</span></td>` +
       `<td class="run-time"><span class="run-when">${esc(run.when_label || "")}</span>` +
       `<span class="run-started num">${esc(run.started_label || "")}</span>` +
@@ -191,6 +191,7 @@
       `<h2 class="run-id">${esc(run.id)}</h2>` +
       `<span class="run-status" data-tone="${esc(run.status_tone)}">` +
       `${esc(run.status_label)}</span>` +
+      `<span class="run-name">${esc(run.name || "")}</span>` +
       `<span class="run-workflow">${esc(run.workflow_label)}</span>` +
       `<span class="run-action">${esc(run.action_label)}</span>` +
       `</div><div class="run-header">${facts}</div></header>`;

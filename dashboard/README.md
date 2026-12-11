@@ -17,9 +17,15 @@ that data it verifies the "results not yet available" placeholder instead.
 
 Binds to `127.0.0.1` only. No CDN, no external fonts, no telemetry.
 
-Read-only endpoints: `/api/state`, `/api/progress`, `/api/metrics`, `/api/curve`,
+Read-only endpoints: `/api/state`, `/api/progress`, `/api/progress/runs`,
+`/api/progress/curves`, `/api/metrics`, `/api/curve`,
 `/api/charts`, `/api/logs`, `/api/classifier`, `/api/events` (control-action audit),
 `/api/stream` (SSE; includes status, GPU and progress).
+
+`/api/progress/runs` is the Progress run selector: the live annotation run, every
+classifier comparison run with a `progress.json` (one per class), overlapping
+audit runs, each with its own progress, metrics and facts (value or explicit
+reason), selected server-side with `?run=<id>`.
 
 Runs endpoints (`dashboard/runs.py`; run history derived from the audit log):
 
@@ -52,7 +58,8 @@ Results and System endpoints (`dashboard/results.py` formats everything the
 five pages render; the page modules format nothing):
 
 - `GET /api/classifier/ranking` - Classifier Results: the ranked comparison,
-  baseline pinned, dot/bar chart geometry, labelled settings and provenance.
+  baseline pinned, dot/bar chart geometry, the extra per-model metrics table,
+  the gate-failed models with their reasons, labelled settings and provenance.
 - `GET /api/classifier/analysis?model=` - Classifier Analysis: one consolidated
   view per model (PR series per seed, confusion summed over seeds, latency and
   VRAM mean with spread) plus the per-seed detail.

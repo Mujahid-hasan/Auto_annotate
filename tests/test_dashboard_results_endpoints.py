@@ -28,10 +28,18 @@ def assert_clean(payload):
         assert word not in text, word
 
 
-def classifier_row(model, table="primary", seed=1337, ap=None, label=None):
-    metrics = {} if ap is None else {"AP_PR_AUC": ap}
+def classifier_row(model, table="primary", seed=1337, ap=None, label=None, **metrics):
+    values = dict(metrics)
+    if ap is not None:
+        values["AP_PR_AUC"] = ap
     return {"model": model, "table": table, "seed": seed, "in_flight": False,
-            "label": label, "metrics": metrics, "provenance": {}}
+            "label": label, "metrics": values, "provenance": {}}
+
+
+def gate_failed_row(model, reasons, seed=1337, ap=0.9, table="primary"):
+    row = classifier_row(model, table=table, seed=seed, ap=ap)
+    row["gate"] = {"passed": False, "failures": list(reasons), "version": "gate-v1"}
+    return row
 
 
 @pytest.fixture
@@ -48,12 +56,16 @@ def hermetic(tmp_path, monkeypatch):
         "metric_estimators": {"AP": {"name": "pinned step-AP v1",
                                      "sklearn_equivalent": "average_precision_score"}},
         "rows": [
-            classifier_row("resnet18", seed=1337, ap=0.30, label="current baseline"),
-            classifier_row("resnet18", seed=1338, ap=0.20, label="current baseline"),
-            classifier_row("beit_base", seed=1337, ap=0.25),
-            classifier_row("beit_base", seed=1338, ap=0.35),
+            classifier_row("resnet18", seed=1337, ap=0.30, label="current baseline",
+                           F1=0.5, ROC_AUC=0.62, MCC=None,
+                           confusion_matrix={"pooled": {"TP": 8, "FP": 2, "FN": 1, "TN": 9}}),
+            classifier_row("resnet18", seed=1338, ap=0.20, label="current baseline",
+                           F1=0.4, ROC_AUC=0.55),
+            classifier_row("beit_base", seed=1337, ap=0.25, F1=0.6, ROC_AUC=0.7),
+            classifier_row("beit_base", seed=1338, ap=0.35, F1=0.7, ROC_AUC=0.8),
             classifier_row("resnet50", "secondary", seed=1337, ap=0.40,
                            label="secondary: tuned resnet50, 2-layer head"),
+            gate_failed_row("swin_t", ["AP below chance", "site floor"]),
         ],
         "pr_curves": {"beit_base|primary|1337": [{"precision": 0.5, "recall": 0.5}],
                       "beit_base|primary|1338": [{"precision": 0.6, "recall": 0.4}]},
@@ -94,6 +106,17 @@ def test_ranking_endpoint_returns_the_ranked_view(hermetic):
         "AP_PR_AUC", "AP_delta_vs_baseline"]
     assert body["secondary"][0]["model"] == "resnet50"
     assert body["provenance"]["results_file"] == "results.json"
+    # Extra metrics: only what the rows record, mean over seeds.
+    metric_ids = [column["id"] for column in body["metrics_table"]["columns"]]
+    assert metric_ids == ["F1", "ROC_AUC", "accuracy"]
+    by_model = {row["model"]: row for row in body["metrics_table"]["rows"]}
+    assert by_model["beit_base"]["values"]["F1"] == "0.650"
+    assert by_model["resnet18"]["values"]["accuracy"] == "0.850"
+    # The gate-failed model stays visible with its reasons and is not ranked.
+    assert [entry["model"] for entry in body["failed"]] == ["swin_t"]
+    assert body["failed"][0]["reasons"] == ["AP below chance", "site floor"]
+    assert body["failed"][0]["tag"] == "Failed"
+    assert "swin_t" not in [row["model"] for row in body["ranking"]]
     assert_clean(body)
 
 
