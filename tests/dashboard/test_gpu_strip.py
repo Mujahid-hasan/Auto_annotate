@@ -62,6 +62,15 @@ def test_failed_probe_is_unreachable_and_hides_its_error():
     assert line["detail"] == ""
 
 
+def test_failed_probe_keeps_the_last_measurement_as_last_known():
+    line = gpu_strip.host_line(host(
+        latest=sample(error="agent unreachable"),
+        last_measurement=sample(card(0, total=24564, used=1, temp=33)),
+        probe_failed=True))
+    assert line["state"] == "unreachable"
+    assert line["detail"] == "last GPU0 free 24.0/24.0 GiB · 33°C"
+
+
 def test_host_with_no_gpus_has_no_detail():
     assert gpu_strip.host_line(host(latest=sample()))["detail"] == ""
 
@@ -123,6 +132,8 @@ def test_banned_strings_never_appear_in_any_state():
     states = [
         host(), host(connected=False),
         host(latest=sample(error="probe failed")),
+        host(latest=sample(error="probe failed"),
+             last_measurement=sample(card()), probe_failed=True),
         host(latest=sample(card())),
         host(latest=sample(card(total=None, used=None, temp=None))),
         host(latest=sample(*[card(i, used=20000) for i in range(6)])),

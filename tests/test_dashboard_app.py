@@ -8,8 +8,8 @@ import pytest
 from fastapi.sse import EventSourceResponse
 from fastapi.testclient import TestClient
 
-from dashboard import (actions, classifier, config, exporters, operators,
-                        progress as progress_mod, routes, runs, state)
+from dashboard import (actions, classifier, config, exporters, gpu_telemetry,
+                        operators, progress as progress_mod, routes, runs, state)
 from dashboard.app import app
 from dashboard.classifier import any_progress_running as real_any_progress_running
 from dashboard.classifier import load_results as real_load_results
@@ -68,6 +68,12 @@ def hermetic_dashboard(monkeypatch, tmp_path):
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
     monkeypatch.setattr(config, "GPU_HISTORY_PATH", tmp_path / "gpu_history.jsonl")
     monkeypatch.setattr(config, "OPERATOR_STATE_PATH", tmp_path / "operator_state.json")
+
+    # No test reaches the network: the HTTP agent is unreachable by default,
+    # so SSH-fallback tests must opt in explicitly.
+    def no_agent(host, **kwargs):
+        raise gpu_telemetry.AgentUnreachable("agent offline in tests")
+    monkeypatch.setattr(gpu_telemetry, "fetch_status", no_agent)
 
 
 def test_health_and_static():
@@ -606,12 +612,16 @@ def test_operator_sample_polls_each_connected_host(monkeypatch):
 
     monkeypatch.setattr("dashboard.app.do_preview", fake_preview)
     monkeypatch.setattr("dashboard.app.do_execute", fake_execute)
-    one = client.post("/api/operator/gpu/sample", json={"host": "bigbeast"}).json()
+    # The explicit click is the only request that may spend SSH; the agent is
+    # unreachable in this hermetic run.
+    one = client.post("/api/operator/gpu/sample",
+                      json={"host": "bigbeast", "allow_ssh": True}).json()
     assert one["host"] == "bigbeast" and one["gpus"][0]["mib"] == 40
     both = client.post("/api/operator/gpu/sample").json()
     assert [s["host"] for s in both["samples"]] == ["megabeast", "bigbeast"]
-    assert ("preview", "gpu_status_megabeast") in seen
+    assert ("preview", "gpu_status_megabeast") not in seen
     assert ("preview", "gpu_status_bigbeast") in seen
+    assert ("execute", "gpu_status_bigbeast", True) in seen
     assert client.post("/api/operator/gpu/sample",
                        json={"host": "evil"}).status_code == 400
 
@@ -634,7 +644,8 @@ def test_operator_sample_uses_only_allowlisted_probe(monkeypatch):
     # app.py imported the functions directly, so patch those names too.
     monkeypatch.setattr("dashboard.app.do_preview", fake_preview)
     monkeypatch.setattr("dashboard.app.do_execute", fake_execute)
-    sample = client.post("/api/operator/gpu/sample").json()
+    sample = client.post("/api/operator/gpu/sample",
+                         json={"host": "megabeast", "allow_ssh": True}).json()
     assert sample["host"] == "megabeast" and sample["ts"]
     assert seen[0] == ("preview", "gpu_status_megabeast")
     assert seen[1][:2] == ("execute", "gpu_status_megabeast")
@@ -644,6 +655,134 @@ def test_operator_sample_uses_only_allowlisted_probe(monkeypatch):
 
 def test_operator_sample_requires_connection():
     assert client.post("/api/operator/gpu/sample").status_code == 409
+
+
+AGENT_BODY = {"ts": "2026-12-10T00:00:00+00:00", "hostname": "megabeast",
+              "gpus": [{"index": 0, "name": "NVIDIA RTX A5000", "total_mib": 24564,
+                        "used_mib": 1, "util_pct": 0, "util_mem_pct": 2,
+                        "power_w": 24.15, "temp_c": 32}]}
+
+
+def agent_up(monkeypatch, body=None):
+    monkeypatch.setattr(gpu_telemetry, "fetch_status",
+                        lambda host, **kwargs: body or AGENT_BODY)
+
+
+def agent_down(monkeypatch):
+    def no_agent(host, **kwargs):
+        raise gpu_telemetry.AgentUnreachable("agent offline")
+    monkeypatch.setattr(gpu_telemetry, "fetch_status", no_agent)
+
+
+def forbid_ssh(monkeypatch):
+    def boom(*args, **kwargs):
+        raise AssertionError("SSH must not run on this path")
+    monkeypatch.setattr("dashboard.app.do_preview", boom)
+    monkeypatch.setattr("dashboard.app.do_execute", boom)
+
+
+def test_operator_sample_http_agent_makes_no_ssh_connection(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    agent_up(monkeypatch)
+    forbid_ssh(monkeypatch)
+    # Even an explicit allow_ssh request must not spend SSH when HTTP works.
+    sample = client.post("/api/operator/gpu/sample",
+                         json={"host": "megabeast", "allow_ssh": True}).json()
+    assert sample["gpus"][0]["mib"] == 1
+    assert operators.history("megabeast")[-1] == sample
+
+
+def test_operator_sample_automatic_path_never_runs_ssh(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    agent_down(monkeypatch)
+    forbid_ssh(monkeypatch)
+    body = client.post("/api/operator/gpu/sample",
+                       json={"host": "megabeast", "allow_ssh": False}).json()
+    assert body["gpus"] == [] and "agent unreachable" in body["error"]
+    assert "SSH fallback available" in body["error"]
+    assert "retry_at" not in body
+    # A failed fallback starts the persisted cooldown; the error then names it.
+    operators.record_ssh_attempt("megabeast", False)
+    body = client.post("/api/operator/gpu/sample",
+                       json={"host": "megabeast"}).json()
+    assert body["retry_at"] and "SSH retry at" in body["error"]
+
+
+def test_operator_sample_explicit_fallback_runs_exactly_one_ssh(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    agent_down(monkeypatch)
+    seen = []
+
+    def fake_preview(action, **kwargs):
+        seen.append(("preview", action))
+        return {"action": action, "preview_sha256": "0" * 64}
+
+    def fake_execute(preview, confirm, events_path=None, **kwargs):
+        seen.append(("execute", preview["action"], confirm))
+        return {"result": "ok", "stdout": "0, 4 MiB, 0 %\n1, 4 MiB, 0 %\n",
+                "stderr": ""}
+
+    monkeypatch.setattr("dashboard.app.do_preview", fake_preview)
+    monkeypatch.setattr("dashboard.app.do_execute", fake_execute)
+    sample = client.post("/api/operator/gpu/sample",
+                         json={"host": "megabeast", "allow_ssh": True}).json()
+    assert [g["index"] for g in sample["gpus"]] == [0, 1]
+    assert seen == [("preview", "gpu_status_megabeast"),
+                    ("execute", "gpu_status_megabeast", True)]
+    saved = operators._load_state()["ssh_fallback"]["megabeast"]
+    assert saved["failures"] == 0 and saved["last_attempt_ts"]
+
+
+def test_operator_sample_fallback_is_refused_during_the_cooldown(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    operators.record_ssh_attempt("megabeast", False)
+    agent_down(monkeypatch)
+    forbid_ssh(monkeypatch)
+    body = client.post("/api/operator/gpu/sample",
+                       json={"host": "megabeast", "allow_ssh": True}).json()
+    assert body["retry_at"] and "SSH retry at" in body["error"]
+    assert operators._load_state()["ssh_fallback"]["megabeast"]["failures"] == 1
+
+
+def test_operator_sample_multi_host_forces_the_http_only_path(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    client.post("/api/operator/hosts/bigbeast/connect")
+    agent_down(monkeypatch)
+    forbid_ssh(monkeypatch)
+    body = client.post("/api/operator/gpu/sample",
+                       json={"allow_ssh": True}).json()
+    assert [s["host"] for s in body["samples"]] == ["megabeast", "bigbeast"]
+
+
+def test_http_outcomes_never_touch_the_ssh_fallback_state(monkeypatch):
+    client.post("/api/operator/hosts/megabeast/connect")
+    state_path = config.OPERATOR_STATE_PATH
+    operators.record_ssh_attempt("megabeast", False,
+                                 now_ts="2026-01-01T00:00:00+00:00")
+    before = state_path.read_bytes()
+    agent_down(monkeypatch)
+    forbid_ssh(monkeypatch)
+    client.post("/api/operator/gpu/sample", json={"host": "megabeast"})
+    assert state_path.read_bytes() == before
+    agent_up(monkeypatch)
+    client.post("/api/operator/gpu/sample", json={"host": "megabeast"})
+    assert state_path.read_bytes() == before
+
+
+def test_operator_hosts_api_exposes_probe_retention_and_retry():
+    client.post("/api/operator/hosts/megabeast/connect")
+    operators.parse_gpu_sample(
+        "0, NVIDIA RTX A5000, 20475 MiB, 4 MiB, 0 %, 0 %, 11 W, 36 C\n",
+        "megabeast")
+    operators.record_ssh_attempt("megabeast", False)
+    operators.record_failure("megabeast", "agent unreachable")
+    row = next(h for h in client.get("/api/operator/hosts").json()
+               if h["id"] == "megabeast")
+    assert row["probe_failed"] is True
+    assert [g["index"] for g in row["last_measurement"]["gpus"]] == [0]
+    assert row["ssh_allowed"] is False and row["ssh_retry_at"]
+    assert row["strip"]["state"] == "unreachable"
+    assert "last GPU0" in row["strip"]["detail"]
 
 
 def test_operator_history_is_bounded_and_host_filtered():

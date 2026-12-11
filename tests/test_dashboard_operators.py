@@ -340,6 +340,54 @@ def test_unknown_host_is_refused(paths):
     with pytest.raises(ValueError):
         operators.record_ssh_attempt("evil-host", False, state_path=paths / "s.json")
 
+
+def test_failed_probe_keeps_the_last_measurement_with_its_age(paths):
+    operators.parse_gpu_sample(CSV2, "megabeast",
+                               now_ts="2026-11-29T00:00:00+00:00")
+    operators.record_ssh_attempt("megabeast", False,
+                                 now_ts="2026-11-29T00:05:00+00:00")
+    operators.append_sample({"ts": "2026-11-29T00:05:01+00:00",
+                             "host": "megabeast", "gpus": [],
+                             "error": "agent unreachable; SSH retry at 00:25 UTC",
+                             "retry_at": "2026-11-29T00:25:00+00:00"})
+    host = next(h for h in operators.hosts_snapshot(
+        now_ts="2026-11-29T00:20:00+00:00") if h["id"] == "megabeast")
+    assert host["probe_failed"] is True
+    assert host["latest"]["gpus"] == []          # the probe really failed
+    assert [g["index"] for g in host["last_measurement"]["gpus"]] == [0, 1, 5]
+    assert host["sample_age_s"] == 1200.0        # age of the shown measurement
+    assert host["probe_age_s"] == 899.0
+    assert host["ssh_allowed"] is False
+    assert host["ssh_retry_at"] == "2026-11-29T00:25:00+00:00"
+    assert host["stale"] is True
+    # bigbeast never measured anything: no invented rows, no retry label.
+    other = next(h for h in operators.hosts_snapshot(
+        now_ts="2026-11-29T00:20:00+00:00") if h["id"] == "bigbeast")
+    assert other["last_measurement"] is None and other["probe_error"] is None
+    assert other["ssh_retry_at"] is None
+
+
+def test_a_reachable_probe_clears_the_retry_label_but_keeps_the_budget(paths):
+    operators.parse_gpu_sample(CSV2, "megabeast",
+                               now_ts="2026-11-29T00:00:00+00:00")
+    operators.record_ssh_attempt("megabeast", False,
+                                 now_ts="2026-11-29T00:01:00+00:00")
+    host = next(h for h in operators.hosts_snapshot(
+        now_ts="2026-11-29T00:02:00+00:00") if h["id"] == "megabeast")
+    assert host["probe_failed"] is False and host["probe_error"] is None
+    assert host["ssh_allowed"] is False           # the cooldown still exists
+    assert host["ssh_retry_at"] is None           # but only a failed probe shows it
+    assert host["last_measurement"] == host["latest"]
+
+
+def test_record_failure_keeps_retry_at_only_when_known(paths):
+    plain = operators.record_failure("bigbeast", "agent unreachable")
+    assert "retry_at" not in plain
+    planned = operators.record_failure("bigbeast", "agent unreachable",
+                                       retry_at="2026-11-29T00:25:00+00:00")
+    assert planned["retry_at"] == "2026-11-29T00:25:00+00:00"
+    assert operators.latest_measurement("bigbeast") is None
+
 AGENT_BODY = {"ts": "2026-12-10T00:00:00+00:00", "hostname": "megabeast",
               "gpus": [{"index": 0, "name": "NVIDIA RTX A5000", "total_mib": 24564,
                         "used_mib": 1, "util_pct": 0, "util_mem_pct": 2,

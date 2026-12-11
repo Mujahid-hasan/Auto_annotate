@@ -152,7 +152,10 @@ def test_two_hosts_have_per_host_controls_and_polling():
     assert 'data-connect="${esc(host.id)}"' in COMPUTE_JS
     assert 'data-disconnect="${esc(host.id)}"' in COMPUTE_JS
     assert '"/api/operator/hosts/" + disconnect.dataset.disconnect + "/disconnect"' in COMPUTE_JS
-    assert 'post("/api/operator/gpu/sample", { host: sample.dataset.sample })' in COMPUTE_JS
+    # The manual click is the only allow_ssh:true request; the 60 s tick is
+    # HTTP-only by construction.
+    assert "allow_ssh: true" in COMPUTE_JS
+    assert "allow_ssh: false" in COMPUTE_JS
     assert "hosts.some((h) => h.connected)" in OPERATOR_JS
     assert "60000" in OPERATOR_JS
 
@@ -165,9 +168,19 @@ def test_compute_uses_only_same_origin_endpoints_and_no_browser_ssh():
     # History rides the server-built view; the page reads no raw sample file.
     assert '"/api/operator/gpu/history"' not in COMPUTE_JS
     for source in (OPERATOR_JS, COMPUTE_JS):
-        assert "ssh" not in source.lower()
         assert "localStorage" not in source
         assert "http://" not in source and "https://" not in source
+    # allow_ssh is a boolean request flag, never an SSH command, target or
+    # command name chosen by the browser (the server allowlist owns those).
+    code = "\n".join(line for line in COMPUTE_JS.splitlines()
+                     if not line.strip().startswith("//")).lower()
+    # The only "ssh" tokens are the request flag and the server-built retry
+    # label; no command, host or target is ever chosen in the browser.
+    assert code.replace("allow_ssh", "").replace(
+        "ssh_retry_label", "").count("ssh") == 0
+    assert "gpu_status" not in code
+    assert "192.168." not in code
+    assert "ssh" not in OPERATOR_JS.lower()
     assert "60000" in COMPUTE_JS  # page refresh while connected
     assert "setInterval" in OPERATOR_JS and "clearInterval" in OPERATOR_JS
 

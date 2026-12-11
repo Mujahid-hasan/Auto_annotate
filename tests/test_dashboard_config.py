@@ -11,3 +11,9 @@ def test_safety_constants():
     assert config.STATE_PATH.name == "state.json"
     assert config.EVENTS_PATH.name == "events.jsonl"
     assert config.CLASSIFIER_RESULTS_ROOT.name == "model_comparison"
+    # Slice 6b: HTTP-first GPU telemetry with a gated, capped SSH fallback.
+    assert config.GPU_AGENT_PORT == 9014
+    assert config.GPU_AGENT_TIMEOUT_S == 3
+    assert config.GPU_REFRESH_SECONDS == 60
+    assert config.SSH_SAMPLE_COOLDOWN_S == 600
+    assert config.SSH_SAMPLE_BACKOFF_MAX_S == 7200

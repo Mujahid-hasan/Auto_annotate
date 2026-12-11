@@ -385,12 +385,19 @@ def parse_agent_status(body, host, now_ts=None, path=None, limit=None):
                          path=path, limit=limit)
 
 
-def record_failure(host, reason, path=None):
-    """A failed probe is recorded honestly: timestamped, zero rows, with error."""
+def record_failure(host, reason, path=None, retry_at=None):
+    """A failed probe is recorded honestly: timestamped, zero rows, with error.
+
+    ``retry_at`` (when known) is the next moment the SSH fallback may run, so
+    the API and the page can explain the cooldown from the stored sample.
+    """
     if host not in HOSTS:
         raise ValueError(f"unknown host {host!r}")
-    return append_sample({"ts": now(), "host": host, "gpus": [],
-                          "error": str(reason)[:500]}, path=path)
+    sample = {"ts": now(), "host": host, "gpus": [],
+              "error": str(reason)[:500]}
+    if retry_at:
+        sample["retry_at"] = str(retry_at)
+    return append_sample(sample, path=path)
 
 
 def history(host=None, limit=60, path=None):
@@ -406,6 +413,17 @@ def history(host=None, limit=60, path=None):
 def latest_sample(host, path=None):
     rows = history(host, 1, path)
     return rows[0] if rows else None
+
+
+def latest_measurement(host, path=None):
+    """The newest stored sample that actually measured GPUs, or None.
+
+    A failed probe is stored as a zero-row error sample. It must never hide
+    the last real measurement: the page keeps showing those rows with their
+    age and says the probe failed.
+    """
+    rows = history(host, config.GPU_SAMPLE_LIMIT, path)
+    return next((row for row in reversed(rows) if row.get("gpus")), None)
 
 
 def is_occupied(card):
@@ -428,8 +446,17 @@ def hosts_snapshot(state_path=None, history_path=None, now_ts=None):
     current = _load_state(state_path)
     out = []
     for host_id, meta in HOSTS.items():
-        sample = latest_sample(host_id, history_path)
-        age = age_s(sample["ts"], now_ts) if sample else None
+        last = latest_sample(host_id, history_path)
+        measured = latest_measurement(host_id, history_path)
+        # The age belongs to the measurement that is shown, never to a later
+        # error row: a failed probe does not make the GPUs younger.
+        age = age_s(measured["ts"], now_ts) if measured else None
+        probe_age = age_s(last["ts"], now_ts) if last else None
+        # A stored sample with no GPU rows is a failed probe. Its error is a
+        # probe fact, never a GPU measurement.
+        probe_error = last.get("error") if last and not last.get("gpus") else None
+        ssh_allowed, ssh_retry_at = ssh_sample_allowed(
+            host_id, now_ts=now_ts, state_path=state_path)
         selected = current["selected"]
         out.append({
             "id": host_id,
@@ -437,8 +464,14 @@ def hosts_snapshot(state_path=None, history_path=None, now_ts=None):
             "connected": host_id in current["connected"],
             "selected": (dict(selected) if selected and selected["host"] == host_id
                          else None),
-            "latest": sample,
+            "latest": last,
+            "last_measurement": measured,
             "sample_age_s": age,
+            "probe_age_s": probe_age,
+            "probe_error": probe_error,
+            "probe_failed": probe_error is not None,
+            "ssh_allowed": ssh_allowed,
+            "ssh_retry_at": ssh_retry_at if probe_error is not None else None,
             "stale": age is None or age > config.STALL_SECONDS,
         })
     return out
@@ -549,7 +582,7 @@ def attention_line(job, hosts, now_ts=None):
         selected = host.get("selected")
         if not selected:
             continue
-        sample = host.get("latest") or {}
+        sample = host.get("last_measurement") or host.get("latest") or {}
         card = next((g for g in (sample.get("gpus") or [])
                      if g.get("index") == selected["index"]), None)
         if is_occupied(card):

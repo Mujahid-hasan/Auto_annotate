@@ -68,8 +68,9 @@
     const actions = host.connected
       ? `<button type="button" class="widget-btn" data-disconnect="${esc(host.id)}">` +
         `${esc(host.connect_label)}</button>` +
-        `<button type="button" class="widget-btn" data-sample="${esc(host.id)}">` +
-        `Sample now</button>`
+        `<button type="button" class="widget-btn" data-sample="${esc(host.id)}"` +
+        (host.ssh_retry_label ? ` disabled aria-disabled="true"` : "") + `>` +
+        `${esc(host.ssh_retry_label || "Sample now")}</button>`
       : `<button type="button" class="widget-btn" data-connect="${esc(host.id)}">` +
         `${esc(host.connect_label)}</button>`;
     return `<article class="compute-host" data-host="${esc(host.id)}">` +
@@ -80,6 +81,9 @@
       `<span class="host-age">${esc(host.age_label)}</span>` +
       `<span class="host-actions">${actions}</span></header>` +
       `<p class="host-meta">${esc(host.meta)}</p>` +
+      (host.probe_note
+        ? `<p class="host-meta host-probe" role="status">${esc(host.probe_note)}</p>`
+        : "") +
       `<div class="compute-gpus">` +
       `${host.gpus.map((gpu) => gpuRow(gpu, host)).join("") ||
         `<p class="compute-empty">${esc(host.empty_text || "")}</p>`}</div>` +
@@ -231,7 +235,10 @@
     if (sample) {
       message = "Sampling…";
       if (view) render();
-      withTimeout(post("/api/operator/gpu/sample", { host: sample.dataset.sample }),
+      // The explicit click is the only request that may spend the SSH
+      // fallback; the server still enforces its cooldown.
+      withTimeout(post("/api/operator/gpu/sample",
+                       { host: sample.dataset.sample, allow_ssh: true }),
                   75000).then((result) => {
         message = result.ok ? "" : "Sampling failed — the last stored sample is kept.";
         refreshStrip();
@@ -249,8 +256,18 @@
     if (event.target.closest("[data-retry]")) load(hours);
   });
 
+  // The automatic tick is HTTP-only by construction: every connected host is
+  // sampled with allow_ssh false, then the server-built view is reloaded.
+  function refreshTelemetry() {
+    const connected = ((view && view.hosts) || []).filter((h) => h.connected);
+    return Promise.all(connected.map((h) =>
+      post("/api/operator/gpu/sample", { host: h.id, allow_ssh: false })));
+  }
+
   setInterval(() => {
-    if (!document.hidden) load(view ? view.range.hours : hours);
+    if (document.hidden) return;
+    const nextHours = view ? view.range.hours : hours;
+    refreshTelemetry().then(() => load(nextHours));
   }, 60000);
 
   load(hours);

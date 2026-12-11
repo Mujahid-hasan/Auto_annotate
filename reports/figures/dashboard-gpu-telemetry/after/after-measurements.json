@@ -1,0 +1,800 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "strip": [
+   {
+    "name": "megabeast",
+    "state": "reachable",
+    "detail": "\u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU3 free 20.0/20.0 GiB \u00b7 +4 more \u00b7 49\u00b0C"
+   },
+   {
+    "name": "bigbeast",
+    "state": "unreachable",
+    "detail": "\u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 37\u00b0C"
+   }
+  ],
+  "hostCards": 2,
+  "hostAges": [
+   "last sample 13 s ago",
+   "last sample 16 h ago"
+  ],
+  "probeNotes": [
+   "Agent unreachable \u00b7 SSH fallback available"
+  ],
+  "sampleButtons": [
+   {
+    "text": "Sample now",
+    "disabled": false
+   },
+   {
+    "text": "Sample now",
+    "disabled": false
+   }
+  ],
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX 4000 Ada Generation",
+   "GPU 1 \u00b7 RTX 4000 Ada Generation",
+   "GPU 2 \u00b7 RTX 4000 Ada Generation",
+   "GPU 3 \u00b7 RTX 4000 Ada Generation",
+   "GPU 4 \u00b7 RTX 4000 Ada Generation",
+   "GPU 5 \u00b7 RTX 4000 Ada Generation",
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": [
+   "BUSY",
+   "FREE",
+   "FREE",
+   "FREE",
+   "BUSY",
+   "BUSY",
+   "FREE",
+   "FREE"
+  ],
+  "vramBars": 8,
+  "emptyTexts": [],
+  "charts": 8,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU3 free "
+   },
+   ".gpu-strip-host": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU3 free "
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 13 s ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".host-probe": {
+    "ratio": 4.59,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "13px",
+    "text": "Agent unreachable \u00b7 SSH fallback available"
+   },
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX 4000 Ada Generation"
+   },
+   ".gpu-badge": {
+    "ratio": 5.02,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "10px",
+    "text": "BUSY"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "19.7 GiB free"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "41\u00b0C \u00b7 13W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".compute-history-title": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "HISTORY the last hour \u00b7 No job events in this range"
+   }
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-gpu-telemetry\\after\\after-real-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "strip": [
+   {
+    "name": "megabeast",
+    "state": "reachable",
+    "detail": "\u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU3 free 20.0/20.0 GiB \u00b7 +4 more \u00b7 49\u00b0C"
+   },
+   {
+    "name": "bigbeast",
+    "state": "unreachable",
+    "detail": "\u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 24.0/24.0 GiB \u00b7 37\u00b0C"
+   }
+  ],
+  "hostCards": 2,
+  "hostAges": [
+   "last sample 14 s ago",
+   "last sample 16 h ago"
+  ],
+  "probeNotes": [
+   "Agent unreachable \u00b7 SSH fallback available"
+  ],
+  "sampleButtons": [
+   {
+    "text": "Sample now",
+    "disabled": false
+   },
+   {
+    "text": "Sample now",
+    "disabled": false
+   }
+  ],
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX 4000 Ada Generation",
+   "GPU 1 \u00b7 RTX 4000 Ada Generation",
+   "GPU 2 \u00b7 RTX 4000 Ada Generation",
+   "GPU 3 \u00b7 RTX 4000 Ada Generation",
+   "GPU 4 \u00b7 RTX 4000 Ada Generation",
+   "GPU 5 \u00b7 RTX 4000 Ada Generation",
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": [
+   "BUSY",
+   "FREE",
+   "FREE",
+   "FREE",
+   "BUSY",
+   "BUSY",
+   "FREE",
+   "FREE"
+  ],
+  "vramBars": 8,
+  "emptyTexts": [],
+  "charts": 8,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU3 free "
+   },
+   ".gpu-strip-host": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU3 free "
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 14 s ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".host-probe": {
+    "ratio": 4.59,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "13px",
+    "text": "Agent unreachable \u00b7 SSH fallback available"
+   },
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX 4000 Ada Generation"
+   },
+   ".gpu-badge": {
+    "ratio": 5.02,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "10px",
+    "text": "BUSY"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "19.7 GiB free"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "41\u00b0C \u00b7 13W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".compute-history-title": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "HISTORY the last hour \u00b7 No job events in this range"
+   }
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-gpu-telemetry\\after\\after-real-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "strip": [
+   {
+    "name": "megabeast",
+    "state": "reachable",
+    "detail": "\u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 2.1/24.0 GiB \u00b7 71\u00b0C"
+   }
+  ],
+  "hostCards": 2,
+  "hostAges": [
+   "last sample 2 min ago",
+   "No sample yet"
+  ],
+  "probeNotes": [],
+  "sampleButtons": [
+   {
+    "text": "Sample now",
+    "disabled": false
+   }
+  ],
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": [
+   "FREE",
+   "BUSY"
+  ],
+  "vramBars": 2,
+  "emptyTexts": [
+   "No GPU sample yet."
+  ],
+  "charts": 2,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free "
+   },
+   ".gpu-strip-host": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free "
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 2 min ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".host-probe": null,
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX A5000"
+   },
+   ".gpu-badge": {
+    "ratio": 5.48,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "FREE"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "24.0 GiB free"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "32\u00b0C \u00b7 20W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".compute-history-title": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "HISTORY the last hour \u00b7 No job events in this range"
+   }
+  },
+  "state": "agent-up",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-gpu-telemetry\\after\\after-agent-up-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "strip": [
+   {
+    "name": "megabeast",
+    "state": "reachable",
+    "detail": "\u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 2.1/24.0 GiB \u00b7 71\u00b0C"
+   }
+  ],
+  "hostCards": 2,
+  "hostAges": [
+   "last sample 2 min ago",
+   "No sample yet"
+  ],
+  "probeNotes": [],
+  "sampleButtons": [
+   {
+    "text": "Sample now",
+    "disabled": false
+   }
+  ],
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": [
+   "FREE",
+   "BUSY"
+  ],
+  "vramBars": 2,
+  "emptyTexts": [
+   "No GPU sample yet."
+  ],
+  "charts": 2,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free "
+   },
+   ".gpu-strip-host": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf reachable \u00b7 GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free "
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 2 min ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".host-probe": null,
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX A5000"
+   },
+   ".gpu-badge": {
+    "ratio": 5.48,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "FREE"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "24.0 GiB free"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "32\u00b0C \u00b7 20W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".compute-history-title": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "HISTORY the last hour \u00b7 No job events in this range"
+   }
+  },
+  "state": "agent-up",
+  "viewport": "narrow",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-gpu-telemetry\\after\\after-agent-up-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "strip": [
+   {
+    "name": "megabeast",
+    "state": "unreachable",
+    "detail": "\u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 2.1/24.0 GiB \u00b7 71\u00b0C"
+   }
+  ],
+  "hostCards": 2,
+  "hostAges": [
+   "last sample 2 min ago",
+   "No sample yet"
+  ],
+  "probeNotes": [
+   "Agent unreachable \u00b7 SSH retry at 06:10 UTC"
+  ],
+  "sampleButtons": [
+   {
+    "text": "SSH retry 06:10 UTC",
+    "disabled": true
+   }
+  ],
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": [
+   "FREE",
+   "BUSY"
+  ],
+  "vramBars": 2,
+  "emptyTexts": [
+   "No GPU sample yet."
+  ],
+  "charts": 2,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable \u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU"
+   },
+   ".gpu-strip-host": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable \u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU"
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 2 min ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".host-probe": {
+    "ratio": 4.59,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "13px",
+    "text": "Agent unreachable \u00b7 SSH retry at 06:10 UTC"
+   },
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX A5000"
+   },
+   ".gpu-badge": {
+    "ratio": 5.48,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "FREE"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "24.0 GiB free"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "32\u00b0C \u00b7 20W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".compute-history-title": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "HISTORY the last hour \u00b7 No job events in this range"
+   }
+  },
+  "state": "agent-down",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-gpu-telemetry\\after\\after-agent-down-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false,
+   "MiB": 0
+  },
+  "strip": [
+   {
+    "name": "megabeast",
+    "state": "unreachable",
+    "detail": "\u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU1 free 2.1/24.0 GiB \u00b7 71\u00b0C"
+   }
+  ],
+  "hostCards": 2,
+  "hostAges": [
+   "last sample 2 min ago",
+   "No sample yet"
+  ],
+  "probeNotes": [
+   "Agent unreachable \u00b7 SSH retry at 06:10 UTC"
+  ],
+  "sampleButtons": [
+   {
+    "text": "SSH retry 06:10 UTC",
+    "disabled": true
+   }
+  ],
+  "gpuTitles": [
+   "GPU 0 \u00b7 RTX A5000",
+   "GPU 1 \u00b7 RTX A5000"
+  ],
+  "gpuBadges": [
+   "FREE",
+   "BUSY"
+  ],
+  "vramBars": 2,
+  "emptyTexts": [
+   "No GPU sample yet."
+  ],
+  "charts": 2,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Compute"
+   },
+   "#gpu-strip": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable \u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU"
+   },
+   ".gpu-strip-host": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "megabeast \u25cf unreachable \u00b7 last GPU0 free 24.0/24.0 GiB \u00b7 GPU"
+   },
+   ".host-state": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "CONNECTED"
+   },
+   ".host-age": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "last sample 2 min ago"
+   },
+   ".host-meta": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "13px",
+    "text": "192.168.55.23 \u00b7 user muja"
+   },
+   ".host-probe": {
+    "ratio": 4.59,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "13px",
+    "text": "Agent unreachable \u00b7 SSH retry at 06:10 UTC"
+   },
+   ".gpu-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "GPU 0 \u00b7 RTX A5000"
+   },
+   ".gpu-badge": {
+    "ratio": 5.48,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "10px",
+    "text": "FREE"
+   },
+   ".vram-free-label": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "24.0 GiB free"
+   },
+   ".gpu-secondary": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "32\u00b0C \u00b7 20W"
+   },
+   ".selection-text": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "No GPU selected for the next launch."
+   },
+   ".compute-history-title": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "12px",
+    "text": "HISTORY the last hour \u00b7 No job events in this range"
+   }
+  },
+  "state": "agent-down",
+  "viewport": "narrow",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-gpu-telemetry\\after\\after-agent-down-narrow.png"
+ }
+]

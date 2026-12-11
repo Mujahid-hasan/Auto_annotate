@@ -11,8 +11,8 @@ from fastapi.sse import EventSourceResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard import (annotation_progress, charts, classifier, compute, config,
-                       exporters, forms, gpu_strip, inference, logs, metrics,
-                       operators, overview, progress, results, routes, runs,
+                       exporters, forms, gpu_strip, gpu_telemetry, inference, logs,
+                       metrics, operators, overview, progress, results, routes, runs,
                        settings as settings_mod, state,
                        workflows as workflows_mod)
 from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
@@ -188,8 +188,8 @@ def api_operator_disconnect_host(host: str):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-async def _sample_host(host):
-    """One allowlisted read-only probe for one connected host."""
+async def _ssh_sample(host):
+    """The explicit fallback: at most one SSH connection, then its outcome is persisted."""
     action = host["status_action"]
     if action not in COMMANDS:
         raise HTTPException(status_code=400, detail="host probe is not allowlisted")
@@ -202,18 +202,46 @@ async def _sample_host(host):
             do_execute, preview, True, config.EVENTS_PATH, timeout=60)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    stdout = (record.get("stdout") or "") if isinstance(record, dict) else ""
-    if record.get("result") != "ok" or not stdout.strip():
-        reason = (record.get("stderr") or "gpu_status probe failed")
-        operators.record_failure(host["id"], reason)
-        return {"ts": operators.now(), "host": host["id"], "gpus": [],
-                "error": str(reason)[:500]}
+    if not isinstance(record, dict):
+        record = {}
+    stdout = record.get("stdout") or ""
     try:
-        return operators.parse_gpu_sample(stdout, host["id"])
+        if record.get("result") != "ok" or not stdout.strip():
+            raise ValueError(record.get("stderr") or "gpu_status probe failed")
+        sample = await asyncio.to_thread(
+            operators.parse_gpu_sample, stdout, host["id"])
     except ValueError as exc:
-        operators.record_failure(host["id"], str(exc))
-        return {"ts": operators.now(), "host": host["id"], "gpus": [],
-                "error": str(exc)}
+        await asyncio.to_thread(operators.record_ssh_attempt, host["id"], False)
+        _, retry_at = await asyncio.to_thread(
+            operators.ssh_sample_allowed, host["id"])
+        return await asyncio.to_thread(
+            operators.record_failure, host["id"], str(exc), retry_at=retry_at)
+    # A parsed measurement is the only success; it resets the backoff.
+    await asyncio.to_thread(operators.record_ssh_attempt, host["id"], True)
+    return sample
+
+
+async def _sample_host(host, allow_ssh=False):
+    """One allowlisted probe for one connected host, HTTP first.
+
+    The agent is read over HTTP with one bounded request and no retry. SSH is
+    spent only when the payload explicitly asks for it *and* the persisted
+    cooldown allows it; HTTP outcomes never touch the fallback state.
+    """
+    try:
+        body = await asyncio.to_thread(gpu_telemetry.fetch_status, host)
+        return await asyncio.to_thread(
+            operators.parse_agent_status, body, host["id"])
+    except (gpu_telemetry.AgentUnreachable, ValueError):
+        pass  # fall through: no usable HTTP measurement
+    allowed, retry_at = await asyncio.to_thread(
+        operators.ssh_sample_allowed, host["id"])
+    if allow_ssh and allowed:
+        return await _ssh_sample(host)
+    reason = gpu_telemetry.fallback_reason(retry_at)
+    return await asyncio.to_thread(
+        operators.record_failure, host["id"], reason,
+        retry_at=None if allowed else retry_at)
 
 
 @app.post("/api/operator/gpu/sample")
@@ -222,8 +250,14 @@ async def api_operator_gpu_sample(payload: dict | None = Body(default=None)):
 
     A single target keeps the original response shape. Multiple targets return
     {"samples": [...]} so no host overwrites another host's telemetry.
+
+    ``allow_ssh`` is honoured only for a single named host: the automatic page
+    tick sends false, and only the manual click sends true. Anything else is
+    forced to the HTTP-only path, so no automatic request can spend SSH.
     """
-    requested = (payload or {}).get("host")
+    payload = payload if isinstance(payload, dict) else {}
+    requested = payload.get("host")
+    allow_ssh = payload.get("allow_ssh") is True and requested is not None
     connected_ids = [h["id"] for h in operators.hosts_snapshot() if h.get("connected")]
     if not connected_ids:
         raise HTTPException(status_code=409, detail="no host connected")
@@ -231,7 +265,9 @@ async def api_operator_gpu_sample(payload: dict | None = Body(default=None)):
         raise HTTPException(status_code=400, detail="host is not connected")
     snapshot = {h["id"]: h for h in operators.hosts_snapshot()}
     targets = [requested] if requested is not None else connected_ids
-    samples = [await _sample_host(snapshot[hid]) for hid in targets]
+    samples = []
+    for host_id in targets:
+        samples.append(await _sample_host(snapshot[host_id], allow_ssh))
     if len(samples) == 1:
         return samples[0]
     return {"ts": operators.now(), "samples": samples}

@@ -77,14 +77,24 @@ def host_line(host: dict) -> dict:
     probe did not fail. A connected host with no sample yet stays reachable -
     nothing has failed - while a failed probe or a disconnected host is
     honestly ``unreachable``.
+
+    A failed probe keeps the last real measurement instead of erasing it: the
+    detail is then prefixed ``last`` so old numbers never read as current ones.
     """
     host = host or {}
     latest = host.get("latest") or {}
-    cards = latest.get("gpus") or []
-    reachable = bool(host.get("connected")) and not latest.get("error")
+    measured = host.get("last_measurement") or latest
+    cards = measured.get("gpus") or []
+    failed = host.get("probe_failed")
+    if failed is None:  # hand-built rows without the probe fields
+        failed = bool(latest.get("error"))
+    reachable = bool(host.get("connected")) and not failed
     parts = []
-    if reachable:
-        parts.append(gpu_summary(cards))
+    if host.get("connected"):
+        summary = gpu_summary(cards)
+        if summary and not reachable:
+            summary = f"last {summary}"
+        parts.append(summary)
         temp = max_temp_c(cards)
         if temp is not None:
             parts.append(f"{int(round(temp))}°C")

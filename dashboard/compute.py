@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 
 from dashboard import operators
 from dashboard.gpu_strip import gib
+from dashboard.gpu_telemetry import retry_label
 
 # The three ranges the stored history can answer.
 RANGES = (1, 6, 24)
@@ -381,9 +382,12 @@ def host_card(host, rows, now):
     host = host or {}
     host_id = host.get("id") or host.get("name") or ""
     latest = host.get("latest") or {}
+    # A failed probe never erases the last real measurement: show those rows,
+    # their age and one honest note about the probe.
+    measured = host.get("last_measurement") or latest
     selected = host.get("selected") or None
     gpus = []
-    for card in latest.get("gpus") or []:
+    for card in measured.get("gpus") or []:
         if not isinstance(card, dict):
             continue
         index = card.get("index")
@@ -417,6 +421,12 @@ def host_card(host, rows, now):
     meta = " · ".join(part for part in (
         host.get("address"),
         f"user {host['user']}" if host.get("user") else None) if part)
+    retry = retry_label(host.get("ssh_retry_at")) if host.get("probe_error") else None
+    probe_note = None
+    if host.get("probe_error"):
+        probe_note = ("Agent unreachable"
+                      + (f" · SSH retry at {retry}" if retry
+                         else " · SSH fallback available"))
     return {
         "id": host_id,
         "name": host.get("name") or host_id,
@@ -427,6 +437,10 @@ def host_card(host, rows, now):
         "state_tone": "connected" if host.get("connected") else "disconnected",
         "age_label": f"last sample {age}" if age else "No sample yet",
         "meta": meta,
+        "probe_note": probe_note,
+        # The manual fallback button is disabled while the cooldown runs; its
+        # label is the next safe attempt, formatted here, never in JS.
+        "ssh_retry_label": f"SSH retry {retry}" if retry else None,
         "connect_label": "Disconnect" if host.get("connected") else "Connect",
         "gpus": gpus,
         "empty_text": (None if gpus else
@@ -441,7 +455,7 @@ def selection_view(hosts):
         selected = host.get("selected")
         if not selected:
             continue
-        sample = host.get("latest") or {}
+        sample = host.get("last_measurement") or host.get("latest") or {}
         card = next((card for card in sample.get("gpus") or []
                      if card.get("index") == selected.get("index")), None)
         occupied = operators.is_occupied(card) if card else False

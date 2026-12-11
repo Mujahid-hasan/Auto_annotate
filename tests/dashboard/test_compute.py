@@ -247,10 +247,42 @@ def test_host_card_without_sample_teaches():
 def test_host_card_failed_probe_is_honest_not_raw_stderr():
     latest = {"ts": NOW_TS, "host": "bigbeast", "gpus": [],
               "error": "ssh_dispatch_run_fatal: Connection timed out"}
-    view = compute.host_card(host(latest=latest, age=120), [], NOW)
+    view = compute.host_card(dict(host(latest=latest, age=120),
+                                  probe_error=latest["error"],
+                                  ssh_retry_at="2026-12-10T12:20:00+00:00"), [], NOW)
     assert view["empty_text"] == "The last probe returned no GPU rows."
-    assert "ssh" not in json.dumps(view).lower()
+    text = json.dumps(view)
+    assert "ssh_dispatch_run_fatal" not in text and "Connection timed out" not in text
+    assert view["probe_note"] == "Agent unreachable · SSH retry at 12:20 UTC"
+    assert view["ssh_retry_label"] == "SSH retry 12:20 UTC"
     assert view["age_label"] == "last sample 2 min ago"
+
+
+def test_host_card_failed_probe_without_cooldown_offers_the_fallback():
+    latest = {"ts": NOW_TS, "host": "bigbeast", "gpus": [], "error": "offline"}
+    view = compute.host_card(dict(host(latest=latest, age=0),
+                                  probe_error="offline"), [], NOW)
+    assert view["probe_note"] == "Agent unreachable · SSH fallback available"
+    assert view["ssh_retry_label"] is None
+
+
+def test_host_card_keeps_the_last_measurement_when_the_probe_failed():
+    failed = {"ts": NOW_TS, "host": "bigbeast", "gpus": [], "error": "offline"}
+    measured = {"ts": NOW_TS, "host": "bigbeast",
+                "gpus": [card(index=0, used=2048), card(index=1, used=4)]}
+    view = compute.host_card(dict(host(latest=failed, age=5),
+                                  last_measurement=measured,
+                                  probe_error="offline"), [], NOW)
+    assert [row["title"] for row in view["gpus"]] == [
+        "GPU 0 · RTX A5000", "GPU 1 · RTX A5000"]
+    assert view["gpus"][0]["vram"]["used_label"] == "2.0 / 24.0 GiB"
+    assert view["empty_text"] is None
+
+
+def test_host_card_reachable_probe_has_no_retry_note():
+    latest = {"ts": NOW_TS, "host": "bigbeast", "gpus": [card()]}
+    view = compute.host_card(host(latest=latest, age=5), [], NOW)
+    assert view["probe_note"] is None and view["ssh_retry_label"] is None
 
 
 def test_host_card_rows_carry_bar_badge_secondary_and_spark():
