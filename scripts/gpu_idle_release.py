@@ -16,8 +16,10 @@ A service is *active* in a window when either
 
 * GPU utilisation is above zero on a GPU one of its processes is using, or
 * its log file changed (size or mtime) since the previous check -- the cheap
-  proxy for "an HTTP request arrived". This keeps a ~35 minute annotation run
-  safe even between inferences, when the GPU is idle but requests still flow.
+  proxy for "an HTTP request arrived". With ``log_pattern`` set, only appended
+  lines matching that regex count, so health-check polling cannot keep a
+  service alive. This keeps a ~35 minute annotation run safe even between
+  inferences, when the GPU is idle but requests still flow.
 
 After ``idle_minutes`` of consecutive inactivity the service is stopped with
 its configured action (its own stop script, or ``tmux kill-session``), and
@@ -38,6 +40,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -283,6 +286,7 @@ class Service:
     pid_file: str | None = None
     pid_command: tuple[str, ...] = ()
     log: str | None = None
+    log_pattern: str | None = None
     port: int | None = None
     gpus: tuple[int, ...] = ()
     idle_minutes: float | None = None
@@ -319,6 +323,19 @@ class Service:
                 f"service {name}: needs workdir, match, pid_file or pid_command "
                 "to identify its processes"
             )
+        log_pattern = data.get("log_pattern")
+        if log_pattern is not None:
+            if not isinstance(log_pattern, str) or not log_pattern:
+                raise ValueError(
+                    f"service {name}: log_pattern must be a non-empty string"
+                )
+            try:
+                re.compile(log_pattern)
+            except re.error as exc:
+                raise ValueError(
+                    f"service {name}: log_pattern {log_pattern!r} is not a "
+                    f"valid regex: {exc}"
+                ) from exc
         idle = data.get("idle_minutes")
         return cls(
             name=str(name),
@@ -328,6 +345,7 @@ class Service:
             pid_file=pid_file,
             pid_command=pid_command,
             log=data.get("log"),
+            log_pattern=log_pattern,
             port=_int_or_none(data.get("port")),
             gpus=tuple(int(g) for g in data.get("gpus") or ()),
             idle_minutes=float(idle) if idle is not None else None,
@@ -373,6 +391,8 @@ def _default_stop_runner(command, cwd=None):
 class ServiceState:
     idle_since: float | None = None
     last_log: tuple | None = None
+    log_pos: int | None = None
+    log_tail: bytes = b""
     running: bool | None = None
     last_stop: float | None = None
 
@@ -400,6 +420,10 @@ class Watchdog:
         self.stop_runner = stop_runner
         self.logger = logger or Logger()
         self.states = {service.name: ServiceState() for service in self.services}
+        self.log_patterns = {
+            service.name: re.compile(service.log_pattern)
+            for service in self.services if service.log_pattern
+        }
         # Give a stopped service time to die before judging it again.
         self.stop_grace_s = max(2 * self.interval_s, 120.0)
 
@@ -413,6 +437,48 @@ class Watchdog:
 
     def _roots(self, service):
         return service.roots or self.allow_roots
+
+    def _log_activity(self, service, state):
+        """Did the log show activity since the previous check?
+
+        Without ``log_pattern`` any growth counts (size or mtime), as before.
+        With it, only complete lines matching the regex count; a trailing
+        partial line is kept and matched once it is completed.
+        """
+        stamp = log_stamp(service.log)
+        if service.log_pattern is None:
+            active = (stamp is not None and state.last_log is not None
+                      and stamp != state.last_log)
+            state.last_log = stamp
+            return active
+        state.last_log = stamp
+        if stamp is None:
+            state.log_pos = None
+            state.log_tail = b""
+            return False
+        size = stamp[0]
+        if state.log_pos is None:
+            # First sight (or after a restart): old content is not news.
+            state.log_pos = size
+            state.log_tail = b""
+            return False
+        if size < state.log_pos:      # truncated or rotated
+            state.log_pos = 0
+            state.log_tail = b""
+        if size == state.log_pos:
+            return False
+        try:
+            with open(service.log, "rb") as handle:
+                handle.seek(state.log_pos)
+                chunk = handle.read(size - state.log_pos)
+        except OSError:
+            return False
+        state.log_pos += len(chunk)
+        parts = (state.log_tail + chunk).split(b"\n")
+        lines, state.log_tail = parts[:-1], parts[-1]
+        pattern = self.log_patterns[service.name]
+        return any(pattern.search(line.decode("utf-8", "replace"))
+                   for line in lines)
 
     # -- discovery -------------------------------------------------------
     def gpu_state(self):
@@ -555,6 +621,8 @@ class Watchdog:
         state = self.states[service.name]
         state.idle_since = None
         state.last_log = None
+        state.log_pos = None
+        state.log_tail = b""
         state.last_stop = self.clock()
 
     # -- one check -------------------------------------------------------
@@ -573,16 +641,15 @@ class Watchdog:
                 state.running = False
                 state.idle_since = None
                 state.last_log = None
+                state.log_pos = None
+                state.log_tail = b""
                 state.last_stop = None
                 continue
             state.running = True
             now = self.clock()
             if state.last_stop is not None and now - state.last_stop < self.stop_grace_s:
                 continue
-            stamp = log_stamp(service.log)
-            log_active = (stamp is not None and state.last_log is not None
-                          and stamp != state.last_log)
-            state.last_log = stamp
+            log_active = self._log_activity(service, state)
             busy_gpu = self.gpu_busy(service, pids, apps, gpus)
             if busy_gpu or log_active:
                 if state.idle_since is not None:

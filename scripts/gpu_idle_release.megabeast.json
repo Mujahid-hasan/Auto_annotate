@@ -8,6 +8,7 @@
       "workdir": "/home/muja/detector-ours",
       "pid_file": "/home/muja/detector-ours/detector.pid",
       "log": "/home/muja/detector-ours/logs/detector.log",
+      "log_pattern": "POST /detect",
       "port": 8092,
       "gpus": [1],
       "stop": {
@@ -21,6 +22,7 @@
       "match": ["9013"],
       "pid_command": ["pgrep", "-f", "vllm serve"],
       "log": "/tmp/vllm_verification.log",
+      "log_pattern": "POST /",
       "port": 9013,
       "gpus": [2, 3],
       "idle_minutes": 30,

@@ -38,6 +38,14 @@ keeps a ~35 minute annotation run safe even between inferences, when the GPU is
 idle but requests still flow. Configure `log` for every service that serves
 requests.
 
+When `log_pattern` (a regex) is set, growth alone is not enough: the daemon
+reads only the appended bytes, keeps an incomplete trailing line for the next
+check, and counts activity only when a complete new line matches the pattern.
+That is how health-check polling (`GET /health`) stops keeping a service
+alive. Use a pattern that matches real work, for example `"POST /"` for vLLM
+(inference requests are POSTs; health and model listing are GETs) or
+`"POST /detect"` for the detector (preview GETs are not run activity).
+
 After `idle_minutes` (default 15) of consecutive inactivity the service is
 stopped with its configured action, and the idle timer starts over.
 
@@ -65,6 +73,7 @@ Per service:
 | `pid_file` | file with the service pid (detector writes `detector.pid`) |
 | `pid_command` | argv whose stdout is pids, e.g. `["pgrep", "-f", "vllm serve"]`; the pids are still ownership-checked |
 | `log` | HTTP-activity log; omit and only GPU utilisation counts |
+| `log_pattern` | regex; when set, only appended log lines matching it count as HTTP activity (e.g. `"POST /"`); an incomplete trailing line is matched once completed |
 | `port` | recorded in log lines only |
 | `gpus` | fallback cards to check when a pid cannot be mapped to a GPU |
 | `idle_minutes` | per-service override |
@@ -154,11 +163,15 @@ growth and the stop action.
 
 ## Failure modes
 
-- **Log proxy is only as good as the log.** A service that writes heartbeats
-  or keep-alives never looks idle (GPUs are not released). A service that
+- **Log proxy is only as good as the log.** Without `log_pattern`, a service
+  that writes heartbeats or keep-alives never looks idle (GPUs are not
+  released). With `log_pattern`, health-check polling no longer keeps a
+  service alive, but the pattern must cover all real work: a service whose
+  real requests are GET-only must not set a POST pattern, or it looks idle
+  while a request is in flight (could be stopped mid-run). A service that
   buffers its log, or runs with request logging disabled, looks idle while a
-  request is in flight (could be stopped mid-run). Keep `idle_minutes`
-  conservative and leave request logging on.
+  request is in flight either way. Keep `idle_minutes` conservative and leave
+  request logging on.
 - **GPU utilisation is sampled.** A long kernel can read 0 % between samples,
   and a card shared with another account can read busy for our process. The
   log signal and the ownership filter respectively cover the two directions.

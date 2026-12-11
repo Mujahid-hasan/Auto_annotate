@@ -130,6 +130,11 @@ def run_ticks(watchdog, clock, count, interval=60):
         clock.advance(interval)
 
 
+def append_log(path, text):
+    with open(path, "a", encoding="utf-8") as handle:
+        handle.write(text)
+
+
 def lines_with(logger, event):
     return [line for line in logger.lines if f"event={event}" in line]
 
@@ -291,6 +296,94 @@ def test_activity_resets_the_idle_timer(tmp_path):
     clock.advance(60)
     run_ticks(watchdog, clock, 14)    # only 14 min since the reset
     assert stop.calls == []
+
+
+def test_health_polling_does_not_reset_the_idle_timer_with_a_log_pattern(tmp_path):
+    clock = FakeClock()
+    log = tmp_path / "vllm.log"
+    log.write_text("")
+    service = vllm_service(tmp_path, log_pattern="POST /")
+    proc = FakeProc({2222: gir.ProcInfo("/home/muja/auto-annotate",
+                                       ("python", "vllm", "serve"))})
+    runner = FakeRunner(compute="2222, GPU-aaaa, 19000 MiB\n",
+                        gpus="1, GPU-aaaa, 0\n2, GPU-bbbb, 0\n")
+    stop = FakeStop()
+    watchdog, logger = make_watchdog([service], clock=clock, proc=proc,
+                                     runner=runner, stop=stop)
+
+    for _ in range(16):
+        append_log(log, 'INFO: 192.168.155.197:7229 - '
+                        '"GET /health HTTP/1.1" 200 OK\n')
+        watchdog.tick()
+        clock.advance(60)
+    # Health polling grows the log, but it is not real work: vLLM is stopped.
+    assert stop.calls == [(["tmux", "kill-session", "-t", "vllm-9013"], None)]
+    assert not lines_with(logger, "activity")
+
+
+def test_matching_request_line_resets_the_idle_timer(tmp_path):
+    clock = FakeClock()
+    log = tmp_path / "vllm.log"
+    log.write_text("")
+    service = vllm_service(tmp_path, log_pattern="POST /")
+    proc = FakeProc({2222: gir.ProcInfo("/home/muja/auto-annotate",
+                                       ("python", "vllm", "serve"))})
+    runner = FakeRunner(compute="2222, GPU-aaaa, 19000 MiB\n",
+                        gpus="1, GPU-aaaa, 0\n2, GPU-bbbb, 0\n")
+    stop = FakeStop()
+    watchdog, logger = make_watchdog([service], clock=clock, proc=proc,
+                                     runner=runner, stop=stop)
+
+    run_ticks(watchdog, clock, 10)    # 9 min idle
+    append_log(log, 'INFO: 192.168.155.197:7229 - '
+                    '"POST /v1/chat/completions HTTP/1.1" 200 OK\n')
+    watchdog.tick()                  # an inference request arrived: reset
+    clock.advance(60)
+    assert lines_with(logger, "activity")
+    run_ticks(watchdog, clock, 14)    # only 14 min since the reset
+    assert stop.calls == []
+
+
+def test_partial_log_line_is_matched_when_completed(tmp_path):
+    clock = FakeClock()
+    log = tmp_path / "detector.log"
+    log.write_text("")
+    service = detector_service(tmp_path, log_pattern="POST /detect")
+    proc = FakeProc({1234: OWNED})
+    runner = FakeRunner(compute="1234, GPU-aaaa, 20000 MiB\n",
+                        gpus="1, GPU-aaaa, 0\n")
+    stop = FakeStop()
+    watchdog, logger = make_watchdog([service], clock=clock, proc=proc,
+                                     runner=runner, stop=stop)
+
+    run_ticks(watchdog, clock, 10)
+    append_log(log, 'INFO: "POST /det')   # no newline yet
+    watchdog.tick()
+    assert not lines_with(logger, "activity")
+    append_log(log, 'ect HTTP/1.1" 200 OK\n')
+    watchdog.tick()
+    activity = lines_with(logger, "activity")
+    assert activity and "log=True" in activity[0]
+
+
+def test_without_a_log_pattern_any_growth_counts_as_activity(tmp_path):
+    clock = FakeClock()
+    log = tmp_path / "detector.log"
+    log.write_text("")
+    service = detector_service(tmp_path)   # no log_pattern: old behaviour
+    proc = FakeProc({1234: OWNED})
+    runner = FakeRunner(compute="1234, GPU-aaaa, 20000 MiB\n",
+                        gpus="1, GPU-aaaa, 0\n")
+    stop = FakeStop()
+    watchdog, logger = make_watchdog([service], clock=clock, proc=proc,
+                                     runner=runner, stop=stop)
+
+    for _ in range(40):
+        append_log(log, 'INFO: "GET /health HTTP/1.1" 200 OK\n')
+        watchdog.tick()
+        clock.advance(60)
+    assert stop.calls == []
+    assert lines_with(logger, "activity")
 
 
 def test_miraz_process_on_an_idle_gpu_is_never_a_candidate(tmp_path):
@@ -460,6 +553,27 @@ def test_load_config_rejects_unknown_stop_kind(tmp_path):
         assert "stop kind" in str(exc)
     else:
         raise AssertionError("expected ValueError")
+
+
+def test_load_config_rejects_an_invalid_log_pattern(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(
+        '{"services": [{"name": "s", "workdir": "/home/muja/s",'
+        ' "log_pattern": "POST (",'
+        ' "stop": {"kind": "script", "command": ["/home/muja/s/stop.sh"]}}]}')
+    try:
+        gir.load_config(path)
+    except ValueError as exc:
+        assert "log_pattern" in str(exc)
+    else:
+        raise AssertionError("expected ValueError")
+
+
+def test_megabeast_config_counts_only_request_lines():
+    repo = Path(__file__).resolve().parent.parent
+    config = gir.load_config(repo / "scripts" / "gpu_idle_release.megabeast.json")
+    patterns = {service.name: service.log_pattern for service in config["services"]}
+    assert patterns == {"detector-ours": "POST /detect", "vllm-vlm": "POST /"}
 
 
 def test_example_config_parses():
