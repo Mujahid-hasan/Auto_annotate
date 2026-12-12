@@ -464,7 +464,9 @@ def _checked_boxes(stage: str, produced) -> list[Box]:
 
 def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
               registry: Mapping[str, Stage], clock,
-              on_stage: Callable[[str], None] | None = None
+              on_stage: Callable[[str], None] | None = None,
+              on_result: Callable[
+                  [str, list[Box], list[Box], dict, float], None] | None = None
               ) -> tuple[list[Box], dict, dict]:
     """Run the arm's stages in config order on one frame.
 
@@ -473,8 +475,12 @@ def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
     counts, plus any side counts the stage recorded on
     ``ctx.stage_counts`` (e.g. ``tighten_failed``). ``on_stage`` is told
     each stage name just before it runs, so the sampler reports the stage
-    actually executing. A stage exception is re-raised as ``StageFailed``
-    with the stage name, so the run can attribute it in events.jsonl.
+    actually executing. ``on_result`` is told each stage's name, input
+    boxes, output boxes, merged counts and elapsed milliseconds just after
+    it ran - the single-image runner records its per-stage trace through
+    it; run_arm passes nothing. A stage exception is re-raised as
+    ``StageFailed`` with the stage name, so the run can attribute it in
+    events.jsonl.
     """
     boxes: list[Box] = []
     timing: dict[str, float] = {}
@@ -484,6 +490,7 @@ def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
         if on_stage is not None:
             on_stage(name)
         function = registry[name]
+        incoming = list(boxes)
         count_in = len(boxes)
         started = clock.monotonic()
         try:
@@ -500,6 +507,8 @@ def run_frame(ctx: FrameContext, stages: Sequence[StageConfig],
             "in": count_in,
             "out": len(boxes),
         }
+        if on_result is not None:
+            on_result(name, incoming, list(boxes), counts[name], timing[name])
     timing["total"] = round(sum(timing.values()), 3)
     return boxes, timing, counts
 
