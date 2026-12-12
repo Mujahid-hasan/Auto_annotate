@@ -1065,6 +1065,64 @@ def check_single_pages(browser, shot_dir):
 
         page.click("[data-mode='start']")
         expect(page.locator("#single-file")).to_be_visible(timeout=10_000)
+        # The arm select is filled from GET /api/single/runs (there is no
+        # /api/single/arms route): one option per real arm config, no
+        # placeholder text.
+        expected_arms = single_runs.list_arms()
+        assert expected_arms, "no arm config to check against"
+        expect(page.locator("#single-arm option")).to_have_count(
+            len(expected_arms), timeout=10_000)
+        assert page.locator("#single-arm").input_value() == expected_arms[0]["file"]
+        assert "No arm config" not in page.locator("#single-arm").inner_text()
+
+        print("checking single-image arms after a slow runs payload")
+        slow = browser.new_context(viewport={"width": 1440, "height": 900})
+        slow.add_init_script("""
+            const realFetch = window.fetch;
+            window.fetch = function (input, init) {
+              const url = String(input && input.url ? input.url : input);
+              if (!url.includes('/api/single/runs')) return realFetch(input, init);
+              return new Promise((resolve) => {
+                setTimeout(() => resolve(realFetch(input, init)), 1500);
+              });
+            };
+        """)
+        slow_page = slow.new_page()
+        try:
+            slow_page.goto(base + "/experiment/single",
+                           wait_until="domcontentloaded")
+            # Open Start while /api/single/runs is still in flight: the select
+            # must fill when the answer lands, not stay on a placeholder.
+            slow_page.click("[data-mode='start']")
+            expect(slow_page.locator("#single-arm option")).to_have_count(
+                len(expected_arms), timeout=15_000)
+            assert "No arm config" not in slow_page.locator(
+                "#single-arm").inner_text()
+        finally:
+            slow.close()
+
+        print("checking single-image arms error state")
+        broken = browser.new_context(viewport={"width": 1440, "height": 900})
+        broken_page = broken.new_page()
+        try:
+            broken_page.route("**/api/single/runs",
+                              lambda route: route.abort())
+            broken_page.goto(base + "/experiment/single",
+                             wait_until="domcontentloaded")
+            broken_page.click("[data-mode='start']")
+            expect(broken_page.locator("#single-arms-error")).to_be_visible(
+                timeout=10_000)
+            assert "No arm config found" not in broken_page.locator(
+                "#single-arm").inner_text()
+            expect(broken_page.locator("#single-start-button")).to_be_disabled()
+            # Retry re-runs the request; once it succeeds the arms appear.
+            broken_page.unroute("**/api/single/runs")
+            broken_page.click("#single-arms-retry")
+            expect(broken_page.locator("#single-arm option")).to_have_count(
+                len(expected_arms), timeout=10_000)
+        finally:
+            broken.close()
+
         buffer = io.BytesIO()
         Image.new("RGB", (96, 64), "white").save(buffer, format="PNG")
         page.set_input_files("#single-file", {
@@ -1113,6 +1171,12 @@ def check_single_pages(browser, shot_dir):
         print("checking single-image managed start mode (fake runner)")
         single_runs.SERVICES = services_at("http://127.0.0.1:1")
         page.click("[data-mode='start']")
+        # Choosing a file alone is enough: Start uploads it first.
+        buffer = io.BytesIO()
+        Image.new("RGB", (80, 48), "white").save(buffer, format="PNG")
+        page.set_input_files("#single-file", {
+            "name": "managed.png", "mimeType": "image/png",
+            "buffer": buffer.getvalue()})
         page.click("#single-services-check")
         expect(page.locator(
             "#single-services .single-service[data-state='down']")
@@ -1153,6 +1217,8 @@ def check_single_pages(browser, shot_dir):
         single_runs._spawn = lambda argv, cwd: _SingleFakeProcess(
             argv, fake_payload, lifecycle=managed_lifecycle)
         page.click("#single-start-button")
+        expect(page.locator("#single-upload-state")).to_contain_text(
+            "Stored", timeout=15_000)
         expect(page.locator("#single-job")).to_contain_text(
             "Finished", timeout=30_000)
         # Settling switches back to the viewer; wait for that before

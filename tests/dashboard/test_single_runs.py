@@ -807,6 +807,24 @@ def test_runs_endpoint_lists_real_run_arms_and_job(isolated):
     assert body["upload"]["max_bytes"] == single_runs.MAX_UPLOAD_BYTES
 
 
+def test_runs_endpoint_carries_every_arm_the_page_renders(isolated):
+    write_arm(isolated / "arms", "a4_find_all.json")
+    write_arm(isolated / "arms", "a0_vlm_only.json", arm="A0")
+    write_arm(isolated / "arms", "bars.json", stages=False)
+    (isolated / "arms" / "broken.json").write_text("{oops", encoding="utf-8")
+    arms = {entry["file"]: entry
+            for entry in client.get("/api/single/runs").json()["arms"]}
+    assert sorted(arms) == ["a0_vlm_only.json", "a4_find_all.json"]
+    assert arms["a0_vlm_only.json"]["arm"] == "A0"
+    assert arms["a0_vlm_only.json"]["label"].startswith("A0")
+    assert arms["a0_vlm_only.json"]["stages"] == 1
+
+
+def test_runs_endpoint_stays_200_with_no_arm_configs(isolated):
+    body = client.get("/api/single/runs").json()
+    assert body["arms"] == [] and body["runs"] == []
+
+
 def test_detail_and_artifact_endpoints(isolated):
     write_run(isolated / "single", RUN_ID, payload(), overlay=True)
     assert client.get(f"/api/single/runs/{RUN_ID}").status_code == 200
@@ -940,3 +958,16 @@ def test_the_page_loads_the_shared_shell_and_its_own_module():
               / "single.js").read_text(encoding="utf-8")
     assert module.startswith("// dashboard/static/js/pages/single.js")
     assert '"use strict"' in module and module.rstrip().endswith("})();")
+
+
+def test_the_page_takes_its_arms_from_the_runs_payload():
+    from dashboard import config
+    module = (config.DASHBOARD_DIR / "static" / "js" / "pages"
+              / "single.js").read_text(encoding="utf-8")
+    # There is no /api/single/arms route: the arm list rides on the runs payload.
+    assert 'const RUNS_PATH = "/api/single/runs";' in module
+    assert "/api/single/arms" not in module
+    # A failed payload is a visible error with a Retry, not an empty select
+    # pretending there are no arm configs.
+    assert "Arms unavailable" in module
+    assert "single-arms-retry" in module

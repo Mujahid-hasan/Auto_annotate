@@ -29,6 +29,11 @@
   const ZOOM_MAX = 8;
 
   let options = { runs: [], arms: [], upload: null, job: null };
+  // The one runs+arms payload is fetched once on boot (and on Retry). Until it
+  // arrives the Start tab must say "loading", and when it fails it must say so
+  // - never render an empty arm select as if there were no arm configs.
+  let runsState = "loading";   // "loading" | "ready" | "error"
+  let runsError = null;
   let mode = "view";
   let selectedRun = new URLSearchParams(location.search).get("run") || "";
   let detail = null;
@@ -38,6 +43,9 @@
   let servicesTimer = null;
   let serviceStatus = null;
   let jobSettled = false;
+  // A start (upload included) is in flight: keep Start disabled until the
+  // job settles or the start fails, so a double click cannot start two runs.
+  let starting = false;
   let viewerSource = "overlay";
   const zoom = { scale: 1, x: 0, y: 0 };
 
@@ -90,9 +98,38 @@
     if (next === "start") renderStart();
   }
 
+  // --- Runs payload ----------------------------------------------------------
+  // The arm select is rendered from this payload; it is re-synced whenever the
+  // answer arrives, because the Start tab can be opened while the request is
+  // still in flight. A failed request is a visible error with a Retry, not an
+  // empty list.
+
+  function applyRunsPayload(payload) {
+    if (!payload || typeof payload !== "object") {
+      runsState = "error";
+      runsError = "The runs and arms could not be loaded from " + RUNS_PATH + ".";
+      return false;
+    }
+    options = payload;
+    options.runs = Array.isArray(payload.runs) ? payload.runs : [];
+    options.arms = Array.isArray(payload.arms) ? payload.arms : [];
+    runsState = "ready";
+    runsError = null;
+    return true;
+  }
+
+  function runsErrorHtml() {
+    return '<p class="empty-state" id="single-runs-error">' + esc(runsError) +
+      ' <button type="button" class="single-small" data-runs-retry>' +
+      "Retry</button></p>";
+  }
+
   // --- Run list --------------------------------------------------------------
 
   function runListHtml() {
+    if (runsState === "error") {
+      return runsErrorHtml();
+    }
     if (!options.runs.length) {
       return '<p class="empty-state">No single-image run is recorded yet. ' +
         "Start one from the <b>Start a run</b> tab, or run " +
@@ -430,10 +467,11 @@
 
   function refreshRuns() {
     return getJson(RUNS_PATH).then((payload) => {
-      if (!payload) return;
-      options = payload;
+      applyRunsPayload(payload);
       const host = $("single-run-list");
       if (host) host.innerHTML = runListHtml();
+      syncArms();
+      return payload;
     });
   }
 
@@ -591,6 +629,51 @@
 
   // --- Start mode ------------------------------------------------------------
 
+  function armOptionsHtml() {
+    if (runsState === "loading") {
+      return '<option value="">Loading arms…</option>';
+    }
+    if (runsState === "error") {
+      return '<option value="">Arms unavailable</option>';
+    }
+    if (!options.arms.length) {
+      return '<option value="">No arm configs found</option>';
+    }
+    return options.arms.map((arm) => '<option value="' + esc(arm.file) + '">' +
+      esc(arm.label + " (" + arm.stages + " stages)") + "</option>").join("");
+  }
+
+  function armNoteHtml() {
+    if (runsState === "error") {
+      return '<p class="single-arm-error" id="single-arms-error">' +
+        esc(runsError) + ' <button type="button" class="single-small" ' +
+        'id="single-arms-retry">Retry</button></p>';
+    }
+    if (runsState === "ready" && !options.arms.length) {
+      return '<p class="single-arm-error" id="single-arms-error">No arm config ' +
+        'was found under <code>configs/experiments/</code>. Add one, then ' +
+        '<button type="button" class="single-small" id="single-arms-retry">' +
+        "Retry</button>.</p>";
+    }
+    return '<p class="muted">Only <code>configs/experiments/*.json</code> ' +
+      "files that are real arm configs are listed.</p>";
+  }
+
+  // Update the arm select in place (the form around it keeps the chosen file
+  // and its preview) when the runs payload lands after the tab was opened.
+  function syncArms() {
+    const select = $("single-arm");
+    if (select) {
+      const previous = select.value;
+      select.innerHTML = armOptionsHtml();
+      const kept = Array.from(select.options).some((o) => o.value === previous);
+      if (previous && kept) select.value = previous;
+    }
+    const note = $("single-arm-note");
+    if (note) note.innerHTML = armNoteHtml();
+    updateStartButton();
+  }
+
   function startHtml() {
     const upload = options.upload || {};
     return '<div class="single-start">' +
@@ -607,13 +690,9 @@
       '<span id="single-upload-state" class="muted"></span></div></section>' +
       '<section class="single-card"><h3>2 · Choose an arm</h3>' +
       '<label class="single-arm">Arm <select id="single-arm">' +
-      (options.arms.length
-        ? options.arms.map((arm) => '<option value="' + esc(arm.file) + '">' +
-          esc(arm.label + " (" + arm.stages + " stages)") + "</option>").join("")
-        : '<option value="">No arm config found</option>') +
+      armOptionsHtml() +
       "</select></label>" +
-      '<p class="muted">Only <code>configs/experiments/*.json</code> files that ' +
-      "are real arm configs are listed.</p></section>" +
+      '<div id="single-arm-note">' + armNoteHtml() + "</div></section>" +
       '<section class="single-card"><h3>3 · Start</h3>' +
       '<div id="single-services" class="single-services-host"></div>' +
       '<p class="muted">A new run needs the remote GPU services (detector ' +
@@ -637,12 +716,27 @@
   function renderStart() {
     const host = $("single-start");
     if (!host) return;
-    if (!host.querySelector(".single-start")) host.innerHTML = startHtml();
-    wireStart();
+    if (!host.querySelector(".single-start")) {
+      host.innerHTML = startHtml();
+      wireStart();
+      wireStartRetry();
+    }
+    syncArms();
     renderServices();
     renderJob(options.job || { state: "idle" });
     updateStartButton();
     if ((options.job || {}).state === "running") startPolling();
+  }
+
+  // The Retry in the arm card is re-rendered by syncArms, so the click is
+  // delegated from the stable host.
+  function wireStartRetry() {
+    const host = $("single-start");
+    if (!host || host.dataset.retryWired === "1") return;
+    host.dataset.retryWired = "1";
+    host.addEventListener("click", (event) => {
+      if (event.target.closest("#single-arms-retry")) refreshRuns();
+    });
   }
 
   function wireStart() {
@@ -667,7 +761,8 @@
         preview.innerHTML = '<img class="single-upload-image" alt="' +
           esc("Selected image " + chosen.name) + '" src="' +
           esc(URL.createObjectURL(chosen)) + '">' +
-          '<p>' + esc(chosen.name) + " · not uploaded yet</p>";
+          '<p>' + esc(chosen.name) + " · not uploaded yet - Start uploads it" +
+          " first</p>";
       }
       if (upload) upload.disabled = false;
       if (state) state.textContent = "";
@@ -697,14 +792,18 @@
     const arm = $("single-arm");
     const override = $("single-override");
     const managed = $("single-managed");
-    const ready = !!(uploadResult && arm && arm.value);
+    const file = $("single-file");
+    const chosen = !!(file && file.files && file.files[0]);
+    // A chosen file is enough: Start uploads it first when it is not stored
+    // yet (uploadResult is only set once the server accepted it).
+    const ready = !!((uploadResult || chosen) && arm && arm.value);
     const forced = !!(override && override.checked);
     const managedOn = !!(managed && managed.checked);
     const servicesDown = !!(serviceStatus && !serviceStatus.can_start);
     // Managed mode is allowed while the services are down: the run starts
     // them first and stops them afterwards. Otherwise the existing gating.
     const blocked = !!(servicesDown && !forced && !managedOn);
-    if (start) start.disabled = !ready || blocked;
+    if (start) start.disabled = starting || !ready || blocked;
     const reason = $("single-start-reason");
     if (reason) {
       reason.hidden = !servicesDown;
@@ -723,17 +822,19 @@
       .catch(() => ({ ok: false, body: null }));
   }
 
+  // Validates and stores the chosen file. Resolves the stored upload (or null
+  // on refusal) so Start can upload a chosen-but-not-stored file first.
   function uploadFile() {
     const file = $("single-file");
     const chosen = file && file.files && file.files[0];
-    if (!chosen) return;
+    if (!chosen) return Promise.resolve(null);
     const state = $("single-upload-state");
     const button = $("single-upload");
     if (button) button.disabled = true;
     if (state) state.textContent = "Validating and storing the image…";
     const form = new FormData();
     form.append("file", chosen);
-    fetch(UPLOAD_PATH, { method: "POST", body: form })
+    return fetch(UPLOAD_PATH, { method: "POST", body: form })
       .then((response) => response.json().then(
         (payload) => ({ ok: response.ok, body: payload })))
       .catch(() => ({ ok: false, body: null }))
@@ -747,7 +848,7 @@
           }
           if (button) button.disabled = false;
           updateStartButton();
-          return;
+          return null;
         }
         uploadResult = result.body;
         if (state) {
@@ -765,36 +866,51 @@
             esc(uploadResult.size_label) + "</p>";
         }
         updateStartButton();
+        return uploadResult;
       });
   }
 
   function startRun(uploadToken, armFile) {
     // Retry passes the failed job's stored upload + arm; a normal start reads
-    // the in-memory upload and the arm select.
+    // the arm select and, when the user only chose a file, uploads it first.
+    if (starting) return;
     const arm = $("single-arm");
-    const upload = uploadToken || (uploadResult && uploadResult.token);
     const armValue = armFile || (arm && arm.value);
-    if (!upload || !armValue) return;
-    const button = $("single-start-button");
-    if (button) button.disabled = true;
-    jobSettled = false;
-    const override = $("single-override");
-    const managed = $("single-managed");
-    postJson(START_PATH, { upload: upload, arm: armValue, confirm: true,
-                           override: !!(override && override.checked),
-                           manage_services: !!(managed && managed.checked) })
-      .then((result) => {
-        if (!result.ok || !result.body) {
-          const message = (result.body && result.body.detail) ||
-            "the server did not answer";
-          renderStartError(message);
-          updateStartButton();
-          return;
-        }
-        options.job = result.body;
-        renderJob(result.body);
-        startPolling();
-      });
+    if (!armValue) return;
+    const file = $("single-file");
+    const chosen = file && file.files && file.files[0];
+    const known = uploadToken || (uploadResult && uploadResult.token);
+    const image = known ? Promise.resolve(known)
+      : chosen ? uploadFile().then((stored) => stored && stored.token)
+        : Promise.resolve(null);
+    starting = true;
+    updateStartButton();
+    image.then((upload) => {
+      if (!upload) {
+        starting = false;
+        updateStartButton();
+        return;
+      }
+      jobSettled = false;
+      const override = $("single-override");
+      const managed = $("single-managed");
+      postJson(START_PATH, { upload: upload, arm: armValue, confirm: true,
+                             override: !!(override && override.checked),
+                             manage_services: !!(managed && managed.checked) })
+        .then((result) => {
+          if (!result.ok || !result.body) {
+            const message = (result.body && result.body.detail) ||
+              "the server did not answer";
+            starting = false;
+            renderStartError(message);
+            updateStartButton();
+            return;
+          }
+          options.job = result.body;
+          renderJob(result.body);
+          startPolling();
+        });
+    });
   }
 
   function renderStartError(message) {
@@ -844,6 +960,7 @@
   function onJobSettled(job) {
     if (jobSettled) return;
     jobSettled = true;
+    starting = false;
     refreshRuns().then(() => {
       if (job.state === "done" && job.run_id) {
         // The run may have been opened while it was still writing: force a
@@ -973,6 +1090,10 @@
     if (refresh) refresh.addEventListener("click", refreshRuns);
     // Delegated: the list is re-rendered by Refresh without losing clicks.
     $("single-run-list").addEventListener("click", (event) => {
+      if (event.target.closest("[data-runs-retry]")) {
+        refreshRuns();
+        return;
+      }
       const button = event.target.closest(".single-run");
       if (button) selectRun(button.dataset.run);
     });
@@ -985,13 +1106,12 @@
     skeleton();
     fetchServices();
     startServicesPolling();
+    // getJson resolves null on any failure, so the error is handled here (the
+    // old .catch never fired): the view and the Start tab both say the payload
+    // failed and offer a Retry.
     getJson(RUNS_PATH).then((payload) => {
-      options = payload || { runs: [], arms: [], upload: null, job: null };
+      applyRunsPayload(payload);
       paint();
-    }).catch((error) => {
-      $("single-view").innerHTML = '<p class="empty-state">The runs could not ' +
-        "be loaded: " + esc(error && error.message ? error.message : error) +
-        ".</p>";
     });
   }
 

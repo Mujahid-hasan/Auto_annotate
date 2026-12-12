@@ -107,6 +107,10 @@
 .single-arm select { display: block; width: 100%; margin-top: 4px;
   background: var(--raised); color: var(--text); border: 1px solid var(--edge);
   padding: 5px 6px; font: inherit; }
+/* A failed arm fetch is an error with a Retry, never an empty select. */
+.single-arm-error { border-left: 3px solid var(--rose); padding: 5px 8px;
+  color: var(--text); font-size: 11px; margin: 6px 0 0; }
+.single-arm-error .single-small { margin-left: 4px; }
 .single-upload-preview { margin-top: 8px; }
 .single-upload-image { display: block; max-width: 100%; max-height: 220px;
   border: 1px solid var(--edge); }
