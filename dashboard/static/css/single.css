@@ -137,6 +137,20 @@
   margin: 8px 0 0; }
 .single-override { display: flex; gap: 6px; align-items: center;
   margin-top: 8px; font-size: 11px; color: var(--dim); }
+.single-managed { display: flex; gap: 6px; align-items: center;
+  margin-top: 8px; font-size: 11px; color: var(--text); font-weight: 600; }
+
+/* Managed mode: what the lifecycle did, per service, and the final GPUs. */
+.single-lifecycle { border: 1px solid var(--edge); background: var(--surface);
+  padding: 8px 10px; margin: 8px 0; }
+.single-lifecycle-head { display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; }
+.single-lifecycle-head h4 { margin: 0; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--dim); }
+.single-lifecycle-actions { margin: 6px 0; padding-left: 18px; font-size: 11px; }
+.single-lifecycle-actions li { margin: 1px 0; }
+.single-lifecycle .single-facts { margin-top: 6px; }
+.single-lifecycle > p { margin: 4px 0 0; font-size: 11px; }
 
 /* A failed job: the plain-language summary, above the raw log. */
 .single-failure { border-left: 3px solid var(--amber); padding: 2px 0 2px 8px;

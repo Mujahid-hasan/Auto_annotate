@@ -859,9 +859,10 @@ def experiment_main():
 class _SingleFakeProcess:
     """Popen-shaped fake that records the run it was asked to produce."""
 
-    def __init__(self, argv, payload):
+    def __init__(self, argv, payload, lifecycle=None):
         self.argv = argv
         self.payload = payload
+        self.lifecycle = lifecycle
         self.stdout = iter(["fake runner: started",
                             "fake runner: all stages ok"])
         self.returncode = 0
@@ -879,6 +880,9 @@ class _SingleFakeProcess:
                                          encoding="utf-8")
         (out / "summary.md").write_text("# fake single run\n", encoding="utf-8")
         Image.new("RGB", (96, 64), "white").save(out / "overlay.png")
+        if self.lifecycle is not None:
+            (out / "lifecycle.json").write_text(
+                json.dumps(self.lifecycle), encoding="utf-8")
         return self.returncode
 
     def terminate(self):
@@ -1103,10 +1107,70 @@ def check_single_pages(browser, shot_dir):
         expect(page.locator("#single-stage-table tbody tr").first
                ).to_be_visible(timeout=10_000)
         page.screenshot(path=str(shot_dir / "dashboard-single-start.png"))
+
+        # Managed mode: with the services down the toggle alone allows Start
+        # ("will start them"), and the job card prints the lifecycle record.
+        print("checking single-image managed start mode (fake runner)")
+        single_runs.SERVICES = services_at("http://127.0.0.1:1")
+        page.click("[data-mode='start']")
+        page.click("#single-services-check")
+        expect(page.locator(
+            "#single-services .single-service[data-state='down']")
+        ).to_have_count(3, timeout=15_000)
+        expect(page.locator("#single-start-button")).to_be_disabled()
+        page.check("#single-managed")
+        expect(page.locator("#single-start-button")).to_be_enabled(
+            timeout=10_000)
+        expect(page.locator("#single-start-reason")).to_contain_text(
+            "will start them", timeout=10_000)
+        assert page.evaluate(
+            "localStorage.getItem('ls-single-managed')") == "1"
+        managed_lifecycle = {
+            "schema": 1, "generated_at": "2026-12-12T10:05:00+00:00",
+            "managed": True, "out_dir": "reports/single/managed",
+            "gpu": {"agent": "http://192.168.55.23:9014/status",
+                    "ours": [1, 2, 3], "idle_max_mib": 1024,
+                    "before": {"detail": "GPU 1: 4 MiB · GPU 2: 5 MiB · GPU 3: 4 MiB"},
+                    "after": {"detail": "GPU 1: 4 MiB · GPU 2: 5 MiB · GPU 3: 4 MiB"}},
+            "services": [
+                {"name": "sam3", "label": "SAM3", "start": "started",
+                 "ready_s": 21.4, "stop": "stopped", "stop_s": 2.0},
+                {"name": "detector", "label": "Detector", "start": "reused",
+                 "ready_s": None, "stop": "skipped", "stop_s": None},
+                {"name": "vlm", "label": "VLM", "start": "started",
+                 "ready_s": 154.0, "stop": "stopped", "stop_s": 2.0}],
+            "ssh_connections": 2,
+            "timings": {"total_s": 230.0},
+            "pipeline": {"status": "ok", "exit_code": 0, "error": None},
+            "release": {"verified": True,
+                        "detail": "GPU 1: 4 MiB · GPU 2: 5 MiB · GPU 3: 4 MiB",
+                        "checked_at": None, "expected_busy": []},
+            "sam3_generation": {"focus": "bobcat", "version": "ours_v1"},
+            "rollback": False, "error": None,
+        }
+        single_runs._JOB = None
+        single_runs._JOB_PROCESS = None
+        single_runs._spawn = lambda argv, cwd: _SingleFakeProcess(
+            argv, fake_payload, lifecycle=managed_lifecycle)
+        page.click("#single-start-button")
+        expect(page.locator("#single-job")).to_contain_text(
+            "Finished", timeout=30_000)
+        # Settling switches back to the viewer; wait for that before
+        # reopening Start, or the pending switch hides the tab again.
+        expect(page.locator("#single-start")).to_be_hidden(timeout=15_000)
+        page.click("[data-mode='start']")
+        expect(page.locator("#single-start")).to_be_visible(timeout=10_000)
+        expect(page.locator("#single-lifecycle")).to_be_visible(timeout=10_000)
+        expect(page.locator("#single-lifecycle")).to_contain_text("started")
+        expect(page.locator("#single-lifecycle")).to_contain_text("stopped")
+        expect(page.locator("#single-lifecycle")).to_contain_text(
+            "GPU 1: 4 MiB")
+        page.screenshot(path=str(shot_dir / "dashboard-single-managed.png"))
         print("single-image page OK: sample run viewed (stages, drill-down, "
               "overlay zoom, final boxes), the down-service preflight gated "
-              "Start (the override honoured), and a fake job started, "
-              "finished and opened in the viewer")
+              "Start (the override honoured), a fake job started, finished "
+              "and opened in the viewer, and managed mode allowed Start "
+              "while down and printed the lifecycle record")
     finally:
         if context is not None:
             context.close()

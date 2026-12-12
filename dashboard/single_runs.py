@@ -20,11 +20,15 @@ Containment is the same discipline as the experiment API:
 * ``arm`` is a file name that must be one of the real arm configs discovered in
   ``ARMS_DIR`` (a JSON object with an ``arm`` string and a ``stages`` list).
 
-The job manager starts ``run_single.py`` with an argument list (never a shell
+The job manager starts ``run_single.py`` (or, in managed mode,
+``run_single_managed.py``, which also starts and stops the GPU services) with an
+argument list (never a shell
 string) and reads it on a daemon thread, so no HTTP request ever waits for the
 minutes-long run. Subprocess output is captured line by line into a bounded
 in-memory tail and a log file under ``JOB_LOG_DIR``; the CLI's ``run_single:``
-error and ``run_single: hint:`` lines become the job's ``error`` / ``hint``.
+error and ``run_single: hint:`` lines become the job's ``error`` / ``hint``,
+and a managed job's ``lifecycle.json`` becomes the job card's service actions
+and final GPU state.
 
 Every path root is a module attribute so tests can point the module at a
 ``tmp_path`` without touching real runs, uploads or jobs.
@@ -61,6 +65,8 @@ UPLOAD_ROOT = config.DASHBOARD_DIR / "uploads" / "single"
 JOB_LOG_DIR = config.DASHBOARD_DIR / "single_jobs"
 ARMS_DIR = config.REPO / "configs" / "experiments"
 RUNNER = config.SCRIPTS / "annotation" / "run_single.py"
+# Managed mode: the same pipeline, wrapped in the GPU-service lifecycle.
+MANAGED_RUNNER = config.SCRIPTS / "annotation" / "run_single_managed.py"
 
 RUN_ID_PATTERN = re.compile(r"^[0-9A-Za-z_\-]+$")
 ARM_FILE_PATTERN = re.compile(r"^[A-Za-z0-9_\-]+\.json$")
@@ -417,6 +423,76 @@ def _error_view(error):
     if isinstance(trace, str) and trace:
         view["traceback"] = trace[-8000:]
     return view
+
+
+def _gpu_detail(state):
+    """The short 'GPU 1: 4 MiB · ...' line a recorded GPU state carries."""
+    if not isinstance(state, dict):
+        return DASH
+    detail = state.get("detail")
+    if isinstance(detail, str) and detail:
+        return detail
+    cards = [card for card in state.get("gpus") or [] if isinstance(card, dict)]
+    return " · ".join(f"GPU {card.get('index')}: "
+                      f"{_count_text(card.get('used_mib'))} MiB"
+                      for card in cards) or DASH
+
+
+def _lifecycle_view(out_dir):
+    """The managed job's ``lifecycle.json`` as the job card prints it.
+
+    The pipeline writes the record; this only reads it back into display
+    strings (the page never interprets the numbers itself). None when the run
+    was not managed or the file is not there yet.
+    """
+    if out_dir is None:
+        return None
+    payload = _read_json(Path(out_dir) / "lifecycle.json")
+    if not isinstance(payload, dict):
+        return None
+    actions = []
+    for entry in payload.get("services") or []:
+        if not isinstance(entry, dict):
+            continue
+        service = str(entry.get("label") or humanise(entry.get("name")
+                                                      or "service"))
+        if entry.get("start") == "started":
+            ready = _finite(entry.get("ready_s"))
+            actions.append({
+                "service": service, "action": "started",
+                "detail": (f"ready in {fmt.fmt_duration(ready)}"
+                           if ready is not None else "started by this run")})
+        elif entry.get("start") == "reused":
+            actions.append({"service": service, "action": "reused",
+                            "detail": "already up - left running"})
+        if entry.get("stop") == "stopped":
+            actions.append({"service": service, "action": "stopped",
+                            "detail": "stopped by this run"})
+        elif entry.get("stop") == "failed":
+            actions.append({"service": service, "action": "stop failed",
+                            "detail": "could not be stopped"})
+    gpu = payload.get("gpu") if isinstance(payload.get("gpu"), dict) else {}
+    release = payload.get("release") if isinstance(
+        payload.get("release"), dict) else {}
+    error = payload.get("error") if isinstance(payload.get("error"), dict) else None
+    timings = payload.get("timings") if isinstance(
+        payload.get("timings"), dict) else {}
+    total = _finite(timings.get("total_s"))
+    ssh_connections = payload.get("ssh_connections")
+    return {
+        "present": True,
+        "actions": actions,
+        "gpu_before": _gpu_detail(gpu.get("before")),
+        "gpu_after": _gpu_detail(gpu.get("after")),
+        "released": release.get("verified"),
+        "release_detail": (release.get("detail")
+                           if isinstance(release.get("detail"), str) else None),
+        "ssh_connections": (ssh_connections
+                            if isinstance(ssh_connections, int) else None),
+        "wall": fmt.fmt_duration(total) if total is not None else DASH,
+        "rollback": bool(payload.get("rollback")),
+        "error": None if error is None else str(error.get("message") or ""),
+    }
 
 
 def _stored_upload(image_path):
@@ -867,14 +943,16 @@ def probe_services(services=None, timeout_s=None, opener=None):
     }
 
 
-def ensure_services(override=False, probe=None):
+def ensure_services(override=False, probe=None, manage_services=False):
     """Refuse a start while a required service is down, unless overridden.
 
-    ``override`` is the page's explicit "start anyway" confirmation - the
-    dashboard never starts the GPU box's services itself; it only reports
-    them and lets the user force a run.
+    ``override`` is the page's explicit "start anyway" confirmation and
+    ``manage_services`` is the page's "start and stop the GPU services for
+    me" toggle - the managed runner starts them itself, so neither case is
+    refused here. Without either, the dashboard only reports the services
+    and refuses while one is down.
     """
-    if override:
+    if override or manage_services:
         return None
     view = (probe or probe_services)()
     if not view.get("can_start"):
@@ -958,12 +1036,14 @@ def _watch(job, process):
         job["error"], job["hint"] = error, hint
 
 
-def start_job(*, image, arm_path, out_dir=None, spawn=None):
+def start_job(*, image, arm_path, out_dir=None, spawn=None,
+              manage_services=False):
     """Spawn ``run_single.py`` for one image and arm; returns the job view.
 
     Only one job runs at a time (one GPU box, one pipeline). The browser never
     supplies argv: the out directory is computed here and the image/arm paths
-    were already resolved through their allowlists.
+    were already resolved through their allowlists. ``manage_services`` starts
+    the managed runner instead - same argv, plus the GPU-service lifecycle.
     """
     global _JOB, _JOB_PROCESS
     image, arm = Path(image), Path(arm_path)
@@ -978,7 +1058,8 @@ def start_job(*, image, arm_path, out_dir=None, spawn=None):
         raise ValueError(
             f"out: {out} already exists; a single-image run never overwrites "
             "an earlier one")
-    argv = [sys.executable, str(Path(RUNNER)), "--image", str(image),
+    runner = Path(MANAGED_RUNNER if manage_services else RUNNER)
+    argv = [sys.executable, str(runner), "--image", str(image),
             "--arm", str(arm), "--out", str(out)]
     with _JOB_LOCK:
         if _JOB is not None and _JOB.get("state") == "running":
@@ -994,6 +1075,7 @@ def start_job(*, image, arm_path, out_dir=None, spawn=None):
                "arm": str(arm), "out_dir": str(out),
                "run_id": out.name, "started_at": _now_iso(), "ended_at": None,
                "exit_code": None, "error": None, "hint": None,
+               "managed": bool(manage_services),
                "lines": [], "log_path": str(log_path)}
         _JOB, _JOB_PROCESS = job, process
     threading.Thread(target=_watch, args=(job, process), daemon=True,
@@ -1110,7 +1192,8 @@ def job_view():
                     "out_dir": None, "out_dir_display": DASH, "log_path": None,
                     "log_path_display": DASH, "error": None, "hint": None,
                     "stages_seen": [], "tail": [], "argv": [],
-                    "upload": None, "arm_file": None, "failure": None}
+                    "upload": None, "arm_file": None, "failure": None,
+                    "managed": False, "lifecycle": None}
         job = dict(_JOB)
         job["lines"] = list(_JOB["lines"])
     elapsed = _elapsed_seconds(job.get("started_at"))
@@ -1155,6 +1238,8 @@ def job_view():
         "upload": _job_upload(job),
         "arm_file": _job_arm_file(job),
         "failure": _failure_summary(job, out_dir),
+        "managed": bool(job.get("managed")),
+        "lifecycle": _lifecycle_view(out_dir) if out_dir is not None else None,
     }
 
 

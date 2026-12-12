@@ -35,6 +35,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(single_runs, "JOB_LOG_DIR", tmp_path / "jobs")
     monkeypatch.setattr(single_runs, "ARMS_DIR", tmp_path / "arms")
     monkeypatch.setattr(single_runs, "RUNNER", tmp_path / "run_single.py")
+    monkeypatch.setattr(single_runs, "MANAGED_RUNNER",
+                        tmp_path / "run_single_managed.py")
     monkeypatch.setattr(single_runs, "_JOB", None)
     monkeypatch.setattr(single_runs, "_JOB_PROCESS", None)
     (tmp_path / "single").mkdir()
@@ -678,6 +680,121 @@ def test_failed_job_summary_falls_back_to_the_cli_line(isolated):
     assert failure["kind"] == "service_unreachable"
 
 
+# --- Managed mode -----------------------------------------------------------
+
+def lifecycle_payload(**overrides):
+    """One lifecycle.json as run_single_managed.py writes it."""
+    body = {
+        "schema": 1,
+        "generated_at": "2026-12-12T06:10:00+00:00",
+        "managed": True,
+        "out_dir": "reports/single/managed",
+        "gpu": {
+            "agent": "http://192.168.55.23:9014/status",
+            "ours": [1, 2, 3], "idle_max_mib": 1024,
+            "before": {"detail": "GPU 1: 4 MiB · GPU 2: 5 MiB · GPU 3: 4 MiB",
+                       "gpus": []},
+            "after": {"detail": "GPU 1: 4 MiB · GPU 2: 5 MiB · GPU 3: 4 MiB",
+                      "gpus": []},
+        },
+        "services": [
+            {"name": "sam3", "label": "SAM3", "start": "started",
+             "ready_s": 21.4, "stop": "stopped", "stop_s": 2.0},
+            {"name": "detector", "label": "Detector", "start": "reused",
+             "ready_s": None, "stop": "skipped", "stop_s": None},
+            {"name": "vlm", "label": "VLM", "start": "started",
+             "ready_s": 154.0, "stop": "stopped", "stop_s": 2.0},
+        ],
+        "ssh_connections": 2,
+        "timings": {"guard_s": 0.2, "start_s": 160.0, "pipeline_s": 60.0,
+                    "stop_s": 4.0, "release_s": 5.0, "total_s": 230.0},
+        "pipeline": {"status": "ok", "exit_code": 0, "error": None},
+        "release": {"verified": True,
+                    "detail": "GPU 1: 4 MiB · GPU 2: 5 MiB · GPU 3: 4 MiB",
+                    "checked_at": "2026-12-12T06:09:00Z", "expected_busy": []},
+        "sam3_generation": {"focus": "bobcat", "version": "ours_v1"},
+        "rollback": False,
+        "error": None,
+    }
+    body.update(overrides)
+    return body
+
+
+def test_managed_job_spawns_the_managed_runner_and_shows_the_lifecycle(
+        isolated):
+    image = isolated / "image.png"
+    image.write_bytes(png_bytes())
+    out = isolated / "single" / "managed_run"
+
+    def on_wait():
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "lifecycle.json").write_text(
+            json.dumps(lifecycle_payload()), encoding="utf-8")
+
+    calls = []
+
+    def spawn(argv, cwd):
+        calls.append(argv)
+        return FakeProcess(["managed line"], returncode=0, on_wait=on_wait)
+
+    view = single_runs.start_job(image=image, arm_path=arm_file(isolated),
+                                 out_dir=out, spawn=spawn,
+                                 manage_services=True)
+    assert view["managed"] is True
+    assert calls[0][1] == str(isolated / "run_single_managed.py")
+    settled = wait_for_settled()
+    lifecycle = settled["lifecycle"]
+    assert lifecycle["present"] is True
+    assert {"service": "SAM3", "action": "started",
+            "detail": "ready in 00:00:21"} in lifecycle["actions"]
+    assert {"service": "Detector", "action": "reused",
+            "detail": "already up - left running"} in lifecycle["actions"]
+    assert {"service": "VLM", "action": "stopped",
+            "detail": "stopped by this run"} in lifecycle["actions"]
+    assert lifecycle["released"] is True
+    assert lifecycle["ssh_connections"] == 2
+    assert lifecycle["wall"] == "00:03:50"
+    assert lifecycle["gpu_after"].startswith("GPU 1: 4 MiB")
+    assert lifecycle["error"] is None and lifecycle["rollback"] is False
+
+
+def test_unmanaged_job_has_no_lifecycle(isolated):
+    image = isolated / "image.png"
+    image.write_bytes(png_bytes())
+    single_runs.start_job(image=image, arm_path=arm_file(isolated),
+                          out_dir=isolated / "single" / "plain",
+                          spawn=lambda argv, cwd: FakeProcess())
+    settled = wait_for_settled()
+    assert settled["managed"] is False
+    assert settled["lifecycle"] is None
+
+
+def test_lifecycle_view_reports_a_failed_release_and_error(isolated):
+    out = isolated / "single" / "managed_failed"
+    out.mkdir(parents=True)
+    (out / "lifecycle.json").write_text(json.dumps(lifecycle_payload(
+        release={"verified": False, "detail": "GPU 2: 9,000 MiB",
+                 "checked_at": None, "expected_busy": []},
+        rollback=True,
+        error={"kind": "gpu_busy", "message": "GPUs are busy"})),
+        encoding="utf-8")
+    view = single_runs._lifecycle_view(out)
+    assert view["released"] is False
+    assert view["release_detail"] == "GPU 2: 9,000 MiB"
+    assert view["error"] == "GPUs are busy"
+    assert view["rollback"] is True
+    assert single_runs._lifecycle_view(isolated / "single" / "nope") is None
+
+
+def test_ensure_services_lets_managed_mode_start_them(isolated):
+    view = {"can_start": False, "reason": "Detector is down"}
+    with pytest.raises(single_runs.ServicesDown):
+        single_runs.ensure_services(probe=lambda: view)
+    assert single_runs.ensure_services(
+        probe=lambda: view, manage_services=True) is None
+    assert single_runs.ensure_services(probe=lambda: view, override=True) is None
+
+
 # --- API endpoints ----------------------------------------------------------
 
 def test_runs_endpoint_lists_real_run_arms_and_job(isolated):
@@ -776,6 +893,25 @@ def test_start_endpoint_is_gated_while_a_service_is_down(
                                "arm": "a4_find_all.json", "confirm": True,
                                "override": True})
     assert forced.status_code == 200
+    assert len(calls) == 1
+    wait_for_settled()
+
+
+def test_start_endpoint_managed_mode_is_allowed_while_a_service_is_down(
+        isolated, monkeypatch):
+    upload = single_runs.save_upload("photo.png", png_bytes())
+    arm_file(isolated)
+    monkeypatch.setattr(single_runs, "SERVICES", services(DOWN_URL))
+    calls = []
+    monkeypatch.setattr(
+        single_runs, "_spawn",
+        lambda argv, cwd: calls.append(argv) or FakeProcess())
+    started = client.post("/api/single/start",
+                          json={"upload": upload["token"],
+                                "arm": "a4_find_all.json", "confirm": True,
+                                "manage_services": True})
+    assert started.status_code == 200
+    assert started.json()["managed"] is True
     assert len(calls) == 1
     wait_for_settled()
 

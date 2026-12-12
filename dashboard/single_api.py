@@ -10,13 +10,15 @@ subprocess spawn) runs in a worker thread, so no request waits on the run.
     GET  /api/single/runs/{run_id}/artifact/{id}  overlay / panels / summary / sidecars
     GET  /api/single/services                    preflight: the three GPU services up/down
     POST /api/single/upload                      multipart image -> stored token
-    POST /api/single/start                       {upload, arm, confirm: true[, override: true]}
+    POST /api/single/start                       {upload, arm, confirm: true[, override: true][, manage_services: true]}
     GET  /api/single/job                         the current or last job
     POST /api/single/job/cancel                  terminate the running job
 
 The start route probes the GPU services first and refuses while one is down
 (HTTP 409 naming what to start) unless the payload carries ``override: true``
-- the page's explicit "start anyway" confirmation.
+- the page's explicit "start anyway" confirmation - or ``manage_services:
+true``, the page's managed mode where the runner starts and stops the services
+itself.
 """
 from __future__ import annotations
 
@@ -88,8 +90,11 @@ def _start(payload: dict) -> dict:
     """
     image = single_runs.upload_path(payload.get("upload"))
     arm = single_runs.arm_path(payload.get("arm"))
-    single_runs.ensure_services(override=payload.get("override") is True)
-    return single_runs.start_job(image=image, arm_path=arm)
+    manage_services = payload.get("manage_services") is True
+    single_runs.ensure_services(override=payload.get("override") is True,
+                               manage_services=manage_services)
+    return single_runs.start_job(image=image, arm_path=arm,
+                                 manage_services=manage_services)
 
 
 @router.post("/api/single/start")

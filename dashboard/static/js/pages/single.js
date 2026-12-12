@@ -18,6 +18,9 @@
   const JOB_PATH = "/api/single/job";
   const CANCEL_PATH = "/api/single/job/cancel";
   const SERVICES_PATH = "/api/single/services";
+  // The managed-mode toggle is remembered like the theme: a page setting
+  // survives a reload through localStorage.
+  const MANAGED_KEY = "ls-single-managed";
   const POLL_MS = 2000;
   // The preflight is cheap (three LAN GETs) but not free: refresh it while
   // the page is visible, stop when the tab is hidden or the page is gone.
@@ -39,6 +42,13 @@
   const zoom = { scale: 1, x: 0, y: 0 };
 
   const $ = (id) => document.getElementById(id);
+
+  function loadManaged() {
+    try { return localStorage.getItem(MANAGED_KEY) === "1"; } catch (e) { return false; }
+  }
+  function saveManaged(on) {
+    try { localStorage.setItem(MANAGED_KEY, on ? "1" : "0"); } catch (e) { /* private mode */ }
+  }
 
   function statusChip(status) {
     const state = status === "ok" ? "up" : status === "failed" ? "down" : "verdict";
@@ -609,7 +619,11 @@
       '<p class="muted">A new run needs the remote GPU services (detector ' +
       ":8092, SAM3 :8091, VLM :9013 on 192.168.55.23). The page probes them " +
       "first and keeps Start disabled while one is down - no run is spent to " +
-      "learn that. It never starts them for you and never waits forever.</p>" +
+      "learn that. It never waits forever; managed mode is the one way it " +
+      "starts them for you.</p>" +
+      '<label class="single-managed"><input type="checkbox" id="single-managed"' +
+      (loadManaged() ? " checked" : "") +
+      "> Start and stop the GPU services for me</label>" +
       '<div class="single-actions"><button type="button" ' +
       'id="single-start-button" disabled>Start the run</button>' +
       '<button type="button" id="single-cancel-button" class="single-small" ' +
@@ -665,6 +679,13 @@
     if (arm) arm.addEventListener("change", updateStartButton);
     const override = $("single-override");
     if (override) override.addEventListener("change", updateStartButton);
+    const managed = $("single-managed");
+    if (managed) {
+      managed.addEventListener("change", () => {
+        saveManaged(managed.checked);
+        updateStartButton();
+      });
+    }
     const start = $("single-start-button");
     if (start) start.addEventListener("click", () => startRun());
     const cancel = $("single-cancel-button");
@@ -675,15 +696,21 @@
     const start = $("single-start-button");
     const arm = $("single-arm");
     const override = $("single-override");
+    const managed = $("single-managed");
     const ready = !!(uploadResult && arm && arm.value);
     const forced = !!(override && override.checked);
-    const blocked = !!(serviceStatus && !serviceStatus.can_start && !forced);
+    const managedOn = !!(managed && managed.checked);
+    const servicesDown = !!(serviceStatus && !serviceStatus.can_start);
+    // Managed mode is allowed while the services are down: the run starts
+    // them first and stops them afterwards. Otherwise the existing gating.
+    const blocked = !!(servicesDown && !forced && !managedOn);
     if (start) start.disabled = !ready || blocked;
     const reason = $("single-start-reason");
     if (reason) {
-      reason.hidden = !blocked;
-      reason.textContent = blocked
-        ? (serviceStatus.reason || "A GPU service is down.") : "";
+      reason.hidden = !servicesDown;
+      reason.textContent = !servicesDown ? "" : (managedOn
+        ? "The GPU services are down; this run will start them and stop them afterwards."
+        : (serviceStatus.reason || "A GPU service is down."));
     }
   }
 
@@ -752,8 +779,10 @@
     if (button) button.disabled = true;
     jobSettled = false;
     const override = $("single-override");
+    const managed = $("single-managed");
     postJson(START_PATH, { upload: upload, arm: armValue, confirm: true,
-                           override: !!(override && override.checked) })
+                           override: !!(override && override.checked),
+                           manage_services: !!(managed && managed.checked) })
       .then((result) => {
         if (!result.ok || !result.body) {
           const message = (result.body && result.body.detail) ||
@@ -848,6 +877,37 @@
       : log;
   }
 
+  function lifecycleHtml(life) {
+    if (!life) return "";
+    const released = life.released === true ? "released"
+      : life.released === false ? "not released" : "nothing stopped";
+    const tone = life.released === true ? "up"
+      : life.released === false ? "down" : "verdict";
+    return '<section class="single-lifecycle" id="single-lifecycle">' +
+      '<div class="single-lifecycle-head"><h4>GPU services</h4>' +
+      Ex.chip("GPUs " + released, tone) + "</div>" +
+      (life.actions.length
+        ? '<ul class="single-lifecycle-actions">' + life.actions.map((entry) =>
+          "<li><b>" + esc(entry.service) + "</b> " + esc(entry.action) +
+          (entry.detail ? ' <span class="muted">' + esc(entry.detail) + "</span>"
+            : "") + "</li>").join("") + "</ul>"
+        : "") +
+      (life.error ? '<p class="single-hint">' + esc(life.error) + "</p>" : "") +
+      (life.rollback
+        ? '<p class="muted">The services this run started were rolled back.</p>'
+        : "") +
+      factsHtml([
+        { k: "GPUs before", v: life.gpu_before || DASH },
+        { k: "GPUs after", v: life.gpu_after || DASH },
+        { k: "SSH connections", v: life.ssh_connections == null
+          ? DASH : String(life.ssh_connections) },
+        { k: "Lifecycle time", v: life.wall || DASH },
+      ]) +
+      (life.release_detail
+        ? '<p class="muted">' + esc(life.release_detail) + "</p>" : "") +
+      "</section>";
+  }
+
   function renderJob(job) {
     const host = $("single-job");
     if (!host) return;
@@ -859,10 +919,12 @@
     host.innerHTML = '<div class="single-job" data-state="' + esc(job.state) +
       '"><div class="single-job-head">' + jobChip(job.state) +
       '<span class="muted">' + esc(job.state_word || "") +
-      '</span><span class="num">' + esc(job.elapsed || DASH) + "</span>" +
+      '</span>' + (job.managed ? '<span class="chip">managed services</span>' : "") +
+      '<span class="num">' + esc(job.elapsed || DASH) + "</span>" +
       (job.exit_code != null ? '<span class="muted num">exit ' +
         esc(String(job.exit_code)) + "</span>" : "") + "</div>" +
       failureHtml(job.failure) +
+      lifecycleHtml(job.lifecycle) +
       (job.text ? '<p class="single-job-text">' + esc(job.text) + "</p>" : "") +
       (job.stages_seen && job.stages_seen.length
         ? '<ul class="single-progress">' + job.stages_seen.map((entry) =>
