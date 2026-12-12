@@ -82,6 +82,18 @@
       "</li>";
   }
 
+  function resultHtml(result) {
+    if (!result) return "";
+    return '<section class="experiment-result" id="narrative-result" ' +
+      'data-recorded="' + (result.recorded ? "true" : "false") + '">' +
+      '<h4>Scored result of the newest run</h4>' +
+      (result.recorded
+        ? '<ul class="experiment-result-lines">' + result.lines.map((line) =>
+          "<li>" + esc(line) + "</li>").join("") + "</ul>"
+        : '<p class="exp-purpose">' + esc(result.note) + "</p>") +
+      "</section>";
+  }
+
   function narrativeHtml(key) {
     const payload = narratives[key];
     if (payload === undefined) {
@@ -94,7 +106,8 @@
     return '<p class="exp-purpose" id="narrative-purpose">' + esc(payload.purpose) +
       ' <span class="muted">Stage data from its newest run (' +
       esc(payload.narrative_run.time) + ").</span></p>" +
-      Ex.stageCardsHtml(payload.stages, payload.missing_text);
+      resultHtml(payload.result) +
+      Ex.stageCardsHtml(payload.stages, payload.missing_text, payload.missing);
   }
 
   function groupHtml(group) {

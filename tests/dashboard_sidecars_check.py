@@ -369,6 +369,10 @@ def capture_real(browser, label, base, expect_sidecars):
                 "() => { const i = document.getElementById('preview-image');"
                 " return i && i.complete && i.naturalWidth > 0; }")
             page.wait_for_selector("#frame-select")
+            # Open the recorded panel: its rows are rendered either way, but
+            # innerText (the meta/notes read below) is empty while collapsed.
+            if not page.eval_on_selector("#recorded-details", "el => el.open"):
+                page.click("#recorded-summary")
             page.wait_for_timeout(500)
             data = measure(page)
             data.update({"state": "real", "run_id": run_id,
@@ -384,9 +388,11 @@ def capture_real(browser, label, base, expect_sidecars):
                 assert_common(data, f"{label}/real/{viewport}")
                 sidecar = data["sidecar"]
                 assert sidecar["panel"] == 1, sidecar
-                # The real runs in this checkout predate the sidecars, so the
-                # honest state is "not recorded" - a teaching note, not a blank.
+                # A sidecar may be recorded (the newest A4 run has both) or
+                # absent (older runs): either way the page must say something
+                # real. Tiling is a toggleable layer, off by default.
                 assert ("not recorded" in sidecar["tilingNote"]
+                        or sidecar["tilingMeta"]
                         or sidecar["tileWindows"] > 0), sidecar
                 assert ("not recorded" in sidecar["verifyNote"]
                         or sidecar["rows"] > 0), sidecar

@@ -399,16 +399,23 @@ MATCH_CATEGORIES = (
     ("unjudged", "Not judged"),
 )
 
-# The one legend: colour is the class, line style is the source/decision.
+# The one legend: colour is the outcome, line style is the source/decision.
+# The owner's round-3 rule is that a box must read as right or wrong at a
+# glance; three class colours cannot tell six outcomes apart, so the outcome
+# owns the colour and the class stays on the box as data-class (and in its
+# tooltip).
 MATCH_LEGEND = {
-    "classes": [("person", "Person"), ("telehandler", "Telehandler"),
-                ("mixer", "Mixer")],
-    "styles": [
-        ("solid", "Solid: kept box (final output or verify kept)"),
-        ("wrong", "Dash-dot: wrong box (position, class or extra)"),
-        ("gold", "Dashed: ground truth"),
-        ("dropped", "Dotted: discarded by verify"),
-        ("tiling", "Grey grid: tiling windows (off by default)"),
+    "items": [
+        {"style": "accurate", "label": "Accurate: matches a ground-truth object"},
+        {"style": "position", "label": "Wrong · position: same object, box off"},
+        {"style": "class", "label": "Wrong · class: right place, wrong class"},
+        {"style": "extra", "label": "Wrong · extra: no ground-truth object"},
+        {"style": "missed", "label": "Wrong · missed: ground truth with no box"},
+        {"style": "unjudged", "label": "Not judged: class not annotated here"},
+        {"style": "kept", "label": "Verify kept"},
+        {"style": "dropped", "label": "Verify dropped"},
+        {"style": "gold", "label": "Ground truth"},
+        {"style": "tiling", "label": "Tiling window (off by default)"},
     ],
 }
 
@@ -548,6 +555,52 @@ def _toggle(value: str, label: str, count: int, attr: str) -> dict:
             "checked": True}
 
 
+def _master(value: str, label: str, count: int, checked: bool) -> dict:
+    """A whole-layer switch (ground truth / experiment output) for one tab."""
+    return {"value": value, "label": label, "count": count,
+            "checked": checked, "master": True}
+
+
+def match_stats(counts: dict, *, gold_available: bool = True) -> dict:
+    """How many boxes were right, how many wrong, with the wrong kinds.
+
+    The owner's per-image question, answered with the same classification the
+    boxes are drawn from. Without gold there is nothing to score, so the
+    numbers are omitted entirely and one sentence says why.
+    """
+    if not gold_available:
+        return {
+            "scored": False,
+            "chips": [],
+            "text": ("Gold labels are unavailable for this frame: the boxes "
+                     "are listed but not scored."),
+        }
+    kinds = [(name, label, counts.get(name, 0))
+             for name, label in MATCH_CATEGORIES
+             if name in ("position", "class", "extra")]
+    wrong = sum(count for _, _, count in kinds)
+    chips = [
+        {"key": "correct", "label": "Correct",
+         "count": str(counts.get("accurate", 0)), "tone": "correct"},
+        {"key": "wrong", "label": "Wrong", "count": str(wrong),
+         "tone": "wrong"},
+    ]
+    chips.extend({"key": name, "label": label, "count": str(count),
+                  "tone": "wrong"} for name, label, count in kinds if count)
+    if counts.get("missed"):
+        chips.append({"key": "missed", "label": "Wrong · missed",
+                      "count": str(counts["missed"]), "tone": "wrong"})
+    if counts.get("unjudged"):
+        chips.append({"key": "unjudged", "label": "Not judged",
+                      "count": str(counts["unjudged"]), "tone": "neutral"})
+    text = f"{counts.get('accurate', 0)} correct · {wrong} wrong"
+    if counts.get("missed"):
+        text += f" · {counts['missed']} missed"
+    if counts.get("unjudged"):
+        text += f" · {counts['unjudged']} not judged"
+    return {"scored": True, "chips": chips, "text": text}
+
+
 def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
                      verify_rows: list[dict], gold: GoldRead,
                      source_size=None, canvas_size=None,
@@ -570,6 +623,7 @@ def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
         "box_text": box_text(box["box"]),
         "rect": _rect(box["box"], source_size, canvas_size),
         "state": gold.states.get(box["class"], "unknown"),
+        "style": "gold",
     } for box in gold.boxes]
 
     # One row per verify box, joined to a final prediction (same class, greedy
@@ -592,7 +646,8 @@ def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
                     if entry_index is not None else "")
         result.append({
             **row,
-            "style": "accurate" if row["category"] == "accurate" else "wrong",
+            # One style per outcome; the class stays on the box as data-class.
+            "style": row["category"],
             "decision": decision,
             "decision_label": decision.capitalize() if decision else "",
             "rect": _rect(row["box"], source_size, canvas_size),
@@ -622,6 +677,7 @@ def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
                       f"{entry['row'].get('reason') or 'no reason'}"),
         })
     missed = [{**row, "rect": _rect(row["box"], source_size, canvas_size),
+               "style": "missed",
                "title": f"Missed ground truth · {row['class_label']}"}
               for row in classified["missed"]]
 
@@ -630,8 +686,18 @@ def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
                         if row.get("decision") == "kept")
     counts["dropped"] = sum(1 for row in verify_rows or []
                           if row.get("decision") == "dropped")
-    gt_toggles = [_toggle("ground_truth", "Ground truth", len(ground_truth),
-                          "category")]
+    # The two master layers: each tab starts with its own layer on and the
+    # other off (viewed separately), and either can be switched on to compare
+    # both on the same image.
+    gt_masters = [
+        _master("ground_truth", "Ground truth", len(ground_truth), True),
+        _master("output", "Experiment output", len(result), False),
+    ]
+    result_masters = [
+        _master("ground_truth", "Ground truth", len(ground_truth), False),
+        _master("output", "Experiment output", len(result), True),
+    ]
+    gt_toggles: list[dict] = []
     result_toggles = [_toggle(name, label, counts.get(name, 0), "category")
                       for name, label in MATCH_CATEGORIES
                       if counts.get(name)]
@@ -664,14 +730,17 @@ def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
         "canvas": ({"width": canvas_size[0], "height": canvas_size[1]}
                    if canvas_size else None),
         "legend": MATCH_LEGEND,
+        "stats": match_stats(counts, gold_available=gold.available),
         "tabs": [
             {"value": "ground_truth", "label": "Ground truth", "active": True,
              "summary": _ground_truth_summary(
                  ground_truth, gold.states, gold.available),
+             "masters": gt_masters,
              "toggles": gt_toggles},
             {"value": "result", "label": "Experiment result", "active": False,
              "summary": match_summary(counts,
                                       gold_available=gold.available),
+             "masters": result_masters,
              "toggles": result_toggles},
         ],
         "ground_truth": ground_truth,

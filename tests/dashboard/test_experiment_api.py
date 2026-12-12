@@ -1016,6 +1016,10 @@ def test_experiment_detail_stages_come_from_the_newest_run(make_run):
         "20261209T140322Z__A3__pilot__aa11bb"
     verify = next(row for row in body["stages"] if row["name"] == "detect")
     assert any("Time:" in setting for setting in verify["settings"])
+    # The newest run's actual scored result leads the narrative.
+    assert body["result"]["recorded"] is True
+    assert body["result"]["lines"][0].startswith("Micro-F1")
+    assert body["result"]["note"] == ""
 
 
 def test_experiment_detail_unknown_and_bad_keys(run):
@@ -1037,9 +1041,14 @@ def test_outcomes_carry_the_two_tab_match_view(run):
     match = body["match"]
     assert [tab["label"] for tab in match["tabs"]] == [
         "Ground truth", "Experiment result"]
-    # One legend: colour is the class, style is the source/decision.
-    assert [name for name, _ in match["legend"]["classes"]] == [
-        "person", "telehandler", "mixer"]
+    # One legend: colour is the outcome, style is the source/decision.
+    styles = [item["style"] for item in match["legend"]["items"]]
+    assert "accurate" in styles and "missed" in styles and "gold" in styles
+    gt_masters = {master["value"]: master["checked"]
+                  for master in match["tabs"][0]["masters"]}
+    assert gt_masters == {"ground_truth": True, "output": False}
+    assert match["stats"]["scored"] is True
+    assert "correct" in match["stats"]["text"]
     assert match["canvas"] == {"width": 320, "height": 240}
     assert match["ground_truth"][0]["class"] == "person"
     gt = match["ground_truth"][0]
@@ -1062,6 +1071,65 @@ def test_outcomes_match_without_canvas_lists_boxes_but_does_not_draw(make_run):
     assert match["canvas"] is None
     assert match["ground_truth"][0]["rect"] is None
     assert any("not drawn" in note for note in match["notes"])
+
+
+def test_outcomes_carry_the_stage_strip(run):
+    body = client.get(outcomes_url()).json()
+    strip = body["stage_tabs"]
+    names = [stage["name"] for stage in strip["stages"]]
+    assert names[:4] == ["tile", "detect", "nms", "tighten"]
+    assert "verify" in names and names[-1] == "fuse"
+    assert strip["order_text"] == " → ".join(names)
+    assert all(stage["what"].strip() for stage in strip["stages"])
+    by_name = {stage["name"]: stage for stage in strip["stages"]}
+    # The summary records tile time, but this frame has no tiling row.
+    assert "Time in this run:" in " ".join(by_name["tile"]["lines"])
+    assert "No tiling row was recorded for this frame." in by_name["tile"]["lines"]
+    assert by_name["detect"]["state"] == "recorded"
+    assert any(line.startswith("Last frame:") for line in by_name["detect"]["lines"])
+    assert by_name["fuse"]["state"] == "recorded"
+    assert "1 final box on this frame" in by_name["fuse"]["lines"]
+    assert by_name["fuse"]["layers"] == ["result"]
+    assert by_name["fuse"]["tab"] == "result"
+    assert by_name["track"]["state"] == "not recorded"
+
+
+def test_run_detail_carries_the_frame_gallery(run):
+    gallery = client.get(f"/api/experiment/runs/{RUN_ID}").json()["gallery"]
+    assert gallery["count"] == 2
+    assert [item["frame"] for item in gallery["items"]] == [FRAME, FRAME_2]
+    assert [item["label"] for item in gallery["items"]] == ["Frame 1", "Frame 2"]
+    assert gallery["items"][0]["selected"] is True
+    assert all(item["servable"] for item in gallery["items"])
+    assert gallery["note"] == ""
+
+
+def test_run_detail_gallery_marks_a_missing_image(make_run):
+    fixture = make_run()
+    (fixture.gold / "frame_index.json").write_text(json.dumps({
+        "schema": 1,
+        "frames": {FRAME: str(fixture.gold / "missing.png"),
+                   FRAME_2: str(fixture.gold / "frame.png")}}))
+    gallery = client.get(f"/api/experiment/runs/{RUN_ID}").json()["gallery"]
+    assert [item["servable"] for item in gallery["items"]] == [False, True]
+    assert gallery["note"] == ("1 of 2 frames have no servable image; "
+                               "their tile says so.")
+
+
+def test_preview_max_bounds_the_gallery_thumbnail(run):
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}?plain=1&max=64")
+    assert response.status_code == 200
+    image = Image.open(io.BytesIO(response.content))
+    assert max(image.size) <= 64
+    assert image.size == (64, 64 * IMAGE_SIZE[1] // IMAGE_SIZE[0])
+
+
+def test_preview_max_is_validated(run):
+    base = f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}"
+    assert client.get(base + "?max=10").status_code == 422
+    assert client.get(base + f"?max={experiment_api.PREVIEW_MAX_SIDE + 1}"
+                      ).status_code == 422
 
 
 def test_plain_preview_serves_the_bare_thumbnail(run):

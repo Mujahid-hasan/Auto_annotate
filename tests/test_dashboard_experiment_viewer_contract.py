@@ -68,15 +68,73 @@ def test_exactly_two_tabs_come_from_the_server():
 
 
 def test_one_legend_and_no_tile_windows_in_the_viewer():
-    # The owner's new note: one legend, colour = class, style = source.
+    # One legend: colour = outcome, line style = source/decision.
     assert "matchLegendHtml" in SHARED_JS
-    assert "legend-class" in SHARED_JS and "legend-style" in SHARED_JS
+    assert "legend-style" in SHARED_JS
+    assert "legend.items" in SHARED_JS
     # Slicing windows are no longer drawn on the image.
     assert "tile-window" not in RUN_JS
     assert "tile-window" not in CSS
     # The old second (decision colour) legend is gone.
     assert "legend-swatch" not in RUN_JS
     assert "legend-kept" not in RUN_JS
+
+
+def test_every_outcome_has_its_own_style_from_the_server():
+    # The style vocabulary is Python's (outcomes.MATCH_LEGEND); the page only
+    # copies data-style from the payload.
+    assert "entry.style" in RUN_JS
+    assert "data-style=" in RUN_JS
+    for style in ("accurate", "position", "class", "extra", "missed",
+                  "unjudged", "kept", "dropped", "gold"):
+        assert '[data-style="%s"]' % style in CSS, style
+    # Thin, non-scaling outlines only.
+    assert "vector-effect: non-scaling-stroke" in CSS
+    assert "stroke-width: 1.6" in CSS
+    assert "fill: none" in CSS
+
+
+def test_the_run_gallery_shows_every_frame():
+    assert "galleryHtml(detail.gallery)" in RUN_JS
+    assert "frame-gallery" in RUN_JS
+    assert "gallery.items" in RUN_JS
+    assert "aria-pressed" in RUN_JS
+    assert "max=320" in RUN_JS
+    assert ".exp-gallery" in CSS
+    # The gallery is the plain preview: no second box layer, no legend.
+    assert RUN_JS.count("?plain=1") >= 2
+
+
+def test_the_stage_strip_lists_the_pipeline_above_the_image():
+    assert 'id="stage-strip"' in RUN_JS
+    assert 'id="stage-purpose-line"' in RUN_JS
+    assert 'id="stage-output"' in RUN_JS
+    assert "stageTabs.stages" in RUN_JS
+    assert "selectStage" in RUN_JS
+    # The strip is rendered before the preview figure in the page source.
+    assert RUN_JS.index('id="stage-strip"') < RUN_JS.index('class="exp-preview"')
+    assert ".stage-strip button" in CSS
+
+
+def test_truth_and_output_are_master_toggles():
+    assert "masterState" in RUN_JS
+    assert "master-toggle" in RUN_JS
+    assert "tab.masters" in RUN_JS
+    assert 'data-master=' in RUN_JS
+    assert ".master-toggle" in CSS
+
+
+def test_per_image_stats_are_rendered_from_the_server():
+    assert 'id="frame-stats"' in RUN_JS
+    assert "matchView.stats" in RUN_JS
+    assert "frame-stat" in RUN_JS
+    assert ".exp-frame-stats" in CSS
+
+
+def test_the_experiment_narrative_leads_with_the_scored_result():
+    assert "payload.result" in LIST_JS
+    assert "experiment-result" in LIST_JS
+    assert "result.recorded" in LIST_JS
 
 
 def test_the_recorded_panel_is_collapsed_by_default():

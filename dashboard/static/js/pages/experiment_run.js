@@ -69,6 +69,13 @@
   let viewerTab = "ground_truth";
   const hiddenLayers = {};
   const seenLayers = {};
+  // Master layer switches are per tab (the tab's own layer starts on, the
+  // other off, so truth and output are separate by default and comparable
+  // when both are on). Key: "<tab>:<layer>".
+  const masterState = {};
+  // The stage strip above the image: the active stage and its server model.
+  let stageTabs = null;
+  let activeStage = "";
   const zoom = { scale: 1, x: 0, y: 0 };
 
   function num(value) {
@@ -286,7 +293,8 @@
     const stages = detail.stages || { stages: [], missing: [], purpose: "" };
     const purpose = document.getElementById("stage-purpose");
     if (purpose && stages.purpose) purpose.textContent = stages.purpose;
-    const html = Ex.stageCardsHtml(stages.stages, stages.missing_text);
+    const html = Ex.stageCardsHtml(stages.stages, stages.missing_text,
+      stages.missing);
     if (host.innerHTML === html) return;
     // The live detail refreshes every 2 s: keep the definition rows the owner
     // opened instead of collapsing them on every repaint.
@@ -582,7 +590,11 @@
   }
 
   function previewHtml(frame) {
-    return '<figure class="exp-preview"><div class="exp-preview-viewport" ' +
+    return '<div class="stage-strip" id="stage-strip" role="tablist" ' +
+      'aria-label="Stage output"></div>' +
+      '<p class="stage-purpose-line" id="stage-purpose-line"></p>' +
+      '<div class="stage-output" id="stage-output" aria-live="polite"></div>' +
+      '<figure class="exp-preview"><div class="exp-preview-viewport" ' +
       'id="preview-viewport"><div class="exp-preview-frame" id="preview-frame">' +
       '<img id="preview-image" draggable="false" alt="' +
       esc("Preview of " + frame) + '" src="' + base + "/preview/" +
@@ -600,6 +612,7 @@
       '<div class="exp-tabs" id="preview-tabs" role="tablist" ' +
       'aria-label="Overlay source"></div>' +
       '<div class="exp-overlay-toggles" id="overlay-toggles"></div>' +
+      '<div class="exp-frame-stats" id="frame-stats"></div>' +
       '<p class="exp-frame-summary" id="frame-summary"></p>' +
       '<div id="match-legend-host"></div>' +
       '<figcaption class="muted">' + esc(frame) + "</figcaption></figure>" +
@@ -607,6 +620,60 @@
       '<summary id="recorded-summary">Recorded boxes and stats</summary>' +
       '<div class="exp-sidecar" id="sidecar-panel" aria-live="polite">' +
       "Loading the frame overlay…</div></details>";
+  }
+
+  // The run's result images, one tile per manifest frame. The gallery model
+  // (labels, selected frame, servability, note) is built in Python; this only
+  // creates buttons and images and makes a click select the frame.
+  function galleryHtml(gallery) {
+    if (!gallery) return "";
+    if (!gallery.count) {
+      return '<p class="exp-gallery-note" id="frame-gallery-note">' +
+        esc(gallery.note || "No frames were recorded for this run.") + "</p>";
+    }
+    return '<div class="exp-gallery" id="frame-gallery" role="group" ' +
+      'aria-label="Result images of this run">' +
+      gallery.items.map((item) =>
+        '<button type="button" class="exp-gallery-item' +
+        (item.selected ? " is-selected" : "") + '" data-frame="' +
+        esc(item.frame) + '" aria-pressed="' +
+        (item.selected ? "true" : "false") + '" title="' + esc(item.frame) + '">' +
+        (item.servable
+          ? '<img loading="lazy" alt="' + esc(item.label + ": " + item.frame) +
+            '" src="' + base + "/preview/" + encodeURIComponent(item.frame) +
+            '?plain=1&max=320">'
+          : '<span class="exp-gallery-missing">image not servable</span>') +
+        '<span class="exp-gallery-label">' + esc(item.label) + "</span>" +
+        "</button>").join("") + "</div>" +
+      (gallery.note
+        ? '<p class="exp-gallery-note" id="frame-gallery-note">' +
+          esc(gallery.note) + "</p>" : "");
+  }
+
+  function markGallerySelected(frame) {
+    document.querySelectorAll("#frame-gallery .exp-gallery-item").forEach((item) => {
+      const selected = item.dataset.frame === frame;
+      item.classList.toggle("is-selected", selected);
+      item.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+  }
+
+  // One frame selection drives the selector, the gallery, the image, the
+  // overlay and the sidecar panel.
+  function selectFrame(frame) {
+    if (!frame) return;
+    selectedFrame = frame;
+    const select = document.getElementById("frame-select");
+    if (select && select.value !== frame) select.value = frame;
+    markGallerySelected(frame);
+    const image = document.getElementById("preview-image");
+    if (image) {
+      image.src = base + "/preview/" + encodeURIComponent(frame) + "?plain=1";
+      image.alt = "Preview of " + frame;
+      whenImageReady(fitView);
+    }
+    actualSize();
+    loadFrameDetails(frame);
   }
 
   function renderFrameInspector() {
@@ -635,6 +702,7 @@
         '<option value="' + esc(frame) + '"' +
         (frame === selected ? " selected" : "") + ">" + esc(frame) +
         "</option>").join("") + "</select></label>" +
+      galleryHtml(detail.gallery) +
       previewHtml(selected);
     selectedFrame = selected;
     actualSize();
@@ -649,17 +717,13 @@
       "click", actualSize);
     const select = document.getElementById("frame-select");
     if (select) {
-      select.addEventListener("change", () => {
-        selectedFrame = select.value;
-        const image = document.getElementById("preview-image");
-        if (image) {
-          image.src = base + "/preview/" + encodeURIComponent(select.value) +
-            "?plain=1";
-          image.alt = "Preview of " + select.value;
-          whenImageReady(fitView);
-        }
-        actualSize();
-        loadFrameDetails(select.value);
+      select.addEventListener("change", () => selectFrame(select.value));
+    }
+    const gallery = document.getElementById("frame-gallery");
+    if (gallery) {
+      gallery.addEventListener("click", (event) => {
+        const item = event.target.closest(".exp-gallery-item");
+        if (item) selectFrame(item.dataset.frame);
       });
     }
     loadFrameDetails(selected);
@@ -727,6 +791,11 @@
         }
         frameViews = { key: frameKey(frame), sidecar: sidecar, outcome: outcome };
         matchView = outcome && outcome.match ? outcome.match : null;
+        stageTabs = outcome && outcome.stage_tabs ? outcome.stage_tabs : null;
+        if (!stageTabs || !(stageTabs.stages || []).some(
+          (stage) => stage.name === activeStage)) {
+          activeStage = stageTabs ? stageTabs.default : "";
+        }
         panelRenderKey = panelKey(frame, sidecar, outcome);
         renderOverlay(sidecar);
         renderSidecarPanel(sidecar, outcome);
@@ -764,6 +833,14 @@
     });
   }
 
+  function masterKey(value) {
+    return viewerTab + ":master:" + value;
+  }
+
+  function masterOn(value) {
+    return masterState[masterKey(value)] !== false;
+  }
+
   function renderToggles() {
     const host = document.getElementById("overlay-toggles");
     const tab = activeTab();
@@ -777,7 +854,19 @@
         if (!toggle.checked) hiddenLayers[key] = true;
       }
     });
-    host.innerHTML = (tab.toggles || []).map((toggle) => {
+    // The master layers are per tab: the tab's own layer starts on, the other
+    // off (viewed separately); checking the other compares both on one image.
+    (tab.masters || []).forEach((master) => {
+      const key = masterKey(master.value);
+      if (!(key in masterState)) masterState[key] = master.checked;
+    });
+    const masters = (tab.masters || []).map((master) =>
+      '<label class="overlay-toggle master-toggle" data-master="' +
+      esc(master.value) + '"><input type="checkbox"' +
+      (masterState[masterKey(master.value)] ? " checked" : "") + "> " +
+      esc(master.label) + ' <span class="num">' + esc(String(master.count)) +
+      "</span></label>").join("");
+    host.innerHTML = masters + (tab.toggles || []).map((toggle) => {
       const checked = !hiddenLayers[toggle.attr + ":" + toggle.value];
       return '<label class="overlay-toggle" data-attr="' + esc(toggle.attr) +
         '" data-value="' + esc(toggle.value) + '"><input type="checkbox"' +
@@ -787,9 +876,13 @@
     host.querySelectorAll("input").forEach((input) => {
       const label = input.closest(".overlay-toggle");
       input.addEventListener("change", () => {
-        const key = label.dataset.attr + ":" + label.dataset.value;
-        if (input.checked) delete hiddenLayers[key];
-        else hiddenLayers[key] = true;
+        if (label.dataset.master) {
+          masterState[masterKey(label.dataset.master)] = input.checked;
+        } else {
+          const key = label.dataset.attr + ":" + label.dataset.value;
+          if (input.checked) delete hiddenLayers[key];
+          else hiddenLayers[key] = true;
+        }
         drawOverlay();
       });
     });
@@ -813,20 +906,37 @@
   function drawOverlay() {
     const overlay = document.getElementById("sidecar-overlay");
     if (!overlay || !matchView) return;
-    const tab = activeTab();
     const tiles = (matchView.tiling || []).map((entry) =>
       '<rect class="match-tile" data-category="tiling"' + rectAttrs(entry) +
       "><title>" + esc(entry.title) + "</title></rect>").join("");
-    overlay.innerHTML = tiles + (tab && tab.value === "ground_truth"
+    const truth = masterOn("ground_truth")
       ? matchView.ground_truth.map((entry) =>
         matchRect(entry, "ground_truth", "gold", "")).join("")
-      : matchView.result.map((entry) =>
-        matchRect(entry, entry.category, entry.style, entry.decision)).join("") +
+      : "";
+    const output = masterOn("output")
+      ? matchView.result.map((entry) =>
+        matchRect(entry, entry.category || entry.style, entry.style,
+                  entry.decision)).join("") +
         matchView.missed.map((entry) =>
-          matchRect(entry, "missed", "gold", "")).join(""));
+          matchRect(entry, "missed", "missed", "")).join("")
+      : "";
+    overlay.innerHTML = tiles + truth + output;
     overlay.querySelectorAll(".match-box, .match-tile").forEach((rect) => {
       if (layerHidden(rect)) rect.classList.add("is-hidden");
     });
+  }
+
+  function renderStats() {
+    const host = document.getElementById("frame-stats");
+    if (!host || !matchView) return;
+    const stats = matchView.stats || { scored: false, chips: [], text: "" };
+    host.innerHTML = stats.scored
+      ? stats.chips.map((chip) =>
+        '<span class="frame-stat" data-key="' + esc(chip.key) +
+        '" data-tone="' + esc(chip.tone) + '"><b class="num">' +
+        esc(chip.count) + "</b> " + esc(chip.label) + "</span>").join("")
+      : '<span class="frame-stat-note">' + esc(stats.text) + "</span>";
+    host.setAttribute("aria-label", stats.text);
   }
 
   function renderMatch() {
@@ -837,7 +947,88 @@
     if (summary && tab) summary.textContent = tab.summary;
     const legend = document.getElementById("match-legend-host");
     if (legend && matchView) legend.innerHTML = Ex.matchLegendHtml(matchView.legend);
+    renderStats();
     drawOverlay();
+  }
+
+  // --- Stage strip -----------------------------------------------------------
+  // Above the image, in pipeline order: the purpose of each stage and the
+  // output it really recorded for the selected frame. Every string comes from
+  // dashboard/experiment_view.py; a stage with no record says so.
+
+  function activeStageEntry() {
+    if (!stageTabs) return null;
+    return (stageTabs.stages || []).find((stage) => stage.name === activeStage) ||
+      (stageTabs.stages || [])[0] || null;
+  }
+
+  function renderStageStrip() {
+    const host = document.getElementById("stage-strip");
+    if (!host) return;
+    const stages = stageTabs ? stageTabs.stages || [] : [];
+    if (!stages.length) {
+      host.innerHTML = "";
+      renderStageOutput();
+      return;
+    }
+    host.innerHTML = stages.map((stage) =>
+      '<button type="button" role="tab" data-stage="' + esc(stage.name) +
+      '" data-state="' + esc(stage.state) + '" aria-selected="' +
+      (stage.name === activeStage ? "true" : "false") + '">' +
+      esc(stage.title) +
+      '<span class="stage-strip-state">' + esc(stage.state_label) +
+      "</span></button>").join("");
+    host.querySelectorAll("button").forEach((button) => {
+      button.addEventListener("click", () => selectStage(button.dataset.stage));
+    });
+    renderStageOutput();
+  }
+
+  function renderStageOutput() {
+    const stage = activeStageEntry();
+    const purpose = document.getElementById("stage-purpose-line");
+    if (purpose) {
+      purpose.textContent = stage ? stage.title + ": " + stage.what : "";
+    }
+    const host = document.getElementById("stage-output");
+    if (!host) return;
+    if (!stage) {
+      host.innerHTML = '<p class="stage-output-none">No stage output was ' +
+        "recorded for this run.</p>";
+      return;
+    }
+    host.dataset.state = stage.state;
+    host.innerHTML =
+      '<h4>Recorded output <span class="stage-output-state" data-state="' +
+      esc(stage.state) + '">' + esc(stage.state_label) + "</span></h4>" +
+      ((stage.lines || []).length
+        ? '<ul class="stage-output-lines">' + stage.lines.map((line) =>
+          "<li>" + esc(line) + "</li>").join("") + "</ul>"
+        : '<p class="stage-output-none">No output was recorded for this ' +
+          "stage.</p>") +
+      '<p class="stage-output-note">' + esc(stage.note) + "</p>";
+  }
+
+  function selectStage(name) {
+    activeStage = name;
+    document.querySelectorAll("#stage-strip button").forEach((button) => {
+      button.setAttribute("aria-selected",
+        button.dataset.stage === name ? "true" : "false");
+    });
+    const stage = activeStageEntry();
+    renderStageOutput();
+    if (!stage || !(stage.layers || []).length) return;
+    if (stage.tab) viewerTab = stage.tab;
+    (stage.layers || []).forEach((layer) => {
+      if (layer === "tiling") delete hiddenLayers["category:tiling"];
+      else if (layer === "kept" || layer === "dropped") {
+        delete hiddenLayers["decision:" + layer];
+      }
+    });
+    // A stage that draws output means "show the output layer", so its master
+    // is on; the owner's per-category choices are left alone.
+    if (stage.tab === "result") masterState[masterKey("output")] = true;
+    renderMatch();
   }
 
   function renderOverlay(view) {
@@ -880,6 +1071,7 @@
       }
     }
     renderMatch();
+    renderStageStrip();
     applyView();
   }
 

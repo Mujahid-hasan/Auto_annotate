@@ -106,6 +106,8 @@
   // One stage card, shared by the experiment list's expanded row and the run
   // page. Every string is server-built (dashboard/experiment_view.py); this
   // maps it to elements and draws the tile preview from the recorded windows.
+  // The description and the recorded numbers are labelled separately so a
+  // documented sentence is never mistaken for this stage's result.
   function stageCardHtml(stage) {
     const preview = stage.preview || {};
     let previewHtml = "";
@@ -145,41 +147,47 @@
           (entry.note ? '<p class="muted">' + escAll(entry.note) + "</p>" : "") +
           "</section>").join("") + "</details>";
     }
+    const settings = stage.settings || [];
     return '<article class="stage-card" data-stage="' + escAll(stage.name) +
       '" data-state="' + escAll(stage.state) + '">' +
       '<header class="stage-head"><h4>' + escAll(stage.title) + "</h4>" +
-      '<span class="stage-state">' + escAll(stage.state) + "</span></header>" +
+      '<span class="stage-state" data-state="' + escAll(stage.state) + '">' +
+      escAll(stage.state) + "</span></header>" +
+      '<h5 class="stage-block-title">What it does</h5>' +
       '<p class="stage-what">' + escAll(stage.what) + "</p>" +
-      ((stage.settings || []).length
-        ? '<ul class="stage-settings">' + stage.settings.map((setting) =>
+      '<div class="stage-result" data-recorded="' +
+      (settings.length ? "true" : "false") + '">' +
+      '<h5 class="stage-block-title">Recorded result</h5>' +
+      (settings.length
+        ? '<ul class="stage-settings">' + settings.map((setting) =>
           "<li>" + escAll(setting) + "</li>").join("") + "</ul>"
-        : '<p class="muted stage-none">No numbers were recorded for this stage.</p>') +
-      previewHtml + definitionHtml + "</article>";
+        : '<p class="muted stage-none">No output was recorded for this stage.</p>') +
+      previewHtml + "</div>" + definitionHtml + "</article>";
   }
 
-  function stageCardsHtml(stages, missingText) {
+  function stageCardsHtml(stages, missingText, missing) {
     if (!stages || !stages.length) {
       return '<p class="empty-state" id="stage-empty">No stage was recorded ' +
         "for this run.</p>";
     }
     return '<div class="stage-cards">' + stages.map(stageCardHtml).join("") +
-      "</div>" + (missingText
-        ? '<p class="muted stage-missing" id="stage-missing">' +
+      "</div>" + ((missing || []).length
+        ? '<ul class="stage-missing-list" id="stage-missing">' + missing.map((row) =>
+          '<li class="stage-missing-chip" data-state="not recorded">' +
+          escAll(row.title) + " · not recorded</li>").join("") + "</ul>"
+        : "") + (missingText
+        ? '<p class="muted stage-missing" id="stage-missing-text">' +
           esc(missingText) + "</p>" : "");
   }
 
-  // The one frame-viewer legend: colour is the class, line style is the
+  // The one frame-viewer legend: colour is the outcome, line style is the
   // source/decision. Counts live on the toggles, not here.
   function matchLegendHtml(legend) {
     if (!legend) return "";
-    const classes = (legend.classes || []).map(([name, label]) =>
-      '<li><span class="legend-class" data-class="' + escAll(name) +
-      '"></span>' + escAll(label) + "</li>").join("");
-    const styles = (legend.styles || []).map(([style, label]) =>
-      '<li><span class="legend-style" data-style="' + escAll(style) +
-      '"></span>' + escAll(label) + "</li>").join("");
     return '<ul class="exp-legend match-legend" id="match-legend">' +
-      classes + styles + "</ul>";
+      (legend.items || []).map((item) =>
+        '<li><span class="legend-style" data-style="' + escAll(item.style) +
+        '"></span>' + escAll(item.label) + "</li>").join("") + "</ul>";
   }
 
   window.Experiment = {

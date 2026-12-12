@@ -345,14 +345,20 @@ def test_build_match_view_two_tabs_and_one_legend():
         "Ground truth", "Experiment result"]
     assert [tab["value"] for tab in view["tabs"]] == [
         "ground_truth", "result"]
-    # One legend: colour is the class, style is the source/decision.
-    assert [name for name, _ in view["legend"]["classes"]] == [
-        "person", "telehandler", "mixer"]
-    assert [style for style, _ in view["legend"]["styles"]] == [
-        "solid", "wrong", "gold", "dropped", "tiling"]
+    # One legend: colour is the outcome, style is the source/decision.
+    styles = [item["style"] for item in view["legend"]["items"]]
+    for style in ("accurate", "position", "class", "extra", "missed",
+                  "unjudged", "kept", "dropped", "gold", "tiling"):
+        assert style in styles, style
+    # Every drawn box carries one of the styles and its class as an attribute.
+    for row in view["result"]:
+        assert row["style"] in styles, row
+        assert row["style"] == row["category"] or row["style"] in (
+            "kept", "dropped"), row
     # Ground truth is mapped into the served canvas.
     gt = view["ground_truth"][0]
     assert gt["rect"]["x"] == 0 and gt["rect"]["width"] == 5
+    assert gt["style"] == "gold"
     assert len(view["ground_truth"]) == 2
     assert "Ground truth: 2 objects" in view["tabs"][0]["summary"]
     # The verify box not in the final output is drawn separately, not doubled.
@@ -364,6 +370,20 @@ def test_build_match_view_two_tabs_and_one_legend():
     values = [toggle["value"] for toggle in view["tabs"][1]["toggles"]]
     assert "accurate" in values and "missed" in values
     assert "kept" in values and "dropped" in values
+    # The master layers: the tab's own layer on, the other off by default.
+    gt_masters = {master["value"]: master["checked"]
+                  for master in view["tabs"][0]["masters"]}
+    result_masters = {master["value"]: master["checked"]
+                      for master in view["tabs"][1]["masters"]}
+    assert gt_masters == {"ground_truth": True, "output": False}
+    assert result_masters == {"ground_truth": False, "output": True}
+    # Per-image stats: real right/wrong numbers, never a null placeholder.
+    assert view["stats"]["scored"] is True
+    chips = {chip["key"]: chip["count"] for chip in view["stats"]["chips"]}
+    assert chips["correct"] == "1" and chips["wrong"] == "0"
+    assert chips["missed"] == "1"
+    assert "1 correct · 0 wrong" in view["stats"]["text"]
+    assert "1 missed" in view["stats"]["text"]
 
 
 def test_build_match_view_without_canvas_lists_boxes_but_does_not_draw():
@@ -402,3 +422,58 @@ def test_build_match_view_tiling_is_a_toggle_off_by_default():
                       if entry["value"] == "tiling")
         assert toggle["checked"] is False
         assert toggle["count"] == 2
+
+
+def test_match_stats_counts_correct_wrong_kinds_and_missed():
+    counts = {"gold": 5, "proposed": 6, "accurate": 2, "position": 1,
+              "class": 1, "extra": 1, "missed": 2, "unjudged": 1}
+    stats = outcomes.match_stats(counts)
+    assert stats["scored"] is True
+    chips = {chip["key"]: chip["count"] for chip in stats["chips"]}
+    assert chips == {"correct": "2", "wrong": "3", "position": "1",
+                     "class": "1", "extra": "1", "missed": "2",
+                     "unjudged": "1"}
+    assert stats["text"] == "2 correct · 3 wrong · 2 missed · 1 not judged"
+
+
+def test_match_stats_without_gold_has_no_numbers():
+    stats = outcomes.match_stats({"accurate": 3}, gold_available=False)
+    assert stats["scored"] is False
+    assert stats["chips"] == []
+    assert "unavailable" in stats["text"] and "not scored" in stats["text"]
+
+
+def test_every_outcome_has_its_own_style():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg",
+        predictions=[entry([0, 0, 10, 10]),                    # accurate
+                     entry([205, 200, 215, 210]),               # position
+                     entry([100, 100, 110, 110], cls="mixer"),  # class
+                     entry([900, 900, 950, 950])],              # extra
+        verify_rows=[verify([500, 500, 550, 550], decision="kept"),
+                     verify([700, 700, 750, 750], decision="dropped",
+                            reason="clear_negative")],
+        gold=_gold_read([("person", [0, 0, 10, 10]),
+                         ("person", [200, 200, 210, 210]),
+                         ("telehandler", [100, 100, 110, 110])]),
+        source_size=(1000, 1000), canvas_size=(1000, 1000))
+    styles = [row["style"] for row in view["result"]]
+    for style in ("accurate", "position", "class", "extra",
+                  "kept", "dropped"):
+        assert style in styles, (style, styles)
+    # The same style vocabulary is the legend's.
+    legend = {item["style"] for item in view["legend"]["items"]}
+    assert set(styles) <= legend
+
+
+def test_master_toggles_differ_per_tab():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[entry([0, 0, 10, 10])],
+        verify_rows=[], gold=_gold_read([("person", [0, 0, 10, 10])]),
+        source_size=(100, 100), canvas_size=(100, 100))
+    for tab in view["tabs"]:
+        masters = {master["value"]: master["checked"]
+                   for master in tab["masters"]}
+        own = "ground_truth" if tab["value"] == "ground_truth" else "output"
+        other = "output" if own == "ground_truth" else "ground_truth"
+        assert masters[own] is True and masters[other] is False, tab

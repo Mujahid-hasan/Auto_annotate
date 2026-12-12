@@ -685,11 +685,14 @@ def check_experiment_pages(browser, shot_dir):
         expect(page.locator("#frame-summary")).to_contain_text(
             re.compile("you proposed"), timeout=10_000)
         expect(page.locator(".overlay-toggle").first).to_be_visible(timeout=10_000)
-        # Hiding a layer removes its boxes from the drawing.
+        # Hiding a layer removes its boxes from the drawing. The first toggle
+        # is a master layer (the other tab's layer, off by default), so the
+        # per-category toggle is the one that proves a layer is hidden.
+        target = page.locator(".overlay-toggle[data-attr='category'] input").first
         drawn = page.locator(".match-box:not(.is-hidden)").count()
-        page.locator(".overlay-toggle input").first.uncheck()
+        target.uncheck()
         assert page.locator(".match-box:not(.is-hidden)").count() < drawn
-        page.locator(".overlay-toggle input").first.check()
+        target.check()
         # Zoom, then drag: the frame moves and the page does not scroll.
         page.click("#preview-zoom-in")
         page.click("#preview-zoom-in")

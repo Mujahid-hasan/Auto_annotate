@@ -26,9 +26,10 @@ from datetime import datetime, timezone
 from dashboard.format import parse_ts
 
 # The stage DAG in pipeline order (the plan's architecture line; the same
-# order the run page has always drawn).
+# order the run page has always drawn). ``merge`` was added after the plan by
+# the containment-merge stage; it sits with the other dedupe/refine stages.
 STAGE_ORDER = ("tile", "detect", "nms", "tighten", "verify", "find_all",
-               "track", "fuse")
+               "merge", "track", "fuse")
 
 # One plain-language sentence per stage: what it does to a frame, in the
 # owner's words (item 3: "tightening the box").
@@ -51,6 +52,9 @@ STAGE_INFO = {
     "find_all": ("Find all",
                  "Searches the whole frame with SAM3 for objects the detector "
                  "missed."),
+    "merge": ("Merge",
+              "Removes duplicate boxes that sit inside a larger box of the same "
+              "object (containment merge); the larger box wins."),
     "track": ("Track",
               "Propagates boxes between frames so an object found once keeps "
               "its identity."),
@@ -67,6 +71,7 @@ STAGE_VERB = {
     "tighten": "tightens each box",
     "verify": "verifies each box with the VLM",
     "find_all": "searches for missed objects",
+    "merge": "merges duplicate boxes",
     "track": "tracks objects between frames",
     "fuse": "fuses the result",
 }
@@ -432,3 +437,254 @@ def build_stage_view(*, stage_ms=None, frames=None, last_stages=None,
             row["title"] for row in missing) + ".") if missing else "",
         "purpose": purpose_line([row["name"] for row in stages]),
     }
+
+
+# --- Frame gallery ----------------------------------------------------------
+# A run's result images are its frames: the run store writes no image artifact
+# of its own, and the preview endpoint serves one bounded thumbnail per frame.
+# The gallery is therefore a model of the manifest, ordered and labelled here
+# so the page only creates buttons and images.
+
+def build_frame_gallery(frames, *, selected=None, servable=None) -> dict:
+    """Every frame of a run as one gallery item, in manifest order.
+
+    ``servable`` maps a frame to whether its image resolves (frame index entry
+    and file on disk); an unknown frame is assumed servable and the API always
+    passes the complete map. The selected frame is the requested one when it is
+    in the manifest, else the first frame. No frames is a sentence, not an
+    empty grid.
+    """
+    names = [name for name in frames or [] if isinstance(name, str) and name]
+    servable = servable if isinstance(servable, dict) else {}
+    items = [{
+        "frame": name,
+        "index": index + 1,
+        "label": f"Frame {index + 1}",
+        "servable": bool(servable.get(name, True)),
+        "selected": name == selected,
+    } for index, name in enumerate(names)]
+    if items and not any(item["selected"] for item in items):
+        items[0]["selected"] = True
+    missing = sum(1 for item in items if not item["servable"])
+    note = ""
+    if not items:
+        note = "This run records no frames, so there are no result images to show."
+    elif missing:
+        note = (f"{missing} of {len(items)} frames have no servable image; "
+                "their tile says so.")
+    return {
+        "count": len(items),
+        "items": items,
+        "note": note,
+        "selected": next((item["frame"] for item in items if item["selected"]), ""),
+    }
+
+
+# --- Stage strip ------------------------------------------------------------
+# One entry per stage, in pipeline order, with its one-line purpose and the
+# output it actually recorded for the selected frame. A stage with no record is
+# still listed (its absence is a fact); nothing is inferred from a later stage.
+
+def _counts_line(row: dict) -> str:
+    """The last frame's counts of one stage, as the strip prints them."""
+    parts = []
+    if row.get("in") and row["in"] != "—":
+        parts.append(f"{row['in']} in → {row.get('out') or '0'} out")
+    elif row.get("out") and row["out"] != "—":
+        parts.append(f"{row['out']} out")
+    if row.get("detail") and row["detail"] != "—":
+        parts.append(str(row["detail"]))
+    if row.get("ms") and row["ms"] != "—":
+        parts.append(str(row["ms"]))
+    return " · ".join(parts)
+
+
+def _plural(count: int, one: str, many: str) -> str:
+    return one if count == 1 else many
+
+
+def _class_label(name: str) -> str:
+    return str(name).replace("_", " ").capitalize()
+
+
+def build_stage_tabs(*, stage_ms=None, last_stages=None, frame="",
+                     tile_row=None, verify_rows=None,
+                     predictions=None) -> dict:
+    """The stage strip above the frame viewer: purpose, state and real output.
+
+    ``last_stages`` are the formatted per-stage rows of the run's last
+    prediction (``{"stage", "in", "out", "detail", "ms"}``), ``stage_ms`` the
+    summary's per-stage totals, ``tile_row`` the normalized tiles.jsonl row for
+    this frame, ``verify_rows`` its verify rows and ``predictions`` its final
+    boxes. Every line is built from those values only; a stage that recorded
+    nothing says so.
+    """
+    stage_ms = stage_ms if isinstance(stage_ms, dict) else {}
+    rows = [row for row in last_stages or []
+            if isinstance(row, dict) and isinstance(row.get("stage"), str)]
+    last_by_stage = {row["stage"]: row for row in rows}
+    # Every documented stage is listed, then any stage the run recorded that
+    # the docs do not know yet: the strip is the pipeline, not only the hits.
+    names = ordered_stages(list(STAGE_ORDER) + list(last_by_stage)
+                           + list(stage_ms))
+    tile_row = tile_row if isinstance(tile_row, dict) else None
+    verify_rows = [row for row in verify_rows or [] if isinstance(row, dict)]
+    predictions = predictions if isinstance(predictions, list) else None
+
+    stages = []
+    for name in names:
+        title, what = STAGE_INFO.get(
+            name, (name.replace("_", " ").capitalize(), ""))
+        row = last_by_stage.get(name)
+        milliseconds = _ms(stage_ms.get(name))
+        lines: list[str] = []
+        if milliseconds is not None:
+            lines.append("Time in this run: " + _time_text(milliseconds / 1000))
+        if row is not None:
+            counts = _counts_line(row)
+            if counts:
+                lines.append("Last frame: " + counts)
+        recorded = milliseconds is not None or row is not None
+        layers: list[str] = []
+        tab = ""
+        if name == "tile":
+            if tile_row is not None:
+                recorded = True
+                windows = tile_row.get("windows") or []
+                size = tile_row.get("image_size") or []
+                facts = []
+                if isinstance(size, list) and len(size) == 2:
+                    facts.append(f"{size[0]}×{size[1]} frame")
+                if isinstance(tile_row.get("tile_size"), int):
+                    facts.append(f"{tile_row['tile_size']} px tile")
+                overlap = tile_row.get("overlap")
+                if isinstance(overlap, (int, float)) and not isinstance(overlap, bool):
+                    facts.append(_pct_text(float(overlap)) + " overlap")
+                lines.append(
+                    f"{len(windows)} {_plural(len(windows), 'window', 'windows')} "
+                    "on this frame"
+                    + (" · " + " · ".join(facts) if facts else ""))
+                if windows:
+                    layers = ["tiling"]
+            elif recorded:
+                lines.append("No tiling row was recorded for this frame.")
+        elif name == "verify":
+            if verify_rows:
+                recorded = True
+                kept = sum(1 for entry in verify_rows
+                           if entry.get("decision") == "kept")
+                dropped = sum(1 for entry in verify_rows
+                              if entry.get("decision") == "dropped")
+                lines.append(
+                    f"{len(verify_rows)} "
+                    f"{_plural(len(verify_rows), 'box', 'boxes')} on this frame · "
+                    f"{kept} kept · {dropped} dropped")
+                layers = ["kept", "dropped"]
+                tab = "result"
+            elif recorded:
+                lines.append("No verify boxes were recorded for this frame.")
+        elif name == "fuse" and predictions is not None:
+            recorded = True
+            lines.append(f"{len(predictions)} final "
+                         f"{_plural(len(predictions), 'box', 'boxes')} on this frame")
+            layers = ["result"]
+            tab = "result"
+
+        if not recorded:
+            note = "No output was recorded for this stage in this run."
+        elif layers:
+            note = ("The recorded boxes are drawn on the image; the tab switches "
+                    "to the result view." if tab else
+                    "The recorded windows are drawn as a thin grey layer.")
+        else:
+            note = ("This stage records counts, not boxes, so there is no "
+                    "per-stage image; the numbers above are its output.")
+        stages.append({
+            "name": name,
+            "title": title,
+            "what": what or "This stage is not described in the pipeline docs.",
+            "state": "recorded" if recorded else "not recorded",
+            "state_label": "Recorded" if recorded else "Not recorded",
+            "lines": lines,
+            "note": note,
+            "layers": layers,
+            "tab": tab,
+        })
+
+    recorded_names = [row["name"] for row in stages
+                      if row["state"] == "recorded"]
+    return {
+        "frame": frame if isinstance(frame, str) else "",
+        "stages": stages,
+        "default": recorded_names[0] if recorded_names else (
+            stages[0]["name"] if stages else ""),
+        "order_text": stage_chain(names),
+    }
+
+
+# --- Scored result ----------------------------------------------------------
+# The experiment narrative leads with what the newest run actually scored, so
+# a template description is never mistaken for a result.
+
+def _number(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _fraction(value: object) -> float | None:
+    number = _number(value)
+    return number if number is not None and 0 <= number <= 1 else None
+
+
+def scored_result(results) -> dict:
+    """The scored numbers of one run's results.json, or an honest sentence.
+
+    Only the fields the scorer actually writes are read; every value is
+    formatted here so the page prints strings unchanged.
+    """
+    if not isinstance(results, dict):
+        return {"recorded": False, "lines": [],
+                "note": "This run has not been scored yet: no results.json was recorded."}
+    lines: list[str] = []
+    micro = results.get("micro") if isinstance(results.get("micro"), dict) else {}
+    f1 = _fraction(micro.get("f1"))
+    if f1 is not None:
+        line = "Micro-F1 " + _pct_text(f1)
+        precision = _fraction(micro.get("precision"))
+        recall = _fraction(micro.get("recall"))
+        if precision is not None and recall is not None:
+            line += (f" (precision {_pct_text(precision)}, "
+                     f"recall {_pct_text(recall)})")
+        lines.append(line)
+    mean_iou = _fraction(results.get("mean_iou"))
+    if mean_iou is not None:
+        lines.append("Mean IoU " + _pct_text(mean_iou))
+    tightness = results.get("tightness") if isinstance(
+        results.get("tightness"), dict) else {}
+    median = _number(tightness.get("median"))
+    in_range = _fraction(tightness.get("in_range_share"))
+    if median is not None or in_range is not None:
+        parts = []
+        if median is not None:
+            parts.append(f"median {median:.2f}")
+        if in_range is not None:
+            parts.append("in range " + _pct_text(in_range))
+        lines.append("Tightness: " + ", ".join(parts))
+    per_class = results.get("per_class") if isinstance(
+        results.get("per_class"), dict) else {}
+    for name, metrics in sorted(per_class.items()):
+        if not isinstance(metrics, dict):
+            continue
+        bits = []
+        for key in ("precision", "recall", "f1"):
+            value = _fraction(metrics.get(key))
+            if value is not None:
+                bits.append(f"{key} {_pct_text(value)}")
+        if bits:
+            lines.append(_class_label(name) + ": " + ", ".join(bits))
+    if not lines:
+        return {"recorded": False, "lines": [],
+                "note": "results.json records no scored numbers."}
+    return {"recorded": True, "lines": lines, "note": ""}

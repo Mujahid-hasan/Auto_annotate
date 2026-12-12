@@ -528,11 +528,11 @@ def check_fixture_states(browser, label, base):
             expect(page.locator(".tile-window")).to_have_count(0)
             expect(page.locator("#frame-summary")).to_contain_text(
                 "Ground truth: 4 objects")
-            expect(page.locator("#match-legend li")).to_have_count(8)
-            # One legend: colour = class, style = source/decision.
+            expect(page.locator("#match-legend li")).to_have_count(10)
+            # One legend: colour = outcome, style = source/decision.
             legend = page.locator("#match-legend").inner_text()
-            assert "Person" in legend and "Dashed: ground truth" in legend
-            assert "Dotted: discarded by verify" in legend
+            assert "Accurate" in legend and "Ground truth" in legend
+            assert "Verify dropped" in legend
             # The recorded panel is collapsed on load.
             assert page.eval_on_selector("#recorded-details", "el => el.open") is False
             expect(page.locator("#recorded-details .sidecar-row")).to_have_count(2)
@@ -572,14 +572,19 @@ def check_fixture_states(browser, label, base):
             page.locator(".overlay-toggle", has_text="Accurate"
                          ).locator("input").check()
 
-            # Thin outlines only: no filled box, a non-scaling 1.5 px stroke.
-            stroke = page.eval_on_selector(".match-box", """(el) => {
+            # Thin outlines only: no filled box, a non-scaling stroke of at
+            # most 1.6 px, and a distinct style per outcome.
+            strokes = page.eval_on_selector_all(".match-box", """els => els.map((el) => {
                 const cs = getComputedStyle(el);
-                return {fill: cs.fill, width: cs.strokeWidth,
-                        vector: cs.vectorEffect};
-            }""")
-            assert stroke == {"fill": "none", "width": "1.5px",
-                              "vector": "non-scaling-stroke"}, stroke
+                return {style: el.dataset.style, fill: cs.fill,
+                        width: cs.strokeWidth, vector: cs.vectorEffect,
+                        dash: cs.strokeDasharray};
+            })""")
+            for row in strokes:
+                assert row["fill"] == "none", row
+                assert row["vector"] == "non-scaling-stroke", row
+                assert float(row["width"].replace("px", "")) <= 1.6, row
+            assert len({row["style"] for row in strokes}) >= 3, strokes
             # The tiling grid is an explicit toggle, off by default and thin.
             tile_toggle = page.locator(".overlay-toggle", has_text="Tiling windows")
             assert tile_toggle.locator("input").is_checked() is False
@@ -652,7 +657,9 @@ def check_fixture_states(browser, label, base):
                 "not recorded")
             expect(page.locator("#sidecar-verify .sidecar-note")).to_contain_text(
                 "not recorded")
-            expect(page.locator("#stage-missing")).to_contain_text("Not recorded")
+            expect(page.locator("#stage-missing")).to_contain_text("not recorded")
+            expect(page.locator("#stage-missing-text")).to_contain_text(
+                "Not recorded")
             expect(page.locator("#stage-cards .stage-card")).to_have_count(1)
 
             data = measure(page)

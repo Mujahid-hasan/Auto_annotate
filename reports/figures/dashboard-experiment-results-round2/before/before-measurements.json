@@ -1,0 +1,158 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 2942,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "gallery": 0,
+  "stageTabs": 0,
+  "tabs": [
+   "Ground truth",
+   "Experiment result"
+  ],
+  "toggles": [
+   "Ground truth 34",
+   "Tiling windows 96"
+  ],
+  "boxes": 34,
+  "stats": "",
+  "summary": "Ground truth: 34 objects - Mixer 1, Person 32, Telehandler 1.",
+  "legend": 8,
+  "images": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "text": "experiment-run"
+   },
+   ".exp-purpose": {
+    "ratio": 6.93,
+    "text": "Pick a frame. Ground truth is the human boxes; the"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "text": "FRAME \n20260205_235023__2082487.jpg\n2025-12-11T04-"
+   },
+   ".exp-tabs button": {
+    "ratio": 17.85,
+    "text": "GROUND TRUTH"
+   },
+   ".overlay-toggle": {
+    "ratio": 16.34,
+    "text": "Ground truth\n34"
+   },
+   ".exp-frame-summary": {
+    "ratio": 16.34,
+    "text": "Ground truth: 34 objects - Mixer 1, Person 32, Tel"
+   },
+   ".exp-legend li": {
+    "ratio": 6.93,
+    "text": "Person"
+   },
+   ".sidecar-section h4": {
+    "ratio": 7.58,
+    "text": ""
+   },
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "text": ""
+   },
+   ".stage-what": {
+    "ratio": 17.85,
+    "text": "Cuts the frame into overlapping tiles so the detec"
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "text": "Time: 0 ms\nPer frame: 0 ms\nLast frame: 0 in \u2192 0 ou"
+   }
+  },
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "run_id": "20261211T183722Z__A4__pilot__5e6358",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-experiment-results-round2\\before\\before-run-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3872,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "gallery": 0,
+  "stageTabs": 0,
+  "tabs": [
+   "Ground truth",
+   "Experiment result"
+  ],
+  "toggles": [
+   "Ground truth 34",
+   "Tiling windows 96"
+  ],
+  "boxes": 34,
+  "stats": "",
+  "summary": "Ground truth: 34 objects - Mixer 1, Person 32, Telehandler 1.",
+  "legend": 8,
+  "images": 1,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "text": "experiment-run"
+   },
+   ".exp-purpose": {
+    "ratio": 6.93,
+    "text": "Pick a frame. Ground truth is the human boxes; the"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "text": "FRAME \n20260205_235023__2082487.jpg\n2025-12-11T04-"
+   },
+   ".exp-tabs button": {
+    "ratio": 17.85,
+    "text": "GROUND TRUTH"
+   },
+   ".overlay-toggle": {
+    "ratio": 16.34,
+    "text": "Ground truth\n34"
+   },
+   ".exp-frame-summary": {
+    "ratio": 16.34,
+    "text": "Ground truth: 34 objects - Mixer 1, Person 32, Tel"
+   },
+   ".exp-legend li": {
+    "ratio": 6.93,
+    "text": "Person"
+   },
+   ".sidecar-section h4": {
+    "ratio": 7.58,
+    "text": ""
+   },
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "text": ""
+   },
+   ".stage-what": {
+    "ratio": 17.85,
+    "text": "Cuts the frame into overlapping tiles so the detec"
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "text": "Time: 0 ms\nPer frame: 0 ms\nLast frame: 0 in \u2192 0 ou"
+   }
+  },
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "run_id": "20261211T183722Z__A4__pilot__5e6358",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-experiment-results-round2\\before\\before-run-narrow.png"
+ }
+]

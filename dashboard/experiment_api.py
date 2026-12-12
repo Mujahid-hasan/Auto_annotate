@@ -715,16 +715,44 @@ def api_experiment(key: str) -> dict:
     newest_id = group["runs"][0]["run_id"]
     newest = next(info for info in infos if info.run_id == newest_id)
     stages = _stage_view_for_run(newest)
+    # The actual result of the experiment's newest run, when it was scored:
+    # the narrative leads with it instead of only describing stages.
+    results = _read_json(newest.run_dir / "results.json")
     return {
         **group,
         "purpose": stages["purpose"],
         "stages": stages["stages"],
         "missing": stages["missing"],
         "missing_text": stages["missing_text"],
+        "result": experiment_view.scored_result(results),
         "narrative_run": {"run_id": newest_id,
                           "time": experiment_view.time_label(
                               newest.started_at)},
     }
+
+
+def _gallery_for_run(meta: dict) -> dict:
+    """Every manifest frame as a gallery item, with its image servability.
+
+    The frame index is read once for the whole manifest (it is the same
+    lookup ``_frame_image`` does per frame) and a frame is servable when its
+    entry is a real file. The model, its labels and its note are built by
+    ``experiment_view.build_frame_gallery``.
+    """
+    frames = meta.get("frames")
+    frames = frames if isinstance(frames, list) else []
+    index = _read_json(Path(FRAME_INDEX_PATH))
+    entries = index.get("frames") if isinstance(index, dict) else None
+    entries = entries if isinstance(entries, dict) else {}
+    servable = {}
+    for frame in frames:
+        if not isinstance(frame, str):
+            continue
+        entry = entries.get(frame)
+        servable[frame] = bool(isinstance(entry, str) and entry
+                              and Path(entry).is_file())
+    return experiment_view.build_frame_gallery(
+        frames, selected=frames[0] if frames else None, servable=servable)
 
 
 @router.get("/api/experiment/runs/{run_id}/stats")
@@ -801,19 +829,25 @@ async def api_run_stream(
 
 
 @router.get("/api/experiment/runs/{run_id}/preview/{frame:path}")
-def api_run_preview(run_id: str, frame: str, plain: bool = False) -> Response:
+def api_run_preview(run_id: str, frame: str, plain: bool = False,
+                    max_side: int = Query(
+                        PREVIEW_MAX_SIDE, alias="max", ge=64,
+                        le=PREVIEW_MAX_SIDE,
+                        description="thumbnail long side in pixels")) -> Response:
     """PNG of the frame with predicted boxes (solid) and gold boxes (dashed).
 
     ``plain=1`` serves the bare thumbnail: the frame viewer draws its own
     classified overlay in SVG, so a second box layer under it would double
     every box and show a legend that contradicts the page's one legend.
+    ``max`` bounds the thumbnail's long side (the gallery asks for small
+    thumbnails; the viewer keeps the default).
     """
     run_dir = _run_dir(run_id)
     image_path = _frame_path(frame, _run_meta(run_dir))
     predictions = [] if plain else _predictions_for_frame(run_dir, frame)
     gold = [] if plain else _gold_boxes(frame)
     try:
-        png = _preview_png(image_path, predictions, gold)
+        png = _preview_png(image_path, predictions, gold, max_side)
     except Image.DecompressionBombError as exc:
         # Not an OSError/ValueError: without this it would escape as a 500.
         raise HTTPException(
@@ -906,6 +940,19 @@ def api_run_outcomes(
         canvas_size=((canvas["width"], canvas["height"])
                      if canvas is not None else None),
         tile_row=tile_row)
+    # The stage strip above the image: the run's pipeline with each stage's
+    # real output for this frame (counts/timings always, boxes where recorded).
+    summary = _read_json(run_dir / experiment_store.SUMMARY_FILE)
+    summary = summary if isinstance(summary, dict) else None
+    last_prediction = experiment_store.last_jsonl_row(
+        run_dir / "predictions.jsonl")
+    view["stage_tabs"] = experiment_view.build_stage_tabs(
+        stage_ms=(summary or {}).get("stage_ms"),
+        last_stages=(_prediction_display(last_prediction) or {}).get("stages"),
+        frame=frame,
+        tile_row=tile_row,
+        verify_rows=verify_rows,
+        predictions=predictions)
     return view
 
 
@@ -1035,6 +1082,7 @@ def api_run(run_id: str) -> dict:
         "summary": summary,
         "results": results,
         "stages": stages,
+        "gallery": _gallery_for_run(meta),
         "display": {
             "config_sha": _short_sha(meta.get("config_sha256")),
             "git_sha": _short_sha(meta.get("git_sha")),
@@ -1165,16 +1213,16 @@ def _draw_legend(draw: ImageDraw.ImageDraw, classes: list[str]) -> None:
 
 
 def _render_preview(image_path: Path, predictions: list[dict],
-                    gold: list[dict]) -> bytes:
+                    gold: list[dict], max_side: int = PREVIEW_MAX_SIDE) -> bytes:
     """Draw both box sets on a bounded thumbnail and encode it as PNG."""
     with Image.open(image_path) as source:
         original = source.size
         # JPEGs decode at a reduced scale when the driver supports it, so a
         # 20 MP frame never becomes a 60 MB RGB copy just to be thumbnailed.
-        source.draft("RGB", (PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE))
+        source.draft("RGB", (max_side, max_side))
         image = source.convert("RGB")
-    if max(image.size) > PREVIEW_MAX_SIDE:
-        image.thumbnail((PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE),
+    if max(image.size) > max_side:
+        image.thumbnail((max_side, max_side),
                         Image.Resampling.LANCZOS)
     scale = (image.width / original[0], image.height / original[1])
     draw = ImageDraw.Draw(image)
@@ -1200,20 +1248,21 @@ def _render_preview(image_path: Path, predictions: list[dict],
 
 
 def _preview_png(image_path: Path, predictions: list[dict],
-                 gold: list[dict]) -> bytes:
-    """Render once per (frame, image mtime, overlay content), bounded FIFO."""
+                 gold: list[dict],
+                 max_side: int = PREVIEW_MAX_SIDE) -> bytes:
+    """Render once per (frame, image mtime, overlay content, size), bounded FIFO."""
     try:
         mtime = image_path.stat().st_mtime_ns
     except OSError:
         mtime = None
-    key = (str(image_path), mtime,
+    key = (str(image_path), mtime, max_side,
            json.dumps(predictions, sort_keys=True),
            json.dumps(gold, sort_keys=True))
     with _PREVIEW_LOCK:
         cached = _PREVIEW_CACHE.get(key)
     if cached is not None:
         return cached
-    png = _render_preview(image_path, predictions, gold)
+    png = _render_preview(image_path, predictions, gold, max_side)
     with _PREVIEW_LOCK:
         if len(_PREVIEW_CACHE) >= _PREVIEW_CACHE_LIMIT:
             _PREVIEW_CACHE.pop(next(iter(_PREVIEW_CACHE)))

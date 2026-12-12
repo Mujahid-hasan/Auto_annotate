@@ -167,7 +167,7 @@ def test_build_stage_view_keeps_only_recorded_stages_first():
     assert [row["name"] for row in built["stages"]] == [
         "tile", "detect", "verify"]
     assert [row["name"] for row in built["missing"]] == [
-        "nms", "tighten", "find_all", "track", "fuse"]
+        "nms", "tighten", "find_all", "merge", "track", "fuse"]
     verify = next(row for row in built["stages"] if row["name"] == "verify")
     assert "Time: 12.0 s" in verify["settings"]
     assert "Per frame: 2.0 s" in verify["settings"]
@@ -234,3 +234,151 @@ def test_time_text_units():
     assert view._time_text(7200) == "2.0 h"
     assert view._time_text(None) == ""
     assert view._time_text(-1) == ""
+
+
+# --- Frame gallery ----------------------------------------------------------
+
+def test_gallery_labels_every_manifest_frame_in_order():
+    gallery = view.build_frame_gallery(["a.jpg", "b.jpg", "c.jpg"],
+                                       selected="b.jpg")
+    assert gallery["count"] == 3
+    assert [item["label"] for item in gallery["items"]] == [
+        "Frame 1", "Frame 2", "Frame 3"]
+    assert [item["frame"] for item in gallery["items"]] == [
+        "a.jpg", "b.jpg", "c.jpg"]
+    assert [item["selected"] for item in gallery["items"]] == [
+        False, True, False]
+    assert gallery["selected"] == "b.jpg"
+    assert gallery["note"] == ""
+
+
+def test_gallery_selection_falls_back_to_the_first_frame():
+    gallery = view.build_frame_gallery(["a.jpg", "b.jpg"], selected="not-there")
+    assert gallery["items"][0]["selected"] is True
+    assert gallery["selected"] == "a.jpg"
+
+
+def test_gallery_marks_unservable_frames_and_counts_them():
+    gallery = view.build_frame_gallery(
+        ["a.jpg", "b.jpg", "c.jpg"], servable={"a.jpg": True, "b.jpg": False,
+                                              "c.jpg": True})
+    assert [item["servable"] for item in gallery["items"]] == [
+        True, False, True]
+    assert gallery["note"] == ("1 of 3 frames have no servable image; "
+                               "their tile says so.")
+
+
+def test_gallery_without_frames_is_a_sentence():
+    gallery = view.build_frame_gallery([])
+    assert gallery["count"] == 0 and gallery["items"] == []
+    assert "no result images" in gallery["note"]
+
+
+# --- Stage strip ------------------------------------------------------------
+
+def _strip():
+    return view.build_stage_tabs(
+        stage_ms={"detect": 1990440.391, "verify": 49170.279},
+        last_stages=[
+            {"stage": "detect", "in": "0", "out": "41",
+             "detail": "below_conf 0", "ms": "82 ms"},
+            {"stage": "verify", "in": "33", "out": "30",
+             "detail": "accepted 2", "ms": "21.5 s"},
+            {"stage": "fuse", "in": "30", "out": "30",
+             "detail": "merged 0", "ms": "0 ms"},
+        ],
+        frame="a.jpg",
+        tile_row={"frame": "a.jpg", "image_size": [640, 480],
+                  "tile_size": 320, "overlap": 0.2,
+                  "windows": [[0, 0, 320, 480], [320, 0, 320, 480]]},
+        verify_rows=[{"decision": "kept"}, {"decision": "dropped"}],
+        predictions=[{"box_xyxy": [0, 0, 1, 1]}] * 3)
+
+
+def test_stage_tabs_are_in_pipeline_order_and_name_every_purpose():
+    strip = _strip()
+    assert [stage["name"] for stage in strip["stages"]] == list(view.STAGE_ORDER)
+    assert all(stage["what"].strip() for stage in strip["stages"])
+    assert strip["order_text"].startswith("tile → detect → nms")
+    assert "merge" in strip["order_text"] and "fuse" in strip["order_text"]
+
+
+def test_stage_tabs_show_real_output_per_frame():
+    stages = {stage["name"]: stage for stage in _strip()["stages"]}
+    tile = stages["tile"]
+    assert tile["state"] == "recorded"
+    assert "2 windows on this frame · 640×480 frame · 320 px tile · 20% overlap" in tile["lines"]
+    assert tile["layers"] == ["tiling"]
+    detect = stages["detect"]
+    assert "Time in this run: 33.2 min" in detect["lines"]
+    assert "Last frame: 0 in → 41 out · below_conf 0 · 82 ms" in detect["lines"]
+    assert detect["layers"] == []
+    assert detect["tab"] == ""
+    verify = stages["verify"]
+    assert "2 boxes on this frame · 1 kept · 1 dropped" in verify["lines"]
+    assert verify["layers"] == ["kept", "dropped"] and verify["tab"] == "result"
+    fuse = stages["fuse"]
+    assert "3 final boxes on this frame" in fuse["lines"]
+    assert fuse["layers"] == ["result"] and fuse["tab"] == "result"
+    assert _strip()["default"] == "tile"
+
+
+def test_stage_tabs_not_recorded_is_explicit():
+    stages = {stage["name"]: stage for stage in _strip()["stages"]}
+    for name in ("nms", "tighten", "find_all", "merge", "track"):
+        stage = stages[name]
+        assert stage["state"] == "not recorded", name
+        assert stage["state_label"] == "Not recorded"
+        assert stage["note"] == ("No output was recorded for this stage in "
+                                 "this run.")
+
+
+def test_stage_tabs_counts_only_stage_says_no_image_exists():
+    stages = {stage["name"]: stage for stage in _strip()["stages"]}
+    assert "no per-stage image" in stages["detect"]["note"]
+    assert "drawn" in stages["verify"]["note"]
+
+
+def test_stage_tabs_without_any_record_defaults_to_the_first_documented_stage():
+    strip = view.build_stage_tabs()
+    assert strip["default"] == "tile"
+    assert all(stage["state"] == "not recorded" for stage in strip["stages"])
+
+
+def test_merge_is_a_documented_stage():
+    assert "merge" in view.STAGE_ORDER
+    assert view.STAGE_INFO["merge"][1].strip()
+    assert view.STAGE_VERB["merge"]
+
+
+# --- Scored result ----------------------------------------------------------
+
+def test_scored_result_formats_the_recorded_numbers():
+    result = view.scored_result({
+        "micro": {"f1": 0.84, "precision": 0.88, "recall": 0.8},
+        "mean_iou": 0.71,
+        "tightness": {"median": 1.02, "in_range_share": 0.93},
+        "per_class": {"person": {"precision": 0.9, "recall": 0.8, "f1": 0.85}},
+    })
+    assert result["recorded"] is True
+    assert result["note"] == ""
+    assert result["lines"][0] == "Micro-F1 84% (precision 88%, recall 80%)"
+    assert "Mean IoU 71%" in result["lines"]
+    assert "Tightness: median 1.02, in range 93%" in result["lines"]
+    assert "Person: precision 90%, recall 80%, f1 85%" in result["lines"]
+
+
+def test_scored_result_without_results_is_not_recorded():
+    result = view.scored_result(None)
+    assert result == {
+        "recorded": False, "lines": [],
+        "note": "This run has not been scored yet: no results.json was recorded."}
+
+
+def test_scored_result_ignores_corrupt_values():
+    result = view.scored_result({"micro": {"f1": "high"},
+                                 "mean_iou": -1, "tightness": {"median": True},
+                                 "per_class": {"person": {"precision": 2}}})
+    assert result["recorded"] is False
+    assert result["lines"] == []
+    assert result["note"] == "results.json records no scored numbers."
