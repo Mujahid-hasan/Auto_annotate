@@ -124,6 +124,26 @@ def test_truth_and_output_are_master_toggles():
     assert ".master-toggle" in CSS
 
 
+def test_zero_count_toggles_stay_in_the_row_disabled():
+    # A category with count 0 keeps its tick box, disabled, instead of
+    # disappearing (the owner asked where the boxes went).
+    assert "toggle.disabled" in RUN_JS
+    assert "disabled" in RUN_JS
+    assert "is-empty" in RUN_JS
+    assert ".overlay-toggle.is-empty" in CSS
+
+
+def test_full_detail_is_an_explicit_viewer_mode():
+    assert 'id="preview-full"' in RUN_JS
+    assert "full=1" in RUN_JS
+    assert "detailPending" in RUN_JS
+    assert 'id="preview-detail-state"' in RUN_JS
+    # Full detail never reaches the gallery: its tiles stay small.
+    assert "max=320" in RUN_JS
+    assert ".exp-detail-toggle" in CSS
+    assert ".exp-detail-state" in CSS
+
+
 def test_per_image_stats_are_rendered_from_the_server():
     assert 'id="frame-stats"' in RUN_JS
     assert "matchView.stats" in RUN_JS

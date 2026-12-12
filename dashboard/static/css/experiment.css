@@ -270,6 +270,9 @@
 .exp-preview-controls button { background: var(--raised); color: var(--text);
   border: 1px solid var(--edge); padding: 3px 8px; font: inherit; cursor: pointer; }
 .exp-preview-controls button:hover { background: var(--high); }
+.exp-detail-toggle { text-transform: none; letter-spacing: 0; }
+.exp-detail-state { color: var(--dim); }
+.exp-detail-state[data-tone="error"] { color: var(--rose); }
 /* Exactly two tabs: ground truth, and the experiment's result. */
 .exp-tabs { display: flex; gap: 4px; margin: 8px 0 6px;
   border-bottom: 1px solid var(--edge); }
@@ -283,6 +286,8 @@
   font-size: 11px; margin-bottom: 6px; }
 .overlay-toggle { display: inline-flex; align-items: center; gap: 3px;
   cursor: pointer; }
+.overlay-toggle.is-empty { color: var(--dim); opacity: .65; }
+.overlay-toggle.is-empty input { cursor: not-allowed; }
 .master-toggle { border: 1px solid var(--edge); padding: 1px 6px;
   font-weight: 600; }
 .master-toggle + .overlay-toggle { margin-left: 4px; }

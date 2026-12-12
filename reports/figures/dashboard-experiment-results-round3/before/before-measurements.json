@@ -1,0 +1,972 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 3340,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "galleryItems": 10,
+  "galleryImages": 10,
+  "gallerySelected": 1,
+  "galleryNote": "",
+  "stageTabs": 9,
+  "stageNames": [
+   "tile",
+   "detect",
+   "nms",
+   "tighten",
+   "verify",
+   "find_all",
+   "merge",
+   "track",
+   "fuse"
+  ],
+  "stageStates": [
+   "recorded",
+   "recorded",
+   "recorded",
+   "not recorded",
+   "recorded",
+   "recorded",
+   "recorded",
+   "not recorded",
+   "recorded"
+  ],
+  "stageSelected": "tile",
+  "stagePurpose": "Tile: Cuts the frame into overlapping tiles so the detector sees small objects at their real size.",
+  "stageOutput": "RECORDED OUTPUT\nRECORDED\nTime in this run: 0 ms\nLast frame: 0 in \u2192 0 out \u00b7 0 ms\n96 windows on this frame \u00b7 7571\u00d72619 frame \u00b7 640 px tile \u00b7 25% overlap\n\nThe recorded windows are drawn as a thin grey layer.",
+  "stageOutputState": "recorded",
+  "masters": [
+   {
+    "layer": "ground_truth",
+    "checked": true,
+    "text": "Ground truth\n34"
+   },
+   {
+    "layer": "output",
+    "checked": false,
+    "text": "Experiment output\n36"
+   }
+  ],
+  "toggles": [
+   "Ground truth\n34",
+   "Experiment output\n36",
+   "Tiling windows\n96"
+  ],
+  "tabs": [
+   "Ground truth",
+   "Experiment result"
+  ],
+  "tabSelected": "ground_truth",
+  "stats": [
+   {
+    "key": "correct",
+    "tone": "correct",
+    "count": "27",
+    "text": "27 Correct"
+   },
+   {
+    "key": "wrong",
+    "tone": "wrong",
+    "count": "3",
+    "text": "3 Wrong"
+   },
+   {
+    "key": "position",
+    "tone": "wrong",
+    "count": "1",
+    "text": "1 Wrong \u00b7 position"
+   },
+   {
+    "key": "extra",
+    "tone": "wrong",
+    "count": "2",
+    "text": "2 Wrong \u00b7 extra"
+   },
+   {
+    "key": "missed",
+    "tone": "wrong",
+    "count": "6",
+    "text": "6 Wrong \u00b7 missed"
+   }
+  ],
+  "statsNote": "",
+  "summary": "Ground truth: 34 objects - Mixer 1, Person 32, Telehandler 1.",
+  "legend": 10,
+  "tileWindows": 96,
+  "visibleTiles": 0,
+  "matchBoxes": 34,
+  "visibleBoxes": 34,
+  "boxStyles": [
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   }
+  ],
+  "recordedOpen": false,
+  "zoom": "100%",
+  "previewSrc": "http://127.0.0.1:8124/api/experiment/runs/20261211T183722Z__A4__pilot__5e6358/preview/20260205_235023__2082487.jpg?plain=1",
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".exp-purpose": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Pick a frame. Ground truth is the human boxes; the experimen"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260205_235023__2082487.jpg\n2025-12-11T04-33-57Z_164"
+   },
+   ".exp-tabs button": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "GROUND TRUTH"
+   },
+   ".overlay-toggle": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Ground truth\n34"
+   },
+   ".exp-frame-summary": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Ground truth: 34 objects - Mixer 1, Person 32, Telehandler 1"
+   },
+   ".exp-legend li": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "Accurate: matches a ground-truth object"
+   },
+   ".stage-what": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Cuts the frame into overlapping tiles so the detector sees s"
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Time: 0 ms\nPer frame: 0 ms\nLast frame: 0 in \u2192 0 out \u00b7 0 ms\nT"
+   },
+   ".stage-strip button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Tile\nRECORDED"
+   },
+   ".stage-purpose-line": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Tile: Cuts the frame into overlapping tiles so the detector "
+   },
+   ".stage-output-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "The recorded windows are drawn as a thin grey layer."
+   },
+   ".exp-gallery-label": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "10px",
+    "text": "Frame 1"
+   },
+   ".frame-stat": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "11px",
+    "text": "27 Correct"
+   },
+   ".sidecar-section h4": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   },
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   }
+  },
+  "state": "real-run",
+  "run_id": "20261211T183722Z__A4__pilot__5e6358",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "reports\\figures\\dashboard-experiment-results-round3\\before\\before-real-run-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 4655,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "galleryItems": 10,
+  "galleryImages": 10,
+  "gallerySelected": 1,
+  "galleryNote": "",
+  "stageTabs": 9,
+  "stageNames": [
+   "tile",
+   "detect",
+   "nms",
+   "tighten",
+   "verify",
+   "find_all",
+   "merge",
+   "track",
+   "fuse"
+  ],
+  "stageStates": [
+   "recorded",
+   "recorded",
+   "recorded",
+   "not recorded",
+   "recorded",
+   "recorded",
+   "recorded",
+   "not recorded",
+   "recorded"
+  ],
+  "stageSelected": "tile",
+  "stagePurpose": "Tile: Cuts the frame into overlapping tiles so the detector sees small objects at their real size.",
+  "stageOutput": "RECORDED OUTPUT\nRECORDED\nTime in this run: 0 ms\nLast frame: 0 in \u2192 0 out \u00b7 0 ms\n96 windows on this frame \u00b7 7571\u00d72619 frame \u00b7 640 px tile \u00b7 25% overlap\n\nThe recorded windows are drawn as a thin grey layer.",
+  "stageOutputState": "recorded",
+  "masters": [
+   {
+    "layer": "ground_truth",
+    "checked": true,
+    "text": "Ground truth\n34"
+   },
+   {
+    "layer": "output",
+    "checked": false,
+    "text": "Experiment output\n36"
+   }
+  ],
+  "toggles": [
+   "Ground truth\n34",
+   "Experiment output\n36",
+   "Tiling windows\n96"
+  ],
+  "tabs": [
+   "Ground truth",
+   "Experiment result"
+  ],
+  "tabSelected": "ground_truth",
+  "stats": [
+   {
+    "key": "correct",
+    "tone": "correct",
+    "count": "27",
+    "text": "27 Correct"
+   },
+   {
+    "key": "wrong",
+    "tone": "wrong",
+    "count": "3",
+    "text": "3 Wrong"
+   },
+   {
+    "key": "position",
+    "tone": "wrong",
+    "count": "1",
+    "text": "1 Wrong \u00b7 position"
+   },
+   {
+    "key": "extra",
+    "tone": "wrong",
+    "count": "2",
+    "text": "2 Wrong \u00b7 extra"
+   },
+   {
+    "key": "missed",
+    "tone": "wrong",
+    "count": "6",
+    "text": "6 Wrong \u00b7 missed"
+   }
+  ],
+  "statsNote": "",
+  "summary": "Ground truth: 34 objects - Mixer 1, Person 32, Telehandler 1.",
+  "legend": 10,
+  "tileWindows": 96,
+  "visibleTiles": 0,
+  "matchBoxes": 34,
+  "visibleBoxes": 34,
+  "boxStyles": [
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   },
+   {
+    "style": "gold",
+    "width": "1.5px",
+    "vector": "non-scaling-stroke",
+    "fill": "none",
+    "dash": "6px, 4px",
+    "stroke": "rgb(15, 23, 42)"
+   }
+  ],
+  "recordedOpen": false,
+  "zoom": "100%",
+  "previewSrc": "http://127.0.0.1:8124/api/experiment/runs/20261211T183722Z__A4__pilot__5e6358/preview/20260205_235023__2082487.jpg?plain=1",
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "experiment-run"
+   },
+   ".exp-purpose": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Pick a frame. Ground truth is the human boxes; the experimen"
+   },
+   ".exp-frame-pick": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "FRAME \n20260205_235023__2082487.jpg\n2025-12-11T04-33-57Z_164"
+   },
+   ".exp-tabs button": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "GROUND TRUTH"
+   },
+   ".overlay-toggle": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Ground truth\n34"
+   },
+   ".exp-frame-summary": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Ground truth: 34 objects - Mixer 1, Person 32, Telehandler 1"
+   },
+   ".exp-legend li": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "10px",
+    "text": "Accurate: matches a ground-truth object"
+   },
+   ".stage-what": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Cuts the frame into overlapping tiles so the detector sees s"
+   },
+   ".stage-settings": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Time: 0 ms\nPer frame: 0 ms\nLast frame: 0 in \u2192 0 out \u00b7 0 ms\nT"
+   },
+   ".stage-strip button": {
+    "ratio": 15.17,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "11px",
+    "text": "Tile\nRECORDED"
+   },
+   ".stage-purpose-line": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "12px",
+    "text": "Tile: Cuts the frame into overlapping tiles so the detector "
+   },
+   ".stage-output-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "The recorded windows are drawn as a thin grey layer."
+   },
+   ".exp-gallery-label": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "10px",
+    "text": "Frame 1"
+   },
+   ".frame-stat": {
+    "ratio": 5.02,
+    "color": "rgb(4, 120, 87)",
+    "fontSize": "11px",
+    "text": "27 Correct"
+   },
+   ".sidecar-section h4": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   },
+   ".sidecar-note": {
+    "ratio": 6.93,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   }
+  },
+  "state": "real-run",
+  "run_id": "20261211T183722Z__A4__pilot__5e6358",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "reports\\figures\\dashboard-experiment-results-round3\\before\\before-real-run-narrow.png"
+ }
+]

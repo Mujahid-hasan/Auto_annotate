@@ -477,3 +477,66 @@ def test_master_toggles_differ_per_tab():
         own = "ground_truth" if tab["value"] == "ground_truth" else "output"
         other = "output" if own == "ground_truth" else "ground_truth"
         assert masters[own] is True and masters[other] is False, tab
+
+
+# --- The stable overlay toggle model ----------------------------------------
+# The owner asked why the accurate / wrong / missed tick boxes were removed.
+# They were not removed on purpose: a category with count 0 had no toggle, and
+# the ground-truth tab had none at all. The model is now one stable set.
+
+TOGGLE_ORDER = ["accurate", "position", "class", "extra", "missed", "unjudged",
+                "kept", "dropped"]
+
+
+def test_every_layer_toggle_is_present_even_at_zero():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[], verify_rows=[],
+        gold=_gold_read([]), source_size=(10, 10), canvas_size=(10, 10))
+    for tab in view["tabs"]:
+        toggles = [entry for entry in tab["toggles"] if entry["value"] != "tiling"]
+        assert [entry["value"] for entry in toggles] == TOGGLE_ORDER, tab
+        for entry in toggles:
+            assert entry["count"] == 0, entry
+            assert entry["disabled"] is True, entry
+
+
+def test_missed_is_a_real_toggle_with_its_count():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[],
+        verify_rows=[], gold=_gold_read([("person", [0, 0, 10, 10])]),
+        source_size=(10, 10), canvas_size=(10, 10))
+    assert view["counts"]["missed"] == 1
+    for tab in view["tabs"]:
+        missed = next(entry for entry in tab["toggles"]
+                      if entry["value"] == "missed")
+        assert missed["count"] == 1
+        assert missed["disabled"] is False
+        assert missed["attr"] == "category"
+
+
+def test_both_tabs_offer_the_same_toggle_set():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg",
+        predictions=[entry([0, 0, 10, 10]), entry([900, 900, 950, 950])],
+        verify_rows=[verify([500, 500, 550, 550])],
+        gold=_gold_read([("person", [0, 0, 10, 10])]),
+        source_size=(1000, 1000), canvas_size=(1000, 1000),
+        tile_row={"frame": "f.jpg", "image_size": [1000, 1000],
+                  "tile_size": 500, "overlap": 0.2,
+                  "windows": [[0, 0, 500, 500]]})
+    first, second = view["tabs"]
+    assert first["toggles"] == second["toggles"]
+    values = [entry["value"] for entry in first["toggles"]]
+    assert values[-1] == "tiling" and "missed" in values
+
+
+def test_a_toggle_is_enabled_exactly_when_its_layer_has_boxes():
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg",
+        predictions=[entry([0, 0, 10, 10])], verify_rows=[],
+        gold=_gold_read([("person", [0, 0, 10, 10])]),
+        source_size=(10, 10), canvas_size=(10, 10))
+    toggles = {entry["value"]: entry for entry in view["tabs"][1]["toggles"]}
+    assert toggles["accurate"]["disabled"] is False
+    assert toggles["position"]["disabled"] is True
+    assert toggles["kept"]["disabled"] is True

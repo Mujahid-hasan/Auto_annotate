@@ -69,6 +69,11 @@
   let viewerTab = "ground_truth";
   const hiddenLayers = {};
   const seenLayers = {};
+  // Full detail: the viewer asks the preview endpoint for the recorded frame
+  // itself (native resolution) instead of the 1600 px thumbnail. Off by
+  // default; the gallery is unaffected and keeps its small thumbnails.
+  let fullDetail = false;
+  let detailPending = false;
   // Master layer switches are per tab (the tab's own layer starts on, the
   // other off, so truth and output are separate by default and comparable
   // when both are on). Key: "<tab>:<layer>".
@@ -545,6 +550,69 @@
     else image.addEventListener("load", callback, { once: true });
   }
 
+  // --- Full detail mode ------------------------------------------------------
+  // The viewer can ask the preview endpoint for the recorded frame itself
+  // (native resolution, original encoding) instead of the 1600 px thumbnail.
+  // The URL is the same endpoint with the `full=1` flag; the gallery never
+  // uses it, so its tiles stay small. The overlay is SVG in the frame's own
+  // coordinate space, so it aligns at either resolution.
+
+  function detailUrl(url) {
+    return url && fullDetail ? url + "&full=1" : url;
+  }
+
+  function previewUrl(frame) {
+    return base + "/preview/" + encodeURIComponent(frame) + "?plain=1";
+  }
+
+  function setDetailState(text, tone) {
+    const el = document.getElementById("preview-detail-state");
+    if (!el) return;
+    el.textContent = text || "";
+    el.hidden = !text;
+    if (tone) el.dataset.tone = tone;
+    else delete el.dataset.tone;
+  }
+
+  function setFullDetail(on) {
+    fullDetail = on;
+    const toggle = document.getElementById("preview-full");
+    if (toggle && toggle.checked !== on) toggle.checked = on;
+    const image = document.getElementById("preview-image");
+    if (!image || image.hidden || !selectedFrame) {
+      setDetailState("");
+      return;
+    }
+    detailPending = on;
+    setDetailState(on ? "Loading full detail…" : "");
+    image.src = detailUrl(previewUrl(selectedFrame));
+  }
+
+  function wireDetailMode() {
+    const toggle = document.getElementById("preview-full");
+    if (toggle) {
+      toggle.addEventListener("change", () => setFullDetail(toggle.checked));
+    }
+    const image = document.getElementById("preview-image");
+    if (!image) return;
+    // Loading/too-large honesty: say the original is being decoded, and fall
+    // back to the thumbnail (with a sentence) if it cannot be shown.
+    image.addEventListener("load", () => {
+      if (!detailPending) return;
+      detailPending = false;
+      setDetailState("");
+    });
+    image.addEventListener("error", () => {
+      if (!detailPending) return;
+      detailPending = false;
+      fullDetail = false;
+      if (toggle) toggle.checked = false;
+      setDetailState("Full detail could not be loaded; showing the thumbnail.",
+        "error");
+      image.src = previewUrl(selectedFrame);
+    });
+  }
+
   function wireViewport() {
     const viewport = document.getElementById("preview-viewport");
     if (!viewport || viewport.dataset.wired === "1") return;
@@ -607,6 +675,11 @@
       '<button type="button" id="preview-fit">Fit to window</button>' +
       '<button type="button" id="preview-actual">100%</button>' +
       '<span class="num" id="preview-zoom">100%</span>' +
+      '<label class="exp-check exp-detail-toggle"><input type="checkbox" ' +
+      'id="preview-full"> Full detail <span class="muted num" ' +
+      'id="preview-full-size"></span></label>' +
+      '<span class="exp-detail-state" id="preview-detail-state" ' +
+      'role="status" aria-live="polite" hidden></span>' +
       '<span class="muted">scroll to zoom · drag to pan</span></div>' +
       '<p class="sidecar-note" id="frame-image-note" hidden></p>' +
       '<div class="exp-tabs" id="preview-tabs" role="tablist" ' +
@@ -668,7 +741,9 @@
     markGallerySelected(frame);
     const image = document.getElementById("preview-image");
     if (image) {
-      image.src = base + "/preview/" + encodeURIComponent(frame) + "?plain=1";
+      detailPending = fullDetail;
+      if (fullDetail) setDetailState("Loading full detail…");
+      image.src = detailUrl(previewUrl(frame));
       image.alt = "Preview of " + frame;
       whenImageReady(fitView);
     }
@@ -705,6 +780,9 @@
       galleryHtml(detail.gallery) +
       previewHtml(selected);
     selectedFrame = selected;
+    // The server gallery model always marks the first frame; a rebuild during
+    // a live refresh must not steal the selection the owner made.
+    markGallerySelected(selected);
     actualSize();
     wireViewport();
     whenImageReady(fitView);
@@ -715,6 +793,7 @@
     document.getElementById("preview-fit").addEventListener("click", fitView);
     document.getElementById("preview-actual").addEventListener(
       "click", actualSize);
+    wireDetailMode();
     const select = document.getElementById("frame-select");
     if (select) {
       select.addEventListener("change", () => selectFrame(select.value));
@@ -868,9 +947,12 @@
       "</span></label>").join("");
     host.innerHTML = masters + (tab.toggles || []).map((toggle) => {
       const checked = !hiddenLayers[toggle.attr + ":" + toggle.value];
-      return '<label class="overlay-toggle" data-attr="' + esc(toggle.attr) +
-        '" data-value="' + esc(toggle.value) + '"><input type="checkbox"' +
-        (checked ? " checked" : "") + "> " + esc(toggle.label) +
+      const disabled = Boolean(toggle.disabled);
+      return '<label class="overlay-toggle' + (disabled ? " is-empty" : "") +
+        '" data-attr="' + esc(toggle.attr) + '" data-value="' +
+        esc(toggle.value) + '"><input type="checkbox"' +
+        (checked ? " checked" : "") + (disabled ? " disabled" : "") + "> " +
+        esc(toggle.label) +
         ' <span class="num">' + esc(String(toggle.count)) + "</span></label>";
     }).join("");
     host.querySelectorAll("input").forEach((input) => {
@@ -1060,15 +1142,31 @@
       if (view.image.servable) {
         image.hidden = false;
         image.alt = "Preview of " + view.frame;
-        if (view.image.url && image.getAttribute("src") !== view.image.url) {
-          image.src = view.image.url;
+        const url = detailUrl(view.image.url || previewUrl(view.frame));
+        if (url && image.getAttribute("src") !== url) {
+          image.src = url;
         }
       } else {
         // No servable image: say so (the note below does) instead of showing
         // a broken image, and keep the overlay on the recorded frame size.
         image.hidden = true;
         image.removeAttribute("src");
+        detailPending = false;
+        setDetailState("");
       }
+    }
+    // Full detail is only offered for a servable frame; its size hint is the
+    // recorded frame size (never an estimate).
+    const detailToggle = document.getElementById("preview-full");
+    if (detailToggle) {
+      detailToggle.disabled = !view.image.servable;
+      detailToggle.checked = fullDetail;
+    }
+    const detailSize = document.getElementById("preview-full-size");
+    if (detailSize) {
+      detailSize.textContent = matchView && matchView.canvas
+        ? "(" + matchView.canvas.width + "×" + matchView.canvas.height + " px)"
+        : "";
     }
     renderMatch();
     renderStageStrip();

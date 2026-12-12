@@ -713,6 +713,66 @@ def test_preview_decompression_bomb_is_a_clean_http_error(run, monkeypatch):
     assert "large" in response.json()["detail"]
 
 
+# --- Full detail: the recorded frame itself ---------------------------------
+
+
+def test_full_detail_serves_the_recorded_frame_unmodified(run):
+    image = run.gold / "frame.png"
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}?plain=1&full=1")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    # Byte for byte: no downscale, no re-encode, no cache copy.
+    assert response.content == image.read_bytes()
+    assert response.headers["content-length"] == str(image.stat().st_size)
+
+
+def test_full_detail_media_type_follows_the_frame_file(run):
+    jpeg = run.gold / "frame.jpg"
+    Image.new("RGB", IMAGE_SIZE, "white").save(jpeg, format="JPEG")
+    index = json.loads((run.gold / "frame_index.json").read_text())
+    index["frames"][FRAME] = str(jpeg)
+    (run.gold / "frame_index.json").write_text(json.dumps(index))
+
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}?plain=1&full=1")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/jpeg"
+    assert response.content == jpeg.read_bytes()
+
+
+def test_full_detail_requires_plain(run):
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}?full=1")
+    assert response.status_code == 400
+    assert "plain=1" in response.json()["detail"]
+
+
+def test_full_detail_refuses_max(run):
+    response = client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{FRAME}?plain=1&full=1&max=320")
+    assert response.status_code == 400
+    assert "max" in response.json()["detail"]
+
+
+def test_full_detail_unknown_frame_is_not_found(run):
+    assert client.get(
+        f"/api/experiment/runs/{RUN_ID}/preview/{OTHER_FRAME}?plain=1&full=1"
+    ).status_code == 404
+
+
+def test_image_media_type_reads_the_suffix():
+    assert experiment_api._image_media_type(
+        experiment_api.Path("a.JPG")) == "image/jpeg"
+    assert experiment_api._image_media_type(
+        experiment_api.Path("a.jpeg")) == "image/jpeg"
+    assert experiment_api._image_media_type(
+        experiment_api.Path("a.png")) == "image/png"
+    assert experiment_api._image_media_type(
+        experiment_api.Path("a.unknown")) == "application/octet-stream"
+
+
 def test_compare_joins_scored_results_per_arm(run):
     response = client.get("/api/experiment/compare")
     assert response.status_code == 200

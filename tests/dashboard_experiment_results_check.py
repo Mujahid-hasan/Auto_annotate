@@ -67,7 +67,7 @@ CONTRAST_SELECTORS = [
     ".overlay-toggle", ".exp-frame-summary", ".exp-legend li",
     ".stage-what", ".stage-settings", ".stage-strip button",
     ".stage-purpose-line", ".stage-output-note", ".exp-gallery-label",
-    ".frame-stat", ".sidecar-section h4", ".sidecar-note",
+    ".frame-stat", ".sidecar-section h4", ".sidecar-note", ".exp-detail-toggle",
 ]
 
 
@@ -99,7 +99,9 @@ def _write_run(root):
     index = {}
     for frame in FRAMES:
         image = gold / (frame + ".png")
-        Image.new("RGB", (320, 240), "white").save(image)
+        # Bigger than the 1600 px thumbnail cap, so the Full detail mode is
+        # provably a different resolution (not just a different URL).
+        Image.new("RGB", (3200, 2400), "white").save(image)
         index[frame] = str(image)
     (gold / "frame_index.json").write_text(
         json.dumps({"schema": 1, "frames": index}), encoding="utf-8")
@@ -186,8 +188,8 @@ def _write_run(root):
             "stages": stages,
         })
     _append(run_dir / "tiles.jsonl", {
-        "frame": FRAME, "image_size": [320, 240], "tile_size": 160,
-        "overlap": 0.2, "windows": [[0, 0, 160, 120], [160, 0, 160, 120]]})
+        "frame": FRAME, "image_size": [3200, 2400], "tile_size": 1600,
+        "overlap": 0.2, "windows": [[0, 0, 1600, 1200], [1600, 0, 1600, 1200]]})
     _append(
         run_dir / "verify_boxes.jsonl",
         {"frame": FRAME, "class": "person", "box_xyxy": [150, 150, 180, 180],
@@ -302,6 +304,33 @@ MEASURE_JS = """
     })),
     toggles: [...document.querySelectorAll(".overlay-toggle")]
       .map((el) => el.innerText.trim()),
+    toggleRows: [...document.querySelectorAll(".overlay-toggle")].map((el) => {
+      const input = el.querySelector("input");
+      return {value: el.dataset.value || "", attr: el.dataset.attr || "",
+              master: el.dataset.master || "", disabled: input.disabled,
+              checked: input.checked, text: el.innerText.trim()};
+    }),
+    fullDetail: (() => {
+      const el = document.getElementById("preview-full");
+      return el ? {checked: el.checked, disabled: el.disabled} : null;
+    })(),
+    fullSize: inner("#preview-full-size"),
+    detailState: inner("#preview-detail-state"),
+    detailStateHidden: (document.getElementById("preview-detail-state") || {}).hidden,
+    previewNatural: (() => {
+      const el = document.getElementById("preview-image");
+      return el ? {width: el.naturalWidth, height: el.naturalHeight} : null;
+    })(),
+    galleryNatural: [...document.querySelectorAll("#frame-gallery img")]
+      .map((el) => el.naturalWidth),
+    visibleByCategory: (() => {
+      const out = {};
+      document.querySelectorAll(".match-box:not(.is-hidden)").forEach((el) => {
+        const key = el.dataset.category || ("decision:" + (el.dataset.decision || ""));
+        out[key] = (out[key] || 0) + 1;
+      });
+      return out;
+    })(),
     tabs: [...document.querySelectorAll("#preview-tabs button")]
       .map((el) => el.textContent.trim()),
     tabSelected: (document.querySelector(
@@ -398,6 +427,25 @@ def shot(page, label, name):
 
 # --- Real page ---------------------------------------------------------------
 
+def _preview_cost(base, run_id, frame):
+    """Bytes and wall time of the thumbnail vs the full-detail frame."""
+    import urllib.parse
+    import urllib.request
+
+    url = (base + "/api/experiment/runs/" + run_id + "/preview/"
+           + urllib.parse.quote(frame))
+    out = {}
+    for name, suffix in (("thumbnail", "?plain=1"), ("full", "?plain=1&full=1")):
+        start = time.perf_counter()
+        with urllib.request.urlopen(url + suffix, timeout=120) as response:
+            payload = response.read()
+            media = response.headers.get("content-type", "")
+        out[name] = {"bytes": len(payload),
+                     "ms": round((time.perf_counter() - start) * 1000, 1),
+                     "content_type": media}
+    return out
+
+
 def capture_real(browser, label, base, expect_results):
     import urllib.request
 
@@ -408,6 +456,11 @@ def capture_real(browser, label, base, expect_results):
         print("[%s] real: no experiment on this server - skipped" % label)
         return []
     run_id = groups[0]["runs"][0]["run_id"]
+    with urllib.request.urlopen(base + "/api/experiment/runs/" + run_id,
+                                timeout=30) as response:
+        run_detail = json.load(response)
+    frames = (run_detail.get("run") or {}).get("frames") or []
+    cost = _preview_cost(base, run_id, frames[0]) if frames else {}
     results = []
     for viewport, (width, height) in VIEWPORTS.items():
         context, page = new_page(browser, width, height)
@@ -419,21 +472,53 @@ def capture_real(browser, label, base, expect_results):
                 "() => document.getElementById('frame-summary').textContent.length > 0")
             page.wait_for_selector("#stage-strip button")
             page.wait_for_timeout(500)
+            # Full detail: the viewer swaps the 1600 px thumbnail for the
+            # recorded frame; the overlay's viewBox is the frame's real size,
+            # so it must equal the full image's natural width.
+            page.wait_for_function(
+                "() => { const img = document.getElementById('preview-image');"
+                " return img && img.complete && img.naturalWidth > 0; }")
+            thumb_width = page.eval_on_selector(
+                "#preview-image", "el => el.naturalWidth")
+            page.check("#preview-full")
+            page.wait_for_function(
+                "(thumb) => document.getElementById('preview-image')"
+                ".naturalWidth > thumb", arg=thumb_width)
+            full_width = page.eval_on_selector(
+                "#preview-image", "el => el.naturalWidth")
+            viewbox = page.eval_on_selector(
+                "#sidecar-overlay", "el => el.getAttribute('viewBox')")
+            page.wait_for_function(
+                "() => document.getElementById('preview-detail-state').hidden")
+            page.uncheck("#preview-full")
+            page.wait_for_function(
+                "(thumb) => document.getElementById('preview-image')"
+                ".naturalWidth === thumb", arg=thumb_width)
             detail = measure(page)
             detail.update({"state": "real-run", "run_id": run_id,
                            "viewport": viewport, "width": width,
                            "height": height,
+                           "thumbnail_width": thumb_width,
+                           "full_width": full_width,
+                           "overlay_viewbox": viewbox,
+                           "preview_cost": cost,
                            "screenshot": shot(page, label,
                                               f"{label}-real-run-{viewport}.png")})
             results.append(detail)
             print("[%s/real-run/%s] overflow=%s w=%s/%s h=%s gallery=%s/%s "
-                  "stageTabs=%s masters=%s stats=%s banned=%s"
+                  "stageTabs=%s masters=%s toggles=%s stats=%s "
+                  "thumb=%s full=%s cost=%s banned=%s"
                   % (label, viewport, detail["overflow"], detail["scrollWidth"],
                      detail["clientWidth"], detail["bodyHeight"],
                      detail["galleryImages"], detail["galleryItems"],
                      detail["stageTabs"],
                      [m["layer"] for m in detail["masters"]],
+                     len([row for row in detail["toggleRows"]
+                          if not row["master"]]),
                      [(s["key"], s["count"]) for s in detail["stats"]],
+                     thumb_width, full_width,
+                     {name: (value["bytes"], value["ms"])
+                      for name, value in cost.items()},
                      detail["banned"]))
             if expect_results:
                 assert_common(detail, f"{label}/real-run/{viewport}")
@@ -447,6 +532,20 @@ def capture_real(browser, label, base, expect_results):
                 assert {m["layer"] for m in detail["masters"]} == {
                     "ground_truth", "output"}
                 assert detail["recordedOpen"] is False
+                # Every layer has a stable tick box, Missed included, even in
+                # the ground-truth tab that starts active.
+                layers = {row["value"] for row in detail["toggleRows"]
+                          if not row["master"]}
+                for name in ("accurate", "position", "class", "extra",
+                             "missed", "unjudged", "kept", "dropped"):
+                    assert name in layers, (name, sorted(layers))
+                # Full detail is the original frame, and the overlay is drawn
+                # in that same coordinate space.
+                assert full_width > thumb_width, (thumb_width, full_width)
+                assert int(viewbox.split()[2]) == full_width, (viewbox, full_width)
+                # The gallery stays on small thumbnails.
+                loaded = [width for width in detail["galleryNatural"] if width]
+                assert loaded and max(loaded) <= 320, detail["galleryNatural"]
         finally:
             context.close()
     return results
@@ -515,6 +614,13 @@ def check_fixture_states(browser, label, base):
             page.locator("#frame-gallery .exp-gallery-item").first.click()
             page.wait_for_function(
                 "() => document.getElementById('frame-summary').textContent.length > 0")
+            # The gallery stays on small thumbnails (max=320): never full size.
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(300)
+            gallery_widths = page.eval_on_selector_all(
+                "#frame-gallery img", "els => els.map((el) => el.naturalWidth)")
+            loaded_widths = [value for value in gallery_widths if value]
+            assert loaded_widths and max(loaded_widths) <= 320, gallery_widths
 
             # --- Stage strip: pipeline order, purpose, real output ----------
             names = page.locator("#stage-strip button").evaluate_all(
@@ -637,18 +743,112 @@ def check_fixture_states(browser, label, base):
             assert float(tile_style["opacity"]) < 1
             assert tile_style["vector"] == "non-scaling-stroke"
 
+            # --- Stable toggles: every layer present, in both tabs -----------
+            def layer_rows():
+                return page.eval_on_selector_all(
+                    ".overlay-toggle:not(.master-toggle)",
+                    "els => els.map((el) => ({value: el.dataset.value, "
+                    "attr: el.dataset.attr, "
+                    "disabled: el.querySelector('input').disabled, "
+                    "checked: el.querySelector('input').checked, "
+                    "count: el.querySelector('.num').textContent}))")
+
+            result_rows = layer_rows()
+            by_value = {row["value"]: row for row in result_rows}
+            for name in ("accurate", "position", "class", "extra", "missed",
+                         "unjudged", "kept", "dropped", "tiling"):
+                assert name in by_value, (name, sorted(by_value))
+            # A zero-count layer keeps its tick box, disabled with its 0.
+            assert by_value["unjudged"]["disabled"] is True
+            assert by_value["unjudged"]["count"] == "0"
+            assert by_value["missed"]["disabled"] is False
+            assert by_value["missed"]["count"] == "1"
+
+            page.click("#preview-tabs button[data-tab='ground_truth']")
+            gt_rows = layer_rows()
+            assert [(row["value"], row["count"], row["disabled"])
+                    for row in gt_rows] == [
+                (row["value"], row["count"], row["disabled"])
+                for row in result_rows], (gt_rows, result_rows)
+            page.click("#preview-tabs button[data-tab='result']")
+
+            # --- Every toggle hides exactly its layer ------------------------
+            for name in ("accurate", "position", "class", "extra", "missed"):
+                toggle = page.locator(
+                    ".overlay-toggle[data-value='" + name + "'] input")
+                selector = (".match-box[data-category='" + name
+                            + "']:not(.is-hidden)")
+                before = page.locator(selector).count()
+                assert before >= 1, name
+                toggle.uncheck()
+                assert page.locator(selector).count() == 0, name
+                toggle.check()
+                assert page.locator(selector).count() == before, name
+            for name in ("kept", "dropped"):
+                toggle = page.locator(
+                    ".overlay-toggle[data-value='" + name + "'] input")
+                selector = (".match-box[data-decision='" + name
+                            + "']:not(.is-hidden)")
+                before = page.locator(selector).count()
+                assert before >= 1, name
+                toggle.uncheck()
+                assert page.locator(selector).count() == 0, name
+                toggle.check()
+                assert page.locator(selector).count() == before, name
+
+            # --- A frame with no boxes: the same tick boxes, all disabled ----
+            page.locator("#frame-gallery .exp-gallery-item").nth(1).click()
+            page.wait_for_function(
+                "() => (document.getElementById('frame-summary').textContent"
+                " || '').includes('you proposed 0')")
+            empty_rows = layer_rows()
+            assert [row["value"] for row in empty_rows] == [
+                "accurate", "position", "class", "extra", "missed",
+                "unjudged", "kept", "dropped"], empty_rows
+            assert all(row["disabled"] and row["count"] == "0"
+                       for row in empty_rows), empty_rows
+            page.locator("#frame-gallery .exp-gallery-item").first.click()
+            page.wait_for_function(
+                "() => (document.getElementById('frame-summary').textContent"
+                " || '').includes('you proposed 4')")
+
+            # --- Full detail: native resolution, not a bigger thumbnail ------
+            page.wait_for_function(
+                "() => { const img = document.getElementById('preview-image');"
+                " return img.complete && img.naturalWidth === 1600; }")
+            assert page.locator("#preview-full").is_checked() is False
+            assert "3200×2400" in page.inner_text("#preview-full-size")
+            page.check("#preview-full")
+            page.wait_for_function(
+                "() => document.getElementById('preview-image').naturalWidth === 3200")
+            page.wait_for_function(
+                "() => document.getElementById('preview-detail-state').hidden")
+            full_viewbox = page.eval_on_selector(
+                "#sidecar-overlay", "el => el.getAttribute('viewBox')")
+            assert full_viewbox.split()[2] == "3200", full_viewbox
+            full_natural = page.eval_on_selector(
+                "#preview-image", "el => el.naturalWidth")
+            page.uncheck("#preview-full")
+            page.wait_for_function(
+                "() => document.getElementById('preview-image').naturalWidth === 1600")
+
             # --- The recorded panel is still collapsed -----------------------
             assert page.eval_on_selector("#recorded-details", "el => el.open") is False
 
             data = measure(page)
             data.update({"state": "fixture-run", "viewport": viewport,
+                         "full_detail": {"thumbnail_width": 1600,
+                                         "full_width": full_natural,
+                                         "overlay_viewbox": full_viewbox},
                          "screenshot": shot(page, label,
                                             f"{label}-state-run-{viewport}.png")})
             results.append(data)
             assert_common(data, f"{label}/fixture-run/{viewport}")
             print("[%s/fixture/%s] OK: 10-image gallery, stage tabs with "
-                  "purpose + real output, master toggles, per-outcome styles, "
-                  "correct/wrong stats, two tabs, tiling toggle" % (label, viewport))
+                  "purpose + real output, master toggles, stable per-layer "
+                  "toggles (Missed included), full detail %s -> %s px, "
+                  "per-outcome styles, correct/wrong stats, two tabs, "
+                  "tiling toggle" % (label, viewport, 1600, full_natural))
         finally:
             context.close()
     return results
@@ -668,8 +868,14 @@ def main():
                         help="only capture the live page (no fixture server)")
     parser.add_argument("--fixture-only", action="store_true",
                         help="only run the controlled fixture states")
+    parser.add_argument("--out", default=None,
+                        help="evidence folder (default: the round-2 folder; "
+                             "pass a new folder instead of overwriting it)")
     args = parser.parse_args()
     BASE = args.base.rstrip("/")
+    global OUT
+    if args.out:
+        OUT = Path(args.out)
     OUT.mkdir(parents=True, exist_ok=True)
     results = []
     with sync_playwright() as p:

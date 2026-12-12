@@ -550,9 +550,10 @@ def _rect(box, source_size, canvas_size) -> dict | None:
     return map_box(box, source_size, canvas_size)
 
 
-def _toggle(value: str, label: str, count: int, attr: str) -> dict:
+def _toggle(value: str, label: str, count: int, attr: str,
+            *, disabled: bool = False) -> dict:
     return {"value": value, "label": label, "count": count, "attr": attr,
-            "checked": True}
+            "checked": True, "disabled": disabled}
 
 
 def _master(value: str, label: str, count: int, checked: bool) -> dict:
@@ -697,14 +698,23 @@ def build_match_view(*, run_id: str, frame: str, predictions: list[dict],
         _master("ground_truth", "Ground truth", len(ground_truth), False),
         _master("output", "Experiment output", len(result), True),
     ]
-    gt_toggles: list[dict] = []
-    result_toggles = [_toggle(name, label, counts.get(name, 0), "category")
-                      for name, label in MATCH_CATEGORIES
-                      if counts.get(name)]
+    # One stable toggle set for the output layer: every outcome category and
+    # both checker decisions, each with its real count. A zero-count layer
+    # keeps its toggle (disabled) instead of vanishing from the row, so the
+    # owner's tick boxes no longer move between frames. Both tabs show the
+    # same set because these toggles filter the output layer, which either tab
+    # can display through its output master; only the masters are per tab.
+    layer_toggles = [
+        _toggle(name, label, counts.get(name, 0), "category",
+                disabled=not counts.get(name))
+        for name, label in MATCH_CATEGORIES
+    ]
     for decision in ("kept", "dropped"):
-        if counts[decision]:
-            result_toggles.append(_toggle(
-                decision, "Verify " + decision, counts[decision], "decision"))
+        layer_toggles.append(_toggle(
+            decision, "Verify " + decision, counts[decision], "decision",
+            disabled=not counts[decision]))
+    gt_toggles = [dict(toggle) for toggle in layer_toggles]
+    result_toggles = [dict(toggle) for toggle in layer_toggles]
     # The tiling windows: a real layer, off by default (owner round 2 item 7:
     # the slicing grid confuses; now it can be switched on when wanted).
     tiling = []

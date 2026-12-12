@@ -54,7 +54,9 @@ absent from ``compare``.
 Preview: frames are downscaled to ``PREVIEW_MAX_SIDE`` before drawing (a
 7571x2619 frame is 20 MP; the overlay is a thumbnail, not a dataset copy) and
 the PNG is cached per (frame, image mtime, overlay content). A decompression
-bomb is a clean 413.
+bomb is a clean 413. ``full=1`` together with ``plain=1`` is the viewer's Full
+detail mode: it streams the recorded frame file itself (native resolution,
+original encoding, no cache, no re-render) and refuses ``max``.
 
 The module-level settings (``OUT_ROOT``, ``FRAME_INDEX_PATH``,
 ``GOLD_REFERENCES_PATH``, ``PROBE``) are attributes so tests can point the
@@ -77,7 +79,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from fastapi.sse import EventSourceResponse
 from PIL import Image, ImageDraw, ImageFont
 
@@ -116,9 +118,28 @@ STREAM_POLL_SECONDS = 1.0
 # Preview thumbnails are capped on their long side: a full-resolution frame is
 # tens of megapixels and would cost seconds and tens of MB per request.
 PREVIEW_MAX_SIDE = 1600
+# Full detail (``full=1``) is the recorded frame itself, streamed unmodified:
+# native resolution, original encoding, no re-render. Measured on a 20 MP frame
+# of this checkout (7571x2619 JPEG, 1.8 MB): a native PNG re-encode is 17.2 MB
+# and 3.2 s, a 4096 px one 6.9 MB and 1 s - the browser already decodes the
+# original in milliseconds, so no raster cap is needed and none is invented.
 _PREVIEW_CACHE: dict[tuple, bytes] = {}
 _PREVIEW_CACHE_LIMIT = 16
 _PREVIEW_LOCK = threading.Lock()
+
+# Media types for full detail: the frame is served exactly as recorded.
+_IMAGE_MEDIA = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+    ".webp": "image/webp", ".bmp": "image/bmp", ".gif": "image/gif",
+    ".tif": "image/tiff", ".tiff": "image/tiff",
+}
+
+
+def _image_media_type(path: Path) -> str:
+    """The recorded frame's real media type (octet-stream when unknown)."""
+    return _IMAGE_MEDIA.get(Path(path).suffix.lower(),
+                            "application/octet-stream")
+
 
 # Class colours for the preview overlay (solid = predicted, dashed = gold).
 CLASS_COLORS = {
@@ -830,24 +851,42 @@ async def api_run_stream(
 
 @router.get("/api/experiment/runs/{run_id}/preview/{frame:path}")
 def api_run_preview(run_id: str, frame: str, plain: bool = False,
-                    max_side: int = Query(
-                        PREVIEW_MAX_SIDE, alias="max", ge=64,
-                        le=PREVIEW_MAX_SIDE,
-                        description="thumbnail long side in pixels")) -> Response:
+                    full: bool = False,
+                    max_side: int | None = Query(
+                        None, alias="max", ge=64, le=PREVIEW_MAX_SIDE,
+                        description="thumbnail long side in pixels "
+                                    "(full detail is native)")) -> Response:
     """PNG of the frame with predicted boxes (solid) and gold boxes (dashed).
 
     ``plain=1`` serves the bare thumbnail: the frame viewer draws its own
     classified overlay in SVG, so a second box layer under it would double
     every box and show a legend that contradicts the page's one legend.
     ``max`` bounds the thumbnail's long side (the gallery asks for small
-    thumbnails; the viewer keeps the default).
+    thumbnails; the viewer keeps the default). ``full=1`` (only with
+    ``plain=1``) serves the recorded frame file unmodified - native
+    resolution and original encoding - for the viewer's Full detail mode;
+    ``max`` does not apply to it.
     """
     run_dir = _run_dir(run_id)
     image_path = _frame_path(frame, _run_meta(run_dir))
+    if full:
+        if not plain:
+            raise HTTPException(
+                status_code=400,
+                detail="full detail serves the unmodified frame: add plain=1 "
+                       "(the page draws the boxes itself)")
+        if max_side is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="full detail is the frame's native resolution: max "
+                       "does not apply")
+        return FileResponse(image_path,
+                            media_type=_image_media_type(image_path))
+    limit = max_side if max_side is not None else PREVIEW_MAX_SIDE
     predictions = [] if plain else _predictions_for_frame(run_dir, frame)
     gold = [] if plain else _gold_boxes(frame)
     try:
-        png = _preview_png(image_path, predictions, gold, max_side)
+        png = _preview_png(image_path, predictions, gold, limit)
     except Image.DecompressionBombError as exc:
         # Not an OSError/ValueError: without this it would escape as a 500.
         raise HTTPException(
