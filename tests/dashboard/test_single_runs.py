@@ -5,6 +5,7 @@ read, no upload is stored in the dashboard and no runner process is spawned -
 the job tests inject a fake ``spawn`` and read the recorded argv.
 """
 
+import http.server
 import io
 import json
 import threading
@@ -116,15 +117,22 @@ def gif_bytes():
 
 
 class FakeProcess:
-    """A Popen-shaped fake: line output, a wait gate and terminate()."""
+    """A Popen-shaped fake: line output, a wait gate and terminate().
 
-    def __init__(self, lines=(), returncode=0, gate=None):
+    ``on_wait`` runs once when the job is waited on - the hook a test uses to
+    write the run directory the real runner would have written.
+    """
+
+    def __init__(self, lines=(), returncode=0, gate=None, on_wait=None):
         self.stdout = iter(list(lines))
         self.returncode = returncode
         self.gate = gate
+        self.on_wait = on_wait
         self.terminated = False
 
     def wait(self):
+        if self.on_wait is not None:
+            self.on_wait()
         if self.gate is not None:
             assert self.gate.wait(timeout=10), "the test never released the job"
         return self.returncode
@@ -253,6 +261,28 @@ def test_load_run_reports_a_failed_stage_and_the_cli_hint():
     assert {entry["id"]: entry for entry in view["artifacts"]}["overlay"]["exists"] is False
 
 
+def test_load_run_offers_a_retry_only_for_a_failed_stored_upload(isolated):
+    upload = single_runs.save_upload("photo.png", png_bytes())
+    body = payload(status="failed", error={
+        "kind": "service_unreachable", "stage": "detect",
+        "type": "ServiceError", "message": "refused", "service": "yolo11l",
+        "hint": "start it", "traceback": "..."})
+    body["image"]["path"] = str(single_runs.upload_path(upload["token"]))
+    body["arm"]["config_path"] = "configs/experiments/a4_find_all.json"
+    write_run(Path(single_runs.SINGLE_ROOT), RUN_ID, body)
+    assert single_runs.load_run(RUN_ID)["retry"] == {
+        "upload": upload["token"], "arm": "a4_find_all.json"}
+    # An ok run has nothing to retry.
+    write_run(Path(single_runs.SINGLE_ROOT), OTHER_ID, payload())
+    assert single_runs.load_run(OTHER_ID)["retry"] is None
+    # A failed run whose image is not a stored upload has no retry either.
+    plain = payload(status="failed", error={
+        "kind": "stage_error", "stage": "verify", "type": "ValueError",
+        "message": "bad", "service": "vlm", "hint": None, "traceback": "..."})
+    write_run(Path(single_runs.SINGLE_ROOT), "20261211T190000Z__plain", plain)
+    assert single_runs.load_run("20261211T190000Z__plain")["retry"] is None
+
+
 def test_load_run_refuses_a_missing_trace(isolated):
     directory = isolated / "single" / RUN_ID
     directory.mkdir(parents=True)
@@ -349,6 +379,110 @@ def test_upload_path_refuses_malformed_tokens(isolated, bad):
 def test_upload_path_refuses_a_well_formed_but_missing_token(isolated):
     with pytest.raises(FileNotFoundError):
         single_runs.upload_path("20261211T180227Z__" + "a" * 12 + ".png")
+
+
+# --- Service preflight ------------------------------------------------------
+
+DOWN_URL = "http://127.0.0.1:1"   # nothing listens on port 1
+
+
+class _StubService(http.server.BaseHTTPRequestHandler):
+    """A reachable service: every GET answers 200 with a tiny body."""
+
+    def do_GET(self):
+        body = b"ok"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def stub_service():
+    """A local HTTP server standing in for a GPU service on a real port."""
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _StubService)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def services(up_url, down=()):
+    """The three real service entries pointed at a stub or a dead port."""
+    entries = (("detector", "Detector", "/health"),
+               ("sam3", "SAM3", "/api/models"),
+               ("vlm", "VLM", "/v1/models"))
+    return tuple({
+        "name": name, "label": label,
+        "url": DOWN_URL if name in down else up_url,
+        "probe": probe, "hint": f"{label} is down - start it",
+    } for name, label, probe in entries)
+
+
+def test_probe_services_reports_each_service_up_or_down(
+        isolated, stub_service, monkeypatch):
+    monkeypatch.setattr(
+        single_runs, "SERVICES", services(stub_service, down=("sam3",)))
+    view = single_runs.probe_services()
+    states = {entry["name"]: entry["state"] for entry in view["services"]}
+    assert states == {"detector": "up", "sam3": "down", "vlm": "up"}
+    assert view["can_start"] is False
+    assert view["down"] == ["sam3"]
+    assert "SAM3 is down" in view["reason"]
+    up = next(entry for entry in view["services"] if entry["name"] == "detector")
+    down = next(entry for entry in view["services"] if entry["name"] == "sam3")
+    assert up["latency"] and up["latency_ms"] is not None
+    assert up["error"] is None and up["probe_url"].endswith("/health")
+    assert down["latency"] is None and down["error"]
+    assert down["probe_url"].endswith("/api/models")
+
+
+def test_probe_services_all_up_allows_start(
+        isolated, stub_service, monkeypatch):
+    monkeypatch.setattr(single_runs, "SERVICES", services(stub_service))
+    view = single_runs.probe_services()
+    assert view["can_start"] is True and view["reason"] is None
+    assert [entry["state"] for entry in view["services"]] == ["up", "up", "up"]
+
+
+def test_probe_services_honours_its_short_timeout(isolated):
+    # A service that answers slower than the probe timeout is "down" with the
+    # timeout in the error - the probe must come back, not wait for the reply.
+    class Slow(_StubService):
+        def do_GET(self):
+            time.sleep(1.0)
+            super().do_GET()
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        view = single_runs.probe_services(
+            services=({"name": "detector", "label": "Detector",
+                       "url": f"http://127.0.0.1:{server.server_address[1]}",
+                       "probe": "/health", "hint": "down"},), timeout_s=0.2)
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert view["services"][0]["state"] == "down"
+    assert "timed out" in view["services"][0]["error"]
+
+
+def test_services_endpoint_returns_the_preflight(
+        isolated, stub_service, monkeypatch):
+    monkeypatch.setattr(
+        single_runs, "SERVICES", services(stub_service, down=("vlm",)))
+    body = client.get("/api/single/services").json()
+    assert body["can_start"] is False
+    assert {entry["name"] for entry in body["services"]} == {
+        "detector", "sam3", "vlm"}
+    assert body["reason"].startswith("VLM is down")
 
 
 # --- The job manager --------------------------------------------------------
@@ -469,6 +603,81 @@ def test_stage_evidence_comes_from_the_run_directory(isolated):
     assert single_runs._stages_seen(out)[-1]["stage"] == "trace recorded"
 
 
+def test_retry_reuses_the_stored_upload_and_arm(isolated):
+    upload = single_runs.save_upload("photo.png", png_bytes())
+    image = single_runs.upload_path(upload["token"])
+    single_runs.start_job(
+        image=image, arm_path=arm_file(isolated),
+        out_dir=isolated / "single" / "failed_retry",
+        spawn=lambda argv, cwd: FakeProcess(["run_single: boom"], returncode=1))
+    view = wait_for_settled()
+    assert view["state"] == "failed"
+    assert view["upload"] == upload["token"]
+    assert view["arm_file"] == "a4_find_all.json"
+    assert single_runs.retry_payload() == {
+        "upload": upload["token"], "arm": "a4_find_all.json"}
+    # The retry payload starts a second run on the same stored image.
+    calls = []
+    single_runs.start_job(
+        image=single_runs.upload_path(view["upload"]),
+        arm_path=single_runs.arm_path(view["arm_file"]),
+        out_dir=isolated / "single" / "retried",
+        spawn=lambda argv, cwd: calls.append(argv) or FakeProcess())
+    assert calls and str(image) in calls[0]
+    wait_for_settled()
+
+
+def test_retry_payload_is_only_for_a_failed_job(isolated):
+    assert single_runs.retry_payload() is None
+
+
+def test_failed_job_summary_comes_from_the_run_trace(isolated):
+    upload = single_runs.save_upload("photo.png", png_bytes())
+    out = isolated / "single" / "failed_summary"
+    error = {"kind": "service_unreachable", "stage": "detect",
+             "type": "ServiceError",
+             "message": "detector http://127.0.0.1:1/detect: refused",
+             "service": "yolo11l",
+             "hint": "start the detector: on 192.168.55.23 run "
+                     "~/detector-ours/start.sh",
+             "traceback": "Traceback ..."}
+
+    def write_trace():
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "stages.json").write_text(
+            json.dumps(payload(status="failed", error=error)),
+            encoding="utf-8")
+
+    single_runs.start_job(
+        image=single_runs.upload_path(upload["token"]),
+        arm_path=arm_file(isolated), out_dir=out,
+        spawn=lambda argv, cwd: FakeProcess(
+            ["run_single: stage 'detect': connection refused"],
+            returncode=2, on_wait=write_trace))
+    failure = wait_for_settled()["failure"]
+    assert failure["kind"] == "service_unreachable"
+    assert failure["stage"] == "detect"
+    assert failure["label"] == "Detector"
+    assert "Detector" in failure["summary"]
+    assert "stage 'detect'" in failure["summary"]
+    assert failure["action"].startswith("start the detector")
+
+
+def test_failed_job_summary_falls_back_to_the_cli_line(isolated):
+    image = isolated / "image.png"
+    image.write_bytes(png_bytes())
+    single_runs.start_job(
+        image=image, arm_path=arm_file(isolated),
+        out_dir=isolated / "single" / "no_trace",
+        spawn=lambda argv, cwd: FakeProcess(
+            ["run_single: stage 'verify': vlm http://127.0.0.1:1/v1: "
+             "connection refused"], returncode=2))
+    failure = wait_for_settled()["failure"]
+    assert failure["stage"] == "verify"
+    assert failure["label"] == "VLM"
+    assert failure["kind"] == "service_unreachable"
+
+
 # --- API endpoints ----------------------------------------------------------
 
 def test_runs_endpoint_lists_real_run_arms_and_job(isolated):
@@ -534,7 +743,7 @@ def test_start_endpoint_spawns_and_status_polls(isolated, monkeypatch):
         started = client.post("/api/single/start",
                               json={"upload": upload["token"],
                                     "arm": "a4_find_all.json",
-                                    "confirm": True})
+                                    "confirm": True, "override": True})
         assert started.status_code == 200
         assert started.json()["state"] == "running"
         assert client.post("/api/single/job/cancel").status_code == 200
@@ -544,6 +753,31 @@ def test_start_endpoint_spawns_and_status_polls(isolated, monkeypatch):
     wait_for_settled()
     status = client.get("/api/single/job").json()
     assert status["state"] in ("done", "failed")
+
+
+def test_start_endpoint_is_gated_while_a_service_is_down(
+        isolated, monkeypatch):
+    upload = single_runs.save_upload("photo.png", png_bytes())
+    arm_file(isolated)
+    monkeypatch.setattr(single_runs, "SERVICES", services(DOWN_URL))
+    calls = []
+    monkeypatch.setattr(
+        single_runs, "_spawn",
+        lambda argv, cwd: calls.append(argv) or FakeProcess())
+    refused = client.post("/api/single/start",
+                          json={"upload": upload["token"],
+                                "arm": "a4_find_all.json", "confirm": True})
+    assert refused.status_code == 409
+    assert "Detector is down" in refused.json()["detail"]
+    assert calls == []
+    # The explicit override is the page's "start anyway" confirmation.
+    forced = client.post("/api/single/start",
+                         json={"upload": upload["token"],
+                               "arm": "a4_find_all.json", "confirm": True,
+                               "override": True})
+    assert forced.status_code == 200
+    assert len(calls) == 1
+    wait_for_settled()
 
 
 # --- Page contract ----------------------------------------------------------

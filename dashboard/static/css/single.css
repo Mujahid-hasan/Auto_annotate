@@ -113,6 +113,38 @@
 .single-upload-preview p { margin: 3px 0 0; font-size: 11px; color: var(--dim); }
 .single-job-host { margin-top: 10px; }
 
+/* Start preflight: one row per GPU service, up or down with the reason. */
+.single-services-host { margin-bottom: 10px; }
+.single-service-strip { display: grid; gap: 4px; }
+.single-service { display: grid; grid-template-columns: 10px auto 1fr;
+  gap: 2px 8px; align-items: baseline; border: 1px solid var(--edge);
+  background: var(--raised); padding: 5px 8px; font-size: 11px; }
+.single-service-dot { width: 8px; height: 8px; border-radius: 50%;
+  background: var(--dim); grid-row: span 2; align-self: center; }
+.single-service[data-state="up"] .single-service-dot { background: var(--emerald); }
+.single-service[data-state="down"] .single-service-dot { background: var(--rose); }
+.single-service[data-state="down"] { border-color: var(--rose); }
+.single-service-name { font-weight: 600; }
+.single-service-state { color: var(--dim); font-family: var(--font-data); }
+.single-service[data-state="down"] .single-service-state { color: var(--rose); }
+.single-service-detail { grid-column: 2 / -1; color: var(--dim);
+  font-family: var(--font-data); font-size: 10px; overflow-wrap: anywhere; }
+.single-services-actions { display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; margin-top: 6px; }
+.single-services-reason { color: var(--amber); font-size: 11px;
+  font-weight: 600; }
+.single-start-reason { color: var(--amber); font-size: 11px; font-weight: 600;
+  margin: 8px 0 0; }
+.single-override { display: flex; gap: 6px; align-items: center;
+  margin-top: 8px; font-size: 11px; color: var(--dim); }
+
+/* A failed job: the plain-language summary, above the raw log. */
+.single-failure { border-left: 3px solid var(--amber); padding: 2px 0 2px 8px;
+  margin: 6px 0; }
+.single-failure p { margin: 0 0 3px; font-size: 12px; }
+.single-log-details summary { cursor: pointer; font-size: 11px;
+  color: var(--dim); }
+
 /* Job card: state, stage evidence, log tail. */
 .single-job { border-top: 1px solid var(--edge); padding-top: 8px; margin-top: 8px; }
 .single-job[data-state="running"] { border-top-color: var(--amber); }

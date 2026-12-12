@@ -924,7 +924,7 @@ def _start_single_server(root, runs_root):
 
     saved = (single_runs.SINGLE_ROOT, single_runs.UPLOAD_ROOT,
              single_runs.JOB_LOG_DIR, single_runs._JOB, single_runs._JOB_PROCESS,
-             single_runs._spawn)
+             single_runs._spawn, single_runs.SERVICES)
     single_runs.SINGLE_ROOT = runs_root
     single_runs.UPLOAD_ROOT = root / "uploads"
     single_runs.JOB_LOG_DIR = root / "jobs"
@@ -946,7 +946,7 @@ def _start_single_server(root, runs_root):
         thread.join(timeout=10)
         (single_runs.SINGLE_ROOT, single_runs.UPLOAD_ROOT,
          single_runs.JOB_LOG_DIR, single_runs._JOB, single_runs._JOB_PROCESS,
-         single_runs._spawn) = saved
+         single_runs._spawn, single_runs.SERVICES) = saved
 
     base = "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1]
     return base, stop, single_runs
@@ -973,6 +973,16 @@ def check_single_pages(browser, shot_dir):
             runs_root.mkdir()
             _write_single_fixture(runs_root)
         base, stop, single_runs = _start_single_server(root, runs_root)
+        # The preflight probes the real GPU services by default. This check
+        # uses the dashboard's own HTTP surface as the "up" stand-in and a
+        # dead port for "down", so no GPU box is ever touched.
+        real_services = single_runs.SERVICES
+
+        def services_at(url):
+            return tuple(dict(entry, url=url, probe="/api/single/runs")
+                         for entry in real_services)
+
+        single_runs.SERVICES = services_at(base)
         context = browser.new_context(viewport={"width": 1440, "height": 900})
         context.add_init_script("localStorage.setItem('ls-theme', 'light');")
         page = context.new_page()
@@ -984,7 +994,12 @@ def check_single_pages(browser, shot_dir):
         page.goto(base + "/experiment/single", wait_until="domcontentloaded")
         expect(page.locator(".rail .nav-row[href='/experiment/single']")
                ).to_have_count(1, timeout=10_000)
-        first_run = page.locator(".single-run").first
+        # reports/single is newest first and also holds failed runs (a run
+        # started while a GPU service was down has no final boxes): pin the
+        # known sample when it is there, so the view checks read a full run.
+        first_run = (page.locator(
+            f".single-run[data-run='{sample.name}']").first
+            if sample.is_dir() else page.locator(".single-run").first)
         expect(first_run).to_be_visible(timeout=10_000)
         first_run.click()
         expect(page.locator("#single-run-title")).to_be_visible(timeout=10_000)
@@ -1018,7 +1033,6 @@ def check_single_pages(browser, shot_dir):
         page.locator("#single-images").scroll_into_view_if_needed()
         page.screenshot(path=str(shot_dir / "dashboard-single-view.png"))
 
-        print("checking single-image start mode (fake runner)")
         # Redirect the write roots to tmp and inject the fake process; the
         # page, the API and the job reader are the real ones.
         single_runs.SINGLE_ROOT = root / "single"
@@ -1053,6 +1067,30 @@ def check_single_pages(browser, shot_dir):
         expect(page.locator("#single-upload-state")).to_contain_text(
             "Stored", timeout=15_000)
         expect(page.locator("#single-start-button")).to_be_enabled(timeout=10_000)
+
+        print("checking single-image service preflight (down state)")
+        single_runs.SERVICES = services_at("http://127.0.0.1:1")
+        page.click("#single-services-check")
+        expect(page.locator(
+            "#single-services .single-service[data-state='down']")
+        ).to_have_count(3, timeout=15_000)
+        expect(page.locator("#single-start-button")).to_be_disabled()
+        expect(page.locator("#single-start-reason")).to_contain_text(
+            "down", timeout=10_000)
+        page.screenshot(
+            path=str(shot_dir / "dashboard-single-services-down.png"))
+        # The explicit "start anyway" confirmation is the only override.
+        page.check("#single-override")
+        expect(page.locator("#single-start-button")).to_be_enabled()
+        page.uncheck("#single-override")
+        expect(page.locator("#single-start-button")).to_be_disabled()
+        single_runs.SERVICES = services_at(base)
+        page.click("#single-services-check")
+        expect(page.locator(
+            "#single-services .single-service[data-state='up']")
+        ).to_have_count(3, timeout=15_000)
+        expect(page.locator("#single-start-button")).to_be_enabled(timeout=10_000)
+        print("checking single-image start mode (fake runner)")
         page.click("#single-start-button")
         expect(page.locator("#single-job")).to_contain_text(
             "Finished", timeout=30_000)
@@ -1063,8 +1101,9 @@ def check_single_pages(browser, shot_dir):
                ).to_be_visible(timeout=10_000)
         page.screenshot(path=str(shot_dir / "dashboard-single-start.png"))
         print("single-image page OK: sample run viewed (stages, drill-down, "
-              "overlay zoom, final boxes) and a fake job started, finished and "
-              "opened in the viewer")
+              "overlay zoom, final boxes), the down-service preflight gated "
+              "Start (the override honoured), and a fake job started, "
+              "finished and opened in the viewer")
     finally:
         if context is not None:
             context.close()

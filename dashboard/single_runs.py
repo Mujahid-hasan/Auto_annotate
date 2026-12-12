@@ -31,7 +31,9 @@ Every path root is a module attribute so tests can point the module at a
 """
 from __future__ import annotations
 
+import concurrent.futures
 import hashlib
+import http.client
 import io
 import json
 import math
@@ -40,6 +42,9 @@ import re
 import subprocess
 import sys
 import threading
+import time
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -68,6 +73,35 @@ MAX_UPLOAD_BYTES = 64 * 1024**2
 # PIL's format name -> the extension stored on disk. Anything else is refused.
 ALLOWED_FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp",
                    "BMP": ".bmp", "TIFF": ".tif"}
+
+# The GPU services the pipeline talks to, at the real endpoints its clients
+# use (run_arm.DEFAULT_DETECTOR_URL / DEFAULT_SAM3_URL, vlm.SERVER,
+# dashboard config.SERVER_URL), each with one cheap read-only GET that proves
+# it answers:
+#   detector  GET /health     (docs/experiments/services.md §2)
+#   sam3      GET /api/models (§1b; /api/state needs an open generation)
+#   vlm       GET /v1/models  (§3, the OpenAI-compatible model list)
+# Tests and the browser check replace this tuple to point at local ports.
+SERVICES = (
+    {"name": "detector", "label": "Detector",
+     "url": "http://192.168.55.23:8092", "probe": "/health",
+     "hint": "Detector is down - start it on the GPU box with "
+             "~/detector-ours/start.sh"},
+    {"name": "sam3", "label": "SAM3",
+     "url": "http://192.168.55.23:8091", "probe": "/api/models",
+     "hint": "SAM3 is down - start it on the GPU box with "
+             "~/sam3-ours/start.sh"},
+    {"name": "vlm", "label": "VLM",
+     "url": "http://192.168.55.23:9013", "probe": "/v1/models",
+     "hint": "The VLM is down - start it on the GPU box with GPUS=2,3 "
+             "PORT=9013 MAXLEN=65536 bash ~/auto-annotate/launch_vl_only.sh"},
+)
+# One probe is a LAN GET: two seconds is generous for a health reply and
+# keeps the page's strip quick when a service is down.
+PROBE_TIMEOUT_S = 2.0
+# The identity SAM3 requires on every call (the dashboard is one annotate
+# session); harmless on the detector and the VLM.
+PREFLIGHT_ANNOTATOR = "dashboard-preflight"
 
 # Rows sent per drill-down table; the page says how many were cut.
 ROW_LIMIT = 400
@@ -385,6 +419,28 @@ def _error_view(error):
     return view
 
 
+def _stored_upload(image_path):
+    """The upload token when a path names one of this dashboard's uploads."""
+    if not image_path:
+        return None
+    try:
+        relative = Path(image_path).resolve().relative_to(
+            Path(UPLOAD_ROOT).resolve())
+    except (OSError, ValueError):
+        return None
+    token = relative.as_posix()
+    return token if UPLOAD_TOKEN_PATTERN.fullmatch(token) else None
+
+
+def _run_retry(image_path, config_path):
+    """The stored upload + arm file a Retry on a failed run reuses, or None."""
+    upload = _stored_upload(image_path)
+    arm_file = Path(config_path).name if config_path else ""
+    if not upload or not ARM_FILE_PATTERN.fullmatch(arm_file):
+        return None
+    return {"upload": upload, "arm": arm_file}
+
+
 def _stage_tables(entry):
     """The stage-specific drill-down tables, all cells display strings."""
     name = entry.get("stage")
@@ -584,6 +640,9 @@ def load_run(run_id):
         "services": [{"name": name, "endpoint": str(endpoint)}
                      for name, endpoint in services.items()],
         "error": _error_view(payload.get("error")),
+        # A failed run can be retried on the same stored image and arm.
+        "retry": (_run_retry(image.get("path"), arm.get("config_path"))
+                  if payload.get("status") == "failed" else None),
         "stages": [_stage_summary(entry) for entry in stages],
         "drills": [_stage_drill(entry) for entry in stages],
         "final_boxes": [
@@ -717,6 +776,110 @@ def upload_path(token):
     if not path.is_file():
         raise FileNotFoundError(f"upload {token!r} is not stored")
     return path
+
+
+# --- Service preflight ------------------------------------------------------
+
+class ServicesDown(ValueError):
+    """A start was refused because a GPU service the pipeline needs is down."""
+
+
+def _service_url(service):
+    return (str(service.get("url") or "").rstrip("/")
+            + str(service.get("probe") or "/"))
+
+
+def _probe_one(service, timeout_s, opener=None):
+    """One cheap GET against one service; an entry, never an exception."""
+    url = _service_url(service)
+    entry = {"name": service.get("name"), "label": service.get("label"),
+             "url": str(service.get("url") or "").rstrip("/"),
+             "probe_url": url, "state": "down", "latency_ms": None,
+             "latency": None, "error": None, "hint": service.get("hint")}
+    request = urllib.request.Request(
+        url, headers={"X-Annotator": PREFLIGHT_ANNOTATOR}, method="GET")
+    started = time.perf_counter()
+    try:
+        with (opener or urllib.request.urlopen)(
+                request, timeout=timeout_s) as response:
+            status = getattr(response, "status", None) or response.getcode()
+            response.read(256)
+    except urllib.error.HTTPError as exc:
+        # A reply with an error status: the port answers but the service is
+        # not healthy, so it is still a "down" for the start gate.
+        entry["error"] = f"HTTP {exc.code} {exc.reason}"
+        try:
+            exc.close()
+        except Exception:
+            pass
+        return entry
+    except (urllib.error.URLError, TimeoutError, OSError,
+            http.client.HTTPException) as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, TimeoutError) or isinstance(exc, TimeoutError):
+            entry["error"] = f"timed out after {timeout_s:g} s"
+        else:
+            entry["error"] = _short(reason, 300) or type(exc).__name__
+        return entry
+    latency_ms = (time.perf_counter() - started) * 1000.0
+    entry["latency_ms"] = round(latency_ms, 1)
+    entry["latency"] = _latency(latency_ms)
+    if isinstance(status, int) and status >= 400:
+        entry["error"] = f"HTTP {status}"
+        return entry
+    entry["state"] = "up"
+    return entry
+
+
+def probe_services(services=None, timeout_s=None, opener=None):
+    """Probe every GPU service in parallel; one short timeout for all.
+
+    The result is the page's status strip and the start gate: each service
+    is ``up`` (with its latency) or ``down`` (with the error), and
+    ``can_start`` is false while any is down. ``services`` / ``opener`` are
+    the test seams; the real defaults are ``SERVICES`` and urllib.
+    """
+    targets = tuple(SERVICES if services is None else services)
+    timeout = PROBE_TIMEOUT_S if timeout_s is None else timeout_s
+    if not targets:
+        entries = []
+    elif opener is not None or len(targets) == 1:
+        entries = [_probe_one(service, timeout, opener) for service in targets]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(
+                max_workers=len(targets)) as pool:
+            entries = list(pool.map(
+                lambda service: _probe_one(service, timeout), targets))
+    down = [entry for entry in entries if entry["state"] != "up"]
+    reason = " · ".join(
+        entry["hint"] for entry in down if entry.get("hint")) or None
+    if down and reason is None:
+        reason = ("A GPU service is down: "
+                  + ", ".join(str(entry["label"]) for entry in down))
+    return {
+        "services": entries,
+        "checked_at": _now_iso(),
+        "checked_display": datetime.now().astimezone().strftime("%H:%M:%S"),
+        "timeout_s": timeout,
+        "can_start": not down,
+        "reason": reason,
+        "down": [entry["name"] for entry in down],
+    }
+
+
+def ensure_services(override=False, probe=None):
+    """Refuse a start while a required service is down, unless overridden.
+
+    ``override`` is the page's explicit "start anyway" confirmation - the
+    dashboard never starts the GPU box's services itself; it only reports
+    them and lets the user force a run.
+    """
+    if override:
+        return None
+    view = (probe or probe_services)()
+    if not view.get("can_start"):
+        raise ServicesDown(view.get("reason") or "a GPU service is down")
+    return view
 
 
 # --- The background job -----------------------------------------------------
@@ -862,6 +1025,79 @@ def _elapsed_seconds(started_at):
     return max((datetime.now(timezone.utc) - started).total_seconds(), 0.0)
 
 
+_SERVICE_LABELS = {"yolo11l": "Detector", "detector": "Detector",
+                   "sam3": "SAM3", "vlm": "VLM"}
+_STAGE_IN_MESSAGE = re.compile(r"stage '([^']+)'")
+
+
+def _job_upload(job):
+    """The stored upload token a job ran on, or None (Retry reuses it)."""
+    return _stored_upload(job.get("image"))
+
+
+def _job_arm_file(job):
+    arm = job.get("arm")
+    name = Path(arm).name if arm else None
+    return name if name and ARM_FILE_PATTERN.fullmatch(name) else None
+
+
+def _failure_summary(job, out_dir):
+    """What a failed run stopped on, in plain words: stage, service, next step.
+
+    The failed run's own ``stages.json`` is the authority (it records the
+    structured error); when the runner died before writing it, the CLI's
+    last ``run_single:`` line is parsed instead. Returns None for a job that
+    did not fail.
+    """
+    if job.get("state") != "failed":
+        return None
+    error_text = str(job.get("error") or "")
+    hint = job.get("hint")
+    recorded = None
+    if out_dir is not None:
+        payload = _read_json(Path(out_dir) / "stages.json")
+        if isinstance(payload, dict) and isinstance(payload.get("error"), dict):
+            recorded = payload["error"]
+    stage = service = kind = message = None
+    if recorded is not None:
+        kind, stage = recorded.get("kind"), recorded.get("stage")
+        service, message = recorded.get("service"), recorded.get("message")
+        hint = recorded.get("hint") or hint
+    if stage is None:
+        match = _STAGE_IN_MESSAGE.search(error_text)
+        if match:
+            stage = match.group(1)
+    if message is None:
+        message = error_text or "The runner stopped before finishing."
+    label = _SERVICE_LABELS.get(str(service or "").lower())
+    if label is None:
+        lowered = message.lower()
+        for token, name in (("detector", "Detector"), ("sam3", "SAM3"),
+                            ("vlm", "VLM")):
+            if token in lowered:
+                service, label = service or token, name
+                break
+    if kind is None:
+        lowered = message.lower()
+        unreachable = label and any(
+            word in lowered for word in ("refused", "unreachable", "timed out",
+                                         "timeout", "no route", "name or "
+                                         "service not known"))
+        kind = "service_unreachable" if unreachable else "error"
+    where = f" at stage {stage!r}" if stage else ""
+    if label:
+        summary = (f"The run stopped{where} because {label} could not be "
+                   "reached.")
+    else:
+        summary = f"The run stopped{where}: {_short(message, 200)}"
+    action = hint
+    if not action and label:
+        action = f"Check that {label} is running on the GPU box."
+    return {"kind": kind, "stage": stage, "service": service,
+            "label": label, "summary": summary,
+            "message": _short(message, 300), "hint": hint, "action": action}
+
+
 def job_view():
     """The current (or last) job as the page prints it; never a raw process."""
     with _JOB_LOCK:
@@ -873,7 +1109,8 @@ def job_view():
                     "elapsed": DASH, "exit_code": None, "run_id": None,
                     "out_dir": None, "out_dir_display": DASH, "log_path": None,
                     "log_path_display": DASH, "error": None, "hint": None,
-                    "stages_seen": [], "tail": [], "argv": []}
+                    "stages_seen": [], "tail": [], "argv": [],
+                    "upload": None, "arm_file": None, "failure": None}
         job = dict(_JOB)
         job["lines"] = list(_JOB["lines"])
     elapsed = _elapsed_seconds(job.get("started_at"))
@@ -915,7 +1152,25 @@ def job_view():
         "stages_seen": _stages_seen(out_dir) if out_dir is not None else [],
         "tail": job["lines"][-JOB_TAIL:],
         "argv": list(job.get("argv") or []),
+        "upload": _job_upload(job),
+        "arm_file": _job_arm_file(job),
+        "failure": _failure_summary(job, out_dir),
     }
+
+
+def retry_payload(view=None):
+    """The stored upload + arm a Retry button reuses, or None.
+
+    A failed job already has both server-side (the upload is under
+    ``UPLOAD_ROOT``), so Retry needs no second upload and no browser path.
+    """
+    view = job_view() if view is None else view
+    if view.get("state") != "failed":
+        return None
+    upload, arm = view.get("upload"), view.get("arm_file")
+    if not upload or not arm:
+        return None
+    return {"upload": upload, "arm": arm}
 
 
 def cancel_job():

@@ -17,7 +17,11 @@
   const START_PATH = "/api/single/start";
   const JOB_PATH = "/api/single/job";
   const CANCEL_PATH = "/api/single/job/cancel";
+  const SERVICES_PATH = "/api/single/services";
   const POLL_MS = 2000;
+  // The preflight is cheap (three LAN GETs) but not free: refresh it while
+  // the page is visible, stop when the tab is hidden or the page is gone.
+  const SERVICES_POLL_MS = 10000;
   const ZOOM_MIN = 0.1;
   const ZOOM_MAX = 8;
 
@@ -28,6 +32,8 @@
   let detailKey = null;
   let uploadResult = null;
   let pollTimer = null;
+  let servicesTimer = null;
+  let serviceStatus = null;
   let jobSettled = false;
   let viewerSource = "overlay";
   const zoom = { scale: 1, x: 0, y: 0 };
@@ -261,6 +267,9 @@
         d.services.map((service) => '<span class="chip">' + esc(service.name) +
           " " + esc(service.endpoint) + "</span>").join("") + "</div>" : "") +
       "</div>" + errorHtml(d.error) +
+      (d.retry ? '<div class="single-actions"><button type="button" ' +
+        'id="single-retry-run">Retry with the same image and arm</button>' +
+        "</div>" : "") +
       (d.notes.length ? '<ul class="single-notes">' + d.notes.map((note) =>
         "<li>" + esc(note) + "</li>").join("") + "</ul>" : "") +
       '<section class="exp-section" id="single-images"><h3>Images</h3>' +
@@ -464,6 +473,14 @@
   function wireDetail() {
     const host = $("single-detail");
     if (!host) return;
+    const retry = $("single-retry-run");
+    if (retry && detail && detail.retry) {
+      retry.addEventListener("click", () => {
+        const run = detail.retry;
+        setMode("start");
+        startRun(run.upload, run.arm);
+      });
+    }
     host.querySelectorAll(".single-open").forEach((button) => {
       button.addEventListener("click", () => {
         const drill = $("single-drill-" + button.dataset.stage);
@@ -478,6 +495,89 @@
       whenImageReady(fitView);
     }
   }
+
+  // --- Service preflight -----------------------------------------------------
+  // The strip is the server's probe (/api/single/services): each GPU
+  // service up with its latency or down with the error, a manual re-check
+  // and a 10 s refresh while the tab is visible. Start stays disabled
+  // while a required service is down; "start anyway" is the explicit
+  // override. The dashboard never starts the GPU box's services.
+
+  function serviceHtml(entry) {
+    const up = entry.state === "up";
+    return '<div class="single-service" data-state="' + esc(entry.state) +
+      '" data-service="' + esc(entry.name || "") + '">' +
+      '<span class="single-service-dot" aria-hidden="true"></span>' +
+      '<span class="single-service-name">' + esc(entry.label || "") + "</span>" +
+      '<span class="single-service-state">' +
+      (up ? "up · " + esc(entry.latency || "") : "down") + "</span>" +
+      '<span class="single-service-detail">' +
+      esc(up ? entry.probe_url : (entry.error || "no answer")) +
+      "</span></div>";
+  }
+
+  function renderServices() {
+    const host = $("single-services");
+    if (!host) return;
+    if (!serviceStatus) {
+      host.innerHTML = '<p class="muted">Checking the GPU services…</p>';
+      return;
+    }
+    host.innerHTML = '<div class="single-service-strip">' +
+      serviceStatus.services.map(serviceHtml).join("") + "</div>" +
+      '<div class="single-services-actions">' +
+      '<button type="button" id="single-services-check" class="single-small">' +
+      "Check again</button>" +
+      '<span class="muted" id="single-services-when">checked ' +
+      esc(serviceStatus.checked_display || "") + "</span>" +
+      (serviceStatus.can_start ? "" :
+        '<span class="single-services-reason">' +
+        esc(serviceStatus.reason || "") + "</span>") + "</div>";
+    const check = $("single-services-check");
+    if (check) {
+      check.addEventListener("click", () => {
+        check.disabled = true;
+        fetchServices().then(() => {
+          // The strip was re-rendered on success; re-enable the one that
+          // is still there when the request failed.
+          const again = $("single-services-check");
+          if (again) again.disabled = false;
+        });
+      });
+    }
+  }
+
+  function fetchServices() {
+    return getJson(SERVICES_PATH).then((payload) => {
+      if (!payload) return null;
+      serviceStatus = payload;
+      renderServices();
+      updateStartButton();
+      return payload;
+    });
+  }
+
+  function startServicesPolling() {
+    if (servicesTimer) return;
+    servicesTimer = window.setInterval(fetchServices, SERVICES_POLL_MS);
+  }
+
+  function stopServicesPolling() {
+    if (servicesTimer) {
+      window.clearInterval(servicesTimer);
+      servicesTimer = null;
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopServicesPolling();
+    } else {
+      fetchServices();
+      startServicesPolling();
+    }
+  });
+  window.addEventListener("pagehide", stopServicesPolling);
 
   // --- Start mode ------------------------------------------------------------
 
@@ -505,14 +605,18 @@
       '<p class="muted">Only <code>configs/experiments/*.json</code> files that ' +
       "are real arm configs are listed.</p></section>" +
       '<section class="single-card"><h3>3 · Start</h3>' +
+      '<div id="single-services" class="single-services-host"></div>' +
       '<p class="muted">A new run needs the remote GPU services (detector ' +
-      ":8092, SAM3 :8091, VLM :9013 on 192.168.55.23). If one is unreachable " +
-      "the runner names it and this page shows that message - it never waits " +
-      "forever.</p>" +
+      ":8092, SAM3 :8091, VLM :9013 on 192.168.55.23). The page probes them " +
+      "first and keeps Start disabled while one is down - no run is spent to " +
+      "learn that. It never starts them for you and never waits forever.</p>" +
       '<div class="single-actions"><button type="button" ' +
       'id="single-start-button" disabled>Start the run</button>' +
       '<button type="button" id="single-cancel-button" class="single-small" ' +
       "hidden>Stop the run</button></div>" +
+      '<p class="single-start-reason" id="single-start-reason" hidden></p>' +
+      '<label class="single-override"><input type="checkbox" ' +
+      'id="single-override"> Start anyway - I know a service is down</label>' +
       '<div id="single-job" class="single-job-host"></div></section></div>';
   }
 
@@ -521,7 +625,9 @@
     if (!host) return;
     if (!host.querySelector(".single-start")) host.innerHTML = startHtml();
     wireStart();
+    renderServices();
     renderJob(options.job || { state: "idle" });
+    updateStartButton();
     if ((options.job || {}).state === "running") startPolling();
   }
 
@@ -557,8 +663,10 @@
     if (uploadButton) uploadButton.addEventListener("click", uploadFile);
     const arm = $("single-arm");
     if (arm) arm.addEventListener("change", updateStartButton);
+    const override = $("single-override");
+    if (override) override.addEventListener("change", updateStartButton);
     const start = $("single-start-button");
-    if (start) start.addEventListener("click", startRun);
+    if (start) start.addEventListener("click", () => startRun());
     const cancel = $("single-cancel-button");
     if (cancel) cancel.addEventListener("click", cancelRun);
   }
@@ -566,7 +674,17 @@
   function updateStartButton() {
     const start = $("single-start-button");
     const arm = $("single-arm");
-    if (start) start.disabled = !(uploadResult && arm && arm.value);
+    const override = $("single-override");
+    const ready = !!(uploadResult && arm && arm.value);
+    const forced = !!(override && override.checked);
+    const blocked = !!(serviceStatus && !serviceStatus.can_start && !forced);
+    if (start) start.disabled = !ready || blocked;
+    const reason = $("single-start-reason");
+    if (reason) {
+      reason.hidden = !blocked;
+      reason.textContent = blocked
+        ? (serviceStatus.reason || "A GPU service is down.") : "";
+    }
   }
 
   function postJson(path, body) {
@@ -623,25 +741,31 @@
       });
   }
 
-  function startRun() {
+  function startRun(uploadToken, armFile) {
+    // Retry passes the failed job's stored upload + arm; a normal start reads
+    // the in-memory upload and the arm select.
     const arm = $("single-arm");
-    if (!uploadResult || !arm || !arm.value) return;
+    const upload = uploadToken || (uploadResult && uploadResult.token);
+    const armValue = armFile || (arm && arm.value);
+    if (!upload || !armValue) return;
     const button = $("single-start-button");
     if (button) button.disabled = true;
     jobSettled = false;
-    postJson(START_PATH, { upload: uploadResult.token, arm: arm.value,
-                           confirm: true }).then((result) => {
-      if (!result.ok || !result.body) {
-        const message = (result.body && result.body.detail) ||
-          "the server did not answer";
-        renderStartError(message);
-        if (button) button.disabled = false;
-        return;
-      }
-      options.job = result.body;
-      renderJob(result.body);
-      startPolling();
-    });
+    const override = $("single-override");
+    postJson(START_PATH, { upload: upload, arm: armValue, confirm: true,
+                           override: !!(override && override.checked) })
+      .then((result) => {
+        if (!result.ok || !result.body) {
+          const message = (result.body && result.body.detail) ||
+            "the server did not answer";
+          renderStartError(message);
+          updateStartButton();
+          return;
+        }
+        options.job = result.body;
+        renderJob(result.body);
+        startPolling();
+      });
   }
 
   function renderStartError(message) {
@@ -703,6 +827,27 @@
     });
   }
 
+  function failureHtml(failure) {
+    if (!failure) return "";
+    return '<div class="single-failure"><p><b>What failed:</b> ' +
+      esc(failure.summary) + "</p>" +
+      (failure.action && failure.action !== failure.hint
+        ? '<p class="single-hint">' + esc(failure.action) + "</p>" : "") +
+      "</div>";
+  }
+
+  function logHtml(job) {
+    if (!job.tail || !job.tail.length) return "";
+    const log = '<pre class="single-log" id="single-log">' +
+      esc(job.tail.join("\n")) + "</pre>";
+    // A failed run's tail is the traceback area: collapsed by default, the
+    // structured error above is the readable part.
+    return job.state === "failed"
+      ? '<details class="single-log-details"><summary>Runner log ' +
+        "(last lines)</summary>" + log + "</details>"
+      : log;
+  }
+
   function renderJob(job) {
     const host = $("single-job");
     if (!host) return;
@@ -717,6 +862,7 @@
       '</span><span class="num">' + esc(job.elapsed || DASH) + "</span>" +
       (job.exit_code != null ? '<span class="muted num">exit ' +
         esc(String(job.exit_code)) + "</span>" : "") + "</div>" +
+      failureHtml(job.failure) +
       (job.text ? '<p class="single-job-text">' + esc(job.text) + "</p>" : "") +
       (job.stages_seen && job.stages_seen.length
         ? '<ul class="single-progress">' + job.stages_seen.map((entry) =>
@@ -726,11 +872,11 @@
       (job.error ? '<div class="single-error"><p>' + esc(job.error) + "</p>" +
         (job.hint ? '<p class="single-hint">' + esc(job.hint) + "</p>" : "") +
         "</div>" : "") +
-      (job.tail && job.tail.length
-        ? '<pre class="single-log" id="single-log">' +
-          esc(job.tail.join("\n")) + "</pre>"
-        : "") +
+      logHtml(job) +
       '<div class="single-actions">' +
+      (job.state === "failed" && job.upload && job.arm_file
+        ? '<button type="button" id="single-retry">Retry with the same image ' +
+          "and arm</button>" : "") +
       (job.run_id ? '<button type="button" id="single-open-run">Open the run' +
         (job.state === "done" ? "" : " (partial trace)") + "</button>" : "") +
       "</div>" +
@@ -750,6 +896,10 @@
         setMode("view");
         selectRun(job.run_id);
       });
+    }
+    const retry = $("single-retry");
+    if (retry) {
+      retry.addEventListener("click", () => startRun(job.upload, job.arm_file));
     }
   }
 
@@ -771,6 +921,8 @@
 
   function boot() {
     skeleton();
+    fetchServices();
+    startServicesPolling();
     getJson(RUNS_PATH).then((payload) => {
       options = payload || { runs: [], arms: [], upload: null, job: null };
       paint();
