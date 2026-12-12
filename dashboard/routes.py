@@ -35,6 +35,10 @@ PAGES = (
     {"route": "/experiment/compare", "title": "Compare arms",
      "group": "Experiment", "page": "experiment-compare",
      "page_file": "experiment_compare.html", "page_dir": "experiment_pages"},
+    # One image through the whole stage pipeline, and the viewer for its trace.
+    {"route": "/experiment/single", "title": "Single image",
+     "group": "Experiment", "page": "single",
+     "page_file": "single.html", "page_dir": "experiment_pages"},
     # One run's detail page needs a run id, so it is routed but not in the nav:
     # the runs table links into it.
     {"route": "/experiment/run", "title": "Run detail",

@@ -847,6 +847,244 @@ def experiment_main():
             browser.close()
 
 
+# --- Single-image page (/experiment/single) ---------------------------------
+# The view mode reads the real sample run when it exists (read-only), else a
+# fabricated one. The start mode redirects every write root to a tmp dir and
+# injects a fake process, so no upload, job log or run directory is written to
+# the repo and no runner (and no GPU service) is ever started.
+
+class _SingleFakeProcess:
+    """Popen-shaped fake that records the run it was asked to produce."""
+
+    def __init__(self, argv, payload):
+        self.argv = argv
+        self.payload = payload
+        self.stdout = iter(["fake runner: started",
+                            "fake runner: all stages ok"])
+        self.returncode = 0
+
+    def _out_dir(self):
+        return Path(self.argv[self.argv.index("--out") + 1])
+
+    def wait(self):
+        # The real runner writes the run directory; the fake writes one so the
+        # page's "finished -> open the run" flow is exercised end to end.
+        from PIL import Image
+        out = self._out_dir()
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "stages.json").write_text(json.dumps(self.payload),
+                                         encoding="utf-8")
+        (out / "summary.md").write_text("# fake single run\n", encoding="utf-8")
+        Image.new("RGB", (96, 64), "white").save(out / "overlay.png")
+        return self.returncode
+
+    def terminate(self):
+        self.returncode = 1
+
+
+def _write_single_fixture(root):
+    """A minimal run_single layout for when the real sample is absent."""
+    from PIL import Image
+    run = root / "20261209T120000Z__fixture_A4"
+    run.mkdir(parents=True)
+    (run / "stages.json").write_text(json.dumps({
+        "schema": 1, "status": "ok",
+        "generated_at": "2026-12-09T12:00:00Z", "wall_s": 3.5,
+        "image": {"path": "Datasets/x.jpg", "name": "x.jpg",
+                  "width": 320, "height": 240},
+        "arm": {"arm": "A4", "name": "fixture", "seed": 0,
+                "config_path": "configs/experiments/a4_find_all.json",
+                "config_sha256": "a" * 64},
+        "services": {}, "final_boxes": [],
+        "error": None,
+        "stages": [{"stage": "tile", "service": None, "params": {},
+                    "elapsed_ms": 1.0, "counts": {"in": 0, "out": 0},
+                    "boxes_in": [], "boxes_out": [], "error": None,
+                    "tile": {"image_size": [320, 240], "tile_size": 160,
+                             "overlap": 0.25,
+                             "windows": [[0, 0, 160, 160]]}}],
+    }), encoding="utf-8")
+    (run / "summary.md").write_text("# fixture\n", encoding="utf-8")
+    Image.new("RGB", (320, 240), "white").save(run / "overlay.png")
+    return run
+
+
+def _start_single_server(root, runs_root):
+    """Run the real dashboard in-process on a free port; returns (base, stop, mod)."""
+    import threading
+    import time
+
+    import uvicorn
+
+    repo = Path(__file__).resolve().parent.parent
+    if str(repo) not in sys.path:
+        sys.path.insert(0, str(repo))
+    from dashboard import single_runs
+    from dashboard.app import app
+
+    saved = (single_runs.SINGLE_ROOT, single_runs.UPLOAD_ROOT,
+             single_runs.JOB_LOG_DIR, single_runs._JOB, single_runs._JOB_PROCESS,
+             single_runs._spawn)
+    single_runs.SINGLE_ROOT = runs_root
+    single_runs.UPLOAD_ROOT = root / "uploads"
+    single_runs.JOB_LOG_DIR = root / "jobs"
+    single_runs._JOB = None
+    single_runs._JOB_PROCESS = None
+    server = uvicorn.Server(uvicorn.Config(
+        app, host="127.0.0.1", port=0, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(200):
+        if server.started:
+            break
+        time.sleep(0.05)
+    if not server.started:
+        raise RuntimeError("the single-image dashboard did not start")
+
+    def stop():
+        server.should_exit = True
+        thread.join(timeout=10)
+        (single_runs.SINGLE_ROOT, single_runs.UPLOAD_ROOT,
+         single_runs.JOB_LOG_DIR, single_runs._JOB, single_runs._JOB_PROCESS,
+         single_runs._spawn) = saved
+
+    base = "http://127.0.0.1:%d" % server.servers[0].sockets[0].getsockname()[1]
+    return base, stop, single_runs
+
+
+def check_single_pages(browser, shot_dir):
+    """View the sample run (real sample when present) and start a fake job."""
+    import io
+    import shutil
+    import tempfile
+
+    from PIL import Image
+    from playwright.sync_api import expect
+
+    repo = Path(__file__).resolve().parent.parent
+    sample = repo / "reports" / "single" / "20261211T180227Z__pilot_A4"
+    root = Path(tempfile.mkdtemp(prefix="single-browser-"))
+    context = stop = None
+    try:
+        if sample.is_dir():
+            runs_root = sample.parent          # read-only: the real sample run
+        else:
+            runs_root = root / "single"
+            runs_root.mkdir()
+            _write_single_fixture(runs_root)
+        base, stop, single_runs = _start_single_server(root, runs_root)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        context.add_init_script("localStorage.setItem('ls-theme', 'light');")
+        page = context.new_page()
+        page.set_default_timeout(60000)
+        page.set_default_navigation_timeout(60000)
+        page.route("**/favicon.ico", lambda route: route.fulfill(status=204))
+
+        print("checking single-image view mode")
+        page.goto(base + "/experiment/single", wait_until="domcontentloaded")
+        expect(page.locator(".rail .nav-row[href='/experiment/single']")
+               ).to_have_count(1, timeout=10_000)
+        first_run = page.locator(".single-run").first
+        expect(first_run).to_be_visible(timeout=10_000)
+        first_run.click()
+        expect(page.locator("#single-run-title")).to_be_visible(timeout=10_000)
+        expect(page.locator("#single-stage-table tbody tr").first
+               ).to_be_visible(timeout=10_000)
+        # The overlay is a real PNG served by the artifact endpoint.
+        page.wait_for_function("""() => {
+            const img = document.getElementById('single-image');
+            return img && img.complete && img.naturalWidth > 0;
+        }""", timeout=30000)
+        # One row per recorded stage; the sample has six.
+        stage_rows = page.locator("#single-stage-table tbody tr").count()
+        assert stage_rows >= 1, stage_rows
+        # Drill-down: open the first stage and read its recorded table.
+        page.locator(".single-open").first.click()
+        expect(page.locator("#single-drill-0")).to_have_attribute(
+            "open", "", timeout=10_000)
+        expect(page.locator("#single-drill-0 table.data tbody tr").first
+               ).to_be_visible(timeout=10_000)
+        # Final boxes and the summary section are part of the view.
+        expect(page.locator("#single-final")).to_be_visible(timeout=10_000)
+        expect(page.locator("#single-final-boxes tbody tr").first
+               ).to_be_visible(timeout=10_000)
+        expect(page.locator(".single-summary")).to_be_attached(timeout=10_000)
+        # Zoom works on the overlay: the transform changes.
+        before = page.eval_on_selector("#single-frame", "el => el.style.transform")
+        page.click("#single-zoom-in")
+        after = page.eval_on_selector("#single-frame", "el => el.style.transform")
+        assert after != before, (before, after)
+        page.click("#single-fit")
+        page.locator("#single-images").scroll_into_view_if_needed()
+        page.screenshot(path=str(shot_dir / "dashboard-single-view.png"))
+
+        print("checking single-image start mode (fake runner)")
+        # Redirect the write roots to tmp and inject the fake process; the
+        # page, the API and the job reader are the real ones.
+        single_runs.SINGLE_ROOT = root / "single"
+        (root / "single").mkdir(exist_ok=True)
+        fake_payload = {
+            "schema": 1, "status": "ok",
+            "generated_at": "2026-12-12T10:00:00Z", "wall_s": 1.5,
+            "image": {"path": "uploads/fake.png", "name": "fake.png",
+                      "width": 96, "height": 64},
+            "arm": {"arm": "A4", "name": "fake", "seed": 0,
+                    "config_path": "configs/experiments/a4_find_all.json",
+                    "config_sha256": "b" * 64},
+            "services": {}, "final_boxes": [], "error": None,
+            "stages": [{"stage": "tile", "service": None, "params": {},
+                        "elapsed_ms": 1.0, "counts": {"in": 0, "out": 0},
+                        "boxes_in": [], "boxes_out": [], "error": None,
+                        "tile": {"image_size": [96, 64], "tile_size": 32,
+                                 "overlap": 0.25, "windows": [[0, 0, 32, 32]]}}],
+        }
+        single_runs._JOB = None
+        single_runs._JOB_PROCESS = None
+        single_runs._spawn = lambda argv, cwd: _SingleFakeProcess(argv, fake_payload)
+
+        page.click("[data-mode='start']")
+        expect(page.locator("#single-file")).to_be_visible(timeout=10_000)
+        buffer = io.BytesIO()
+        Image.new("RGB", (96, 64), "white").save(buffer, format="PNG")
+        page.set_input_files("#single-file", {
+            "name": "fake.png", "mimeType": "image/png",
+            "buffer": buffer.getvalue()})
+        page.click("#single-upload")
+        expect(page.locator("#single-upload-state")).to_contain_text(
+            "Stored", timeout=15_000)
+        expect(page.locator("#single-start-button")).to_be_enabled(timeout=10_000)
+        page.click("#single-start-button")
+        expect(page.locator("#single-job")).to_contain_text(
+            "Finished", timeout=30_000)
+        # The finished job switches back to the viewer of the new run.
+        expect(page.locator("#single-run-title")).to_contain_text(
+            "__gui_", timeout=15_000)
+        expect(page.locator("#single-stage-table tbody tr").first
+               ).to_be_visible(timeout=10_000)
+        page.screenshot(path=str(shot_dir / "dashboard-single-start.png"))
+        print("single-image page OK: sample run viewed (stages, drill-down, "
+              "overlay zoom, final boxes) and a fake job started, finished and "
+              "opened in the viewer")
+    finally:
+        if context is not None:
+            context.close()
+        if stop is not None:
+            stop()
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def single_main():
+    """--single-only: just the single-image page check."""
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, executable_path=CHROME)
+        try:
+            shot_dir = Path(__file__).resolve().parent.parent / "reports" / "figures"
+            shot_dir.mkdir(parents=True, exist_ok=True)
+            check_single_pages(browser, shot_dir)
+        finally:
+            browser.close()
+
+
 def main():
     # The live sampling and host-click sections need a reachable GPU host over
     # SSH. --routes-only keeps the read-only route sweep runnable on a machine
@@ -925,7 +1163,7 @@ def main():
                     assert any(word.lower() in shown for word in expected)
                     # The nav fills from the async /api/nav fetch.
                     page.wait_for_selector(".rail .nav-row")
-                    assert page.locator(".rail .nav-row").count() == 14, route
+                    assert page.locator(".rail .nav-row").count() == 15, route
                     active = page.locator('.rail .nav-row[aria-current="page"]')
                     assert active.count() == 1, route
                     numbered = page.eval_on_selector_all(
@@ -1044,7 +1282,9 @@ if __name__ == "__main__":
     # (the default stays the long-standing 8123 dashboard).
     if "--base" in sys.argv[1:]:
         BASE = sys.argv[sys.argv.index("--base") + 1]
-    if "--experiment-only" in sys.argv[1:]:
+    if "--single-only" in sys.argv[1:]:
+        single_main()
+    elif "--experiment-only" in sys.argv[1:]:
         experiment_main()
     else:
         # The experiment pages are hermetic (tmp fixture + in-process server),

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SINGLE IMAGE — Auto-Annotate</title>
+<script>
+  try {
+    var t = localStorage.getItem("ls-theme");
+    document.documentElement.dataset.theme = t ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) { document.documentElement.dataset.theme = "light"; }
+</script>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/experiment.css">
+<link rel="stylesheet" href="/static/css/single.css"></head>
+<body data-page="single">
+<div id="shell"></div>
+<div id="page-panels"><section id="single-panel" class="pending">Loading single-image runs…</section></div>
+<script src="/static/js/shell.js"></script>
+<script src="/static/js/operator.js"></script>
+<script src="/static/js/experiment.js"></script>
+<script src="/static/js/pages/single.js"></script></body></html>

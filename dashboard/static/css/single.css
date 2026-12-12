@@ -1,0 +1,136 @@
+/* dashboard/static/css/single.css - the single-image page (/experiment/single).
+   Structure only; colours come from tokens.css like every other page. The
+   shared experiment classes (.exp-tabs, .exp-preview-controls, .stage-counts)
+   are reused from experiment.css. */
+
+.single-tabs { margin-bottom: 16px; }
+.single-mode { min-width: 0; }
+
+/* View mode: a run list beside the detail. */
+.single-layout { display: grid; gap: 18px; align-items: start;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.single-runs { border: 1px solid var(--edge); background: var(--surface);
+  padding: 8px 10px; min-width: 0; }
+.single-runs-head { display: flex; justify-content: space-between;
+  align-items: baseline; border-bottom: 1px solid var(--edge);
+  padding-bottom: 6px; margin-bottom: 6px; }
+.single-runs-head h3 { margin: 0; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--dim); }
+.single-run-list { list-style: none; margin: 0; padding: 0; }
+.single-run-list li { margin: 0 0 4px; }
+.single-run { display: block; width: 100%; text-align: left; background: none;
+  border: 1px solid transparent; padding: 5px 6px; cursor: pointer;
+  font: inherit; color: var(--text); }
+.single-run:hover { background: var(--raised); }
+.single-run.is-selected { border-color: var(--accent);
+  background: var(--raised); }
+.single-run-id { display: block; font-family: var(--font-data); font-size: 11px;
+  overflow-wrap: anywhere; }
+.single-run-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  font-size: 10px; margin-top: 2px; }
+.single-run-image { display: block; font-size: 10px; overflow-wrap: anywhere;
+  margin-top: 2px; }
+
+/* Detail header and facts. */
+.single-header { border-top: 2px solid var(--text);
+  border-bottom: 1px solid var(--edge); padding: 10px 0 12px; margin-bottom: 16px; }
+.single-title { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.single-title h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.single-facts { display: grid; grid-template-columns:
+  repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 16px; margin: 10px 0 0; }
+.single-fact { min-width: 0; }
+.single-fact dt { color: var(--dim); font-size: 10px; text-transform: uppercase;
+  letter-spacing: .08em; }
+.single-fact dd { margin: 1px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.single-services { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.single-notes { margin: 0 0 12px; padding-left: 18px; color: var(--dim);
+  font-size: 11px; }
+
+/* Errors: the CLI's own message, never swallowed. */
+.single-error { border: 1px solid var(--rose); border-left: 4px solid var(--rose);
+  background: var(--surface); padding: 8px 10px; margin: 10px 0; }
+.single-error p { margin: 0 0 6px; font-size: 12px; }
+.single-error p:last-child { margin-bottom: 0; }
+.single-error pre { white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-data); font-size: 10px; max-height: 240px;
+  overflow: auto; background: var(--raised); padding: 6px; }
+.single-hint { color: var(--amber); font-weight: 600; }
+
+/* Viewer: the image is panned/zoomed inside a clipped viewport. */
+.single-figure { margin: 0 0 14px; }
+.single-viewer-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+.single-viewer-tabs button { background: var(--raised); color: var(--dim);
+  border: 1px solid var(--edge); padding: 3px 8px; font: inherit; font-size: 11px;
+  cursor: pointer; }
+.single-viewer-tabs button[aria-selected="true"] { color: var(--text);
+  border-color: var(--accent); }
+.single-viewport { overflow: hidden; border: 1px solid var(--edge);
+  background: var(--raised); cursor: grab; touch-action: none;
+  user-select: none; max-height: 62vh; min-height: 160px; }
+.single-viewport.is-panning { cursor: grabbing; }
+.single-frame { position: relative; display: inline-block; max-width: 100%;
+  line-height: 0; will-change: transform; }
+.single-frame img { max-width: 100%; display: block; user-select: none;
+  -webkit-user-drag: none; }
+.single-figure figcaption { font-size: 10px; margin-top: 3px; }
+
+/* Stage table and drill-down. */
+.single-stages td { vertical-align: top; }
+.single-stages tr[data-state="failed"] td { border-left: 3px solid var(--rose); }
+.single-drills { margin-top: 10px; }
+.single-drill { border: 1px solid var(--edge); background: var(--surface);
+  margin-bottom: 6px; }
+.single-drill > summary { cursor: pointer; padding: 5px 8px; font-size: 12px; }
+.single-drill .single-facts { padding: 0 8px; margin-top: 4px; }
+.single-drill .stage-counts { padding: 0 8px 4px; }
+.single-table { margin: 8px; }
+.single-table h5 { margin: 0 0 4px; font-size: 11px;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.single-table-wrap { overflow-x: auto; }
+.single-table-wrap table.data th,
+.single-table-wrap table.data td { white-space: nowrap; font-size: 11px;
+  padding: 3px 6px; }
+
+/* Start mode. */
+.single-start { display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start; }
+.single-card { border: 1px solid var(--edge); background: var(--surface);
+  padding: 10px 12px; min-width: 0; }
+.single-card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--dim); }
+.single-card p { margin: 0 0 10px; font-size: 11px; }
+.single-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  margin-top: 8px; }
+.single-small { font-size: 11px; padding: 3px 8px; }
+.single-arm { display: block; font-size: 11px; color: var(--dim); }
+.single-arm select { display: block; width: 100%; margin-top: 4px;
+  background: var(--raised); color: var(--text); border: 1px solid var(--edge);
+  padding: 5px 6px; font: inherit; }
+.single-upload-preview { margin-top: 8px; }
+.single-upload-image { display: block; max-width: 100%; max-height: 220px;
+  border: 1px solid var(--edge); }
+.single-upload-preview p { margin: 3px 0 0; font-size: 11px; color: var(--dim); }
+.single-job-host { margin-top: 10px; }
+
+/* Job card: state, stage evidence, log tail. */
+.single-job { border-top: 1px solid var(--edge); padding-top: 8px; margin-top: 8px; }
+.single-job[data-state="running"] { border-top-color: var(--amber); }
+.single-job[data-state="done"] { border-top-color: var(--emerald); }
+.single-job[data-state="failed"] { border-top-color: var(--rose); }
+.single-job-head { display: flex; flex-wrap: wrap; gap: 10px;
+  align-items: center; font-size: 12px; margin-bottom: 4px; }
+.single-job-text { font-size: 12px; margin: 0 0 6px; }
+.single-progress { margin: 0 0 8px; padding-left: 18px; font-size: 11px; }
+.single-log { background: var(--raised); border: 1px solid var(--edge);
+  font-family: var(--font-data); font-size: 10px; line-height: 1.35;
+  max-height: 220px; overflow: auto; padding: 6px 8px; margin: 8px 0;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.single-argv pre { white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-data); font-size: 10px; background: var(--raised);
+  padding: 6px; }
+.single-summary pre { max-height: 320px; }
+
+@media (max-width: 900px) {
+  .single-layout { grid-template-columns: 1fr; }
+}

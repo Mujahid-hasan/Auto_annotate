@@ -19,10 +19,11 @@ from dashboard.actions import COMMANDS, DISPLAY_ONLY_ACTIONS
 from dashboard.actions import execute as do_execute
 from dashboard.actions import preview as do_preview
 from dashboard.events import append_event, read_events
-from dashboard import experiment_api, experiment_progress
+from dashboard import experiment_api, experiment_progress, single_api
 
 app = FastAPI(title="Auto-Annotate Control Panel")
 app.include_router(experiment_api.router)
+app.include_router(single_api.router)
 app.mount("/static", StaticFiles(directory=config.DASHBOARD_DIR / "static"), name="static")
 
 # The gold-set annotation tool is standalone; the Annotation dashboard page
