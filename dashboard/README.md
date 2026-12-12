@@ -22,10 +22,16 @@ Read-only endpoints: `/api/state`, `/api/progress`, `/api/progress/runs`,
 `/api/charts`, `/api/logs`, `/api/classifier`, `/api/events` (control-action audit),
 `/api/stream` (SSE; includes status, GPU and progress).
 
-`/api/progress/runs` is the Progress run selector: the live annotation run, every
-classifier comparison run with a `progress.json` (one per class), overlapping
-audit runs, each with its own progress, metrics and facts (value or explicit
-reason), selected server-side with `?run=<id>`.
+`/api/progress/runs` is the Progress live-progress view and run selector: a
+`now` block (every active run with its status, bar, model/task, elapsed and ETA,
+or an explicit reason), the live annotation run, every classifier comparison
+run found under the configured roots (`DASHBOARD_RUNS_ROOT`, pathsep-separated;
+by default this checkout plus sibling worktrees) in any out-dir layout
+(`<class>/progress.json`, `real-run/.../progress.json`, `runs/<id>/...`), merged
+by `run_id` and including an in-flight attempt whose artifacts are not fetched
+yet, overlapping audit runs, each with its own state, bar, metrics and facts
+(value or explicit reason), selected server-side with `?run=<id>`. A run's
+`hardware.jsonl` supplies GPU count, VRAM and RAM when it recorded them.
 
 Runs endpoints (`dashboard/runs.py`; run history derived from the audit log):
 

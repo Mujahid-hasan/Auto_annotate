@@ -600,6 +600,121 @@ def test_all_progress_lists_every_class_folder_separately(tmp_path):
             json.dumps({"status": status, "current_epoch": 1, "epochs_total": 2}),
             encoding="utf-8")
     entries = classifier.all_progress(tmp_path)
-    assert [entry["class"] for entry in entries] == ["excavator", "telehandler"]
-    assert [entry["status"] for entry in entries] == ["running", "complete"]
+    # Newest first is the view's order; every class is still listed separately.
+    assert sorted((entry["class"], entry["status"]) for entry in entries) == [
+        ("excavator", "running"), ("telehandler", "complete")]
     assert classifier.all_progress(tmp_path / "missing") == []
+
+# --- run discovery: every out-dir layout below every root --------------------
+
+def _write_run_progress(directory, payload):
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "progress.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def test_run_attempts_reads_a_nested_out_dir_and_its_hardware(tmp_path):
+    run = tmp_path / "excavator" / "real-run" / "excavator" / "runs" / "run-a"
+    _write_run_progress(run, {"class": "excavator", "run_id": "id-a",
+                          "status": "running", "current_epoch": 2, "epochs_total": 8})
+    (run / "hardware.jsonl").write_text(
+        json.dumps({"ts": 1797017131.1,
+                    "gpus": [{"index": 0, "mem_used_mib": 900,
+                              "mem_total_mib": 20475, "util_pct": 40}],
+                    "ram_used_mib": 8192, "ram_total_mib": 65536}) + "\n"
+        + "{half written\n", encoding="utf-8")
+    attempts = classifier.run_attempts([tmp_path])
+    assert len(attempts) == 1
+    attempt = attempts[0]
+    assert attempt["class"] == "excavator"
+    assert attempt["run_id"] == "id-a"
+    assert attempt["progress"]["status"] == "running"
+    # The sampler's hardware schema is normalised to the dashboard's shape.
+    sample = attempt["hardware"][0]
+    assert sample["gpus"][0]["used_mib"] == 900
+    assert sample["gpus"][0]["total_mib"] == 20475
+    assert sample["ram_used_mb"] == 8192 and sample["ram_total_mb"] == 65536
+    assert sample["ts"].startswith("2026-")
+
+
+def test_run_attempts_merges_copies_of_one_run_by_run_id(tmp_path):
+    payload = {"class": "excavator", "run_id": "same-run", "status": "complete"}
+    _write_run_progress(tmp_path / "excavator", payload)
+    _write_run_progress(tmp_path / "excavator" / "real-run" / "excavator", payload)
+    attempts = classifier.run_attempts([tmp_path])
+    assert len(attempts) == 1
+    assert len(attempts[0]["sources"]) == 2
+    assert attempts[0]["flat"] is True
+
+
+def test_run_attempts_keeps_an_active_attempt_with_no_progress(tmp_path):
+    run = tmp_path / "excavator" / "real-run" / "excavator" / "runs" / "run-b"
+    run.mkdir(parents=True)
+    (run / "sampler.pid").write_text(
+        json.dumps({"remote_pid": 1, "transport_pid": 2}), encoding="utf-8")
+    attempts = classifier.run_attempts([tmp_path])
+    assert attempts[0]["run_id"] == "run-b"  # named after its runs/ directory
+    assert attempts[0]["sampler"]["remote_pid"] == 1
+    assert attempts[0]["progress"] is None
+    (run / "release_proof.json").write_text(json.dumps({"released": True}),
+                                            encoding="utf-8")
+    released = classifier.run_attempts([tmp_path])[0]
+    assert released["release"] == {"released": True}
+
+
+def test_run_attempts_degrades_on_a_half_written_progress_file(tmp_path):
+    run = tmp_path / "excavator" / "runs" / "run-c"
+    run.mkdir(parents=True)
+    (run / "progress.json").write_text('{"status": "run', encoding="utf-8")
+    attempts = classifier.run_attempts([tmp_path])
+    assert attempts[0]["progress"]["status"] == "failed"
+    assert attempts[0]["progress"]["malformed"] is True
+    assert "still being written" in attempts[0]["progress"]["errors"][0]
+
+
+def test_run_attempts_reads_every_configured_root(tmp_path):
+    for name in ("root-a", "root-b"):
+        _write_run_progress(tmp_path / name / "excavator",
+                        {"class": "excavator", "run_id": name,
+                         "status": "complete"})
+    attempts = classifier.run_attempts([tmp_path / "root-a", tmp_path / "root-b"])
+    assert {attempt["run_id"] for attempt in attempts} == {"root-a", "root-b"}
+    assert classifier.run_attempts([tmp_path / "missing"]) == []
+
+
+def test_all_progress_wraps_every_discovered_run(tmp_path):
+    _write_run_progress(tmp_path / "excavator" / "runs" / "run-d",
+                    {"class": "excavator", "run_id": "run-d", "status": "complete"})
+    entries = classifier.all_progress(tmp_path)
+    assert [entry["class"] for entry in entries] == ["excavator"]
+    assert entries[0]["attempt"]["run_id"] == "run-d"
+
+
+def test_normalise_hardware_sample_accepts_both_schema_styles():
+    sample = classifier.normalise_hardware_sample({
+        "ts": 1797017131.1,
+        "gpus": [{"index": 0, "mem_used_mib": 5, "mem_total_mib": 10, "util_pct": 1}],
+        "ram_used_mib": 1, "ram_total_mib": 2})
+    assert sample["gpus"][0] == {"index": 0, "name": None, "used_mib": 5,
+                                 "total_mib": 10, "util_pct": 1,
+                                 "util_mem_pct": None, "temp_c": None,
+                                 "power_w": None}
+    assert sample["ram_used_mb"] == 1 and sample["ram_total_mb"] == 2
+    # No timestamp -> unusable, never a sample dated "now".
+    assert classifier.normalise_hardware_sample({"gpus": []}) is None
+
+def test_run_attempts_never_merge_two_snapshots_that_reuse_a_run_id(tmp_path):
+    # r7 and r8 genuinely share a run_id in this checkout; their progress
+    # snapshots differ, so they are two runs, not one merged entry.
+    for name, updated in (("r7", "2026-12-11T14:45:44Z"),
+                          ("r8", "2026-12-11T20:27:58Z")):
+        directory = tmp_path / "excavator" / "runs" / name
+        directory.mkdir(parents=True)
+        (directory / "progress.json").write_text(json.dumps(
+            {"class": "excavator", "run_id": "same", "status": "running",
+             "updated_at": updated}), encoding="utf-8")
+    attempts = classifier.run_attempts([tmp_path])
+    assert len(attempts) == 2
+    assert {attempt["progress"]["updated_at"] for attempt in attempts} == {
+        "2026-12-11T14:45:44Z", "2026-12-11T20:27:58Z"}

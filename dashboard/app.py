@@ -348,7 +348,7 @@ def api_progress_runs(run: str = Query("")):
     snapshot = state.progress_from_file(view_builder=progress.build_progress_view)
     return progress.build_runs_view(
         snapshot,
-        classifier_runs=classifier.all_progress(),
+        classifier_runs=classifier.run_attempts(),
         audit_runs=_current_runs(),
         hardware_samples=operators.history(limit=config.GPU_SAMPLE_LIMIT),
         now_ts=state.now(),

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import re
+from pathlib import Path
 
 from dashboard import config, format as fmt, gpu_strip, operators, runs
 from dashboard.charts import progress_segments
@@ -828,36 +829,42 @@ def _span_seconds(start, end):
     return round((last - first).total_seconds(), 1)
 
 
-def classifier_facts(entry_progress, now_ts=None):
-    """The same fact list for one classifier comparison run."""
+def classifier_facts(entry_progress, now_ts=None, hardware=None, elapsed=None):
+    """The same fact list for one classifier comparison run.
+
+    ``hardware`` is the run's own hardware summary (from its hardware.jsonl)
+    when one was recorded; ``elapsed`` lets an active run report time since its
+    start instead of only the recorded start-update span. With no progress file
+    at all (an in-flight attempt before its first fetch) each missing fact says
+    exactly that instead of implying a file that recorded nothing.
+    """
     data = entry_progress or {}
+    unpublished = ("No progress file is published yet."
+                   if not data else None)
     started = data.get("started_at")
     updated = data.get("updated_at") or data.get("last_update_at")
-    elapsed = _span_seconds(started, updated)
+    if elapsed is None:
+        elapsed = _span_seconds(started, updated)
     facts = [_fact("Elapsed runtime",
                    runs.duration_label(elapsed) if elapsed is not None else None,
                    reason="The progress file records no start or update time.")]
-    eta = fmt.fmt_eta(_num(data.get("eta_s")))
-    if eta is None and _num(data.get("eta")) is not None:
-        eta = fmt.fmt_eta(_num(data.get("eta")))
+    eta = classifier_eta(data, now_ts=now_ts)
+    eta_text = fmt.fmt_eta(eta.get("seconds")) if eta.get("seconds") is not None else None
     facts.append(_fact(
-        "Estimated finish", (f"in {eta}" if eta else None),
-        reason="The progress file records no numeric ETA."))
-    seeds = _num(data.get("seeds_completed"))
-    rate_text = None
-    if elapsed and elapsed > 0 and seeds is not None:
-        per_hour = seeds / (elapsed / 3600)
-        rate_text = (f"{fmt.fmt_count(seeds)} seeds in "
-                     f"{runs.duration_label(elapsed)} "
-                     f"(about {fmt.fmt_count(round(per_hour))} seeds/h)")
+        "Estimated finish", (f"in {eta_text}" if eta_text else None),
+        reason=("The progress file records no numeric ETA."
+                if eta.get("reason") is None else
+                f"No ETA - {eta['reason']}.")))
+    metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
+    rate_text = classifier_throughput(data, elapsed)
     facts.append(_fact("Throughput", rate_text,
-                       reason="No elapsed time and seed count to derive a rate."))
+                       reason="No recorded work count to derive a rate."))
     epoch, epochs = _num(data.get("current_epoch")), _num(data.get("epochs_total"))
     facts.append(_fact(
         "Epoch",
         (f"{fmt.fmt_count(epoch)} of {fmt.fmt_count(epochs)}"
          if epoch is not None and epochs is not None else None),
-        reason="The progress file records no epoch."))
+        reason=unpublished or "The progress file records no epoch."))
     device = data.get("cuda_cudnn_versions")
     device_text = None
     if isinstance(device, dict):
@@ -867,32 +874,285 @@ def classifier_facts(entry_progress, now_ts=None):
             device_text = (f"not recorded - the file names the device it ran "
                            f"on: {name}" +
                            (f" (device {index})" if index is not None else ""))
-    facts.append(_fact("GPUs in use", reason=device_text or "not recorded"))
-    metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
-    vram = _mib_text(_num(metrics.get("peak_VRAM_alloc_MiB")))
+    hardware = hardware or {}
+    gpu_value = None
+    if hardware.get("gpu_count"):
+        where = f"{hardware['gpu_host']} · " if hardware.get("gpu_host") else ""
+        gpu_value = (f"{where}{hardware.get('in_use', 0)} of "
+                     f"{hardware['gpu_count']} cards in use" +
+                     (f" · sampled {hardware['gpu_age']}"
+                      if hardware.get("gpu_age") else ""))
+    elif device_text:
+        gpu_value = None
+    facts.append(_fact("GPUs in use", gpu_value,
+                       reason=device_text or "not recorded"))
+    vram = hardware.get("vram_text")
+    if vram:
+        vram_text = (f"{hardware['gpu_host']} · {vram}" if hardware.get("gpu_host")
+                     else vram) + (f" · sampled {hardware['gpu_age']}"
+                                   if hardware.get("gpu_age") else "")
+    else:
+        peak = _mib_text(_num(metrics.get("peak_VRAM_alloc_MiB")))
+        vram_text = f"{peak} peak allocated (current model)" if peak else None
     facts.append(_fact(
-        "VRAM used",
-        (f"{vram} peak allocated (current model)" if vram else None),
-        reason="The progress file records no VRAM for the current model."))
+        "VRAM used", vram_text,
+        reason=unpublished or "The progress file records no VRAM for the current model."))
     facts.append(_fact(
-        "RAM used",
-        reason="The progress file records no RAM sample."))
+        "RAM used", hardware.get("ram_text"),
+        reason=unpublished or "The progress file records no RAM sample."))
     return facts
+
+
+# --- live progress: one run's state, bar, elapsed, ETA and throughput ------
+#
+# The owner could not see a progress bar or the current job's status. Every
+# rule below reads only fields a run really records (progress.json counters and
+# timestamps, the attempt's sampler/release files, hardware.jsonl) and either
+# produces a number or an explicit reason. Nothing is estimated from a wall
+# clock when the data is stale, and a half-written file never becomes 0%.
+
+CLASSIFIER_STAGE_LABELS = {
+    "train": "training", "training": "training", "fit": "training",
+    "latency": "latency measurement", "score": "scoring", "scoring": "scoring",
+    "eval": "evaluation", "evaluate": "evaluation", "gate": "gate check",
+}
+
+
+def classifier_stage_label(stage):
+    """``latency`` -> ``latency measurement``; an unknown stage is shown as-is."""
+    text = str(stage or "").strip()
+    if not text:
+        return None
+    return CLASSIFIER_STAGE_LABELS.get(text.lower(), text.replace("_", " "))
+
+
+def classifier_steps(data):
+    """``(done, total)`` epoch steps from seeds x epochs, or ``(None, None)``.
+
+    One epoch step is one epoch of one seed. The harness records
+    ``seeds_completed`` / ``seeds_total`` and ``current_epoch`` /
+    ``epochs_total``, so the fraction is arithmetic on recorded fields. A
+    complete run is exactly total/total even when the last counters lag.
+    """
+    data = data or {}
+    epochs = _num(data.get("epochs_total"))
+    seeds = _num(data.get("seeds_total"))
+    epoch = _num(data.get("current_epoch"))
+    seed = _num(data.get("seeds_completed"))
+    complete = str(data.get("status") or "") == "complete"
+    if epochs and seeds and epochs > 0 and seeds > 0:
+        total = epochs * seeds
+        done = total if complete else (seed or 0) * epochs + (epoch or 0)
+        return int(max(0, min(done, total))), int(total)
+    if seeds and seed is not None and seeds > 0:
+        done = seeds if complete else seed
+        return int(max(0, min(done, seeds))), int(seeds)
+    return None, None
+
+
+def _span(start, end):
+    first, last = fmt.parse_ts(start), fmt.parse_ts(end)
+    if first is None or last is None or last < first:
+        return None
+    return round((last - first).total_seconds(), 1)
+
+
+def _epoch_iso(seconds):
+    """Epoch seconds -> ISO UTC (the shape every other timestamp has)."""
+    value = _num(seconds)
+    if value is None or value <= 0:
+        return None
+    from datetime import datetime, timezone
+    try:
+        return datetime.fromtimestamp(value, timezone.utc).isoformat()
+    except (OSError, OverflowError, ValueError):
+        return None
+
+
+def classifier_elapsed(data, active=False, now_ts=None, started_fallback=None):
+    """Seconds the run has lasted, and how it was measured, or ``(None, reason)``.
+
+    An active run is measured to *now* (it is still going); a finished one keeps
+    its recorded start-to-update span. ``started_fallback`` is the attempt's
+    sampler time, used only when the progress file records no start - and named
+    as such, because a sampler start is not the harness's own start time.
+    """
+    data = data or {}
+    own_start = data.get("started_at")
+    started = own_start or started_fallback
+    updated = data.get("updated_at") or data.get("last_update_at")
+    if started is None:
+        return None, "no start time is recorded"
+    if active:
+        span = _span(started, now_ts or updated)
+        if span is None:
+            return None, "no usable start time"
+        return span, ("since start" if own_start else "since the sampler started")
+    span = _span(started, updated)
+    return (span, "recorded span") if span is not None else (
+        None, "no recorded update time to end the span")
+
+
+def classifier_eta(data, now_ts=None, stall_seconds=None, started_fallback=None):
+    """``{"seconds": n}`` or ``{"reason": sentence}`` - never a guessed number.
+
+    A recorded numeric ETA wins; otherwise the measured rate (done / elapsed)
+    projects the remaining epoch steps. Nothing is projected from stale data: a
+    last update older than the stall threshold is named as the reason instead.
+    """
+    data = data or {}
+    status = str(data.get("status") or "")
+    if status in ("complete", "failed"):
+        return {"reason": "the run is finished"}
+    updated = data.get("updated_at") or data.get("last_update_at")
+    threshold = config.STALL_SECONDS if stall_seconds is None else stall_seconds
+    if updated:
+        age_s = _age_seconds(updated, now_ts)
+        if age_s is not None and age_s > threshold:
+            return {"reason": f"the progress data is stale ({fmt.fmt_age(updated, now_ts)})"}
+    recorded = _num(data.get("eta_s"))
+    if recorded is None:
+        recorded = _num(data.get("eta"))
+    if recorded is not None and recorded >= 0:
+        return {"seconds": recorded}
+    done, total = classifier_steps(data)
+    if done is None or not total:
+        return {"reason": "no recorded work counters yet"}
+    if total <= done:
+        return {"reason": "the recorded counters show no remaining work to time"}
+    started = data.get("started_at") or started_fallback
+    span = _span(started, updated)
+    if not span or span <= 0 or not done:
+        return {"reason": "no recorded start and update time to measure a rate"}
+    return {"seconds": round(span * (total - done) / done, 1)}
+
+
+def classifier_throughput(data, elapsed_s=None):
+    """A rate the run really recorded, or one derived from done / elapsed."""
+    data = data or {}
+    metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
+    images = _num(metrics.get("throughput_img_s"))
+    if images is not None and images >= 0:
+        return f"{fmt.fmt_count(round(images))} img/s (recorded)"
+    seeds = _num(data.get("seeds_completed"))
+    if elapsed_s and elapsed_s > 0 and seeds:
+        per_hour = seeds / (elapsed_s / 3600)
+        return (f"{fmt.fmt_count(seeds)} seeds in {runs.duration_label(elapsed_s)} "
+                f"(about {fmt.fmt_count(round(per_hour))} seeds/h)")
+    done, _ = classifier_steps(data)
+    if elapsed_s and elapsed_s > 0 and done:
+        per_hour = done / (elapsed_s / 3600)
+        return (f"about {fmt.fmt_count(round(per_hour))} epoch steps/h "
+                f"({runs.duration_label(elapsed_s)})")
+    return None
+
+
+def progress_bar(done, total, text=None, detail=None, tone="accent"):
+    """A determinate bar payload, or None when done/total is not a real pair."""
+    done, total = _num(done), _num(total)
+    if done is None or total is None or total <= 0:
+        return None
+    bar = {"percent": max(0, min(100, round(100 * done / total))),
+           "indeterminate": False, "tone": tone}
+    if text:
+        bar["text"] = text
+    if detail:
+        bar["detail"] = detail
+    return bar
+
+
+def indeterminate_bar(text, tone="amber"):
+    """A bar for a run that is in flight but has published no percentage."""
+    return {"indeterminate": True, "text": text, "tone": tone}
+
+
+def _attempt_of(item):
+    """Accept a discovered attempt or a bare progress payload."""
+    item = item if isinstance(item, dict) else {}
+    if isinstance(item.get("progress"), dict) or "sampler" in item or "files" in item:
+        return item
+    return {"progress": item, "hardware": [], "class": item.get("class")}
+
+
+def attempt_state(attempt, now_ts=None, stall_seconds=None):
+    """The state word of one run attempt, from recorded files only.
+
+    ``active`` means "running or in flight now", the only thing the page may
+    count as a current run. A sampler without a release proof is in flight even
+    when its progress file has not been fetched yet (that is the harness's real
+    write order); a progress file that has stopped advancing is *Stalled*, not
+    live, however its last status reads.
+    """
+    attempt = attempt or {}
+    data = attempt.get("progress") if isinstance(attempt.get("progress"), dict) else {}
+    status = str(data.get("status") or "")
+    updated = data.get("updated_at") or data.get("last_update_at")
+    age_s = _age_seconds(updated, now_ts) if updated else None
+    threshold = config.STALL_SECONDS if stall_seconds is None else stall_seconds
+    stale = age_s is not None and age_s > threshold
+    in_flight = bool(attempt.get("sampler")) and not attempt.get("release")
+    age_text = fmt.fmt_age(updated, now_ts) if updated else fmt.fmt_age(
+        _epoch_iso(attempt.get("mtime")), now_ts)
+    malformed = bool(data.get("malformed"))
+    if in_flight:
+        if not data or malformed:
+            return {"word": "Running", "tone": "live", "active": True,
+                    "data_state": "unpublished", "age_text": age_text,
+                    "detail": ("The sampler is recorded and no release proof exists; "
+                               "the harness publishes progress when it fetches artifacts.")}
+        if stale:
+            return {"word": "Running", "tone": "live", "active": True,
+                    "data_state": "stale", "age_text": age_text,
+                    "detail": ("The attempt is in flight but its progress file has "
+                               f"not advanced for {age_text or 'an unknown time'}.")}
+        return {"word": "Running", "tone": "live", "active": True,
+                "data_state": "live", "age_text": age_text, "detail": ""}
+    if malformed:
+        # A half-written file is not a failed run: nothing can be read from it.
+        return {"word": "Unknown", "tone": "neutral", "active": False,
+                "data_state": "unknown", "age_text": age_text,
+                "detail": ("The progress file is malformed or still being written; "
+                           "no run state can be read from it.")}
+    if status == "running":
+        if stale:
+            return {"word": "Stalled", "tone": "warning", "active": False,
+                    "data_state": "stale", "age_text": age_text,
+                    "detail": (f"The file says running, but it has not advanced for "
+                               f"{age_text or 'an unknown time'}.")}
+        return {"word": "Running", "tone": "live", "active": True,
+                "data_state": "live" if updated else "unknown",
+                "age_text": age_text, "detail": ""}
+    if status == "complete":
+        return {"word": "Complete", "tone": "ok", "active": False,
+                "data_state": "stale" if stale else "live",
+                "age_text": age_text, "detail": ""}
+    if status == "failed":
+        return {"word": "Failed", "tone": "error", "active": False,
+                "data_state": "stale" if stale else "live",
+                "age_text": age_text, "detail": ""}
+    if attempt.get("release"):
+        return {"word": "Released", "tone": "neutral", "active": False,
+                "data_state": "unknown", "age_text": age_text,
+                "detail": "A release proof exists but no progress file was recorded."}
+    return {"word": "Unknown", "tone": "neutral", "active": False,
+            "data_state": "unknown", "age_text": age_text,
+            "detail": "No status is recorded."}
 
 
 # --- run selector: every run the dashboard can identify --------------------
 #
 # The owner asked whether several runs at once can be handled. The backend
 # tracks ONE annotation job (runner lock + one progress log); classifier
-# comparison runs are separate writers with one progress.json per class. The
-# selector lists what really exists, each entry with its own progress, metrics
-# and facts, and states the concurrency it can prove.
+# comparison runs are separate writers, one per run out-dir, possibly in
+# another checkout. The selector lists what really exists, each entry with its
+# own state, bar, metrics and facts, and states the concurrency it can prove.
 
 STATUS_LEGEND = (
-    "Running: the source says it is active · Stalled: the annotation log has "
-    "not advanced past the stall threshold · Complete / Failed: the classifier "
-    "progress file's own status · Succeeded / Cancelled / Stale: the audit-log "
-    "run status")
+    "Running: an attempt is in flight (sampler recorded, no release proof) or "
+    "its progress is fresh · Stalled: the last update is past the stall "
+    "threshold · Complete / Failed: the progress file's own status · Released: "
+    "the attempt ended without a progress file · Succeeded / Cancelled / "
+    "Stale: the audit-log run status")
 
 
 def _progress_block(done, planned, unit="frames"):
@@ -917,6 +1177,9 @@ def annotation_run_entry(progress, hardware=None, now_ts=None):
     status = {"stale": {"word": "Stalled", "tone": "warning"},
               "live": {"word": "Running", "tone": "live"},
               "unknown": {"word": "Unknown", "tone": "neutral"}}[freshness["state"]]
+    block = _progress_block(progress.get("done"), progress.get("planned"))
+    elapsed = _num(progress.get("elapsed_s"))
+    eta = fmt.fmt_eta(progress.get("eta_s"))
     entry = {
         "id": "annotation",
         "name": runs.run_name_for("Annotation", last=progress.get("last_write")),
@@ -924,12 +1187,24 @@ def annotation_run_entry(progress, hardware=None, now_ts=None):
         "source_tone": "accent",
         "status": status,
         "active": freshness["state"] == "live",
+        "data_state": freshness["state"],
+        "data_ts": progress.get("last_write"),
+        "age_text": fmt.fmt_age(progress.get("last_write"), now_ts),
+        "task_text": "Whole-frame annotation",
+        "model_text": "Model not recorded in the annotation log",
         "window": ({"end": progress.get("last_write")}
                    if progress.get("last_write") else None),
         "window_text": (f"Last data {fmt.fmt_age(progress.get('last_write'), now_ts)}"
                         if fmt.parse_ts(progress.get("last_write"))
                         else "No timestamp recorded"),
-        "progress": _progress_block(progress.get("done"), progress.get("planned")),
+        "progress": block,
+        "bar": (progress_bar(progress.get("done"), progress.get("planned"),
+                             block["text"], tone="accent")
+                if block and block.get("pct") is not None else None),
+        "elapsed_text": (f"Elapsed {runs.duration_label(elapsed)}" if elapsed is not None
+                         else "Elapsed not recorded - the annotation log records no start time"),
+        "eta_text": (f"ETA {eta}" if eta else
+                     "ETA not computable - the annotation log records no per-frame timestamps"),
         "metrics": summary_items(progress)[:6],
         "facts": annotation_facts(progress, hardware, now_ts),
         "facts_label": "Recorded for this run",
@@ -953,15 +1228,51 @@ def _classifier_subject(progress):
     return source and source.replace("\\", "/").rstrip("/").split("/")[-2] or None
 
 
-def classifier_run_entry(progress, now_ts=None):
-    """One classifier comparison run from one progress.json."""
-    data = progress or {}
-    status_key = str(data.get("status") or "")
-    status = {"running": {"word": "Running", "tone": "live"},
-              "complete": {"word": "Complete", "tone": "ok"},
-              "failed": {"word": "Failed", "tone": "error"}}.get(
-                  status_key, {"word": "Unknown", "tone": "neutral"})
-    started = fmt.parse_ts(data.get("started_at"))
+def _attempt_label(attempt):
+    """A short unique label for one attempt, or None when nothing is recorded.
+
+    The harness can reuse a ``run_id`` across attempts, so a run id alone is not
+    an identity. A ``runs/<name>`` archive directory is the readable identity;
+    a snapshot with no such directory keeps its run id plus a hash prefix.
+    """
+    for source in attempt.get("sources") or []:
+        parts = Path(str(source)).parts
+        if "runs" in parts:
+            # The last "runs" component is the archive directory
+            # (a root may itself be called .../runs).
+            index = len(parts) - 1 - parts[::-1].index("runs")
+            if index + 1 < len(parts):
+                return parts[index + 1]
+    run_id = attempt.get("run_id")
+    sha = ((attempt.get("progress") or {}).get("source_sha256") or "")
+    if run_id and sha:
+        return f"{run_id[:8]}-{sha[:6]}"
+    return run_id
+
+
+def _sampler_ts(attempt):
+    """The sampler file's write time as an ISO timestamp (a recorded start)."""
+    mtime = _num(attempt.get("mtime"))
+    if mtime is None or mtime <= 0:
+        return None
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(mtime, timezone.utc).isoformat()
+
+
+def classifier_run_entry(item, now_ts=None):
+    """One classifier comparison run attempt: state, bar, times, facts.
+
+    ``item`` is a discovered attempt (classifier.run_attempts) or a bare
+    progress payload (the older shape, still accepted). Two runs of the same
+    class stay two entries with their own id, state and bar.
+    """
+    attempt = _attempt_of(item)
+    data = attempt.get("progress") if isinstance(attempt.get("progress"), dict) else {}
+    subject = attempt.get("class") or _classifier_subject(data)
+    run_id = attempt.get("run_id")
+    state = attempt_state(attempt, now_ts)
+    sampler_ts = _sampler_ts(attempt) if attempt.get("sampler") else None
+    started = fmt.parse_ts(data.get("started_at")) or fmt.parse_ts(sampler_ts)
     version = data.get("version") or data.get("run_version")
     metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
     metric_rows = []
@@ -971,24 +1282,77 @@ def classifier_run_entry(progress, now_ts=None):
             continue
         digits = 3 if abs(value) < 10 else 1
         metric_rows.append({"key": label, "value": f"{value:.{digits}f}"})
-    subject = _classifier_subject(data)
-    updated_age = fmt.fmt_age(data.get("updated_at"), now_ts)
+    hardware = hardware_summary(attempt.get("hardware") or [], now_ts)
+    elapsed, elapsed_basis = classifier_elapsed(
+        data, state["active"], now_ts, started_fallback=sampler_ts)
+    eta = classifier_eta(data, now_ts, started_fallback=sampler_ts)
+    done, total = classifier_steps(data)
+    epoch, epochs = _num(data.get("current_epoch")), _num(data.get("epochs_total"))
+    seed, seeds = _num(data.get("seeds_completed")), _num(data.get("seeds_total"))
+    detail_parts = []
+    if seed is not None and seeds is not None:
+        detail_parts.append(f"seed {fmt.fmt_count(seed)} of {fmt.fmt_count(seeds)}")
+    if epoch is not None and epochs is not None:
+        detail_parts.append(f"epoch {fmt.fmt_count(epoch)} of {fmt.fmt_count(epochs)}")
+    bar = None
+    if done is not None and total:
+        bar = progress_bar(done, total, f"{fmt.fmt_count(done)} of "
+                                       f"{fmt.fmt_count(total)} epoch steps",
+                           " · ".join(detail_parts) or None,
+                           tone="accent" if state["word"] != "Stalled" else "amber")
+    elif state["active"]:
+        bar = indeterminate_bar(
+            "Progress not published yet" if state["data_state"] == "unpublished"
+            else "No progress percentage recorded")
+    model_parts = []
+    if data.get("current_model"):
+        model_parts.append(f"Model {data['current_model']}")
+    if data.get("current_seed") is not None:
+        model_parts.append(f"seed {data['current_seed']}")
+    stage = classifier_stage_label(data.get("stage"))
+    if stage:
+        model_parts.append(f"stage {stage}")
+    updated_age = fmt.fmt_age(data.get("updated_at") or data.get("last_update_at"), now_ts)
     window_parts = []
     if started:
         window_parts.append(f"Started {run_date_text(started)}")
     if updated_age:
         window_parts.append(f"updated {updated_age}")
+    data_ts = (data.get("updated_at") or data.get("last_update_at")
+               or sampler_ts or _epoch_iso(attempt.get("mtime")))
+    entry_id = f"classifier:{subject or 'run'}"
+    label = _attempt_label(attempt)
+    if label:
+        entry_id += f":{label}"
     return {
-        "id": f"classifier:{subject or 'run'}",
+        "id": entry_id,
+        "run_id": run_id,
         "name": runs.run_name_for("Classifier comparison", started=started,
                                   version=version, subject=subject),
-        "source": "Classifier progress file",
+        "source": ("Classifier progress file"
+                   + (f" · {run_id}" if run_id else "")),
         "source_tone": "violet",
-        "status": status,
-        "active": status_key == "running",
-        "window": ({"start": data.get("started_at"),
-                    "end": data.get("updated_at") or data.get("last_update_at")}
-                   if started and (data.get("updated_at") or data.get("last_update_at"))
+        "status": {"word": state["word"], "tone": state["tone"]},
+        "active": state["active"],
+        "data_state": state["data_state"],
+        "data_ts": data_ts,
+        "age_text": state["age_text"],
+        "state_detail": state["detail"],
+        "task_text": (f"{source_label(subject)} crop classifier comparison"
+                      if subject else "Crop classifier comparison"),
+        "model_text": " · ".join(model_parts) or "Model not recorded yet",
+        "bar": bar,
+        "done_text": (bar.get("text") if bar else "No progress recorded"),
+        "elapsed_text": (f"Elapsed {runs.duration_label(elapsed)}"
+                         + (f" {elapsed_basis}" if elapsed_basis.startswith("since") else "")
+                         if elapsed is not None else
+                         "Elapsed not recorded - no start time"),
+        "eta_text": (f"ETA {fmt.fmt_eta(eta['seconds'])}" if eta.get("seconds") is not None
+                     else f"ETA not computable - {eta.get('reason') or 'no recorded rate'}"),
+        "window": ({"start": data.get("started_at") or sampler_ts,
+                    "end": data.get("updated_at") or data.get("last_update_at") or sampler_ts}
+                   if (data.get("started_at") or sampler_ts)
+                   and (data.get("updated_at") or data.get("last_update_at") or sampler_ts)
                    else None),
         "window_text": " · ".join(window_parts) or "No timestamp recorded",
         "progress": _progress_block(data.get("current_epoch"),
@@ -998,7 +1362,7 @@ def classifier_run_entry(progress, now_ts=None):
                        if _num(data.get("seeds_completed")) is not None
                        and _num(data.get("seeds_total")) is not None else None),
         "metrics": metric_rows,
-        "facts": classifier_facts(data, now_ts),
+        "facts": classifier_facts(data, now_ts, hardware=hardware, elapsed=elapsed),
         "facts_label": "Recorded for this run",
     }
 
@@ -1102,8 +1466,10 @@ def concurrency_summary(entries):
         text = "No run is active now"
     note = ("The dashboard tracks one annotation job at a time (the runner "
             "lock and its progress log); there is no run queue. Classifier "
-            "comparison runs are read from their own progress files, one per "
-            "class folder.")
+            "comparison runs are read from their own out-dirs (one progress "
+            "file per run attempt, possibly in another checkout), so several "
+            "can be listed and one can be active while the annotation job is "
+            "not.")
     if overlaps:
         note += (f" {overlaps} pair" + ("s" if overlaps != 1 else "") +
                  " of recorded runs overlap in time.")
@@ -1122,9 +1488,69 @@ def _windows_overlap(a, b):
     return start_a < end_b and start_b < end_a
 
 
+def _hero_card(entry):
+    """One Now-running card: only fields the entry really carries."""
+    return {
+        "entry_id": entry.get("id"),
+        "name": entry.get("name"),
+        "source": entry.get("source"),
+        "task_text": entry.get("task_text"),
+        "model_text": entry.get("model_text"),
+        "status": entry.get("status"),
+        "active": bool(entry.get("active")),
+        "data_state": entry.get("data_state"),
+        "bar": entry.get("bar"),
+        "done_text": entry.get("done_text"),
+        "elapsed_text": entry.get("elapsed_text"),
+        "eta_text": entry.get("eta_text"),
+        "age_text": entry.get("age_text"),
+        "state_detail": entry.get("state_detail"),
+    }
+
+
+def live_now(entries, now_ts=None):
+    """The Now-running block: every active run, else the newest recorded one.
+
+    "Running now" is never inferred from a wall clock: it is the entries whose
+    state is active (in flight, or a fresh running file). When nothing is
+    active the newest recorded run is shown with its own status, so the page
+    still answers "what happened last" without pretending it is live.
+    """
+    entries = entries or []
+    active = [entry for entry in entries if entry.get("active")]
+    if active:
+        return {"state": "active",
+                "headline": ("1 run is running now" if len(active) == 1
+                             else f"{len(active)} runs are running now"),
+                "question": "What is running right now, and how far along is it?",
+                "cards": [_hero_card(entry) for entry in active]}
+    dated = [entry for entry in entries if fmt.parse_ts(entry.get("data_ts"))]
+    latest = max(dated, key=lambda entry: fmt.parse_ts(entry["data_ts"])) if dated else None
+    if latest is not None:
+        return {"state": "last",
+                "headline": "No run is running now - the last recorded run is shown",
+                "question": "What ran last, and how far did it get?",
+                "cards": [_hero_card(latest)]}
+    return {"state": "empty", "headline": "No run is running now",
+            "question": "What is running right now, and how far along is it?",
+            "cards": []}
+
+
+RUN_ENTRY_CAP = 20
+
+
+def _cap_entries(entries, cap=RUN_ENTRY_CAP):
+    """Keep every active entry plus the newest history, and count the rest."""
+    if len(entries) <= cap:
+        return entries, 0
+    active = [entry for entry in entries if entry.get("active")]
+    keep = max(cap, len(active))
+    return entries[:keep], len(entries) - keep
+
+
 def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_samples=(),
                     now_ts=None, requested=None):
-    """The run selector and the selected run's facts: everything it prints."""
+    """The Now-running block, the run selector and the selected run's facts."""
     entries = []
     if progress:
         entries.append(annotation_run_entry(progress, hardware_summary(
@@ -1134,16 +1560,21 @@ def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_sample
     kept, kept_total = concurrent_audit_runs(audit_runs, now_ts)
     for run in kept:
         entries.append(audit_run_entry(run, now_ts))
+    # The run that is active now comes first; everything else keeps its order.
+    entries.sort(key=lambda entry: 0 if entry.get("active") else 1)
     # Window metadata for the overlap sentence (the annotation run has no
     # recorded start, so it can never claim an overlap).
     for entry in entries:
         window = entry.get("window")
         entry["window_known"] = bool(window and window.get("start"))
+    now_view = live_now(entries, now_ts)
+    entries, hidden_entries = _cap_entries(entries)
     entries = select_run(entries, requested)
     view = {
         "title": "Runs this dashboard can see",
         "legend": STATUS_LEGEND,
         "legend_title": "Status words",
+        "now": now_view,
         "summary": concurrency_summary(entries),
         "entries": entries,
         "empty": (None if entries else {
@@ -1153,9 +1584,15 @@ def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_sample
             "why": "Neither the annotation log nor a classifier progress file has data.",
         }),
     }
+    hidden_notes = []
     if kept_total > len(kept):
-        view["hidden_note"] = (f"{kept_total - len(kept)} more overlapping audit "
-                               "runs are on the Runs page.")
+        hidden_notes.append(f"{kept_total - len(kept)} more overlapping audit "
+                            "runs are on the Runs page.")
+    if hidden_entries:
+        hidden_notes.append(f"{hidden_entries} older run attempts are hidden here; "
+                            "every active run and the newest ones are shown.")
+    if hidden_notes:
+        view["hidden_note"] = " ".join(hidden_notes)
     return _prune(view)
 
 

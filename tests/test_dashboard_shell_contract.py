@@ -465,3 +465,16 @@ def test_runs_links_never_leave_the_manifest():
     known = {page["route"] for page in routes.PAGES}
     for href in hrefs:
         assert href.split("?")[0] in known, href
+
+def test_progress_live_section_renders_the_server_view_and_formats_nothing():
+    # The Now-running block, the bars, the state words and the ETA strings are
+    # all built in dashboard/progress.py and unit-tested there. The renderer maps
+    # them to DOM and must not do arithmetic of its own.
+    js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
+    for marker in ("progress-now", "detail.now", "now.cards", "barHtml", "entry.bar",
+                   "entry.eta_text", "entry.model_text", "card.state_detail",
+                   "aria-valuenow", 'data-indeterminate="true"'):
+        assert marker in js, marker
+    for marker in ("bar.percent /", "100 *", "eta_s", "Date.now(", "new Date(",
+                   "toFixed"):
+        assert marker not in js, marker

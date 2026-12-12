@@ -2,11 +2,15 @@ import hashlib
 import json
 import math
 import statistics
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard import config
 
 STATUS = ("running", "complete", "failed")
+RUN_FILE_NAMES = ("progress.json", "hardware.jsonl", "sampler.pid", "release_proof.json")
+# Only the newest samples matter for the summary; a 5 s sampler writes ~720/h.
+HARDWARE_SAMPLE_KEEP = 60
 
 
 def any_progress_running(root=config.CLASSIFIER_RESULTS_ROOT):
@@ -199,26 +203,295 @@ def load_progress(root=config.CLASSIFIER_RESULTS_ROOT, class_name=None):
     return _strip_forbidden_progress_metrics(data)
 
 
-def all_progress(root=config.CLASSIFIER_RESULTS_ROOT):
-    """Every class folder's progress.json - more than one run can exist at once.
+def all_progress(root=None):
+    """Every comparison run's progress payload - more than one run can exist.
 
-    ``any_progress_running`` already iterates all classes because concurrent
-    harness runs are possible; the run selector needs the same full list, not
-    just the first sorted file ``load_progress`` returns. Each entry keeps its
-    own ``class`` so two runs are never merged.
+    Compatibility wrapper over :func:`run_attempts`: a class folder's flat
+    ``progress.json`` and any nested run out-dir's copy are both read, one
+    payload per run (a run copied to two places is merged by ``run_id``).
+    ``root`` narrows the read to one tree; None means the configured roots.
     """
-    root = Path(root)
-    if not root.is_dir():
-        return []
-    entries = []
-    for path in sorted(root.glob("*/progress.json")):
-        data = load_progress(root, class_name=path.parent.name)
-        if data is None:
+    payloads = []
+    for attempt in run_attempts([root] if root is not None else None):
+        data = attempt.get("progress")
+        if not isinstance(data, dict):
             continue
-        if not data.get("class"):
-            data["class"] = path.parent.name
-        entries.append(data)
-    return entries
+        data = dict(data)
+        data.setdefault("class", attempt.get("class"))
+        data["attempt"] = _attempt_summary(attempt)
+        payloads.append(data)
+    return payloads
+
+
+# --- run discovery: any layout below any configured root --------------------
+#
+# The comparison harness writes one out-dir per attempt:
+#   <root>/<class>/progress.json                      (flat, older runs)
+#   <root>/<class>/real-run/<class>/progress.json     (the fetched latest copy)
+#   <root>/<class>/real-run/<class>/runs/<run-id>/... (the per-run archive)
+# and the same for hardware.jsonl, sampler.pid and release_proof.json. The
+# active run usually lives in another checkout (a worktree), so the roots are
+# configured (config.classifier_results_roots) and discovery walks every one.
+
+def _first(card, keys):
+    """The first key that really carries a value (0 is a value, None is not)."""
+    for key in keys:
+        value = card.get(key)
+        if value is not None:
+            return value
+    return None
+
+
+def _iso_ts(value):
+    """Epoch seconds (hardware.jsonl) or an ISO string -> ISO string, or None."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        if not math.isfinite(value):
+            return None
+        try:
+            return datetime.fromtimestamp(value, timezone.utc).isoformat()
+        except (OSError, OverflowError, ValueError):
+            return None
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return None
+
+
+def _read_json(path):
+    """(object, error) for one JSON file: never raises, malformed is an error."""
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as exc:
+        return None, f"unreadable ({exc.__class__.__name__})"
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None, "malformed or still being written"
+    if not isinstance(data, dict):
+        return None, "not a JSON object"
+    return data, None
+
+
+def _read_progress(path):
+    """One nested progress.json, shaped like load_progress()'s result."""
+    path = Path(path)
+    raw = b""
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return {"status": "failed", "source_path": str(path),
+                "source_sha256": hashlib.sha256(raw).hexdigest(),
+                "errors": ["malformed or still being written"],
+                "provisional": True, "label": PROGRESS_LABEL,
+                "malformed": True}
+    if not isinstance(data, dict):
+        data = {"status": "failed", "errors": ["malformed progress file"],
+                "malformed": True}
+    if data.get("status") not in STATUS:
+        data["status"] = "failed"
+    data["source_path"] = str(path)
+    data["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    data["provisional"] = True
+    data["label"] = PROGRESS_LABEL
+    return _strip_forbidden_progress_metrics(data)
+
+
+def normalise_hardware_sample(row):
+    """One hardware.jsonl row -> the dashboard's sample shape, or None.
+
+    The comparison sampler writes ``mem_used_mib`` / ``mem_total_mib`` and
+    ``ram_used_mib`` / ``ram_total_mib`` with an epoch timestamp; the dashboard's
+    own log writes ``used_mib`` / ``total_mib`` and ISO timestamps. Both are
+    accepted, nothing is invented, and a sample without a usable timestamp or a
+    single GPU row is still kept so its RAM can be read.
+    """
+    if not isinstance(row, dict):
+        return None
+    ts = _iso_ts(row.get("ts"))
+    if ts is None:
+        return None
+    cards = []
+    for card in row.get("gpus") or []:
+        if not isinstance(card, dict):
+            continue
+        cards.append({
+            "index": card.get("index"),
+            "name": card.get("name"),
+            "used_mib": _first(card, ("used_mib", "mem_used_mib", "mib")),
+            "total_mib": _first(card, ("total_mib", "mem_total_mib")),
+            "util_pct": card.get("util_pct"),
+            "util_mem_pct": card.get("util_mem_pct"),
+            "temp_c": card.get("temp_c"),
+            "power_w": card.get("power_w"),
+        })
+    return {"ts": ts, "host": row.get("host") or "run host", "gpus": cards,
+            "ram_used_mb": _first(row, ("ram_used_mib", "ram_used_mb")),
+            "ram_total_mb": _first(row, ("ram_total_mib", "ram_total_mb"))}
+
+
+def hardware_samples(path, keep=HARDWARE_SAMPLE_KEEP):
+    """The last ``keep`` usable samples of a hardware.jsonl; bad lines skipped."""
+    try:
+        lines = Path(path).read_bytes().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    samples = []
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        sample = normalise_hardware_sample(row)
+        if sample is not None:
+            samples.append(sample)
+    return samples[-keep:]
+
+
+def _run_files_by_dir(roots):
+    """{directory: {file name: path}} for every run file under every root."""
+    found = {}
+    for root in roots:
+        root = Path(root)
+        if not root.is_dir():
+            continue
+        try:
+            for path in root.rglob("*"):
+                if path.name in RUN_FILE_NAMES and path.is_file():
+                    found.setdefault(path.parent, {})[path.name] = path
+        except OSError:
+            # One unreadable tree is skipped; every other root is still read.
+            continue
+    return found
+
+
+def _root_of(directory, roots):
+    """The configured root a run directory belongs to (longest match first)."""
+    for root in sorted((Path(r) for r in roots), key=lambda p: len(str(p)), reverse=True):
+        try:
+            if Path(directory).is_relative_to(root):
+                return root
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def _mtime(path):
+    try:
+        return Path(path).stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _attempt_from_dir(directory, files, root):
+    """One directory's recorded run files -> a raw attempt (merged later)."""
+    progress = _read_progress(files["progress.json"]) if "progress.json" in files else None
+    class_name = None
+    if isinstance(progress, dict):
+        class_name = str(progress.get("class") or "").strip() or None
+        run_id = progress.get("run_id")
+    else:
+        run_id = None
+    if class_name is None and root is not None:
+        try:
+            parts = Path(directory).relative_to(root).parts
+            class_name = parts[0] if parts else None
+        except ValueError:
+            class_name = None
+    if run_id is None and Path(directory).parent.name == "runs":
+        # The harness names the archive directory after the run it belongs to,
+        # so an attempt whose artifacts are not fetched yet still has an id.
+        run_id = Path(directory).name
+    sampler, _ = (_read_json(files["sampler.pid"]) if "sampler.pid" in files else (None, None))
+    release, _ = (_read_json(files["release_proof.json"])
+                  if "release_proof.json" in files else (None, None))
+    mtimes = [_mtime(path) for path in files.values()]
+    return {
+        "directory": str(directory),
+        "root": str(root) if root else None,
+        "class": class_name,
+        "run_id": str(run_id) if run_id else None,
+        # Copies of one snapshot merge by their exact bytes; the harness can
+        # reuse a run_id across attempts (r7 and r8 share one here), so a run_id
+        # alone would wrongly merge two different runs into one entry.
+        "key": (f"snapshot:{progress['source_sha256']}"
+                if isinstance(progress, dict) and progress.get("source_sha256")
+                else f"dir:{class_name or 'class'}:{Path(directory).name}"),
+        "flat": bool(root is not None and Path(directory) == Path(root) / str(class_name)),
+        "mtime": max(mtimes) if mtimes else 0.0,
+        "progress": progress,
+        "hardware": hardware_samples(files["hardware.jsonl"])
+        if "hardware.jsonl" in files else [],
+        "sampler": sampler,
+        "release": release,
+        "files": {name: str(path) for name, path in sorted(files.items())},
+        "sources": [str(directory)],
+    }
+
+
+def _merge_attempt_group(group):
+    """Merge copies of one run (same run_id) without dropping any evidence."""
+    group = sorted(group, key=lambda a: a["mtime"], reverse=True)
+    primary = dict(group[0])
+    primary["sources"] = sorted({source for item in group for source in item["sources"]})
+    files = {}
+    for item in group:
+        files.update(item["files"])
+    primary["files"] = dict(sorted(files.items()))
+    primary["flat"] = any(item["flat"] for item in group)
+    if not primary.get("hardware"):
+        source = next((item for item in group if item.get("hardware")), None)
+        primary["hardware"] = source["hardware"] if source else []
+    if not primary.get("sampler"):
+        source = next((item for item in group if item.get("sampler")), None)
+        primary["sampler"] = source["sampler"] if source else None
+    if not primary.get("release"):
+        source = next((item for item in group if item.get("release")), None)
+        primary["release"] = source["release"] if source else None
+    return primary
+
+
+def run_attempts(roots=None):
+    """Every recorded run attempt under the configured roots, newest first.
+
+    One entry per real run: a progress copy archived in ``runs/<id>/`` and the
+    same snapshot fetched to the out-dir merge when their bytes are identical
+    (a reused ``run_id`` across two attempts never merges them). A directory
+    holding only ``sampler.pid`` is a real attempt too - the active one, whose
+    artifacts are not fetched yet - and is kept rather than hidden.
+    """
+    roots = ([Path(root) for root in roots] if roots is not None
+             else config.classifier_results_roots())
+    attempts = []
+    for directory, files in _run_files_by_dir(roots).items():
+        attempts.append(_attempt_from_dir(directory, files, _root_of(directory, roots)))
+    groups = {}
+    for attempt in attempts:
+        groups.setdefault(attempt["key"], []).append(attempt)
+    merged = [_merge_attempt_group(group) for group in groups.values()]
+    # In-flight attempts first (the one running now), then newest recorded.
+    merged.sort(key=lambda a: (0 if a.get("sampler") and not a.get("release") else 1,
+                               -a["mtime"]))
+    return merged
+
+
+def _attempt_summary(attempt):
+    """The small attempt record the Progress view keeps next to a payload."""
+    return {
+        "directory": attempt.get("directory"),
+        "root": attempt.get("root"),
+        "run_id": attempt.get("run_id"),
+        "mtime": attempt.get("mtime"),
+        "sampler": attempt.get("sampler"),
+        "release": attempt.get("release"),
+        "hardware": attempt.get("hardware") or [],
+        "flat": bool(attempt.get("flat")),
+        "sources": attempt.get("sources") or [],
+        "files": attempt.get("files") or {},
+    }
 
 
 def chart_key(row):

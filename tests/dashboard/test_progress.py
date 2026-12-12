@@ -5,9 +5,13 @@ one-point chart", "never render null / not_measured / NaN" and "no machine ID as
 a title" are proven rather than promised.
 """
 
+from datetime import datetime, timezone
+
 from dashboard import progress, state
 
 NOW = "2026-12-10T08:00:00+00:00"
+LIVE_NOW = "2026-12-12T16:20:00+00:00"
+SAMPLER_MTIME = datetime(2026, 12, 12, 8, 22, tzinfo=timezone.utc).timestamp()
 
 PROGRESS = {
     "done": 307, "planned": 680, "tokens": 147578179,
@@ -450,7 +454,10 @@ def test_classifier_facts_use_epochs_seeds_and_real_times():
     assert by_key["Epoch"]["value"] == "8 of 8"
     assert by_key["Throughput"]["value"] == "3 seeds in 6 min 03 s (about 30 seeds/h)"
     assert by_key["VRAM used"]["value"] == "880 MiB peak allocated (current model)"
-    assert by_key["Estimated finish"]["reason"] == "The progress file records no numeric ETA."
+    # Every recorded counter is already at its maximum, so there is no remaining
+    # work to time - the reason is named instead of an invented ETA.
+    assert by_key["Estimated finish"]["reason"] == (
+        "No ETA - the recorded counters show no remaining work to time.")
     assert "NVIDIA RTX A5000" in by_key["GPUs in use"]["reason"]
     assert by_key["RAM used"]["reason"] == "The progress file records no RAM sample."
 
@@ -519,7 +526,21 @@ def test_runs_view_selection_is_url_addressable_and_never_duplicates():
         now_ts=NOW, requested="classifier:excavator")
     assert [entry["id"] for entry in view["entries"] if entry["selected"]] == [
         "classifier:excavator"]
-    assert view["summary"]["active_count"] == 1
+    # A 13-day-old file that still says "running" is stalled, never active:
+    # status words do not outvote the recorded time.
+    assert view["entries"][1]["status"]["word"] == "Stalled"
+    assert view["summary"]["active_count"] == 0
+    fresh = progress.build_runs_view(
+        old,
+        classifier_runs=[{"class": "excavator", "status": "running",
+                          "started_at": "2026-12-10T07:00:00Z",
+                          "updated_at": "2026-12-10T07:59:00Z",
+                          "current_epoch": 2, "epochs_total": 8,
+                          "seeds_completed": 1, "seeds_total": 3}],
+        now_ts=NOW)
+    assert fresh["summary"]["active_count"] == 1
+    assert fresh["now"]["state"] == "active"
+    assert fresh["now"]["cards"][0]["bar"]["percent"] == 42
 
 
 def test_runs_view_empty_state_teaches():
@@ -527,3 +548,217 @@ def test_runs_view_empty_state_teaches():
     assert view["entries"] == []
     assert view["empty"]["title"] == "No run is recorded yet"
     assert view["summary"]["text"] == "No run is active now"
+
+# --- live progress: state, bar, ETA, throughput, hero ------------------------
+
+LIVE_PROGRESS = {
+    "class": "excavator", "status": "running",
+    "started_at": "2026-12-12T06:00:00Z",
+    "updated_at": "2026-12-12T16:10:00Z",
+    "current_epoch": 4, "epochs_total": 8,
+    "seeds_completed": 1, "seeds_total": 3,
+    "current_model": "siglip2_b16", "current_seed": 7, "stage": "train",
+}
+
+
+def run_attempt(**overrides):
+    attempt = {
+        "directory": "G:/runs/excavator/runs/r10", "root": "G:/runs",
+        "class": "excavator", "run_id": "r10", "mtime": SAMPLER_MTIME,
+        "progress": None, "hardware": [],
+        "sampler": {"remote_pid": 10, "transport_pid": 11},
+        "release": None, "files": {}, "sources": [],
+    }
+    attempt.update(overrides)
+    return attempt
+
+
+def test_classifier_steps_are_epoch_steps_from_recorded_counters():
+    assert progress.classifier_steps(LIVE_PROGRESS) == (12, 24)
+    # A complete run is exactly total/total even when the last counters lag.
+    assert progress.classifier_steps(dict(LIVE_PROGRESS, status="complete",
+                                          current_epoch=7)) == (24, 24)
+    # An overshooting counter is capped, never above 100%.
+    assert progress.classifier_steps(dict(LIVE_PROGRESS, current_epoch=99)) == (24, 24)
+    # Seeds alone are still a real fraction.
+    assert progress.classifier_steps({"seeds_completed": 1, "seeds_total": 3}) == (1, 3)
+    assert progress.classifier_steps({}) == (None, None)
+
+
+def test_progress_bar_needs_a_real_pair_and_indeterminate_carries_no_percent():
+    bar = progress.progress_bar(1, 4, "1 of 4 steps")
+    assert bar["percent"] == 25 and bar["indeterminate"] is False
+    assert bar["text"] == "1 of 4 steps"
+    assert progress.progress_bar(None, 4) is None
+    assert progress.progress_bar(1, 0) is None
+    unknown = progress.indeterminate_bar("Progress not published yet")
+    assert unknown["indeterminate"] is True and "percent" not in unknown
+
+
+def test_classifier_eta_prefers_a_recorded_number_then_the_measured_rate():
+    assert progress.classifier_eta(
+        dict(LIVE_PROGRESS, eta_s=300), LIVE_NOW) == {"seconds": 300}
+    # 12 of 24 steps in 10 h 10 min -> the same span remains.
+    assert progress.classifier_eta(LIVE_PROGRESS, LIVE_NOW) == {"seconds": 36600.0}
+    stale = dict(LIVE_PROGRESS, updated_at="2026-12-11T16:10:00Z")
+    assert "stale" in progress.classifier_eta(stale, LIVE_NOW)["reason"]
+    assert progress.classifier_eta(
+        dict(LIVE_PROGRESS, status="complete"), LIVE_NOW)["reason"] == "the run is finished"
+    assert progress.classifier_eta({}, LIVE_NOW)["reason"] == (
+        "no recorded work counters yet")
+
+
+def test_classifier_elapsed_measures_an_active_run_to_now_and_a_finished_span():
+    assert progress.classifier_elapsed(LIVE_PROGRESS, True, LIVE_NOW) == (
+        37200.0, "since start")
+    # The sampler time is a recorded fallback, and is named as such.
+    assert progress.classifier_elapsed(
+        {}, True, LIVE_NOW,
+        started_fallback="2026-12-12T08:22:00Z") == (28680.0, "since the sampler started")
+    finished = dict(LIVE_PROGRESS, status="complete")
+    assert progress.classifier_elapsed(finished, False, LIVE_NOW) == (36600.0, "recorded span")
+    assert progress.classifier_elapsed({}, False)[0] is None
+
+
+def test_classifier_throughput_uses_recorded_images_then_seeds_then_steps():
+    recorded = dict(LIVE_PROGRESS,
+                    current_metrics={"throughput_img_s": 294.01})
+    assert progress.classifier_throughput(recorded, 100) == "294 img/s (recorded)"
+    assert progress.classifier_throughput(
+        {"seeds_completed": 3}, 363) == "3 seeds in 6 min 03 s (about 30 seeds/h)"
+    assert progress.classifier_throughput(
+        {"seeds_total": 3, "current_epoch": 2, "epochs_total": 4}, 3600) == (
+            "about 2 epoch steps/h (1 h)")
+    assert progress.classifier_throughput({}, None) is None
+
+
+def test_attempt_state_in_flight_is_running_before_progress_is_published():
+    state_now = progress.attempt_state(run_attempt(), LIVE_NOW)
+    assert state_now["word"] == "Running" and state_now["active"] is True
+    assert state_now["data_state"] == "unpublished"
+    assert state_now["age_text"] == "8 h ago"
+    assert "publishes progress" in state_now["detail"]
+    fresh = progress.attempt_state(
+        run_attempt(progress=LIVE_PROGRESS), LIVE_NOW)
+    assert fresh["data_state"] == "live" and fresh["active"] is True
+
+
+def test_attempt_state_never_calls_a_stale_running_file_active():
+    stale = dict(LIVE_PROGRESS, updated_at="2026-12-11T16:10:00Z")
+    stalled = progress.attempt_state(
+        run_attempt(sampler=None, progress=stale), LIVE_NOW)
+    assert stalled["word"] == "Stalled" and stalled["active"] is False
+    assert stalled["data_state"] == "stale"
+    running = progress.attempt_state(
+        run_attempt(sampler=None, progress=LIVE_PROGRESS), LIVE_NOW)
+    assert running["word"] == "Running" and running["active"] is True
+    assert progress.attempt_state(
+        run_attempt(sampler=None, progress=dict(LIVE_PROGRESS, status="complete")),
+        LIVE_NOW)["word"] == "Complete"
+    assert progress.attempt_state(
+        run_attempt(sampler=None, progress=dict(LIVE_PROGRESS, status="failed")),
+        LIVE_NOW)["word"] == "Failed"
+    assert progress.attempt_state(
+        run_attempt(sampler=None, release={"released": True}), LIVE_NOW)["word"] == "Released"
+    assert progress.attempt_state(run_attempt(sampler=None), LIVE_NOW)["word"] == "Unknown"
+
+
+def test_attempt_state_treats_a_half_written_file_as_unknown_not_failed():
+    half = {"status": "failed", "malformed": True,
+            "errors": ["malformed or still being written"]}
+    state_now = progress.attempt_state(
+        run_attempt(sampler=None, progress=half), LIVE_NOW)
+    assert state_now["word"] == "Unknown" and state_now["active"] is False
+    assert "malformed or still being written" in state_now["detail"]
+    # An in-flight attempt keeps its running state; only progress is unknown.
+    in_flight = progress.attempt_state(run_attempt(progress=half), LIVE_NOW)
+    assert in_flight["word"] == "Running" and in_flight["data_state"] == "unpublished"
+
+
+def test_classifier_entry_keeps_two_runs_of_one_class_apart():
+    first = progress.classifier_run_entry(
+        run_attempt(run_id="r1", progress=dict(LIVE_PROGRESS, run_id="r1")), LIVE_NOW)
+    second = progress.classifier_run_entry(
+        run_attempt(run_id="r2", progress=dict(LIVE_PROGRESS, run_id="r2")), LIVE_NOW)
+    assert first["id"] != second["id"]
+    assert first["bar"] == second["bar"]  # same counters, honestly the same bar
+    assert first["id"] == "classifier:excavator:r1"
+
+
+def test_classifier_entry_says_not_recorded_instead_of_a_percentage():
+    entry = progress.classifier_run_entry(run_attempt(), LIVE_NOW)
+    assert entry["bar"]["indeterminate"] is True
+    assert entry["done_text"] == "Progress not published yet"
+    assert entry["model_text"] == "Model not recorded yet"
+    assert entry["elapsed_text"].startswith("Elapsed ")
+    assert entry["eta_text"].startswith("ETA not computable")
+    assert entry["task_text"] == "Excavator crop classifier comparison"
+    assert entry["age_text"] == "8 h ago"
+    for fact in entry["facts"]:
+        assert fact.get("value") or fact.get("reason"), fact
+        assert "null" not in repr(fact).lower()
+    no_banned(entry)
+
+
+def test_classifier_entry_reads_gpu_vram_and_ram_from_its_own_hardware():
+    hardware = [
+        {"ts": "2026-12-12T16:00:00+00:00", "host": "run host",
+         "gpus": [{"index": 0, "used_mib": 900, "total_mib": 20475, "util_pct": 40},
+                  {"index": 1, "used_mib": 4, "total_mib": 20475, "util_pct": 0}],
+         "ram_used_mb": 8192, "ram_total_mb": 65536},
+    ]
+    entry = progress.classifier_run_entry(
+        run_attempt(progress=LIVE_PROGRESS, hardware=hardware), LIVE_NOW)
+    by_key = {fact["key"]: fact for fact in entry["facts"]}
+    assert "1 of 2 cards in use" in by_key["GPUs in use"]["value"]
+    assert "GiB used" in by_key["VRAM used"]["value"]
+    assert by_key["RAM used"]["value"] == "8.0 GB of 64.0 GB used"
+    assert entry["bar"]["percent"] == 50
+
+
+def test_live_now_lists_every_active_run_then_falls_back_to_the_newest():
+    active = progress.live_now([
+        {"id": "a", "active": True, "status": {"word": "Running", "tone": "live"},
+         "task_text": "A", "data_ts": "2026-12-12T16:00:00Z"},
+        {"id": "b", "active": True, "status": {"word": "Running", "tone": "live"},
+         "task_text": "B", "data_ts": "2026-12-12T16:01:00Z"},
+    ])
+    assert active["state"] == "active"
+    assert [card["entry_id"] for card in active["cards"]] == ["a", "b"]
+    assert active["headline"] == "2 runs are running now"
+    last = progress.live_now([
+        {"id": "old", "active": False, "status": {"word": "Complete", "tone": "ok"},
+         "task_text": "Old", "data_ts": "2026-12-01T00:00:00Z"},
+        {"id": "new", "active": False, "status": {"word": "Stalled", "tone": "warning"},
+         "task_text": "New", "data_ts": "2026-12-12T00:00:00Z"},
+    ])
+    assert last["state"] == "last"
+    assert [card["entry_id"] for card in last["cards"]] == ["new"]
+    assert last["headline"].startswith("No run is running now")
+    empty = progress.live_now([])
+    assert empty["state"] == "empty" and empty["cards"] == []
+
+
+def test_runs_view_marks_the_active_run_first_and_counts_it():
+    view = progress.build_runs_view(
+        dict(PROGRESS, last_write="2026-11-17T18:56:21+00:00", stalled=True),
+        classifier_runs=[run_attempt(progress=LIVE_PROGRESS)], now_ts=LIVE_NOW)
+    assert view["entries"][0]["id"] == "classifier:excavator:r10"
+    assert view["entries"][0]["active"] is True
+    assert view["entries"][1]["id"] == "annotation"
+    assert view["summary"]["active_count"] == 1
+    assert view["now"]["state"] == "active"
+    no_banned(view)
+
+def test_attempts_reusing_a_run_id_stay_apart():
+    # The harness reused one run_id across r7 and r8; the archive directory
+    # name is the readable identity, so the two entries never collide.
+    first = progress.classifier_run_entry(run_attempt(
+        run_id="same", sources=["G:/runs/excavator/runs/attempt-a"],
+        progress=dict(LIVE_PROGRESS, run_id="same", source_sha256="a" * 64)), LIVE_NOW)
+    second = progress.classifier_run_entry(run_attempt(
+        run_id="same", sources=["G:/runs/excavator/runs/attempt-b"],
+        progress=dict(LIVE_PROGRESS, run_id="same", source_sha256="b" * 64)), LIVE_NOW)
+    assert first["id"] != second["id"]
+    assert first["id"].endswith("attempt-a")
+    assert second["id"].endswith("attempt-b")

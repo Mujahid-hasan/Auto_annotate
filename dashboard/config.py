@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -31,6 +32,36 @@ TASKS = ("annotate_full", "annotate_verify150")
 POLL_SECONDS = 2
 STALL_SECONDS = 600
 CLASSIFIER_RESULTS_ROOT = REPORTS / "model_comparison"
+# Comparison out-dirs can live in another checkout (a run in a worktree writes
+# its progress/hardware files there). DASHBOARD_RUNS_ROOT is a pathsep-separated
+# list of roots, the same override name the comparison harness plan uses; when
+# it is unset, this checkout's root plus every sibling worktree's comparison
+# root is read. Discovery is read-only and covers any layout below a root.
+CLASSIFIER_RESULTS_ENV = "DASHBOARD_RUNS_ROOT"
+CLASSIFIER_WORKTREES_DIR = REPO.parent / f"{REPO.name}-worktrees"
+
+
+def classifier_results_roots():
+    """Every comparison out-dir this dashboard reads, deduped in order.
+
+    ``DASHBOARD_RUNS_ROOT`` (pathsep separated) is authoritative when set; an
+    empty or blank entry is ignored. Otherwise the checkout's own root comes
+    first, then the comparison roots of sibling worktrees that exist.
+    """
+    raw = os.environ.get(CLASSIFIER_RESULTS_ENV, "")
+    if raw.strip():
+        candidates = [Path(part) for part in raw.split(os.pathsep) if part.strip()]
+    else:
+        candidates = [CLASSIFIER_RESULTS_ROOT]
+        if CLASSIFIER_WORKTREES_DIR.is_dir():
+            candidates.extend(sorted(
+                path for path in CLASSIFIER_WORKTREES_DIR.glob("*/reports/model_comparison")
+                if path.is_dir()))
+    roots = []
+    for candidate in candidates:
+        if candidate not in roots:
+            roots.append(candidate)
+    return roots
 
 SCORES_FILES = {
     "crop-verification/telehandler": REPORTS / "phase0/telehandler/scores.json",

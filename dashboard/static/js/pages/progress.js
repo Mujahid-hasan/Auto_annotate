@@ -130,6 +130,69 @@
     return charts.sort((a, b) => (a.order || 0) - (b.order || 0));
   }
 
+  // --- progress bars: server-built payload, printed unchanged ---------------
+
+  function barHtml(bar, mini) {
+    if (!bar) return "";
+    const tag = mini ? "span" : "div";
+    const tone = esc(bar.tone || "accent");
+    if (bar.indeterminate) {
+      return `<${tag} class="live-bar${mini ? " mini" : ""}" data-indeterminate="true" ` +
+        `data-tone="${tone}" role="progressbar" aria-label="${esc(bar.text || "Progress")}">` +
+        `<span class="live-bar-fill"></span></${tag}>` +
+        (mini || !bar.text ? "" : `<p class="live-bar-text">${esc(bar.text)}</p>`);
+    }
+    const barEl = `<${tag} class="live-bar${mini ? " mini" : ""}" data-indeterminate="false" ` +
+      `data-tone="${tone}" role="progressbar" aria-valuemin="0" aria-valuemax="100" ` +
+      `aria-valuenow="${esc(bar.percent)}" aria-label="${esc(bar.text || "Progress")}">` +
+      `<span class="live-bar-fill" style="width:${esc(bar.percent)}%"></span></${tag}>`;
+    if (mini) return barEl;
+    return barEl +
+      `<p class="live-bar-text"><b class="num">${esc(bar.percent)}%</b>` +
+      (bar.text ? ` · ${esc(bar.text)}` : "") +
+      (bar.detail ? ` <span class="muted">· ${esc(bar.detail)}</span>` : "") + `</p>`;
+  }
+
+  function miniBarLine(entry) {
+    if (!entry.bar) return "";
+    return `<span class="run-choice-bar">${barHtml(entry.bar, true)}` +
+      (entry.bar.indeterminate ? "" : `<span class="num">${esc(entry.bar.percent)}%</span>`) +
+      `</span>`;
+  }
+
+  function metaHtml(entry) {
+    return [entry.model_text, entry.elapsed_text, entry.eta_text, entry.done_text]
+      .filter(Boolean).map((text) => `<span>${esc(text)}</span>`).join("");
+  }
+
+  // --- now running: the first thing the page answers ------------------------
+
+  function nowCard(card) {
+    const status = card.status || {};
+    return `<article class="now-card" data-active="${card.active ? "true" : "false"}" ` +
+      `data-state="${esc(card.data_state || "unknown")}">` +
+      `<div class="now-head">` +
+      `<span class="run-status" data-tone="${esc(status.tone || "neutral")}">${esc(status.word || "")}</span>` +
+      `<h2 class="now-title">${esc(card.task_text || card.name || "Run")}</h2>` +
+      (card.age_text ? `<span class="now-age num">${esc(card.age_text)}</span>` : "") +
+      `</div>` + barHtml(card.bar) +
+      `<div class="now-meta">${metaHtml(card)}</div>` +
+      (card.state_detail ? `<p class="now-detail">${esc(card.state_detail)}</p>` : "") +
+      (card.name ? `<p class="now-name">${esc(card.name)}` +
+        (card.source ? ` · ${esc(card.source)}` : "") + `</p>` : "") +
+      `</article>`;
+  }
+
+  function paintNow() {
+    const host = document.getElementById("progress-now");
+    if (!host || !detail || !detail.now) return;
+    const now = detail.now;
+    host.innerHTML =
+      `<div class="now-headline"><h2 class="now-question">${esc(now.question || "")}</h2>` +
+      `<p class="now-state" data-state="${esc(now.state || "empty")}">${esc(now.headline || "")}</p></div>` +
+      (now.cards || []).map(nowCard).join("");
+  }
+
   // --- freshness banner -----------------------------------------------------
 
   function paintFreshness() {
@@ -194,8 +257,11 @@
       `<h3 class="facts-title">Run facts · ${esc(entry.name)}</h3>` +
       `<p class="chart-caption">${esc(entry.source)} · ` +
       `${esc((entry.status || {}).word || "")}` +
+      (entry.age_text ? ` · last data ${esc(entry.age_text)}` : "") +
       (entry.window_text ? ` · ${esc(entry.window_text)}` : "") + `</p>` +
-      progress +
+      barHtml(entry.bar) + progress +
+      `<div class="now-meta">${metaHtml(entry)}</div>` +
+      (entry.state_detail ? `<p class="now-detail">${esc(entry.state_detail)}</p>` : "") +
       `<div class="progress-facts-grid">${factsHtml(entry)}</div>` +
       `<div class="run-metric-chips">${metricsHtml(entry)}</div>`;
   }
@@ -209,9 +275,11 @@
       `<button type="button" class="run-choice" data-run="${esc(entry.id)}" ` +
       `aria-pressed="${entry.selected ? "true" : "false"}">` +
       `<span class="run-choice-name">${esc(entry.name)}</span>` +
+      miniBarLine(entry) +
       `<span class="run-choice-meta"><span class="run-status" ` +
       `data-tone="${esc((entry.status || {}).tone || "neutral")}">` +
-      `${esc((entry.status || {}).word || "")}</span> · ` +
+      `${esc((entry.status || {}).word || "")}</span>` +
+      (entry.age_text ? ` · last data ${esc(entry.age_text)}` : "") + ` · ` +
       `${esc(entry.source)}</span></button>`).join("");
     host.innerHTML =
       `<details class="progress-runs-details">` +
@@ -239,6 +307,7 @@
     return getJson(RUNS + query).then((payload) => {
       if (!payload) return;
       detail = payload;
+      paintNow();
       paintRuns();
       paintFacts();
       const entry = selectedEntry();
@@ -293,6 +362,7 @@
 
   function mount() {
     document.getElementById("progress-panel").innerHTML =
+      `<section id="progress-now" class="progress-now"></section>` +
       `<div id="progress-freshness" class="progress-freshness"></div>` +
       `<div id="progress-summary" class="progress-summary"></div>` +
       `<p id="progress-provenance" class="progress-provenance"></p>` +
@@ -352,6 +422,14 @@
 
   window.addEventListener("popstate", () =>
     loadDetail(new URLSearchParams(location.search).get("run")));
+
+  // The classifier run's progress is a file read, not part of the SSE snapshot:
+  // refresh it while the page is visible so the Now-running block stays current.
+  setInterval(() => {
+    if (!document.hidden && document.getElementById("progress-now")) {
+      loadDetail(new URLSearchParams(location.search).get("run"));
+    }
+  }, 15000);
 
   document.getElementById("progress-panel").classList.remove("pending");
   mount();

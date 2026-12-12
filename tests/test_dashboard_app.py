@@ -63,6 +63,9 @@ def hermetic_dashboard(monkeypatch, tmp_path):
     # functions are captured at module scope above (insight #84).
     monkeypatch.setattr(classifier, "load_progress", lambda *a, **k: None, raising=True)
     monkeypatch.setattr(classifier, "all_progress", lambda *a, **k: [], raising=True)
+    # The Progress run selector reads every discovered run attempt; the real
+    # roots would leak this machine's worktrees into the test.
+    monkeypatch.setattr(classifier, "run_attempts", lambda *a, **k: [], raising=True)
     monkeypatch.setattr(classifier, "any_progress_running", lambda *a, **k: False, raising=True)
 
     monkeypatch.setattr("dashboard.app.config.EVENTS_PATH", tmp_path / "events.jsonl")
@@ -201,21 +204,28 @@ def test_progress_runs_endpoint_lists_runs_and_selects_one():
 
 
 def test_progress_runs_endpoint_classifier_entries_are_selectable(monkeypatch):
-    monkeypatch.setattr(classifier, "all_progress", lambda *a, **k: [
+    now = state.now()
+    monkeypatch.setattr(classifier, "run_attempts", lambda *a, **k: [
         {"class": "excavator", "status": "running",
-         "started_at": "2026-11-27T06:56:14Z",
-         "updated_at": "2026-11-27T07:02:17Z",
-         "current_epoch": 4, "epochs_total": 8}])
+         "started_at": now, "updated_at": now,
+         "current_epoch": 4, "epochs_total": 8,
+         "seeds_completed": 1, "seeds_total": 3,
+         "current_model": "siglip2_b16", "stage": "train"}])
     chosen = client.get("/api/progress/runs", params={"run": "classifier:excavator"}).json()
+    # The active run is listed first, then the annotation run.
     assert [entry["id"] for entry in chosen["entries"]] == [
-        "annotation", "classifier:excavator"]
+        "classifier:excavator", "annotation"]
     assert [entry["id"] for entry in chosen["entries"] if entry["selected"]] == [
         "classifier:excavator"]
     assert chosen["summary"]["active_count"] == 1
+    assert chosen["now"]["state"] == "active"
+    card = chosen["now"]["cards"][0]
+    assert card["bar"]["percent"] == 50  # (1 seed * 8 + 4) / (3 * 8)
+    assert "siglip2_b16" in card["model_text"]
     # An unknown id falls back to the first entry instead of selecting nothing.
     fallback = client.get("/api/progress/runs", params={"run": "nope"}).json()
     assert [entry["id"] for entry in fallback["entries"] if entry["selected"]] == [
-        "annotation"]
+        "classifier:excavator"]
 
 
 def test_progress_curves_endpoint_returns_two_quality_charts_and_catalog():
@@ -1054,3 +1064,38 @@ def test_run_export_refuses_an_unknown_run(monkeypatch, tmp_path):
     refused = client.post("/api/export/preview",
                           json={"source": "run", "format": "json"})
     assert refused.status_code == 400
+
+def test_progress_runs_endpoint_carries_the_live_now_block(monkeypatch):
+    now = state.now()
+    monkeypatch.setattr(classifier, "run_attempts", lambda *a, **k: [
+        {"class": "excavator", "run_id": "r-live", "mtime": 0,
+         "progress": {"class": "excavator", "run_id": "r-live", "status": "running",
+                      "started_at": now, "updated_at": now,
+                      "current_epoch": 2, "epochs_total": 8,
+                      "seeds_completed": 1, "seeds_total": 3,
+                      "current_model": "siglip2_b16", "stage": "train"},
+         "hardware": [], "sampler": None, "release": None}])
+    data = client.get("/api/progress/runs").json()
+    assert data["now"]["state"] == "active"
+    card = data["now"]["cards"][0]
+    for key in ("entry_id", "task_text", "model_text", "status", "bar",
+                "elapsed_text", "eta_text", "done_text"):
+        assert card.get(key), key
+    assert card["bar"]["percent"] == 42  # (1 seed * 8 + 2) / (3 * 8)
+    text = json.dumps(data)
+    for banned in ("not_measured", "NaN", "undefined"):
+        assert banned not in text, banned
+
+
+def test_progress_runs_endpoint_survives_a_half_written_progress_file(monkeypatch):
+    monkeypatch.setattr(classifier, "run_attempts", lambda *a, **k: [
+        {"class": "excavator", "run_id": "r-half", "mtime": 0,
+         "progress": {"status": "failed", "malformed": True,
+                      "errors": ["malformed or still being written"]},
+         "hardware": [], "sampler": None, "release": None}])
+    response = client.get("/api/progress/runs")
+    assert response.status_code == 200
+    entry = next(entry for entry in response.json()["entries"]
+                 if entry["id"] == "classifier:excavator:r-half")
+    assert entry["status"]["word"] == "Unknown"
+    assert "malformed or still being written" in entry["state_detail"]
