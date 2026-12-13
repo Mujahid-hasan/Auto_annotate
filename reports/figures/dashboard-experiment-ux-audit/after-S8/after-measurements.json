@@ -1,0 +1,112 @@
+{
+  "desktop": {
+    "chars": 2739,
+    "height": 1753,
+    "overflow": false,
+    "emptyChartFrames": 0,
+    "chartFrames": 1,
+    "headings": [
+      "Compare arms",
+      "WHAT THE QUALITY CHECKS MEAN",
+      "ARM METRICS"
+    ],
+    "purposeLines": 0,
+    "columns": [
+      "Arm",
+      "Split",
+      "Micro F1 (95% CI)",
+      "mIoU",
+      "Tightness",
+      "Wall s/frame",
+      "Quality checks"
+    ],
+    "rows": 13,
+    "links": [
+      "A1 v1",
+      "A1 v2",
+      "A2",
+      "A3 v1",
+      "A3 v2",
+      "A4 v1",
+      "A4 v2",
+      "A4 v3",
+      "A4 v4",
+      "A4 v5",
+      "A4 v6",
+      "A5 v1",
+      "A5 v2"
+    ],
+    "recallLabels": [
+      "A1 v1 \u00b7 mixer",
+      "A1 v1 \u00b7 person",
+      "A1 v1 \u00b7 telehandler",
+      "A1 v2 \u00b7 mixer",
+      "A1 v2 \u00b7 person",
+      "A1 v2 \u00b7 telehandler"
+    ],
+    "paretoPoints": 0,
+    "notes": [
+      "No sealed run has a recorded cost yet."
+    ],
+    "banned": {
+      "NaN": false,
+      "undefined": false,
+      "nullWord": 0
+    }
+  },
+  "narrow": {
+    "chars": 2739,
+    "height": 2532,
+    "overflow": false,
+    "emptyChartFrames": 0,
+    "chartFrames": 1,
+    "headings": [
+      "Compare arms",
+      "WHAT THE QUALITY CHECKS MEAN",
+      "ARM METRICS"
+    ],
+    "purposeLines": 0,
+    "columns": [
+      "Arm",
+      "Split",
+      "Micro F1 (95% CI)",
+      "mIoU",
+      "Tightness",
+      "Wall s/frame",
+      "Quality checks"
+    ],
+    "rows": 13,
+    "links": [
+      "A1 v1",
+      "A1 v2",
+      "A2",
+      "A3 v1",
+      "A3 v2",
+      "A4 v1",
+      "A4 v2",
+      "A4 v3",
+      "A4 v4",
+      "A4 v5",
+      "A4 v6",
+      "A5 v1",
+      "A5 v2"
+    ],
+    "recallLabels": [
+      "A1 v1 \u00b7 mixer",
+      "A1 v1 \u00b7 person",
+      "A1 v1 \u00b7 telehandler",
+      "A1 v2 \u00b7 mixer",
+      "A1 v2 \u00b7 person",
+      "A1 v2 \u00b7 telehandler"
+    ],
+    "paretoPoints": 0,
+    "notes": [
+      "No sealed run has a recorded cost yet."
+    ],
+    "banned": {
+      "NaN": false,
+      "undefined": false,
+      "nullWord": 0
+    }
+  }
+}

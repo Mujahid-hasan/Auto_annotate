@@ -1,0 +1,42 @@
+/* dashboard/static/css/experiment-compare.css - Compare arms (P3).
+   Loaded by experiment_compare.html after experiment.css; colours come from
+   tokens.css. Only this page's layout lives here. */
+
+/* The recall label carries the version (A4 v2 · telehandler), so it needs
+   more room than the shared bar row gives it. */
+#experiment-compare-panel .recall-row {
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto;
+}
+
+/* One sentence, not an empty chart frame, when there is no Pareto to draw. */
+#experiment-compare-panel #pareto-empty {
+  margin: 0 0 10px;
+  font-size: 11px;
+}
+
+/* The per-class detail folds behind its heading: the summary is the heading. */
+#experiment-compare-panel .exp-section-head {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+/* "2/4 pass": the row's individual checks stay one click away. */
+#experiment-compare-panel .exp-badges-details summary {
+  cursor: pointer;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Both tables scroll sideways on a narrow screen instead of widening it. */
+#experiment-compare-panel .compare-table-wrap {
+  overflow-x: auto;
+}
+
+/* The version label is the row's link text: keep it on one line. */
+#experiment-compare-panel #compare-table td:first-child {
+  white-space: nowrap;
+}

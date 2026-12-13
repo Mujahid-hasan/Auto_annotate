@@ -608,6 +608,49 @@ def _bar_entry(name: str, bar: dict) -> dict:
     }
 
 
+def _positive(value: object) -> bool:
+    """A measured number above zero; None, a bool and 0.0 are not measurements."""
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and value > 0)
+
+
+def _compare_columns(rows: list[dict]) -> list[str]:
+    """The table columns at least one row fills with a real value (design 3.3.3).
+
+    A cost of ``0`` means the run recorded nothing for it (GPU time and peak
+    VRAM are not measurable yet), so only a positive value keeps a cost
+    column; a quality value is kept when any row has it. The page renders
+    exactly this list, in this order, and never a dead column.
+    """
+    costs = [row["cost"] if isinstance(row.get("cost"), dict) else {}
+             for row in rows]
+    tightness = [row["tightness"] if isinstance(row.get("tightness"), dict)
+                 else {} for row in rows]
+
+    def measured(values: list[dict], key: str) -> bool:
+        return any(_positive(value.get(key)) for value in values)
+
+    columns = []
+    if any(row.get("split") for row in rows):
+        columns.append("split")
+    if any(row.get("micro_f1") is not None for row in rows):
+        columns.append("micro_f1")
+    if any(row.get("mean_iou") is not None for row in rows):
+        columns.append("mean_iou")
+    if (any(value.get("in_range_share") is not None for value in tightness)
+            or any(value.get("median") is not None for value in tightness)):
+        columns.append("tightness")
+    if measured(costs, "gpu_s_per_frame"):
+        columns.append("gpu_s_per_frame")
+    if measured(costs, "wall_s_per_frame"):
+        columns.append("wall_s_per_frame")
+    if measured(costs, "peak_vram_mb"):
+        columns.append("peak_vram")
+    if measured(costs, "usd_per_1k_frames"):
+        columns.append("usd_per_1k_frames")
+    return columns
+
+
 def _compare_display(row: dict) -> dict:
     """The P3 table cells and recall bars, formatted once."""
     per_class = row.get("per_class")
@@ -1211,9 +1254,12 @@ def api_compare() -> list[dict]:
     """Scored runs joined per arm: the P3 table and Pareto inputs.
 
     One row per run with a results.json (pilot and sealed both appear; the
-    ``split`` field lets the page filter), sorted by arm then run id.
+    ``split`` field lets the page filter). Runs are numbered per arm, oldest
+    first, as ``v1..vN``; an arm with one scored run keeps its bare name
+    (design 3.3.3). Each row's display also carries ``columns``: the table
+    columns that have a real value in at least one row.
     """
-    rows = []
+    scored: list[tuple[experiment_store.RunInfo, dict]] = []
     for info in experiment_store.list_runs(OUT_ROOT):
         results = _read_json(info.run_dir / "results.json")
         if not isinstance(results, dict):
@@ -1237,8 +1283,25 @@ def api_compare() -> list[dict]:
             "bars": results.get("bars"),
         }
         row["display"] = _compare_display(row)
-        rows.append(row)
-    rows.sort(key=lambda row: (row["arm"], row["run_id"]))
+        scored.append((info, row))
+
+    by_arm: dict[str, list[tuple[experiment_store.RunInfo, dict]]] = {}
+    for info, row in scored:
+        by_arm.setdefault(row["arm"], []).append((info, row))
+    rows = []
+    for arm in sorted(by_arm):
+        entries = sorted(
+            by_arm[arm],
+            key=lambda entry: (entry[0].started_at is None,
+                               entry[0].started_at or "", entry[0].run_id))
+        for index, (_, row) in enumerate(entries):
+            row["version"] = index + 1
+            row["label"] = (f"{arm} v{index + 1}" if len(entries) > 1 else arm)
+            rows.append(row)
+
+    columns = _compare_columns(rows)
+    for row in rows:
+        row["display"]["columns"] = list(columns)
     return rows
 
 

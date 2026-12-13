@@ -899,6 +899,49 @@ def test_compare_skips_runs_without_results(run):
     assert client.get("/api/experiment/compare").json() == []
 
 
+def test_compare_numbers_repeated_arm_runs_oldest_first(run, make_run):
+    later_id = "20261210T090000Z__A3__pilot__cd34ef"
+    make_run(run_id=later_id, meta={"started_at": "2026-12-10T09:00:00Z"})
+    rows = client.get("/api/experiment/compare").json()
+    assert [row["run_id"] for row in rows] == [RUN_ID, later_id]
+    assert [row["version"] for row in rows] == [1, 2]
+    assert [row["label"] for row in rows] == ["A3 v1", "A3 v2"]
+
+
+def test_compare_single_run_arm_has_no_version_suffix(run):
+    [row] = client.get("/api/experiment/compare").json()
+    assert row["version"] == 1
+    assert row["label"] == "A3"
+
+
+def test_compare_columns_keep_only_columns_with_a_real_value(run):
+    [row] = client.get("/api/experiment/compare").json()
+    # The fixture has no $/1k rate: that column is never rendered.
+    assert row["display"]["columns"] == [
+        "split", "micro_f1", "mean_iou", "tightness",
+        "gpu_s_per_frame", "wall_s_per_frame", "peak_vram"]
+
+
+def test_compare_columns_drop_unmeasured_costs(run):
+    (run.run_dir / "results.json").write_text(json.dumps(_results(cost={
+        "gpu_s_per_frame": 0.0, "wall_s_per_frame": 0.0,
+        "peak_vram_mb": 0, "usd_per_1k_frames": 0.0})), encoding="utf-8")
+    [row] = client.get("/api/experiment/compare").json()
+    for column in ("gpu_s_per_frame", "wall_s_per_frame", "peak_vram",
+                   "usd_per_1k_frames"):
+        assert column not in row["display"]["columns"]
+    # Quality columns are real even when the cost columns are not.
+    assert "micro_f1" in row["display"]["columns"]
+
+
+def test_compare_columns_are_identical_on_every_row(run, make_run):
+    make_run(run_id="20261210T090000Z__A3__pilot__cd34ef",
+             meta={"started_at": "2026-12-10T09:00:00Z"})
+    rows = client.get("/api/experiment/compare").json()
+    columns = [row["display"]["columns"] for row in rows]
+    assert columns[0] == columns[1]
+
+
 # --- Geometry ---------------------------------------------------------------
 
 def test_box_is_clamped_to_the_image_size():

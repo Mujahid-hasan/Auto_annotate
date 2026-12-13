@@ -42,6 +42,14 @@ def test_each_experiment_route_serves_its_page():
         assert "static/styles.css" not in body and "static/app.js" not in body
 
 
+def test_compare_page_loads_its_own_stylesheet():
+    body = client.get("/experiment/compare").text
+    assert "/static/css/experiment.css" in body
+    assert "/static/css/experiment-compare.css" in body
+    assert body.index("/static/css/experiment.css") < body.index(
+        "/static/css/experiment-compare.css")
+
+
 def test_run_page_accepts_a_run_query():
     response = client.get(
         "/experiment/run?run=20261209T140322Z__A3__pilot__ab12cd")
