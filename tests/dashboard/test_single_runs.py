@@ -940,7 +940,7 @@ def test_the_single_page_is_in_the_experiment_nav():
     from dashboard import routes
     nav = {page["route"]: page for page in routes.NAV_PAGES}
     assert nav["/experiment/single"]["group"] == "Experiment"
-    assert nav["/experiment/single"]["title"] == "Single image"
+    assert nav["/experiment/single"]["title"] == "Pipeline trace"
     assert routes.PAGE_FILES["/experiment/single"] == "single.html"
 
 
