@@ -31,7 +31,8 @@
 .log-level[data-tone="info"] { color: var(--dim); }
 .log-source { color: var(--dim); font-size: 11px; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
-.log-what { min-width: 0; overflow-wrap: anywhere; }
+.log-what { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
 .log-more-lines { margin-left: 0; color: var(--dim); font-size: 11px; }
 .log-detail { margin: 6px 0 8px; padding: 6px 8px; max-height: 260px;
   overflow: auto; background: var(--raised); border-left: 2px solid var(--edge);

@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from dashboard import config, logs, results
+from dashboard import config, logs, results, results_logs
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -67,6 +67,22 @@ def test_run_history_reports_artifact_hash(tmp_path, monkeypatch):
 
 
 # --- the Logs page view (design 4.3 + 4.6) ------------------------------------
+
+
+def local_clock(ts):
+    return datetime.fromisoformat(ts).astimezone().strftime("%H:%M:%S")
+
+
+def test_long_messages_are_clamped_to_one_line_and_the_full_text_is_kept():
+    detail = "prompt=1126 latency=1.4077 json_ok=True"
+    view = results.log_row({"detail": detail})
+    assert view["short"] == detail[:results_logs.MESSAGE_LIMIT] + "…"
+    assert view["detail"] == detail          # the title / copy keep the full text
+    assert "short" not in results.log_row({"detail": "ok"})
+    multi = results.log_row({"detail": "x" * 30 + "\nsecond line"})
+    assert multi["multiline"] is True
+    assert multi["first_line"] == "x" * results_logs.MESSAGE_LIMIT + "…"
+    assert multi["detail"].endswith("\nsecond line")
 
 
 def local_clock(ts):

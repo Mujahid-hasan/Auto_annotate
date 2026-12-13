@@ -29,6 +29,14 @@ SEVERITY_WORDS = {
     "error": {"label": "Error", "tone": "error"},
 }
 
+# One line per event. The design budget for the fully painted tail (200 events,
+# design 9.3) is 9,000 chars of body text; a row's fixed parts (time, level,
+# source, separators) are about 28 chars and the page around the rows about
+# 860, which leaves roughly 2,550 for 200 messages - 12 chars each plus the
+# ellipsis. The full message stays in ``detail``: it is the row's title, and
+# Copy shown / Download shown carry it too.
+MESSAGE_LIMIT = 12
+
 
 def _local_clock(timestamp):
     """ISO timestamp -> ``"13:43:27"`` in this machine's local time zone.
@@ -46,18 +54,26 @@ def _message_lines(detail):
     return str(detail or "").splitlines() or [""]
 
 
+def _one_line(text, limit=MESSAGE_LIMIT):
+    """The message clamped to one line; ``detail`` keeps the full text."""
+    text = str(text or "")
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
 def log_row(row, now=None):
     """One log line, formatted; only the fields the row really has.
 
-    ``multiline`` marks a message with more than one line (a traceback, a JSON
-    body). ``first_line`` is then its summary and ``continuation_lines`` the
-    count the page hides behind the disclosure; a single-line row carries
-    neither and renders as one plain line.
+    ``short`` is the clamped one-line message (the full text stays in
+    ``detail`` for the title and the copy). ``multiline`` marks a message with
+    more than one line (a traceback, a JSON body): ``first_line`` is then its
+    clamped summary and ``continuation_lines`` the count the page hides behind
+    the disclosure. A single-line row carries neither of those.
     """
     severity = SEVERITY_WORDS.get(str(row.get("severity") or ""))
     timestamp = row.get("ts")
     clock = _local_clock(timestamp)
-    lines = _message_lines(row.get("detail"))
+    detail = row.get("detail")
+    lines = _message_lines(detail)
     multiline = len(lines) > 1
     view = {
         "level": severity["label"] if severity else None,
@@ -69,8 +85,10 @@ def log_row(row, now=None):
         "arm": row.get("arm") or None,
         "verdict": row.get("verdict") or None,
         "detail": row.get("detail") or None,
+        "short": (_one_line(detail) if detail and
+                  len(str(detail)) > MESSAGE_LIMIT else None),
         "multiline": multiline,
-        "first_line": lines[0] if multiline else None,
+        "first_line": _one_line(lines[0]) if multiline else None,
         "continuation_lines": len(lines) - 1 if multiline else None,
     }
     return prune(view)

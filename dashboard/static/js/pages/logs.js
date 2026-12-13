@@ -117,8 +117,9 @@
         `</span></summary>` +
         `<pre class="log-detail">${esc(row.detail || "")}</pre></details>`;
     }
+    const title = row.short ? ` title="${esc(row.detail || "")}"` : "";
     return `<div class="log-entry" ${attrs}>${when}${badge}${source}` +
-      `<span class="log-what">${esc(row.detail || "")}</span></div>`;
+      `<span class="log-what"${title}>${esc(row.short || row.detail || "")}</span></div>`;
   }
 
   function headerHtml() {
