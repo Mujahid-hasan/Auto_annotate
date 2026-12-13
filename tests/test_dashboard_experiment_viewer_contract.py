@@ -10,10 +10,18 @@ from dashboard import config, routes
 
 STATIC = config.DASHBOARD_DIR / "static"
 LIST_JS = (STATIC / "js" / "pages" / "experiment.js").read_text(encoding="utf-8")
-RUN_JS = (STATIC / "js" / "pages" / "experiment_run.js").read_text(encoding="utf-8")
+# The run page's render is split into four modules registered by
+# experiment_run.js; the contract is read across all five files.
+RUN_JS_FILES = ("experiment_run.js", "experiment_run_header.js",
+                "experiment_run_viewer.js", "experiment_run_stages.js",
+                "experiment_run_log.js")
+RUN_JS = "\n".join((STATIC / "js" / "pages" / name).read_text(encoding="utf-8")
+                  for name in RUN_JS_FILES)
 SHARED_JS = (STATIC / "js" / "experiment.js").read_text(encoding="utf-8")
 SHELL_JS = (STATIC / "js" / "shell.js").read_text(encoding="utf-8")
-CSS = (STATIC / "css" / "experiment.css").read_text(encoding="utf-8")
+# The run page's styles are split out of the shared experiment.css.
+CSS = "\n".join((STATIC / "css" / name).read_text(encoding="utf-8")
+               for name in ("experiment.css", "experiment-run.css"))
 
 
 # --- Sidebar -----------------------------------------------------------------
@@ -32,6 +40,18 @@ def test_the_shell_does_not_hardcode_the_navigation():
     """The rail renders /api/nav: adding a page is one manifest edit."""
     assert "NAV.pages" in SHELL_JS
     assert '"/experiment"' not in SHELL_JS
+
+
+def test_the_run_page_loads_the_split_modules_and_its_stylesheet():
+    html = (config.DASHBOARD_DIR / "experiment_pages" /
+            "experiment_run.html").read_text(encoding="utf-8")
+    for name in RUN_JS_FILES:
+        assert f"js/pages/{name}" in html, name
+    assert "css/experiment-run.css" in html
+    # The orchestrator that defines the shared surface loads before the
+    # modules that register on it.
+    assert html.index("js/pages/experiment_run.js") < html.index(
+        "js/pages/experiment_run_header.js")
 
 
 # --- P1: experiments, not runs ----------------------------------------------
@@ -100,7 +120,7 @@ def test_every_outcome_has_its_own_style_from_the_server():
 
 
 def test_the_run_gallery_shows_every_frame():
-    assert "galleryHtml(detail.gallery)" in RUN_JS
+    assert "galleryHtml(S.detail.gallery)" in RUN_JS
     assert "frame-gallery" in RUN_JS
     assert "gallery.items" in RUN_JS
     assert "aria-pressed" in RUN_JS
