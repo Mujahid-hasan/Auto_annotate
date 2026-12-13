@@ -93,7 +93,7 @@
 .exp-progress { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .exp-progress .bar-track { flex: 1 1 auto; height: 10px; }
 .exp-last-sample { margin-top: 6px; font-size: 10px; }
-.exp-preview figcaption { font-size: 10px; margin-top: 3px; }
+.exp-preview figcaption { font-size: 11px; margin-top: 3px; }
 .exp-sidecar { border-top: 1px solid var(--edge); margin-top: 8px; padding-top: 8px; }
 .sidecar-section { margin-bottom: 12px; }
 .sidecar-section h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase;
@@ -127,7 +127,7 @@
 .exp-filmstrip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
 .exp-filmstrip-item { flex: 0 0 auto; width: 104px; display: flex; flex-direction: column;
   gap: 2px; padding: 3px; background: var(--surface); color: var(--text);
-  border: 1px solid var(--edge); font: inherit; font-size: 10px; cursor: pointer;
+  border: 1px solid var(--edge); font: inherit; font-size: 11px; cursor: pointer;
   text-align: left; }
 .exp-filmstrip-item:hover { background: var(--raised); }
 .exp-filmstrip-item.is-selected { border-color: var(--accent);
@@ -177,7 +177,7 @@
 .stage-strip button:hover { background: var(--raised); }
 .stage-strip button[aria-selected="true"] { color: var(--text);
   border-color: var(--text); background: var(--raised); }
-.stage-strip-state { font-size: 9px; text-transform: uppercase;
+.stage-strip-state { font-size: 11px; text-transform: uppercase;
   letter-spacing: .06em; color: var(--dim); }
 .stage-strip button[data-state="recorded"] .stage-strip-state { color: var(--emerald); }
 .stage-strip button[data-state="not recorded"] .stage-strip-state { color: var(--amber); }
@@ -189,7 +189,7 @@
 .stage-output h4 { margin: 0 0 3px; font-size: 11px; text-transform: uppercase;
   letter-spacing: .08em; color: var(--dim); display: flex; gap: 8px;
   align-items: baseline; }
-.stage-output-state { font-size: 9px; letter-spacing: .06em; color: var(--dim); }
+.stage-output-state { font-size: 11px; letter-spacing: .06em; color: var(--dim); }
 .stage-output-state[data-state="recorded"] { color: var(--emerald); }
 .stage-output-state[data-state="not recorded"] { color: var(--amber); }
 .stage-output-lines { margin: 0 0 3px; padding-left: 16px; }
@@ -325,3 +325,6 @@
 }
 
 .exp-frame-hint { margin: 0 0 8px; font-size: 11px; color: var(--dim); }
+
+/* Legibility floor (design 3.7): no run-page text below 11 px. */
+.exp-preview-controls { font-size: 11px; }
