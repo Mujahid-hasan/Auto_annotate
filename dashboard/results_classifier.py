@@ -22,8 +22,13 @@ AP_SENTENCE = (
     "a perfect ranking, and a random ranking scores about the share of "
     "positive images. Higher is better."
 )
+# The header states the subject and the direction only; the definition above is
+# one click away in a help details, so the header carries no metric definition.
+AP_HELP_SUMMARY = "AP definition"
+RESULTS_SUBLINE = "Mean AP over seeds · higher is better"
+PRIMARY_TITLE = "Primary ranking"
 
-RESULT_TABLE_NOTE = ("Primary is the frozen production recipe; the tuned-head "
+RESULT_TABLE_NOTE = ("Primary ranking is the production recipe; the tuned-head "
                      "ablations are listed separately and are not ranked "
                      "against it.")
 
@@ -424,9 +429,10 @@ def results_page(result, settings=None, progress=None, now=None):
     view = {
         "state": "running" if running else "data",
         "headline": headline,
-        "subline": ("Primary table · mean over the seeds each model ran · "
-                    "higher AP is better"),
+        "subline": RESULTS_SUBLINE,
         "metric_sentence": AP_SENTENCE,
+        "help_summary": AP_HELP_SUMMARY,
+        "primary_title": PRIMARY_TITLE,
         "baseline": ({
             "model": baseline["model"],
             "ap_text": score(baseline["ap_mean"]),
@@ -446,7 +452,7 @@ def results_page(result, settings=None, progress=None, now=None):
                         "gate's own record."),
         "filter": {"label": "Find a model",
                    "placeholder": "model name",
-                   "count_template": "Shown: {shown} of {total}"},
+                   "count_template": "{shown} of {total} models"},
         "columns": metric_columns(settings),
         "columns_title": "Metric columns",
         "settings_title": "Comparison settings",

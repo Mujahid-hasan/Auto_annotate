@@ -50,6 +50,16 @@
       (actions ? `<p class="empty-actions">${actions}</p>` : "") + "</div>";
   }
 
+  // Every model name is the entry point to its analysis page; the rail no
+  // longer lists Analysis, so this link is how the detail page is reached.
+  function modelHref(model) {
+    return ANALYSIS_HREF + "?model=" + encodeURIComponent(model);
+  }
+
+  function modelLink(model) {
+    return `<a href="${esc(modelHref(model))}">${esc(model)}</a>`;
+  }
+
   // --- chart ----------------------------------------------------------------
 
   function chartRows() {
@@ -65,7 +75,7 @@
     const rank = row.is_baseline ? "★" : esc(row.rank_label || "");
     return `<li class="rank-row"${row.is_baseline ? ' data-baseline="true"' : ""}>` +
       `<span class="rank-pos num" aria-hidden="true">${rank}</span>` +
-      `<span class="rank-name">${esc(row.model)}${badge}</span>` +
+      `<span class="rank-name">${modelLink(row.model)}${badge}</span>` +
       `<span class="rank-track" role="img" aria-label="${esc(row.model)} AP ${esc(row.ap_text)}">` +
       `<span class="rank-bar" style="width:${esc(row.bar_pct)}%"></span>${dots}</span>` +
       `<span class="rank-value num">${esc(row.ap_text)}</span></li>`;
@@ -83,7 +93,6 @@
       `<h3 class="chart-question">${esc(chart.question)}</h3>` +
       `<div class="rank-axis" aria-hidden="true">${ticks}</div>` +
       `<ol class="rank-rows">${rows.map(chartRow).join("")}</ol>` +
-      (chart.baseline_note ? `<p class="chart-note">${esc(chart.baseline_note)}</p>` : "") +
       more + "</section>";
   }
 
@@ -142,10 +151,10 @@
     return `<tr${row.is_baseline ? ' data-baseline="true"' : ""} ` +
       `data-sort-model="${esc(row.sort.model)}" data-sort-ap="${esc(row.sort.ap)}" ` +
       `data-sort-delta="${esc(row.sort.delta)}">` +
-      `<td class="rank-model">${esc(row.model)}${badge}${seeds}</td>${cells}</tr>`;
+      `<td class="rank-model">${modelLink(row.model)}${badge}${seeds}</td>${cells}</tr>`;
   }
 
-  function tableHtml(rows, title, note) {
+  function tableHtml(rows, title) {
     if (!rows.length) return "";
     const cols = visibleColumns();
     const head = cols.map((column) => {
@@ -155,7 +164,6 @@
       return `<th>${esc(column.short)}</th>`;
     }).join("");
     return `<section class="rank-table-block"><h3>${esc(title)}</h3>` +
-      (note ? `<p class="chart-note">${esc(note)}</p>` : "") +
       '<div class="rank-table-wrap"><table class="rank-table"><thead><tr>' +
       `${headerCell("Model", "model")}${head}` +
       `</tr></thead><tbody>${sortRows(rows).map(rowHtml).join("")}</tbody>` +
@@ -173,7 +181,7 @@
       `<th scope="col" title="${esc(column.help || "")}">${esc(column.label)}</th>`).join("");
     const body = rows.map((row) =>
       `<tr${row.is_baseline ? ' data-baseline="true"' : ""}>` +
-      `<td class="rank-model">${esc(row.model)}</td>` +
+      `<td class="rank-model">${modelLink(row.model)}</td>` +
       columns.map((column) =>
         `<td class="num">${esc((row.values || {})[column.id] || "")}</td>`).join("") +
       "</tr>").join("");
@@ -197,7 +205,7 @@
       `<ul class="failed-reasons">${entry.reasons.map((reason) =>
         `<li>${esc(reason)}</li>`).join("")}</ul></li>`).join("");
     return `<section class="failed-models"><h3>${esc(view.failed_title)}</h3>` +
-      `<p class="chart-note">${esc(view.failed_note)}</p><ul>${rows}</ul></section>`;
+      `<ul>${rows}</ul></section>`;
   }
 
   // --- verification threshold curves (moved from Progress) ------------------
@@ -221,16 +229,19 @@
   function curvesHtml() {
     if (!curves) return "";
     const ref = curves.reference;
-    const head = ref
-      ? `<span class="scope-badge">${esc(ref.badge)}</span> ${esc(ref.title)} ` +
-        `<span class="block-age">· ${esc(ref.age_text || "age not recorded")}</span>` +
-        `<span class="block-caption">${esc(ref.text)}</span>`
-      : "Verification threshold curves";
+    const charts = curves.charts || [];
+    // The summary states the subject, the chart count and the data's age; the
+    // section itself is collapsed, so the ranking above stays the first screen.
+    const head = `${esc(ref ? ref.title : "Verification threshold curves")} (${charts.length})`;
     const picked = curveFilters.metric !== "all" || curveFilters.arm !== "all" ||
       curveFilters.column !== "all";
-    return `<section class="results-curves" id="results-curves">` +
-      `<h2 class="block-title">${head}</h2>` +
-      `<div class="progress-charts">${(curves.charts || []).map(renderChart).join("")}</div>` +
+    return `<details class="results-curves" id="results-curves">` +
+      `<summary class="block-title">` +
+      (ref ? `<span class="scope-badge">${esc(ref.badge)}</span> ` : "") +
+      `${head} <span class="block-age">· ${esc((ref && ref.age_text) || "age not recorded")}</span>` +
+      `</summary>` +
+      (ref && ref.text ? `<p class="block-caption">${esc(ref.text)}</p>` : "") +
+      `<div class="progress-charts">${charts.map(renderChart).join("")}</div>` +
       `<details class="progress-all" id="curve-all"><summary>All curve metrics</summary>` +
       `<div class="progress-filters">` +
       curveFilterSelect("metric", "Metric") +
@@ -240,7 +251,7 @@
       `Pick a metric, arm or column to draw its chart.</p>` +
       `<div id="curve-all-charts" class="progress-all-charts"></div>` +
       `<button id="curve-show-more" type="button" hidden>Show more</button>` +
-      `</details></section>`;
+      `</details></details>`;
   }
 
   function paintCurveDrilldown() {
@@ -298,6 +309,30 @@
       `<div class="provenance">${facts}</div></details>`;
   }
 
+  // --- help and notes -------------------------------------------------------
+  //
+  // The AP definition is read once, so it is one click away instead of a
+  // paragraph under the header; the notes keep their text but collapse behind
+  // their count. Nothing is deleted.
+
+  function helpHtml() {
+    if (!view.metric_sentence) return "";
+    return `<details class="ap-help"><summary>${esc(view.help_summary || "AP definition")}</summary>` +
+      `<p class="metric-sentence">${esc(view.metric_sentence)}</p></details>`;
+  }
+
+  function notesHtml() {
+    const notes = [
+      (view.chart || {}).baseline_note,
+      view.secondary_note,
+      view.failed_note,
+      view.note,
+    ].filter(Boolean);
+    if (!notes.length) return "";
+    return `<details class="page-notes"><summary>Notes (${notes.length})</summary><ul>` +
+      notes.map((note) => `<li>${esc(note)}</li>`).join("") + "</ul></details>";
+  }
+
   // --- paint ----------------------------------------------------------------
 
   function paint() {
@@ -319,25 +354,24 @@
         `<ul>${view.in_flight.map((row) =>
           `<li><b>${esc(row.model)}</b> · ${esc(row.state)}</li>`).join("")}</ul></section>`
       : "";
-    const secondary = tableHtml(view.secondary || [], view.secondary_title,
-                                view.secondary_note);
+    const secondary = tableHtml(view.secondary || [], view.secondary_title);
     panel.innerHTML =
       `<header class="page-heading"><h2>${esc(view.headline)}</h2>` +
-      `<p class="page-sub">${esc(view.subline)}</p>` +
-      `<p class="metric-sentence">${esc(view.metric_sentence)}</p>${baseline}${running}</header>` +
+      `<p class="page-sub">${esc(view.subline)}</p>${baseline}${running}</header>` +
+      helpHtml() +
       chartHtml() +
       '<div class="rank-toolbar">' +
       `<label class="filter-field">${esc(view.filter.label)}` +
       `<input id="rank-filter" type="search" placeholder="${esc(view.filter.placeholder)}">` +
       "</label>" +
-      `<p id="rank-count" class="muted"></p></div>` +
-      tableHtml(view.ranking || [], "Primary - frozen production recipe") +
+      `<p id="rank-count" class="muted"></p>` +
+      `<a class="analysis-link" href="${esc(ANALYSIS_HREF)}">Open the analysis view →</a>` +
+      "</div>" +
+      tableHtml(view.ranking || [], view.primary_title || "Primary ranking") +
       metricsTableHtml() +
       failedHtml() +
       '<div id="rank-secondary">' + secondary + "</div>" +
-      inflight + settingsHtml() + curvesHtml() +
-      `<p class="page-note">${esc(view.note)}</p>` +
-      `<p class="page-links"><a href="${esc(ANALYSIS_HREF)}">Open the analysis view →</a></p>`;
+      inflight + settingsHtml() + curvesHtml() + notesHtml();
     bind();
     paintCurveDrilldown();
     applyFilter();

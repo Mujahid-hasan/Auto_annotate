@@ -151,6 +151,31 @@ def test_results_page_ranks_the_primary_table_and_pins_the_baseline():
     assert_clean(view)
 
 
+def test_results_header_states_the_subject_and_keeps_the_definition_in_help():
+    view = results.results_page(result_payload([classifier_row("a", ap=0.5)]),
+                                now=NOW)
+    assert view["subline"] == "Mean AP over seeds · higher is better"
+    assert view["help_summary"] == "AP definition"
+    assert view["metric_sentence"].startswith("AP (average precision)")
+    # The long definition is no longer part of the header line.
+    assert "area under" not in view["subline"]
+    assert "seeds each model ran" not in view["subline"]
+
+
+def test_results_names_the_primary_table_for_what_it_is():
+    view = results.results_page(result_payload([classifier_row("a", ap=0.5)]),
+                                now=NOW)
+    assert view["primary_title"] == "Primary ranking"
+    assert "frozen" not in view["primary_title"].lower()
+
+
+def test_results_filter_count_names_its_unit_and_keeps_the_note():
+    view = results.results_page(result_payload([classifier_row("a", ap=0.5)]),
+                                now=NOW)
+    assert view["filter"]["count_template"] == "{shown} of {total} models"
+    assert view["note"]  # the note still exists; the page collapses it
+
+
 def test_results_page_separates_the_secondary_ablations():
     rows = [classifier_row("a", seed=1, ap=0.5),
             classifier_row("a", "secondary", seed=1, ap=0.5,

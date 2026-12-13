@@ -6,15 +6,27 @@
 // chart points to pixels and prints the server's strings.
 (function () {
   "use strict";
-  const { escapeHtml: esc, getJson } = window.Dash;
+  const { escapeHtml: esc, getJson, setBreadcrumb } = window.Dash;
   const ANALYSIS_PATH = "/api/classifier/analysis"; // page-owned endpoint literal
+  const RESULTS_HREF = "/classifier/results";
   const SVG_W = 680;
   const SVG_H = 260;
   const PAD = { left: 52, right: 16, top: 16, bottom: 44 };
   const panel = document.getElementById("analysis-panel");
 
   let view = null;
-  let selected = "";
+  // Results links here as /classifier/analysis?model=<id>, so the selection is
+  // read from the URL on load instead of always starting at the best model.
+  let selected = new URLSearchParams(window.location.search).get("model") || "";
+
+  function syncUrl(model) {
+    try {
+      const url = new URL(window.location.href);
+      if (model) url.searchParams.set("model", model);
+      else url.searchParams.delete("model");
+      window.history.replaceState(null, "", url);
+    } catch (error) { /* the in-memory selection still works */ }
+  }
 
   // --- states ---------------------------------------------------------------
 
@@ -175,6 +187,13 @@
       return;
     }
     const header = view.header || {};
+    // The page is a model's detail, so it says where it sits in the tree.
+    if (setBreadcrumb) {
+      setBreadcrumb([
+        { label: "Classifier results", href: RESULTS_HREF },
+        { label: header.model || "" },
+      ]);
+    }
     panel.innerHTML =
       `<header class="page-heading analysis-head">` +
       `<div class="analysis-title"><h2>${esc(header.title)}</h2>` +
@@ -197,6 +216,7 @@
     if (picker) {
       picker.addEventListener("change", () => {
         selected = picker.value;
+        syncUrl(selected);
         load();
       });
     }
@@ -213,7 +233,14 @@
     getJson(path).then((payload) => {
       if (!payload) { errorState(); return; }
       view = payload;
-      if (payload.model_select) selected = payload.model_select.value;
+      if (payload.model_select) {
+        // A model that is not in the results falls back to the best one; the
+        // URL follows what is really shown.
+        if (selected && selected !== payload.model_select.value) {
+          syncUrl(payload.model_select.value);
+        }
+        selected = payload.model_select.value;
+      }
       paint();
     });
   }
