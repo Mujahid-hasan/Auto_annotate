@@ -170,7 +170,10 @@ def test_export_options_come_from_the_server(hermetic):
     assert body["defaults"]["format"] == "json"
     assert body["filters"]["infer"][0]["values"]
     assert body["recent"][0]["destination"].endswith("logs-a.json")
-    assert body["destination_root"].endswith("exports")
+    # The destination is rendered once, in the preview; the page no longer
+    # prints the exports folder as a second copy of it.
+    assert "destination_root" not in body
+    assert body["notes"] == ["Nothing is written until you confirm the preview."]
     assert_clean(body)
 
 

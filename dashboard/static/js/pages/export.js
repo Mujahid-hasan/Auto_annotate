@@ -72,8 +72,10 @@
     const source = document.getElementById("export-source").value;
     const name = document.getElementById("export-field").value;
     const field = filterFields(source).find((item) => item.value === name);
-    document.getElementById("export-value").innerHTML =
-      (field ? field.values : []).map((item) => optionHtml(item)).join("");
+    const value = document.getElementById("export-value");
+    value.innerHTML = (field ? field.values : []).map((item) => optionHtml(item)).join("");
+    // No filter: the value select has nothing to choose from.
+    value.disabled = !field;
   }
 
   function formHtml() {
@@ -81,7 +83,6 @@
     const source = defaults.source || "";
     const format = defaults.format || "";
     return '<div class="settings-results export-layout"><div class="settings">' +
-      `<h2>${esc(page.title || "Export settings")}</h2>` +
       `<label class="field-label">Source<select id="export-source">` +
       (page.sources || []).map((item) =>
         optionHtml(item, item.value === source)).join("") + "</select></label>" +
@@ -92,8 +93,7 @@
       (page.formats || []).map((item) =>
         optionHtml(item, item.value === format)).join("") + "</select></label>" +
       '<div class="form-actions"><button id="export-preview" type="button">' +
-      `${esc(page.preview_label)}</button>` +
-      `<button id="export-run" type="button" disabled>${esc(page.write_label)}</button></div>` +
+      `${esc(page.preview_label)}</button></div>` +
       (page.notes || []).map((note) =>
         `<p class="field-help">${esc(note)}</p>`).join("") +
       "</div><div class=\"results\"><h2>" + esc(page.preview_title || "Preview") + "</h2>" +
@@ -139,8 +139,9 @@
       destinationHtml(view) +
       columnsHtml(view.columns) +
       (view.empty_note ? `<p class="field-help">${esc(view.empty_note)}</p>` : "") +
-      (view.hash ? `<p class="export-hash"><span class="muted">${esc(view.hash_label || "SHA-256")}</span> ` +
-        `<code>${esc(view.hash)}</code></p>` : "") +
+      (view.hash ? `<details class="export-hash"><summary>` +
+        `${esc(view.hash_label || "SHA-256")}</summary>` +
+        `<p><code>${esc(view.hash)}</code></p></details>` : "") +
       (stale ? `<p class="stale-note" data-tone="warning">${esc(page.stale_note)}</p>` : "") +
       '<div class="form-actions">' +
       `<button id="export-write" type="button"${stale ? " disabled" : ""}>` +
@@ -169,9 +170,8 @@
   function recentHtml() {
     const rows = page.recent || [];
     if (!rows.length) {
-      const empty = page.recent_empty || {};
       return `<div class="page-state" data-state="empty"><h3>${esc(page.recent_title)}</h3>` +
-        `<p>${esc(empty.what || "")}</p><p class="state-why">${esc(empty.why || "")}</p></div>`;
+        `<p>${esc(page.recent_empty || "")}</p></div>`;
     }
     const body = rows.map((row) => {
       const cells = [row.when, row.source, row.format, row.rows]
@@ -185,16 +185,11 @@
       `</tr></thead><tbody>${body}</tbody></table></div></section>`;
   }
 
-  function rootHtml() {
-    return `<p class="export-root"><span class="muted">Exports folder</span> ` +
-      `<code>${esc(page.destination_root)}</code></p>`;
-  }
-
   // --- paint ----------------------------------------------------------------
 
   function paint() {
     panel.classList.remove("pending");
-    panel.innerHTML = formHtml() + rootHtml() +
+    panel.innerHTML = formHtml() +
       '<div id="export-recent-host">' + recentHtml() + "</div>";
     fillFields();
     document.getElementById("export-preview").addEventListener("click", previewExport);

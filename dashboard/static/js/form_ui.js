@@ -59,6 +59,12 @@
         each(group.fields, fieldHtml) + "</fieldset>") + "</div></details>";
   }
 
+  // The one page-level disclosure a form can hoist out of its own column
+  // (inference's Model block, shared by both tabs).
+  function renderAdvanced(host, advanced) {
+    host.innerHTML = advancedHtml(advanced);
+  }
+
   function renderForm(host, form) {
     host.innerHTML =
       each(form.decisions, decisionHtml) +
@@ -71,21 +77,25 @@
     host.dataset.target = form.target || "";
   }
 
-  // Every field the server sent, in render order: decisions then advanced.
+  // Every field the server sent, in render order: decisions, the tab's own
+  // Advanced groups, then the shared Model block when the page hoists one.
   function formFields(form) {
     const fields = [];
     (form.decisions || []).forEach((d) => fields.push(...d.fields));
     (form.advanced && form.advanced.groups || []).forEach((g) => fields.push(...g.fields));
+    (form.model && form.model.groups || []).forEach((g) => fields.push(...g.fields));
     return fields;
   }
 
   // The values the form would send, typed exactly like the field kinds say.
   // Empty nullable fields become null (the server's "cleared"), an empty
-  // number is omitted so the server keeps its own value.
-  function collect(form, root) {
+  // number is omitted so the server keeps its own value. ``extraRoot`` holds a
+  // shared block rendered outside the form column (inference's Model fields).
+  function collect(form, root, extraRoot) {
     const values = {};
     formFields(form).forEach((field) => {
-      const wrap = root.querySelector(`[data-field="${field.key}"]`);
+      const wrap = root.querySelector(`[data-field="${field.key}"]`) ||
+        (extraRoot && extraRoot.querySelector(`[data-field="${field.key}"]`));
       if (!wrap) return;
       if (field.kind === "list") {
         values[field.key] = [...wrap.querySelectorAll("input[type=checkbox]")]
@@ -168,9 +178,9 @@
     const action = empty.action
       ? `<a class="teach-action" href="${ATTR(empty.action.href)}">` +
         `${esc(empty.action.label)}</a>` : "";
+    const what = empty.what ? `<p class="teach-what">${esc(empty.what)}</p>` : "";
     return `<div class="teaching-empty"><h4>${esc(empty.title)}</h4>` +
-      `<p class="teach-what">${esc(empty.what)}</p>` +
-      `<p class="teach-why">${esc(empty.why)}</p>${action}</div>`;
+      what + `<p class="teach-why">${esc(empty.why)}</p>${action}</div>`;
   }
 
   function resultRowsHtml(rows) {
@@ -197,17 +207,30 @@
         `${esc(view.agreement.value)}</span><span class="agreement-detail">` +
         `${esc(view.agreement.detail)}</span></div>`;
     }
+    // Fingerprints are provenance, read once: one disclosure, never a row of
+    // hashes in the open panel.
+    const hashes = [];
     if (view.prompt) {
-      html += `<p class="result-prompt">Prompt fingerprint ` +
-        `<code title="${ATTR(view.prompt.full)}">${esc(view.prompt.short)}</code></p>`;
+      hashes.push(`<p class="result-prompt">Prompt fingerprint ` +
+        `<code title="${ATTR(view.prompt.full)}">${esc(view.prompt.short)}</code></p>`);
     }
     if (view.fingerprints) {
-      html += `<dl class="summary-facts">` + each(view.fingerprints, (row) =>
+      hashes.push(`<dl class="summary-facts">` + each(view.fingerprints, (row) =>
         `<div class="summary-fact"><dt>${esc(row.k)}</dt>` +
         `<dd><code title="${ATTR(row.sha.full)}">${esc(row.sha.short)}</code></dd></div>`) +
-        "</dl>";
+        `</dl>`);
+    }
+    if (hashes.length) {
+      const count = (view.prompt ? 1 : 0) + (view.fingerprints || []).length;
+      html += `<details class="result-hashes"><summary>Fingerprints ` +
+        `(${count})</summary>` + hashes.join("") + `</details>`;
     }
     html += resultRowsHtml(view.rows);
+    if (view.detail) {
+      html += `<dl class="summary-facts result-detail">` + each(view.detail, (row) =>
+        `<div class="summary-fact"><dt>${esc(row.k)}</dt>` +
+        `<dd>${esc(row.v)}</dd></div>`) + `</dl>`;
+    }
     html += teachingHtml(view.empty);
     if (view.output && view.output.path) {
       html += `<p class="result-output">Results file <code>${esc(view.output.path)}</code></p>`;
@@ -228,13 +251,7 @@
   function renderLast(host, last) {
     if (!last) { host.innerHTML = ""; return; }
     if (last.empty) { host.innerHTML = teachingHtml(last.empty); return; }
-    let html = resultViewHtml({...last, headline: last.title});
-    if (last.detail) {
-      html = html.replace("</div>", `<dl class="summary-facts result-detail">` +
-        each(last.detail, (row) => `<div class="summary-fact"><dt>${esc(row.k)}</dt>` +
-          `<dd>${esc(row.v)}</dd></div>`) + "</dl></div>");
-    }
-    host.innerHTML = html;
+    host.innerHTML = resultViewHtml({...last, headline: last.title});
   }
 
   function numberChips(numbers) {
@@ -295,6 +312,6 @@
     }
   }
 
-  window.FormUI = { renderForm, collect, formFields, renderPreview, renderResult,
-                    renderLast, renderHistory, state };
+  window.FormUI = { renderForm, renderAdvanced, collect, formFields, renderPreview,
+                    renderResult, renderLast, renderHistory, state };
 })();

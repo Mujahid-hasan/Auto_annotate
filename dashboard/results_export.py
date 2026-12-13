@@ -113,12 +113,11 @@ def recent_exports(events, now=None, limit=5):
 
 
 @formatted
-def export_page(options=None, events=None, root=None, now=None):
+def export_page(options=None, events=None, now=None):
     """The Export page's static skeleton: options, defaults, recent exports."""
     options = options or {}
     recent = recent_exports(events or [], now)
     return {
-        "title": "Export settings",
         "preview_title": "Preview",
         "columns_title": "Columns",
         "sources": export_sources(),
@@ -126,15 +125,11 @@ def export_page(options=None, events=None, root=None, now=None):
                     for name in exporters.FORMATS],
         "filters": export_filters(),
         "defaults": export_defaults(),
-        "destination_root": str(root if root is not None else exporters.EXPORT_ROOT),
         "recent": recent,
         "recent_title": "Recent exports",
         "recent_columns": ["When", "Source", "Format", "Rows", "Destination",
                            "Outcome"],
-        "recent_empty": {
-            "what": "Exports you write are listed here with their destination.",
-            "why": "No export has been recorded in the audit log yet.",
-        },
+        "recent_empty": "No export has been recorded yet.",
         "filter_label": "Filter (optional)",
         "filter_value_label": "Value",
         "no_filter_label": "No filter",
@@ -147,11 +142,9 @@ def export_page(options=None, events=None, root=None, now=None):
             "title": "The export page could not load.",
             "why": "The dashboard server may still be starting.",
         },
-        "notes": [
-            "The file is written under the export folder with a name derived "
-            "from the export settings.",
-            "Nothing is written until you confirm the preview.",
-        ],
+        # One line: the write path is the preview's button, so the only rule
+        # left to state is that nothing is written before it is confirmed.
+        "notes": ["Nothing is written until you confirm the preview."],
     }
 
 
@@ -198,7 +191,7 @@ def export_preview_view(preview, request=None):
         "facts": facts,
         "destination": preview.get("destination") or None,
         "destination_label": "Will write to",
-        "columns": {"count": len(columns), "label": f"{len(columns)} columns",
+        "columns": {"count": len(columns), "label": f"({len(columns)})",
                     "items": columns},
         "hash": preview.get("sha256") or None,
         "hash_label": "Integrity (SHA-256)",

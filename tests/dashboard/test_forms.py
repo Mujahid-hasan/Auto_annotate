@@ -40,8 +40,11 @@ def assert_no_banned(view):
 
 
 def fields_of(form):
-    return [field for decision in form["decisions"] for field in decision["fields"]] + \
+    fields = [field for decision in form["decisions"] for field in decision["fields"]] + \
         [field for group in form["advanced"]["groups"] for field in group["fields"]]
+    for group in (form.get("model") or {}).get("groups", []):
+        fields.extend(group["fields"])
+    return fields
 
 
 def keys_of(form):
@@ -84,6 +87,25 @@ def test_inference_has_three_decisions_per_mode():
     for target in ("crop", "full"):
         form = forms.form_view("inference", payload, payload, target=target)
         assert len(form["decisions"]) == 3
+
+
+def test_inference_model_and_server_live_in_one_shared_disclosure():
+    payload = defaults("inference")
+    forms_by_target = {target: forms.form_view("inference", payload, payload,
+                                              target=target)
+                       for target in ("crop", "full")}
+    for target, form in forms_by_target.items():
+        own = {field["key"] for group in form["advanced"]["groups"]
+               for field in group["fields"]}
+        assert "vllm_url" not in own and "model" not in own, target
+        shared = [group["fields"] for group in form["model"]["groups"]]
+        assert [field["key"] for group in shared for field in group] == \
+            ["vllm_url", "model"], target
+        assert form["model"]["summary"] == "Model settings (2)"
+    assert [f["label"] for f in fields_of(forms_by_target["crop"])
+            if f["key"] in ("vllm_url", "model")] == \
+        [f["label"] for f in fields_of(forms_by_target["full"])
+         if f["key"] in ("vllm_url", "model")]
 
 
 @pytest.mark.parametrize("workflow", ["crop-verification", "annotation", "inference"])
@@ -454,7 +476,10 @@ def test_last_result_without_a_run_teaches(workflow):
     last = forms.last_result(workflow, None)
     empty = last["empty"]
     assert empty["title"] == "No result yet"
-    assert empty["what"] and empty["why"]
+    # One sentence + why + one action: at most three lines, no explainer.
+    assert "what" not in empty
+    assert empty["why"] and empty["action"]
+    assert len([empty["title"], empty["why"], empty["action"]["label"]]) == 3
     assert empty["action"]["href"].startswith("#")
     assert_no_banned(last)
 

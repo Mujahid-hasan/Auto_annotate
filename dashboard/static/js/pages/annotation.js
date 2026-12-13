@@ -115,24 +115,41 @@
     });
   }
 
-  // Live progress: the SSE snapshot already carries the server-formatted view
-  // (dashboard/progress.py); nothing is formatted here.
+  // Live progress: one line + bar + link. The full live view is Progress; this
+  // page only needs the state, how far and where to look.
   function paintLive(snapshot) {
-    const view = snapshot && snapshot.progress && snapshot.progress.view;
     const host = $("run-progress");
-    if (!view) {
-      host.innerHTML = '<div class="form-state" data-state="loading">' +
-        "Waiting for live progress…</div>";
-      return;
+    const progress = (snapshot && snapshot.progress) || {};
+    const view = progress.view || {};
+    const done = Number(progress.done) || 0;
+    const planned = Number(progress.planned) || 0;
+    let line;
+    if (progress.stalled || done > 0) {
+      const state = progress.stalled ? "Stalled"
+        : (planned > 0 && done >= planned ? "Finished" : "Running");
+      const parts = [state, planned ? done + " / " + planned + " frames"
+                                    : done + " frames"];
+      const eta = (view.summary || []).find((item) => item.key === "ETA");
+      if (eta && !progress.stalled) parts.push("ETA " + eta.value);
+      line = parts.map(window.Dash.escapeHtml).join(" · ");
+    } else {
+      line = "Nothing running";
     }
-    const summary = (view.summary || []).map((item) =>
-      '<span class="live-kpi"><b>' + window.Dash.escapeHtml(item.key) + "</b> " +
-      window.Dash.escapeHtml(item.value) + "</span>").join("");
+    const bar = planned > 0
+      ? '<progress class="live-bar" value="' + done + '" max="' + planned + '"></progress>'
+      : "";
     host.innerHTML = '<h3 class="panel-title">Live progress</h3>' +
-      (summary ? '<div class="live-summary">' + summary + "</div>" : "") +
-      '<p class="live-provenance">' +
-      window.Dash.escapeHtml(view.provenance || "") + "</p>";
+      '<p class="live-line">' + line + '</p>' + bar +
+      '<p class="live-link"><a href="/progress">Open Progress →</a></p>';
   }
+
+  $("tab-run").textContent = "Run annotation";
+  // The explainer is context for running annotation, not part of the gold tool.
+  const about = document.querySelector("#gold-panel .gold-about");
+  if (about) $("run-panel").appendChild(about);
+  [["gold-fit", "F"], ["gold-native", "1"], ["gold-undo", "Ctrl+Z"],
+   ["gold-delete", "Del"], ["gold-prev", "←"], ["gold-next", "→"]]
+    .forEach(([id, key]) => { const el = $(id); if (el) el.title = key; });
 
   $("tab-run").addEventListener("click", () => activate("run"));
   $("tab-gold").addEventListener("click", () => activate("gold"));

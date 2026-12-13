@@ -64,7 +64,7 @@ ACTIONS = {
     "annotation": {"preview": "Preview what will run", "confirm": "Run annotation",
                    "confirm_hint": "Preview first - the run uses exactly the previewed settings."},
     "inference": {"preview": "Preview request", "confirm": "Send request",
-                  "confirm_hint": "Preview first - the request sends exactly the previewed options."},
+                  "confirm_hint": "Preview first: the request sends exactly the previewed options."},
 }
 
 # --- field catalogue --------------------------------------------------------
@@ -263,17 +263,22 @@ ADVANCED = {
         {"legend": "Throughput", "fields": ("workers", "max_tokens")},
         {"legend": "Detector wording", "fields": ("discriminators", "box_rule", "expand")},
     ],
+    # The Model block (server + model) is shared by both inference tabs, so it
+    # is built once at page level (``MODEL_FIELDS``); each tab keeps only the
+    # options its own request accepts.
     "inference": {
         "crop": [
-            {"legend": "Model", "fields": ("vllm_url", "model")},
             {"legend": "Sampling", "fields": ("score", "max_tokens")},
         ],
         "full": [
-            {"legend": "Model", "fields": ("vllm_url", "model")},
             {"legend": "Output and limits", "fields": ("max_tokens", "save_crops")},
         ],
     },
 }
+
+# Settings that are the same request for both inference tabs: one page-level
+# Model disclosure instead of one per tab.
+MODEL_FIELDS = ("vllm_url", "model")
 
 # Synthetic request fields that are not part of the settings store.
 EXTRA_FIELDS = {"inference": {"save_crops": {"kind": "bool"}}}
@@ -460,10 +465,17 @@ def form_view(workflow, settings_payload, defaults_payload, target=None,
     advanced = {"legend": "Advanced settings",
                 "summary": f"Advanced settings ({count})",
                 "groups": groups}
-    return {"target": target,
+    view = {"target": target,
             "title": PAGE[workflow]["title"], "job": PAGE[workflow]["job"],
             "decisions": decisions, "advanced": advanced,
             "actions": ACTIONS[workflow]}
+    if workflow == "inference":
+        model_fields = [render(key) for key in MODEL_FIELDS]
+        view["model"] = {"legend": "Model",
+                         "summary": f"Model settings ({len(model_fields)})",
+                         "groups": [{"legend": "Model",
+                                     "fields": model_fields}]}
+    return view
 
 
 # --- what will run ----------------------------------------------------------
@@ -977,8 +989,6 @@ def last_result(workflow, entry, artifacts=()):
         return {
             "empty": {
                 "title": "No result yet",
-                "what": ("This panel shows the last run of this workflow - its "
-                         "outcome, key numbers and files."),
                 "why": "No run of this workflow is recorded in the audit log.",
                 "action": {"label": "Run the form above", "href": host},
             }

@@ -14,8 +14,7 @@
 
   panel.innerHTML =
     '<div class="form-page">' +
-    '<div class="form-column"><h2 class="form-page-title" id="cv-title"></h2>' +
-    '<p class="form-job" id="cv-job"></p>' +
+    '<div class="form-column"><p class="form-job" id="cv-job"></p>' +
     '<div id="cv-form-host" class="form-host"></div></div>' +
     '<div class="result-column"><h2 class="form-page-title">Result</h2>' +
     '<div id="cv-preview-host" class="preview-host"></div>' +
@@ -46,7 +45,6 @@
 
   function mount(view) {
     form = view.forms[0];
-    document.getElementById("cv-title").textContent = view.title;
     document.getElementById("cv-job").textContent = view.job;
     const formHost = host("cv-form-host");
     renderForm(formHost, form);

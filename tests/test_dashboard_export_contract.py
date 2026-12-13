@@ -44,3 +44,15 @@ def test_verdicts_are_neutral_chips_and_failure_is_honest():
     assert "future-panel" not in JS
     # The old placeholder text cannot come back.
     assert "No preview yet" not in JS and "No columns yet" not in JS
+
+
+def test_export_page_has_one_write_button_and_one_destination():
+    # The informed button in the preview is the only write path; the settings
+    # column only previews.
+    assert JS.count('id="export-write"') == 1
+    assert 'id="export-run"' not in JS
+    # The destination of this export is printed once, in the preview - not
+    # again as the exports folder.
+    assert "export-root" not in JS
+    assert "Exports folder" not in JS
+    assert JS.count("function destinationHtml(") == 1  # preview or written, never both
