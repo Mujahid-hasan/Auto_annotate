@@ -72,8 +72,11 @@ def test_vram_view_is_gib_used_total_and_free():
     assert view["total_gib"] == "24.0"
     assert view["used_gib"] == "21.9"
     assert view["free_gib"] == "2.1"
-    assert view["used_label"] == "21.9 / 24.0 GiB"
-    assert view["free_label"] == "2.1 GiB free"
+    # One visible number: free / total. used / total is the bar's name only.
+    assert view["free_total_label"] == "2.1 / 24.0 GiB"
+    assert view["used_total_label"] == "21.9 / 24.0 GiB"
+    assert view["aria_label"] == "VRAM 21.9 of 24.0 GiB used"
+    assert "used_label" not in view and "free_label" not in view
     assert view["used_pct"] == pytest.approx(91.4, abs=0.1)
 
 
@@ -87,7 +90,7 @@ def test_vram_view_falls_back_to_legacy_mib_and_omits_missing_total():
 def test_vram_view_clamps_used_above_total():
     view = compute.vram_view(card(total=1000, used=2000))
     assert view["used_pct"] == 100.0
-    assert view["free_label"] == "0.0 GiB free"
+    assert view["free_total_label"] == "0.0 / 1.0 GiB"
 
 
 def test_gpu_title_strips_the_vendor_and_omits_unknown_name():
@@ -99,13 +102,12 @@ def test_gpu_title_strips_the_vendor_and_omits_unknown_name():
     assert compute.gpu_title({"index": 3, "name": None}) == "GPU 3"
 
 
-def test_util_and_secondary_lines_omit_unknown_parts():
+def test_util_and_temp_lines_omit_unknown_parts():
     assert compute.util_text(card(util=97)) == "97%"
     assert compute.util_text({}) is None
-    assert compute.secondary_text(card(temp=36.6, power=20.47)) == "37°C · 20W"
-    assert compute.secondary_text(card(temp=None, power=145.6)) == "146W"
-    assert compute.secondary_text(card(temp=36, power=None)) == "36°C"
-    assert compute.secondary_text(card(temp=None, power=None)) is None
+    assert compute.temp_text(card(temp=36.6)) == "37°C"
+    assert compute.temp_text(card(temp=None)) is None
+    assert compute.temp_text({}) is None
 
 
 def test_badge_is_a_word_and_never_invents_free():
@@ -123,6 +125,7 @@ def test_sparkline_needs_two_points_and_labels_gib():
     assert compute.sparkline([1024]) is None
     flat = compute.sparkline([1024, 1024, 1024])
     assert flat["min_label"] == flat["max_label"] == flat["latest_label"] == "1.0 GiB"
+    assert flat["values_label"] == "min 1.0 · max 1.0 · now 1.0 GiB"
     assert len(flat["points"].split()) == 3
     assert flat["view_box"] == "0 0 120 28"
     rising = compute.sparkline([0, 1024, 2048])
@@ -188,10 +191,11 @@ def test_gpu_chart_builds_time_proportional_points_and_axes():
             sample(10, [card(used=3072, util=50)])]
     chart = compute.gpu_chart("bigbeast", 0, rows, 1, NOW, [])
     assert chart["placeholder"] is None
-    assert chart["question"] == "How busy was GPU 0 in the last hour?"
-    assert chart["legend"] == [
-        {"label": "VRAM used (GiB)", "style": "solid"},
-        {"label": "GPU utilisation (%)", "style": "dashed"}]
+    assert chart["full"] is True
+    # The label is the GPU, never a repeated question.
+    assert chart["label"] == "GPU 0 · RTX A5000"
+    assert "?" not in chart["label"]
+    assert "question" not in chart and "legend" not in chart
     xs = [float(pair.split(",")[0]) for pair in chart["vram_points"].split()]
     # Time-proportional x: 40 min, 20 min, 10 min ago -> gaps 2:1, not 1:1.
     assert xs[0] == chart["plot"]["left"]
@@ -202,7 +206,21 @@ def test_gpu_chart_builds_time_proportional_points_and_axes():
     assert chart["left_axis"][0]["label"] == "24.0 GiB"
     assert chart["right_axis"][0]["label"] == "100%"
     assert [tick["anchor"] for tick in chart["x_labels"]] == ["start", "end"]
-    assert chart["annotation_note"] == "No job events in this range"
+
+
+def test_gpu_chart_small_multiple_has_no_axes_or_context():
+    rows = [sample(40, [card(used=1024, util=10)]),
+            sample(10, [card(used=3072, util=50)])]
+    chart = compute.gpu_chart("bigbeast", 0, rows, 1, NOW, [], full=False,
+                              host_count=2)
+    assert chart["full"] is False
+    assert chart["label"] == "GPU 0 · bigbeast"  # the host only when it is ambiguous
+    assert chart["context"] is None
+    assert chart["view_box"] == "0 0 320 64"
+    assert chart["vram_points"] and chart["util_points"]
+    assert "plot" not in chart and "left_axis" not in chart
+    single = compute.gpu_chart("bigbeast", 0, rows, 1, NOW, [], full=False)
+    assert single["label"] == "GPU 0"
 
 
 def test_gpu_chart_places_job_annotations_on_the_same_x_scale():
@@ -219,7 +237,6 @@ def test_gpu_chart_places_job_annotations_on_the_same_x_scale():
     assert [mark["lane"] for mark in chart["annotations"]] == [0, 1]
     left, right = chart["plot"]["left"], chart["plot"]["right"]
     assert all(left <= mark["x"] <= right for mark in chart["annotations"])
-    assert chart["annotation_note"] == "2 job event(s) in this range"
 
 
 def test_gpu_chart_states_the_real_history_coverage():
@@ -230,7 +247,8 @@ def test_gpu_chart_states_the_real_history_coverage():
     full = compute.gpu_chart("bigbeast", 0,
                              [sample(120, [card()]), sample(30, [card()]),
                               sample(5, [card()])], 1, NOW, [])
-    assert "full range" in full["context"]
+    assert "history covers" not in full["context"]
+    assert full["context"] == "bigbeast · 2 samples"
 
 
 # --- host card --------------------------------------------------------------
@@ -275,7 +293,7 @@ def test_host_card_keeps_the_last_measurement_when_the_probe_failed():
                                   probe_error="offline"), [], NOW)
     assert [row["title"] for row in view["gpus"]] == [
         "GPU 0 · RTX A5000", "GPU 1 · RTX A5000"]
-    assert view["gpus"][0]["vram"]["used_label"] == "2.0 / 24.0 GiB"
+    assert view["gpus"][0]["vram"]["free_total_label"] == "22.0 / 24.0 GiB"
     assert view["empty_text"] is None
 
 
@@ -285,21 +303,24 @@ def test_host_card_reachable_probe_has_no_retry_note():
     assert view["probe_note"] is None and view["ssh_retry_label"] is None
 
 
-def test_host_card_rows_carry_bar_badge_secondary_and_spark():
+def test_host_card_rows_carry_bar_badge_temp_and_spark():
     rows = [sample(30, [card(used=1024)]), sample(5, [card(used=2048)])]
     latest = {"ts": NOW_TS, "host": "bigbeast",
               "gpus": [card(index=0, used=2048), card(index=1, used=4)]}
     view = compute.host_card(host(latest=latest, age=5), rows, NOW)
     first, second = view["gpus"]
     assert first["title"] == "GPU 0 · RTX A5000"
-    assert first["vram"]["used_label"] == "2.0 / 24.0 GiB"
+    assert first["vram"]["free_total_label"] == "22.0 / 24.0 GiB"
     # 2 GiB in use is above the idle threshold: BUSY, with the plain note.
     assert first["badge"]["word"] == "BUSY"
     assert "occupied" in first["occupied_note"]
     assert second["badge"]["word"] == "FREE"
-    assert first["secondary"] == "38°C · 20W"
+    assert first["temp"] == "38°C"
     assert first["spark"] and first["spark"]["count"] == 2
-    assert first["aria_label"] == "Select GPU 0 for the next launch"
+    assert first["aria_label"] == "Select GPU 0"
+    assert first["select_label"] == "Select"
+    # The host states its own count, so the table header needs no per-row tally.
+    assert view["summary"] == "2 GPUs · 1 free"
 
 
 def test_host_card_selected_gpu_gets_selected_badge():
@@ -307,7 +328,8 @@ def test_host_card_selected_gpu_gets_selected_badge():
     view = compute.host_card(host(latest=latest, selected={"host": "bigbeast",
                                                           "index": 1}), [], NOW)
     assert view["gpus"][0]["badge"]["word"] == "SELECTED"
-    assert view["gpus"][0]["aria_label"] == "GPU 1 is selected for the next launch"
+    assert view["gpus"][0]["aria_label"] == "GPU 1 is selected"
+    assert view["gpus"][0]["select_label"] == "Selected"
 
 
 def test_host_card_disconnected_hosts_show_the_word_not_a_shape():
@@ -319,20 +341,21 @@ def test_host_card_disconnected_hosts_show_the_word_not_a_shape():
 
 # --- selection note ---------------------------------------------------------
 
-def test_selection_note_without_selection_explains_the_choice():
+def test_selection_note_without_selection_is_not_shown():
     note = compute.selection_view([host()])
     assert note["selected"] is False
     assert note["text"] == "No GPU selected for the next launch."
-    assert "Pick a GPU row" in note["consequence"]
+    assert note["note"] is None and note["confirm_label"] is None
 
 
-def test_selection_note_names_the_gpu_and_the_real_consequence():
+def test_selection_note_names_the_gpu_and_the_next_action():
     note = compute.selection_view([host(selected={"host": "bigbeast", "index": 1})])
     assert note["selected"] is True
-    assert note["text"] == "GPU 1 on bigbeast is selected for the next launch."
-    assert "operator state" in note["consequence"]
-    assert "Nothing launches automatically" in note["consequence"]
+    assert note["text"] == ("GPU 1 on bigbeast is selected. "
+                            "Launch a job from Controls.")
+    assert "?" not in note["text"]
     assert note["tone"] == "ok"
+    assert note["note"] is None and note["confirm_label"] is None
 
 
 def test_selection_note_warns_when_the_selected_gpu_is_occupied():
@@ -341,6 +364,8 @@ def test_selection_note_warns_when_the_selected_gpu_is_occupied():
                                         selected={"host": "bigbeast", "index": 1})])
     assert note["occupied"] is True
     assert note["tone"] == "warning"
+    assert note["note"] == "GPU 1 is occupied (21.9 / 24.0 GiB in use)."
+    assert note["confirm_label"] == "Confirm occupied GPU 1"
 
 
 # --- composed payload -------------------------------------------------------
@@ -361,14 +386,49 @@ def test_compute_view_builds_one_chart_per_sampled_gpu():
     rows = [sample(30, [card(index=0), card(index=1)]),
             sample(5, [card(index=0), card(index=1)])]
     view = compute.compute_view([host(latest=latest)], rows, [], now_ts=NOW_TS)
-    assert [chart["key"] for chart in view["charts"]] == ["bigbeast:0", "bigbeast:1"]
-    assert view["charts_empty_text"] is None
+    charts = view["history"]["charts"]
+    assert [chart["key"] for chart in charts] == ["bigbeast:0", "bigbeast:1"]
+    assert view["history"]["empty_text"] is None
+    # Exactly one full chart; the rest are small multiples.
+    assert [chart["full"] for chart in charts] == [True, False]
+    assert view["history"]["subtitle"] == "the last hour · no job events"
+
+
+def test_compute_view_puts_the_selected_gpu_chart_first_and_full():
+    latest = {"ts": NOW_TS, "host": "bigbeast",
+              "gpus": [card(index=0), card(index=1)]}
+    rows = [sample(30, [card(index=0), card(index=1)]),
+            sample(5, [card(index=0), card(index=1)])]
+    view = compute.compute_view(
+        [host(latest=latest, selected={"host": "bigbeast", "index": 1})],
+        rows, [], now_ts=NOW_TS)
+    charts = view["history"]["charts"]
+    assert charts[0]["key"] == "bigbeast:1" and charts[0]["full"] is True
+    assert charts[1]["key"] == "bigbeast:0" and charts[1]["full"] is False
+    assert not any("?" in chart["label"] for chart in charts)
+
+
+def test_compute_view_status_line_counts_hosts_gpus_and_free():
+    latest = {"ts": NOW_TS, "host": "bigbeast",
+              "gpus": [card(index=0, used=4), card(index=1, used=22446)]}
+    view = compute.compute_view([host(latest=latest),
+                                 host("megabeast", connected=False)],
+                                [], [], now_ts=NOW_TS)
+    assert view["status"]["text"] == "2 hosts · 2 GPUs · 1 free"
+    # A selected card that is not occupied still counts as free.
+    chosen = compute.compute_view(
+        [host(latest={"ts": NOW_TS, "host": "bigbeast", "gpus": [card(index=0)]},
+              selected={"host": "bigbeast", "index": 0})],
+        [], [], now_ts=NOW_TS)
+    assert chosen["status"]["text"] == "1 host · 1 GPU · 1 free"
+    one = compute.compute_view([host()], [], [], now_ts=NOW_TS)
+    assert one["status"]["text"] == "1 host · 0 GPUs"
 
 
 def test_compute_view_teaches_when_no_gpu_history_exists():
     view = compute.compute_view([host()], [], [], now_ts=NOW_TS)
-    assert view["charts"] == []
-    assert "No GPU history yet" in view["charts_empty_text"]
+    assert view["history"]["charts"] == []
+    assert "No GPU history yet" in view["history"]["empty_text"]
 
 
 def _strings(value):

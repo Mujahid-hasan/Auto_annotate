@@ -9,8 +9,9 @@ Honesty rules (the review's banned strings):
 
 * a value that is unknown is **omitted**, never rendered - no ``null``, no
   ``not_measured``, no placeholder;
-* VRAM is GiB with one decimal (``24564 MiB`` is unreadable);
-* temperature is ``36°C``, power is whole ``W``, and both are secondary;
+* VRAM is GiB with one decimal (``24564 MiB`` is unreadable), printed once per
+  row as free/total with used/total in the bar's accessible name;
+* temperature is ``36°C``; it is the only per-card secondary fact;
 * state is a word: ``FREE`` / ``BUSY`` / ``SELECTED`` (or no badge when nothing
   was measured - a missing measurement is not "free");
 * history is the stored samples only: a range with fewer than two samples is an
@@ -37,6 +38,13 @@ SPARK_H = 28
 CHART_W = 640
 CHART_H = 130
 CHART_PAD = {"l": 46, "r": 46, "t": 16, "b": 22}
+# Small multiples: the same two series at a glance, without axes or marks.
+SMALL_W = 320
+SMALL_H = 64
+SMALL_PAD = {"l": 4, "r": 4, "t": 6, "b": 6}
+# One caption for the whole history block, so no chart repeats the legend.
+HISTORY_CAPTION = ("VRAM used (solid) and utilisation (dashed); "
+                   "the amber marks are job events.")
 # Enough annotation labels to read; beyond that the lines stay but labels stop.
 MAX_ANNOTATION_LABELS = 8
 
@@ -55,6 +63,12 @@ RUN_LABELS = {
 def _number(value) -> bool:
     return (isinstance(value, (int, float)) and not isinstance(value, bool)
             and math.isfinite(value))
+
+
+def _count(n, noun) -> str:
+    """``1 GPU`` / ``8 GPUs``: a number with its noun, never a bare digit."""
+    n = int(n)
+    return f"{n} {noun}" + ("" if n == 1 else "s")
 
 
 def parse_ts(value):
@@ -101,7 +115,11 @@ def _used_mib(card):
 
 
 def vram_view(card):
-    """The VRAM bar: used/total/free in GiB, fill percent and labels, or None."""
+    """The VRAM bar: used/total/free in GiB, fill percent and the merged label.
+
+    One number is printed once: the row shows free/total, the bar's accessible
+    name carries used/total, and the fill percent is the bar itself.
+    """
     used = _used_mib(card or {})
     total = (card or {}).get("total_mib")
     if not _number(used) or not _number(total) or total <= 0:
@@ -112,8 +130,9 @@ def vram_view(card):
         "used_gib": gib(used),
         "total_gib": gib(total),
         "free_gib": gib(free),
-        "used_label": f"{gib(used)} / {gib(total)} GiB",
-        "free_label": f"{gib(free)} GiB free",
+        "free_total_label": f"{gib(free)} / {gib(total)} GiB",
+        "used_total_label": f"{gib(used)} / {gib(total)} GiB",
+        "aria_label": f"VRAM {gib(used)} of {gib(total)} GiB used",
         "used_pct": round(used / float(total) * 100, 1),
     }
 
@@ -140,16 +159,10 @@ def util_text(card):
     return f"{util:.0f}%" if _number(util) else None
 
 
-def secondary_text(card):
-    """Secondary line ``36°C · 20W``; each part only when measured."""
-    parts = []
+def temp_text(card):
+    """``36°C`` when measured; the table has a temp column, not a power one."""
     temp = (card or {}).get("temp_c")
-    if _number(temp):
-        parts.append(f"{round(temp)}°C")
-    power = (card or {}).get("power_w")
-    if _number(power):
-        parts.append(f"{round(power)}W")
-    return " · ".join(parts) or None
+    return f"{round(temp)}°C" if _number(temp) else None
 
 
 def badge_view(card, selected: bool):
@@ -194,6 +207,9 @@ def sparkline(values):
         "min_label": f"{gib(low)} GiB",
         "max_label": f"{gib(high)} GiB",
         "latest_label": f"{gib(numbers[-1])} GiB",
+        # One line under the sparkline; the unit is printed once.
+        "values_label": (f"min {gib(low)} · max {gib(high)} · "
+                         f"now {gib(numbers[-1])} GiB"),
         "count": len(numbers),
     }
 
@@ -262,44 +278,17 @@ def _clock(ts: datetime) -> str:
     return ts.strftime("%H:%M")
 
 
-def gpu_chart(host_id, index, rows, hours, now, marks):
-    """One per-GPU VRAM/util chart, or an honest placeholder when too thin."""
-    start = now - timedelta(hours=int(hours))
-    series = [item for item in _card_series(rows, host_id, index)
-              if start <= item["ts"] <= now]
-    name = series[-1]["name"] if series and series[-1]["name"] else None
-    title = f"GPU {index}" + (f" · {name}" if name else "")
-    question = f"How busy was GPU {index} in {range_label(hours)}?"
-    chart = {
-        "key": f"{host_id}:{index}",
-        "title": title,
-        "question": question,
-        "placeholder": None,
-        "reason": None,
-        "context": f"{host_id} · {len(series)} samples",
-        "annotations": [],
-        "annotation_note": "",
-        "legend": [
-            {"label": "VRAM used (GiB)", "style": "solid"},
-            {"label": "GPU utilisation (%)", "style": "dashed"},
-        ],
-        "aria_label": f"{host_id} {title} memory and utilisation history",
-    }
-    if len(series) < 2:
-        chart["placeholder"] = "Not enough data yet"
-        chart["reason"] = ("No samples in this range." if not series
-                           else "Only one sample in this range.")
-        return chart
-
+def _chart_geometry(series, width, height, pad):
+    """Time-proportional x, VRAM and utilisation y, for any chart size."""
     first, last = series[0]["ts"], series[-1]["ts"]
     span = (last - first).total_seconds() or 1.0
-    plot_w = CHART_W - CHART_PAD["l"] - CHART_PAD["r"]
-    plot_h = CHART_H - CHART_PAD["t"] - CHART_PAD["b"]
-    top = CHART_PAD["t"]
-    bottom = CHART_PAD["t"] + plot_h
+    plot_w = width - pad["l"] - pad["r"]
+    plot_h = height - pad["t"] - pad["b"]
+    top = pad["t"]
+    bottom = pad["t"] + plot_h
 
     def x(ts):
-        return CHART_PAD["l"] + (ts - first).total_seconds() / span * plot_w
+        return pad["l"] + (ts - first).total_seconds() / span * plot_w
 
     latest_total = next((item["total"] for item in reversed(series)
                          if item["total"]), None)
@@ -316,63 +305,110 @@ def gpu_chart(host_id, index, rows, hours, now, marks):
         value = min(max(float(value), 0.0), 100.0)
         return top + plot_h - (value / 100.0) * plot_h
 
-    vram_points = " ".join(f"{x(item['ts']):.1f},{y_vram(item['used']):.1f}"
-                           for item in series)
-    util_points = " ".join(f"{x(item['ts']):.1f},{y_util(item['util']):.1f}"
-                           for item in series if item["util"] is not None)
-    mid = top + plot_h / 2
+    return {
+        "first": first, "last": last, "x": x, "max_mib": max_mib,
+        "top": top, "bottom": bottom,
+        "left": pad["l"], "right": width - pad["r"],
+        "width": width, "height": height,
+        "vram_points": " ".join(
+            f"{x(item['ts']):.1f},{y_vram(item['used']):.1f}" for item in series),
+        "util_points": " ".join(
+            f"{x(item['ts']):.1f},{y_util(item['util']):.1f}"
+            for item in series if item["util"] is not None),
+    }
+
+
+def gpu_chart(host_id, index, rows, hours, now, marks, full=True, host_count=1):
+    """One per-GPU VRAM/util chart, or an honest placeholder when too thin.
+
+    ``full`` draws the axes and job marks for the selected GPU; the rest are
+    small multiples labelled by GPU index, with no repeated question or legend.
+    """
+    start = now - timedelta(hours=int(hours))
+    series = [item for item in _card_series(rows, host_id, index)
+              if start <= item["ts"] <= now]
+    name = series[-1]["name"] if series and series[-1]["name"] else None
+    label = f"GPU {index}"
+    if full and name:
+        label += f" · {name}"
+    if host_count > 1:
+        label += f" · {host_id}"
+    chart = {
+        "key": f"{host_id}:{index}",
+        "label": label,
+        "full": bool(full),
+        "placeholder": None,
+        "reason": None,
+        "context": None,
+        "annotations": [],
+        "aria_label": f"{host_id} GPU {index} memory and utilisation history",
+    }
+    if len(series) < 2:
+        chart["placeholder"] = "Not enough data yet"
+        chart["reason"] = ("No samples in this range." if not series
+                           else "Only one sample in this range.")
+        return chart
+
+    if full:
+        width, height, pad = CHART_W, CHART_H, CHART_PAD
+    else:
+        width, height, pad = SMALL_W, SMALL_H, SMALL_PAD
+    geo = _chart_geometry(series, width, height, pad)
+    chart["vram_points"] = geo["vram_points"]
+    chart["util_points"] = geo["util_points"]
+    if not full:
+        chart["view_box"] = f"0 0 {width} {height}"
+        return chart
 
     # Coverage: say how much of the requested range the stored file really has.
     host_times = [parse_ts(row.get("ts")) for row in rows or []
                   if isinstance(row, dict) and row.get("host") == host_id
                   and row.get("gpus")]
     host_times = [ts for ts in host_times if ts is not None]
-    covered = hours
+    context = f"{host_id} · {len(series)} samples"
     if host_times:
         covered = (now - max(start, min(host_times))).total_seconds() / 3600
-    if covered < hours - 0.1:
-        chart["context"] += f" · history covers {covered:.1f} h of the last {int(hours)} h"
-    else:
-        chart["context"] += " · history covers the full range"
+        if covered < hours - 0.1:
+            context += (f" · history covers {covered:.1f} h "
+                        f"of the last {int(hours)} h")
+    chart["context"] = context
 
     marks_in = [mark for mark in marks
-                if first <= parse_ts(mark["ts"]) <= last]
+                if geo["first"] <= parse_ts(mark["ts"]) <= geo["last"]]
     annotations = []
     for position, mark in enumerate(marks_in[:MAX_ANNOTATION_LABELS]):
-        mark_x = x(parse_ts(mark["ts"]))
-        anchor = ("start" if mark_x < CHART_PAD["l"] + 40
-                  else "end" if mark_x > CHART_W - CHART_PAD["r"] - 40
+        mark_x = geo["x"](parse_ts(mark["ts"]))
+        anchor = ("start" if mark_x < geo["left"] + 40
+                  else "end" if mark_x > geo["right"] - 40
                   else "middle")
         annotations.append({
             "x": round(mark_x, 1), "label": mark["label"], "kind": mark["kind"],
             "anchor": anchor, "lane": position % 2,
-            "y": top + 4 + (position % 2) * 12,
+            "y": geo["top"] + 4 + (position % 2) * 12,
         })
+    max_mib = geo["max_mib"]
+    mid = geo["top"] + (geo["bottom"] - geo["top"]) / 2
     chart.update({
-        "plot": {"width": CHART_W, "height": CHART_H,
-                 "left": CHART_PAD["l"], "right": CHART_W - CHART_PAD["r"],
-                 "top": top, "bottom": bottom},
-        "vram_points": vram_points,
-        "util_points": util_points,
+        "plot": {"width": geo["width"], "height": geo["height"],
+                 "left": geo["left"], "right": geo["right"],
+                 "top": geo["top"], "bottom": geo["bottom"]},
         "left_axis": [
-            {"y": top + 4, "label": f"{gib(max_mib)} GiB"},
+            {"y": geo["top"] + 4, "label": f"{gib(max_mib)} GiB"},
             {"y": mid + 4, "label": f"{gib(max_mib / 2)} GiB"},
-            {"y": bottom, "label": "0 GiB"},
+            {"y": geo["bottom"], "label": "0 GiB"},
         ],
         "right_axis": [
-            {"y": top + 4, "label": "100%"},
+            {"y": geo["top"] + 4, "label": "100%"},
             {"y": mid + 4, "label": "50%"},
-            {"y": bottom, "label": "0%"},
+            {"y": geo["bottom"], "label": "0%"},
         ],
         "x_labels": [
-            {"x": CHART_PAD["l"], "y": CHART_H - 4,
-             "label": f"{_clock(first)} UTC", "anchor": "start"},
-            {"x": CHART_W - CHART_PAD["r"], "y": CHART_H - 4,
-             "label": f"{_clock(last)} UTC", "anchor": "end"},
+            {"x": geo["left"], "y": geo["height"] - 4,
+             "label": f"{_clock(geo['first'])} UTC", "anchor": "start"},
+            {"x": geo["right"], "y": geo["height"] - 4,
+             "label": f"{_clock(geo['last'])} UTC", "anchor": "end"},
         ],
         "annotations": annotations,
-        "annotation_note": (f"{len(marks_in)} job event(s) in this range"
-                            if marks_in else "No job events in this range"),
     })
     return chart
 
@@ -396,27 +432,28 @@ def host_card(host, rows, now):
                   if now - timedelta(minutes=SPARK_MINUTES) <= item["ts"] <= now]
         vram = vram_view(card)
         badge = badge_view(card, is_selected)
+        occupied = operators.is_occupied(card)
         gpus.append({
             "index": index,
             "title": gpu_title(card),
             "vram": vram,
             "util": util_text(card),
-            "secondary": secondary_text(card),
+            "temp": temp_text(card),
             "badge": badge,
+            # Selected is a choice, not a claim that the card is free.
+            "free": None if badge is None else not occupied,
             "selected": is_selected,
             "spark": sparkline(recent),
-            "aria_label": (f"GPU {index} is selected for the next launch"
-                           if is_selected
-                           else f"Select GPU {index} for the next launch"),
-            "select_label": ("Selected for next launch" if is_selected
-                             else "Select for next launch"),
+            "aria_label": (f"GPU {index} is selected"
+                           if is_selected else f"Select GPU {index}"),
+            "select_label": "Selected" if is_selected else "Select",
             "confirm_label": f"Confirm occupied GPU {index}",
             "occupied_note": None,
         })
         if badge and badge["word"] == "BUSY" and vram:
             gpus[-1]["occupied_note"] = (
                 f"GPU {index} on {host_id} is occupied "
-                f"({vram['used_label']} in use). Select it anyway?")
+                f"({vram['used_total_label']} in use). Select it anyway?")
     age = age_words(host.get("sample_age_s"))
     meta = " · ".join(part for part in (
         host.get("address"),
@@ -427,6 +464,7 @@ def host_card(host, rows, now):
         probe_note = ("Agent unreachable"
                       + (f" · SSH retry at {retry}" if retry
                          else " · SSH fallback available"))
+    free = sum(1 for gpu in gpus if gpu["free"] is True)
     return {
         "id": host_id,
         "name": host.get("name") or host_id,
@@ -437,6 +475,7 @@ def host_card(host, rows, now):
         "state_tone": "connected" if host.get("connected") else "disconnected",
         "age_label": f"last sample {age}" if age else "No sample yet",
         "meta": meta,
+        "summary": f"{_count(len(gpus), 'GPU')} · {free} free",
         "probe_note": probe_note,
         # The manual fallback button is disabled while the cooldown runs; its
         # label is the next safe attempt, formatted here, never in JS.
@@ -450,7 +489,7 @@ def host_card(host, rows, now):
 
 
 def selection_view(hosts):
-    """The "selected for next launch" note with its real consequences."""
+    """The selected GPU note, with its real consequence and confirm action."""
     for host in hosts or []:
         selected = host.get("selected")
         if not selected:
@@ -459,18 +498,20 @@ def selection_view(hosts):
         card = next((card for card in sample.get("gpus") or []
                      if card.get("index") == selected.get("index")), None)
         occupied = operators.is_occupied(card) if card else False
+        vram = vram_view(card) if card else None
         return {
             "selected": True,
             "host": host.get("id"),
             "index": selected.get("index"),
             "occupied": occupied,
             "tone": "warning" if occupied else "ok",
-            "text": (f"GPU {selected.get('index')} on {host.get('id')} "
-                     "is selected for the next launch."),
-            "consequence": (
-                "The choice is saved in the operator state and audited. "
-                "Nothing launches automatically; Overview warns if this GPU "
-                "is occupied."),
+            "text": (f"GPU {selected.get('index')} on {host.get('id')} is "
+                     "selected. Launch a job from Controls."),
+            "note": (f"GPU {selected.get('index')} is occupied"
+                     + (f" ({vram['used_total_label']} in use)" if vram else "")
+                     + "." if occupied else None),
+            "confirm_label": (f"Confirm occupied GPU {selected.get('index')}"
+                              if occupied else None),
         }
     return {
         "selected": False,
@@ -479,8 +520,8 @@ def selection_view(hosts):
         "occupied": False,
         "tone": "neutral",
         "text": "No GPU selected for the next launch.",
-        "consequence": ("Pick a GPU row to record which card the next launch "
-                        "should use."),
+        "note": None,
+        "confirm_label": None,
     }
 
 
@@ -492,6 +533,14 @@ def compute_view(hosts, rows, events, hours=1, now_ts=None):
     now = parse_ts(now_ts) or datetime.now(timezone.utc)
     start = now - timedelta(hours=hours)
     marks = run_annotations(events, start, now)
+    host_cards = [host_card(host, rows, now) for host in hosts or []]
+
+    gpu_total = sum(len(card["gpus"]) for card in host_cards)
+    free_total = sum(1 for card in host_cards for gpu in card["gpus"]
+                     if gpu["free"] is True)
+    status = (f"{_count(len(host_cards), 'host')} · "
+              f"{_count(gpu_total, 'GPU')}"
+              + (f" · {free_total} free" if gpu_total else ""))
 
     targets = []
     for host in hosts or []:
@@ -507,8 +556,20 @@ def compute_view(hosts, rows, events, hours=1, now_ts=None):
                 indices.add(card.get("index"))
         targets.extend((host.get("id"), index) for index in sorted(indices))
 
-    charts = [gpu_chart(host_id, index, rows, hours, now, marks)
+    selected_key = next(
+        (f"{host.get('id')}:{host['selected'].get('index')}"
+         for host in hosts or [] if host.get("selected")), None)
+    keys = [f"{host_id}:{index}" for host_id, index in targets]
+    full_key = selected_key if selected_key in keys else (keys[0] if keys else None)
+    charts = [gpu_chart(host_id, index, rows, hours, now, marks,
+                        full=f"{host_id}:{index}" == full_key,
+                        host_count=len(host_cards))
               for host_id, index in targets]
+    charts.sort(key=lambda chart: 0 if chart["full"] else 1)
+
+    event_count = len(marks)
+    event_note = (f"{event_count} job event" + ("" if event_count == 1 else "s")
+                  if event_count else "no job events")
     return {
         "range": {
             "hours": hours,
@@ -516,14 +577,15 @@ def compute_view(hosts, rows, events, hours=1, now_ts=None):
             "options": [{"hours": option, "label": f"{option} h",
                          "active": option == hours} for option in RANGES],
         },
-        "hosts": [host_card(host, rows, now) for host in hosts or []],
+        "status": {"text": status},
+        "hosts": host_cards,
         "selection": selection_view(hosts),
-        "charts": charts,
-        "charts_empty_text": None if charts else (
-            "No GPU history yet. Connect a host and sample it."),
-        "annotations": {
-            "total": len(marks),
-            "note": (f"{len(marks)} job event(s) in this range"
-                     if marks else "No job events in this range"),
+        "history": {
+            "title": "History",
+            "subtitle": f"{range_label(hours)} · {event_note}",
+            "caption": HISTORY_CAPTION,
+            "charts": charts,
+            "empty_text": None if charts else (
+                "No GPU history yet. Connect a host and sample it."),
         },
     }

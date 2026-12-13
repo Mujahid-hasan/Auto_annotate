@@ -880,8 +880,9 @@ def test_operator_compute_view_contract():
         assert host["connect_label"] in ("Connect", "Disconnect")
     assert view["selection"]["selected"] is False
     assert view["selection"]["text"] == "No GPU selected for the next launch."
-    assert view["charts"] == []
-    assert "No GPU history yet" in view["charts_empty_text"]
+    assert view["status"]["text"] == "2 hosts · 0 GPUs"
+    assert view["history"]["charts"] == []
+    assert "No GPU history yet" in view["history"]["empty_text"]
 
 
 def test_operator_compute_range_is_validated():
@@ -912,19 +913,23 @@ def test_operator_compute_renders_gpu_rows_and_charts_without_internal_values():
     assert [gpu["title"] for gpu in bigbeast["gpus"]] == [
         "GPU 0 · RTX A5000", "GPU 1 · RTX A5000"]
     zero, one = bigbeast["gpus"]
-    assert zero["vram"]["used_label"].endswith("GiB")
-    assert zero["vram"]["free_label"].endswith("GiB free")
+    assert zero["vram"]["free_total_label"].endswith("GiB")
+    assert zero["vram"]["aria_label"].startswith("VRAM ")
     assert zero["badge"]["word"] in ("FREE", "BUSY")
     assert one["badge"]["word"] == "BUSY"
     assert one["occupied_note"] and "GiB" in one["occupied_note"]
-    assert [chart["key"] for chart in view["charts"]] == [
+    charts = view["history"]["charts"]
+    assert [chart["key"] for chart in charts] == [
         "bigbeast:0", "bigbeast:1"]
-    for chart in view["charts"]:
+    for chart in charts:
         assert chart["placeholder"] is None
         assert chart["vram_points"] and chart["util_points"]
-        assert chart["left_axis"][0]["label"].endswith("GiB")
-        assert chart["right_axis"][0]["label"] == "100%"
-    assert view["annotations"]["total"] == 1
+        assert "?" not in chart["label"]
+    full = charts[0]
+    assert full["full"] is True
+    assert full["left_axis"][0]["label"].endswith("GiB")
+    assert full["right_axis"][0]["label"] == "100%"
+    assert view["history"]["subtitle"] == "the last hour · 1 job event"
 
     def strings(value):
         if isinstance(value, str):
@@ -947,8 +952,9 @@ def test_operator_compute_selection_note_follows_the_real_state():
                 json={"host": "bigbeast", "index": 0})
     note = client.get("/api/operator/compute").json()["selection"]
     assert note["selected"] is True
-    assert note["text"] == "GPU 0 on bigbeast is selected for the next launch."
-    assert "Nothing launches automatically" in note["consequence"]
+    assert note["text"] == ("GPU 0 on bigbeast is selected. "
+                            "Launch a job from Controls.")
+    assert note["note"] is None
 
 
 
