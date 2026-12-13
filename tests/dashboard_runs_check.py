@@ -33,7 +33,7 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:8123"
+BASE = os.environ.get("DASHBOARD_URL", "http://127.0.0.1:8123")
 VIEWPORTS = {"desktop": (1905, 945), "narrow": (760, 900)}
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "reports" / "figures" / "dashboard-runs"
@@ -64,9 +64,9 @@ def new_page(browser, width, height, theme="light"):
 
 def settle(page):
     """Wait for the shell nav, the strip and the Runs panel to render."""
-    page.wait_for_selector(".rail .nav-row", timeout=30000)
+    page.wait_for_selector(".rail .nav-row", state="attached", timeout=30000)
     page.wait_for_selector("#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty",
-                           timeout=30000)
+                           state="attached", timeout=30000)
     page.wait_for_function(
         "() => { const el = document.getElementById('runs-panel');"
         " if (!el) return false;"
@@ -141,12 +141,17 @@ MEASURE_JS = """
     timelineMarks: q(".run-timeline .run-mark").length,
     artifactRows: q(".run-artifact-table .artifact-row").length,
     artifactLinks: q(".run-artifact-table a[href*='/artifacts/']").length,
-    logRows: q(".run-log-row").length,
+    logRows: q(".run-log .log-entry").length,
+    logDetails: q(".run-log details.log-entry").length,
     logLevels: qt(".log-level"),
     logDownloads: q(".run-log-note a[href*='/artifacts/']").length,
     exportButtons: q("[data-export-preview]").length,
     exportState: (document.querySelector("[data-export-state]") || {}).innerText || "",
-    backLinks: q(".run-back a").length,
+    backLinks: document.querySelectorAll("#breadcrumb a").length,
+    breadcrumb: ((document.getElementById("breadcrumb") || {}).innerText || "").trim(),
+    legendDetails: q(".runs-legend-details").length,
+    legendOpen: q(".runs-legend-details[open]").length,
+    legendText: q(".runs-legend").map((n) => n.textContent.trim()).join(" "),
     legends: qt(".runs-legend"),
   };
 }
@@ -328,7 +333,7 @@ def assert_real(data, where):
     empty = " ".join(data["emptyStates"])
     if "No runs recorded yet" not in empty:
         problems.append("no teaching empty state: %r" % empty[:120])
-    if "one execution of a workflow" not in empty:
+    if "one workflow execution" not in empty:
         problems.append("the empty state does not say what a run is")
     if not data["teachingLinks"]:
         problems.append("the empty state offers no action")
@@ -452,8 +457,12 @@ def check_list_rows(browser, label, now, shot_dir):
         first = next(url for url in requests if "/api/runs?" in url)
         if "range=24h" not in first:
             problems.append("the page did not ask for the default 24h range: %r" % first)
-        if data["legends"] and "Stale" not in " ".join(data["legends"]):
+        if data["legendText"] and "Stale" not in data["legendText"]:
             problems.append("the status legend does not explain the vocabulary")
+        if data["legendDetails"] != 1:
+            problems.append("the status legend is not behind one details")
+        if data["legendOpen"]:
+            problems.append("the status legend is open on load")
         _no_problems(problems, f"{label}/controlled-list")
         print("[%s] controlled list OK: %d rows, statuses %r, numbers=%d, "
               "default range=24h" % (label, data["listRows"],
@@ -522,14 +531,13 @@ def check_report(browser, label, now, shot_dir):
     events = fixture_events(now)
     context, page, requests, runs = _controlled_page(browser, events, now)
     try:
-        # The succeeded annotation run (started 4 h ago, stopped 1 h ago) is
-        # the third AN row by start time; open it through the list link.
+        # The succeeded annotation pair (start 4 h ago, stop 1 h ago) has a
+        # real timeline; single-event runs have no chart at all now.
         annotation_rows = page.locator(".runs-row", has=page.locator(
-            ".run-workflow:has-text('Annotation')"))
-        assert annotation_rows.count() >= 2, annotation_rows.count()
-        # Newest first: running, propose, succeeded pair, stale. The paired run
-        # is nth(2) - it has a real timeline and a closing event.
-        link = annotation_rows.nth(2).locator(".run-id")
+            ".run-workflow:has-text('Annotation')")).filter(
+            has=page.locator(".run-status:has-text('Succeeded')"))
+        assert annotation_rows.count() >= 1, annotation_rows.count()
+        link = annotation_rows.first.locator(".run-id")
         run_id = link.inner_text()
         link.click()
         page.wait_for_selector(".run-report")
@@ -559,18 +567,20 @@ def check_report(browser, label, now, shot_dir):
             problems.append("metrics missing: %s" % data["metricRows"])
         if data["deltaChips"] < 1:
             problems.append("no deltas vs the previous run")
-        if data["charts"] < 3:
-            problems.append("charts missing: %s" % data["charts"])
+        if data["charts"] < 1:
+            problems.append("the timeline chart is missing: %s" % data["charts"])
         if data["timelineMarks"] < 2:
             problems.append("the event timeline is not drawn: marks=%s"
                             % data["timelineMarks"])
-        if not data["chartPlaceholders"]:
-            problems.append("unsupported charts are not honestly empty")
-        if len(data["chartPlaceholders"]) != len(data["chartNotes"]):
-            problems.append("a placeholder has no reason")
-        for question in data["chartQuestions"]:
-            if not question.endswith("?"):
-                problems.append("chart title is not a question: %r" % question)
+        if data["chartPlaceholders"]:
+            problems.append("empty chart frames are rendered: %r"
+                            % data["chartPlaceholders"])
+        for title in data["chartQuestions"]:
+            if title.endswith("?"):
+                problems.append("chart title is a question: %r" % title)
+        if data["logDetails"]:
+            problems.append("single-line log rows are disclosures: %s"
+                            % data["logDetails"])
         if data["artifactRows"] < 1 or data["artifactLinks"] < 1:
             problems.append("artifacts missing: rows=%s links=%s"
                             % (data["artifactRows"], data["artifactLinks"]))
@@ -626,12 +636,14 @@ def check_report(browser, label, now, shot_dir):
         settle(page)
         assert page.locator(".run-report").count() == 1
         assert run_id in page.inner_text(".run-report .run-id")
-        # Back keeps the list.
-        page.click("[data-back]")
+        # The breadcrumb leads back to the filtered list, keeping the query.
+        assert run_id in data["breadcrumb"], data["breadcrumb"]
+        with page.expect_navigation():
+            page.click("#breadcrumb a")
         page.wait_for_selector(".runs-table")
         assert "run=" not in page.evaluate("location.search")
-        print("[%s] report OK: header, metrics+deltas, charts (timeline + "
-              "honest placeholders), artifacts, log, export preview->write "
+        print("[%s] report OK: breadcrumb, header, metrics+deltas, one real chart "
+              "(no empty frames), artifacts, one-line log, export preview->write "
               "(mocked), URL reload" % label)
     finally:
         context.close()

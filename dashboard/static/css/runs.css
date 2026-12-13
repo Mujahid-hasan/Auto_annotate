@@ -30,16 +30,19 @@
 .run-number .v { font-size: 14px; }
 .artifact-count { display: block; }
 .artifact-kinds { display: block; color: var(--dim); font-size: 11px; }
-.runs-legend { color: var(--dim); font-size: 11px; margin-top: 14px; }
+/* The status vocabulary is read once: one summary, the five meanings behind it. */
+.runs-legend-details { margin-top: 14px; }
+.runs-legend-details > summary { cursor: pointer; color: var(--dim); font-size: 11px;
+  letter-spacing: .06em; text-transform: uppercase; }
+.runs-legend-details > summary:hover { color: var(--text); }
+.runs-legend { color: var(--dim); font-size: 11px; margin: 6px 0 0; max-width: 90ch; }
 .runs-empty h2 { font-size: 18px; margin: 0 0 8px; }
 .runs-empty p { margin: 0 0 8px; max-width: 78ch; }
 .runs-empty .empty-actions { display: flex; gap: 18px; flex-wrap: wrap; }
 .runs-empty .empty-actions a { color: var(--accent); }
 .runs-error p { margin: 0 0 10px; }
 /* Run report: identity first, then inputs, metrics, charts, artifacts, log. */
-.run-back { display: flex; justify-content: space-between; align-items: center;
-  margin: 0 0 12px; }
-.run-back a { color: var(--accent); text-decoration: none; }
+.run-toolbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
 .run-title .run-id { font-size: 22px; }
 .run-title .run-workflow { font: 600 14px var(--font-display); }
 .run-title .run-action { color: var(--dim); }
@@ -49,9 +52,10 @@
 .run-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 8px 18px; }
 .run-input .v { overflow-wrap: anywhere; }
-.run-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px 18px; }
-.run-metric { border-bottom: 1px solid var(--edge); padding-bottom: 6px; }
+/* Summary: one row of metrics; a delta only exists when a previous run does. */
+.run-metrics { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.run-metric { flex: 1 1 160px; min-width: 0; border-bottom: 1px solid var(--edge);
+  padding-bottom: 6px; }
 .run-metric .v { display: block; font-size: 22px; line-height: 1.2; }
 .run-delta { display: inline-block; font-size: 11px; color: var(--dim); }
 .run-delta[data-direction="longer"], .run-delta[data-direction="lower"],
@@ -79,14 +83,36 @@
   font-size: 10px; color: var(--text); }
 .run-mark-time { position: absolute; top: 27px; white-space: nowrap; font-size: 10px;
   color: var(--dim); }
+/* Labels stay inside the track: centred in the middle, pulled in at the ends. */
+.run-mark[data-align="middle"] .run-mark-label,
+.run-mark[data-align="middle"] .run-mark-time { transform: translateX(-50%); }
+.run-mark[data-align="end"] .run-mark-label,
+.run-mark[data-align="end"] .run-mark-time { transform: translateX(-100%); }
 .run-mark[data-lane="1"] .run-mark-label { top: -16px; }
 .run-mark[data-lane="1"] .run-mark-time { top: -29px; }
 .run-timeline-ends { display: flex; justify-content: space-between; color: var(--dim);
   font-size: 11px; margin-top: -6px; }
 .run-artifact-table a { color: var(--text); }
-.run-log-row { border-bottom: 1px solid var(--edge); padding: 6px 0; }
-.run-log-row > summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline;
-  flex-wrap: wrap; }
+/* The shared log row (design 4.3): time · level · source · message. Only a
+   multi-line message is a disclosure. */
+.run-log { border-top: 1px solid var(--edge); }
+.run-log .log-entry, .run-log .log-entry > summary {
+  display: grid;
+  grid-template-columns: 70px 56px minmax(110px, 190px) minmax(0, 1fr);
+  gap: 0 10px; align-items: baseline; padding: 5px 0;
+}
+.run-log .log-entry { border-bottom: 1px solid var(--edge); font-size: 12px; }
+.run-log .log-entry.log-multiline { display: block; }
+.run-log .log-entry > summary { cursor: pointer; list-style: none; }
+.run-log .log-entry > summary::-webkit-details-marker { display: none; }
+.run-log .log-source { color: var(--dim); font-size: 11px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.run-log .log-more-lines { margin-left: 6px; color: var(--dim); font-size: 11px; }
+.run-log .log-detail { margin: 6px 0 8px; padding: 6px 8px; max-height: 260px;
+  overflow: auto; background: var(--raised); border-left: 2px solid var(--edge);
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.run-log-failure { border-left: 4px solid var(--rose); padding: 6px 10px;
+  margin: 12px 0 0; background: var(--raised); color: var(--text); }
 .run-log-note { color: var(--dim); }
 .run-log-note a { color: var(--accent); }
 .run-export-state:not(:empty) { margin-top: 10px; border-left: 4px solid var(--edge);

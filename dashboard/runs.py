@@ -70,6 +70,7 @@ STATUS_LEGEND = (
     "Running: still open and the job is running · Succeeded: finished with no "
     "recorded failure · Failed: an event recorded an error · Cancelled: closed "
     "by cancel · Stale: no end or outcome recorded")
+LEGEND_TITLE = "Status meanings"
 
 RANGES = (
     ("24h", "Last 24 hours"),
@@ -696,17 +697,14 @@ def filter_options(filters):
 
 def empty_view(filters, total, in_range):
     """The teaching empty state: what a run is, why it is empty, what fills it."""
-    what = ("A run is one execution of a workflow - annotation, crop "
-            "verification, inference or export - with its inputs, artifacts "
-            "and audit trail.")
+    what = "A run is one workflow execution with its inputs, artifacts and audit trail."
     if total == 0:
         return {
             "title": "No runs recorded yet",
             "what": what,
             "why": "The audit log has no executed run events.",
             "actions": [{"label": "Start annotation from Controls",
-                         "href": "/controls"},
-                        {"label": "Run a workflow", "href": "/annotation"}],
+                         "href": "/controls"}],
         }
     if in_range == 0:
         return {
@@ -741,6 +739,7 @@ def runs_page(events, filters=None, now_ts=None, job_running=False, file_size=No
         "in_range": len(in_range),
         "range_label": f"Showing {RANGE_SENTENCE[filters['range']]}",
         "filters": filter_options(filters),
+        "legend_title": LEGEND_TITLE,
         "status_legend": STATUS_LEGEND,
     }
     if not shown:
@@ -907,18 +906,11 @@ def previous_run(runs, run):
     return earlier[-1] if earlier else None
 
 
-def _placeholder(chart_id, question, note):
-    return {"id": chart_id, "question": question,
-            "placeholder": "Not enough data yet", "note": note}
-
-
 def timeline_chart(run):
     """The run's own events on a time-proportional track (2+ events only)."""
-    question = "What happened during this run?"
     events = run["events"]
     if len(events) < 2:
-        return _placeholder(question=question, chart_id="timeline",
-                            note="One event recorded - a timeline needs at least two.")
+        return None
     start, end = events[0]["ts"], events[-1]["ts"]
     span = max((end - start).total_seconds(), 1.0)
     marks = []
@@ -937,7 +929,7 @@ def timeline_chart(run):
             "tip": f"{short_clock(item['ts'])} · {item['label']} · {outcome_word}",
         })
     return {
-        "id": "timeline", "kind": "timeline", "question": question,
+        "id": "timeline", "kind": "timeline", "title": "Events during the run",
         "caption": f"{count_label(len(events), 'event')} over "
                    f"{duration_label(span)}",
         "start_label": short_clock(start), "end_label": short_clock(end),
@@ -945,10 +937,10 @@ def timeline_chart(run):
     }
 
 
-def _line_chart(chart_id, question, caption, x_label, x_min, x_max, x_ticks,
+def _line_chart(chart_id, title, caption, x_label, x_min, x_max, x_ticks,
                 x_formatter, y_label, y_ticks, y_formatter, series):
     return {
-        "id": chart_id, "kind": "line", "question": question, "caption": caption,
+        "id": chart_id, "kind": "line", "title": title, "caption": caption,
         "x": {"label": x_label, "min": x_min, "max": x_max,
               "ticks": [{"value": value, "label": x_formatter(value)}
                         for value in x_ticks if x_min <= value <= x_max + 1e-9]},
@@ -963,8 +955,7 @@ def _line_chart(chart_id, question, caption, x_label, x_min, x_max, x_ticks,
 
 
 def progress_chart(run, progress_rows):
-    """Cumulative frames over time from timestamped progress rows, or why not."""
-    question = "How far did the run get over time?"
+    """Cumulative frames over time from timestamped progress rows, or None."""
     if not any(item["kind"] == "control" for item in run["events"]):
         # A proposal or verification run does not write the live progress log.
         return None
@@ -978,9 +969,7 @@ def progress_chart(run, progress_rows):
             continue
         samples.append(ts)
     if len(samples) < 2:
-        return _placeholder(
-            chart_id="progress", question=question,
-            note="The annotation progress log records no per-frame timestamps.")
+        return None
     samples.sort()
     points = []
     for index, ts in enumerate(samples, start=1):
@@ -989,7 +978,7 @@ def progress_chart(run, progress_rows):
                        "tip": f"{short_clock(ts)} · {fmt.fmt_count(index)} frames"})
     ticks = _nice_ticks(points[-1]["x"] or 1)
     return _line_chart(
-        "progress", question,
+        "progress", "Frames done over time",
         f"Cumulative frames from {len(samples)} timestamped rows",
         "Minutes into the run", 0, max(points[-1]["x"], 1), ticks,
         lambda value: fmt.fmt_count(value), "Frames done",
@@ -997,16 +986,8 @@ def progress_chart(run, progress_rows):
         [{"label": "Frames done", "tone": "accent", "points": points}])
 
 
-def latency_chart(run):
-    """Latency is not in the run's records: an honest placeholder, never a dial."""
-    return _placeholder(
-        chart_id="latency", question="Was the run slow?",
-        note="The audit log and the progress log record no latency for this run.")
-
-
 def gpu_memory_chart(run, gpu_samples, now):
     """Peak VRAM per stored sample inside the run window, when two exist."""
-    question = "How much GPU memory was in use during this run?"
     end = run["ended"] or now
     points = []
     for sample in gpu_samples or []:
@@ -1022,10 +1003,7 @@ def gpu_memory_chart(run, gpu_samples, now):
             continue
         points.append({"ts": ts, "mib": max(used)})
     if len(points) < 2:
-        return _placeholder(
-            chart_id="gpu", question=question,
-            note=("No GPU samples were stored during this run."
-                  if not points else "Only one GPU sample in this run's window."))
+        return None
     points.sort(key=lambda point: point["ts"])
     first = points[0]["ts"]
     span = max((points[-1]["ts"] - first).total_seconds() / 60, 1.0)
@@ -1036,25 +1014,21 @@ def gpu_memory_chart(run, gpu_samples, now):
         "y": point["mib"],
         "tip": f"{short_clock(point['ts'])} · {fmt.fmt_bytes(point['mib'] * 1024 * 1024)} used",
     } for point in points]
-    chart = _line_chart(
-        "gpu", question,
+    return _line_chart(
+        "gpu", "GPU memory during the run",
         f"Peak card memory per stored sample · peak {fmt.fmt_bytes(peak * 1024 * 1024)}",
         "Minutes into the run", 0, round(span, 1), _nice_ticks(span),
         lambda value: fmt.fmt_count(value), "GPU memory",
         ticks, lambda value: fmt.fmt_bytes(value * 1024 * 1024),
         [{"label": "Peak card memory", "tone": "violet", "points": series_points}])
-    return chart
 
 
 def charts_view(run, gpu_samples=(), progress_rows=(), now=None):
-    """The report's charts: only the ones the data supports, each with a reason."""
+    """The report's charts: only the ones the data supports - no empty frames."""
     now = now or datetime.now(timezone.utc)
-    charts = [timeline_chart(run)]
-    for chart in (progress_chart(run, progress_rows), latency_chart(run),
-                  gpu_memory_chart(run, gpu_samples, now)):
-        if chart:
-            charts.append(chart)
-    return charts
+    charts = (timeline_chart(run), progress_chart(run, progress_rows),
+              gpu_memory_chart(run, gpu_samples, now))
+    return [chart for chart in charts if chart]
 
 
 def level_of(item):
@@ -1083,27 +1057,56 @@ def _summary_line(item):
     return " · ".join(parts)
 
 
-def _detail(item):
-    text = json.dumps(item["raw"], indent=1, ensure_ascii=False, sort_keys=True)
-    if len(text) > DETAIL_LIMIT:
-        text = text[:DETAIL_LIMIT] + "\n… (full event in the downloaded log)"
-    return text
+def _message_lines(item):
+    """The event's message as lines: the summary, then any recorded output.
+
+    One row component for every log surface (design 4.3): a single-line message
+    stays one line; a message with more lines (a traceback, a JSON body) is a
+    disclosure whose summary is the first line and the count of the rest.
+    """
+    lines = [_summary_line(item)]
+    for key in ("stderr", "stdout"):
+        value = item.get(key)
+        if isinstance(value, str) and value.strip():
+            lines.extend(value.rstrip().splitlines())
+            break
+    return lines
+
+
+def _bounded(text, limit=DETAIL_LIMIT):
+    if len(text) <= limit:
+        return text
+    return text[:limit] + "\n… (full event in the downloaded log)"
 
 
 def log_view(run, tail=LOG_TAIL):
-    """The run's events with levels, bounded details and the full-log download."""
+    """The run's events as log rows, bounded details and the full-log download."""
     events = run["events"]
     shown = events[-tail:]
     rows = []
     for item in shown:
         word, tone = level_of(item)
-        rows.append({
-            "ts": short_clock(item["ts"]),
+        lines = _message_lines(item)
+        multiline = len(lines) > 1
+        row = {
+            "clock": short_clock(item["ts"]),
             "level": word, "tone": tone,
-            "what": f"{item['label'] or ''} · {_summary_line(item)}",
-            "detail": _detail(item),
-        })
-    return {
+            "source": item["label"] or "",
+            "multiline": multiline,
+            "detail": _bounded("\n".join(lines)),
+        }
+        if multiline:
+            row["first_line"] = lines[0]
+            row["continuation_lines"] = len(lines) - 1
+        rows.append(row)
+    failure = None
+    for row in reversed(rows):
+        if row["tone"] == "error":
+            row["open"] = True
+            failure = {"clock": row["clock"], "source": row["source"],
+                       "message": row.get("first_line") or row["detail"].splitlines()[0]}
+            break
+    log = {
         "rows": rows,
         "note": (f"Last {len(shown)} of {count_label(len(events), 'event')}"
                  if len(shown) < len(events) else f"All {count_label(len(events), 'event')}"),
@@ -1111,6 +1114,9 @@ def log_view(run, tail=LOG_TAIL):
                      "href": f"/api/runs/{run['id']}/artifacts/log",
                      "filename": f"{run['id']}.jsonl"},
     }
+    if failure:
+        log["failure"] = failure
+    return log
 
 
 def export_view(run):
@@ -1139,6 +1145,7 @@ def run_report(run, all_runs, now_ts=None, gpu_samples=(), progress_rows=(),
         "artifacts": collect_artifacts(run, file_size),
         "log": log_view(run),
         "export": export_view(run),
+        "legend_title": LEGEND_TITLE,
         "status_legend": STATUS_LEGEND,
     }
 

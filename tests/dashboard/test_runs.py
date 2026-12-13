@@ -2,7 +2,7 @@
 
 Every derivation rule, every formatter and every state the two pages render is
 proven here: run identity and pairing, the fixed status vocabulary, filters,
-empty states, metrics with deltas, charts with their placeholders, artifacts,
+empty states, metrics with deltas, charts only when they have data, artifacts,
 log levels and the export rows. The browser check only proves the rendering.
 """
 
@@ -311,11 +311,14 @@ def test_runs_page_empty_state_teaches_what_why_and_the_action():
     assert view["runs"] == [] and view["total"] == 0
     empty = view["empty"]
     assert empty["title"] == "No runs recorded yet"
-    assert "one execution of a workflow" in empty["what"]
+    assert "one workflow execution" in empty["what"]
     assert empty["why"]
-    assert empty["actions"] and all(action["href"] for action in empty["actions"])
+    # One action: the other path is the nav.
+    assert [action["href"] for action in empty["actions"]] == ["/controls"]
     assert view["filters"]["range"]["value"] == "24h"
     assert view["range_label"] == "Showing the last 24 hours"
+    assert view["legend_title"] == "Status meanings"
+    assert view["status_legend"].startswith("Running:")
 
 
 def test_runs_page_says_how_many_runs_the_range_hides():
@@ -451,14 +454,14 @@ def test_agreement_metric_uses_the_verify_summary():
 
 def test_timeline_needs_two_events_and_marks_their_outcomes():
     single = build([infer("2026-12-10T07:00:00+00:00")])[0]
-    placeholder = runs.timeline_chart(single)
-    assert placeholder["placeholder"] == "Not enough data yet"
-    assert "timeline needs at least two" in placeholder["note"]
+    assert runs.timeline_chart(single) is None   # no empty frame for one event
 
     paired = build([start("2026-12-10T07:00:00+00:00"),
                     stop("2026-12-10T07:10:00+00:00", result="failed")])[0]
     chart = runs.timeline_chart(paired)
     assert chart["kind"] == "timeline"
+    assert chart["title"] == "Events during the run"
+    assert "?" not in chart["title"]
     assert [mark["left_pct"] for mark in chart["marks"]] == [0.0, 100.0]
     assert [mark["tone"] for mark in chart["marks"]] == ["ok", "error"]
     assert chart["start_label"] == "07:00:00" and chart["end_label"] == "07:10:00"
@@ -470,34 +473,35 @@ def test_progress_chart_only_applies_to_annotation_and_needs_timestamped_rows():
     assert runs.progress_chart(proposal, []) is None
     annotation = build([start("2026-12-10T07:00:00+00:00"),
                         stop("2026-12-10T07:10:00+00:00")])[0]
-    placeholder = runs.progress_chart(annotation, [{"image": "a.jpg"}])
-    assert placeholder["placeholder"] == "Not enough data yet"
-    assert "no per-frame timestamps" in placeholder["note"]
+    assert runs.progress_chart(annotation, [{"image": "a.jpg"}]) is None
     rows = [{"ts": "2026-12-10T07:02:00+00:00"}, {"ts": "2026-12-10T07:04:00+00:00"},
             {"ts": "2026-12-10T07:06:00+00:00"}]
     chart = runs.progress_chart(annotation, rows)
     assert chart["kind"] == "line"
+    assert chart["title"] == "Frames done over time"
     assert [point["y"] for point in chart["series"][0]["points"]] == [1, 2, 3]
     # Rows outside the run window are not the run's progress.
     assert runs.progress_chart(annotation, [
         {"ts": "2026-12-10T07:30:00+00:00"}, {"ts": "2026-12-10T07:40:00+00:00"},
-    ])["placeholder"] == "Not enough data yet"
+    ]) is None
 
 
-def test_latency_is_an_honest_placeholder_never_a_dial():
-    chart = runs.latency_chart(build([infer("2026-12-10T07:00:00+00:00")])[0])
-    assert chart["placeholder"] == "Not enough data yet"
-    assert "no latency" in chart["note"].lower()
+def test_a_chart_is_never_an_empty_frame():
+    # Unsupported charts are simply absent - never a titled placeholder.
+    run = build([infer("2026-12-10T07:00:00+00:00")])[0]
+    assert runs.charts_view(run) == []
+    for chart in runs.charts_view(build([start("2026-12-10T07:00:00+00:00"),
+                                        stop("2026-12-10T07:10:00+00:00")])[0]):
+        assert "placeholder" not in chart and chart.get("kind")
 
 
 def test_gpu_memory_chart_needs_two_samples_inside_the_run_window():
     run = build([start("2026-12-10T07:00:00+00:00"),
                  stop("2026-12-10T07:10:00+00:00")])[0]
     now = runs.parse_ts(NOW)
-    assert runs.gpu_memory_chart(run, [], now)["note"] == \
-        "No GPU samples were stored during this run."
+    assert runs.gpu_memory_chart(run, [], now) is None
     one = [{"ts": "2026-12-10T07:02:00+00:00", "gpus": [{"index": 0, "used_mib": 1024}]}]
-    assert "Only one" in runs.gpu_memory_chart(run, one, now)["note"]
+    assert runs.gpu_memory_chart(run, one, now) is None
     samples = [
         {"ts": "2026-12-10T07:02:00+00:00", "gpus": [{"index": 0, "used_mib": 1024},
                                                     {"index": 1, "used_mib": 4096}]},
@@ -505,23 +509,21 @@ def test_gpu_memory_chart_needs_two_samples_inside_the_run_window():
     ]
     chart = runs.gpu_memory_chart(run, samples, now)
     assert chart["kind"] == "line"
+    assert chart["title"] == "GPU memory during the run"
     assert [point["y"] for point in chart["series"][0]["points"]] == [4096, 8192]
     assert "peak 4.0 GB" in chart["caption"] or "peak 8.0 GB" in chart["caption"]
     # A sample outside the run window is not the run's memory.
     outside = [{"ts": "2026-12-10T09:00:00+00:00", "gpus": [{"index": 0, "used_mib": 1}]},
                {"ts": "2026-12-10T10:00:00+00:00", "gpus": [{"index": 0, "used_mib": 2}]}]
-    assert runs.gpu_memory_chart(run, outside, now)["note"] == \
-        "No GPU samples were stored during this run."
+    assert runs.gpu_memory_chart(run, outside, now) is None
 
 
 def test_charts_list_keeps_only_supported_charts_for_the_run():
     annotation = build([start("2026-12-10T07:00:00+00:00"),
                         stop("2026-12-10T07:10:00+00:00")])[0]
-    ids = [chart["id"] for chart in runs.charts_view(annotation)]
-    assert ids == ["timeline", "progress", "latency", "gpu"]
+    assert [chart["id"] for chart in runs.charts_view(annotation)] == ["timeline"]
     export_run = build([export("2026-12-10T07:00:00+00:00")])[0]
-    assert [chart["id"] for chart in runs.charts_view(export_run)] == [
-        "timeline", "latency", "gpu"]
+    assert runs.charts_view(export_run) == []
 
 
 # --- log --------------------------------------------------------------------
@@ -532,12 +534,45 @@ def test_log_levels_come_from_the_recorded_result():
     log = runs.log_view(annotation)
     assert [row["level"] for row in log["rows"]] == ["Info", "Warning"]
     assert [row["tone"] for row in log["rows"]] == ["info", "warning"]
+    assert [row["clock"] for row in log["rows"]] == ["07:00:00", "07:02:00"]
+    assert [row["source"] for row in log["rows"]] == [
+        "Started annotation", "Stopped annotation"]
+    # A single-line message is one plain line, not a disclosure.
+    assert all(row["multiline"] is False for row in log["rows"])
+    assert all("first_line" not in row for row in log["rows"])
     failed = build([event("2026-12-10T07:01:00+00:00", action="infer",
                           status="backend_error", reason="vLLM down")])[0]
     row = runs.log_view(failed)["rows"][0]
     assert row["level"] == "Error" and row["tone"] == "error"
-    assert "vLLM down" in row["what"]
-    assert row["detail"].startswith("{")
+    assert "vLLM down" in row["detail"]
+    assert row["detail"] == "Failed · vLLM down"
+
+
+def test_only_a_multi_line_message_is_a_disclosure():
+    traceback = ("Traceback (most recent call last):\n  File \"x.py\", line 1\n"
+                 "RuntimeError: vLLM down")
+    failure = event("2026-12-10T07:01:00+00:00", action="infer",
+                    status="backend_error", reason="vLLM down", stderr=traceback)
+    row = runs.log_view(build([failure])[0])["rows"][0]
+    assert row["multiline"] is True
+    assert row["first_line"] == "Failed · vLLM down"
+    assert row["continuation_lines"] == 3
+    assert row["detail"].startswith("Failed · vLLM down\nTraceback")
+    assert "RuntimeError: vLLM down" in row["detail"]
+
+
+def test_the_last_error_is_mirrored_and_its_row_opens():
+    run = build([start("2026-12-10T07:00:00+00:00"),
+                 stop("2026-12-10T07:04:00+00:00", result="failed")])[0]
+    log = runs.log_view(run)
+    assert log["failure"] == {"clock": "07:04:00",
+                              "source": "Stopped annotation",
+                              "message": "Failed"}
+    assert log["rows"][-1]["open"] is True
+    assert all(not row.get("open") for row in log["rows"][:-1])
+    # No failure: no mirrored line at all (never a null).
+    assert "failure" not in runs.log_view(build([infer(
+        "2026-12-10T07:00:00+00:00")])[0])
 
 
 def test_log_tail_is_bounded_and_downloadable():
@@ -552,8 +587,9 @@ def test_log_tail_is_bounded_and_downloadable():
 
 def test_log_detail_is_bounded():
     big = infer("2026-12-10T07:00:00+00:00")
-    big["stdout"] = "x" * 10000
+    big["stdout"] = "\n".join("x" * 100 for _ in range(200))
     row = runs.log_view(build([big])[0])["rows"][0]
+    assert row["multiline"] is True
     assert len(row["detail"]) <= runs.DETAIL_LIMIT + 100
     assert "full event in the downloaded log" in row["detail"]
 
@@ -585,7 +621,11 @@ def test_run_report_has_every_section_and_no_banned_strings():
                       stop("2026-12-10T07:10:00+00:00")])
     report = runs.run_report(all_runs[0], all_runs, now_ts=NOW)
     assert set(report) == {"run", "inputs", "metrics", "charts", "artifacts",
-                           "log", "export", "status_legend"}
+                           "log", "export", "legend_title", "status_legend"}
+    # A two-event annotation run has one real chart (the timeline) - no
+    # placeholder frame is ever sent.
+    assert [chart["id"] for chart in report["charts"]] == ["timeline"]
+    assert all("placeholder" not in chart for chart in report["charts"])
     text = json.dumps(report)
     for banned in ("null", "not_measured", "NaN", "undefined"):
         assert banned not in text, banned

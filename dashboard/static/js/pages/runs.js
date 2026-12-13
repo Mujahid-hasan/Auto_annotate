@@ -6,7 +6,7 @@
 // the report, so a view can be shared and Back works.
 (function () {
   "use strict";
-  const { escapeHtml: esc, getJson } = window.Dash;
+  const { escapeHtml: esc, getJson, setBreadcrumb } = window.Dash;
   const RUNS_PATH = "/api/runs";
   const SVG_W = 720;
   const SVG_H = 240;
@@ -137,20 +137,30 @@
     const actions = (empty.actions || []).map((action) =>
       `<a href="${esc(action.href)}">${esc(action.label)}</a>`).join("");
     return `<div class="runs-empty empty-state"><h2>${esc(empty.title)}</h2>` +
-      `<p>${esc(empty.what)}</p><p>${esc(empty.why)}</p>` +
+      (empty.what ? `<p>${esc(empty.what)}</p>` : "") +
+      `<p>${esc(empty.why)}</p>` +
       (actions ? `<p class="empty-actions">${actions}</p>` : "") + `</div>`;
+  }
+
+  // The status vocabulary is read once; the legend stays behind its summary.
+  function legendHtml(view) {
+    return `<details class="runs-legend-details">` +
+      `<summary>${esc(view.legend_title || "Status meanings")}</summary>` +
+      `<p class="runs-legend">${esc(view.status_legend)}</p></details>`;
   }
 
   function renderList(view) {
     panel.classList.remove("pending");
+    if (setBreadcrumb) setBreadcrumb([]);
     panel.innerHTML = filtersHtml(view.filters) +
       `<p class="runs-range">${esc(view.range_label)} · ${esc(view.count_label)}</p>` +
       (view.empty ? emptyHtml(view.empty) : tableHtml(view.runs || [])) +
-      `<p class="runs-legend">${esc(view.status_legend)}</p>`;
+      legendHtml(view);
   }
 
   function renderError() {
     panel.classList.remove("pending");
+    if (setBreadcrumb) setBreadcrumb([]);
     panel.innerHTML =
       `<div class="runs-error empty-state"><p>Runs could not load. The ` +
       `dashboard server may still be starting.</p>` +
@@ -225,13 +235,17 @@
   }
 
   function timelineHtml(chart) {
-    const marks = chart.marks.map((mark, index) =>
-      `<span class="run-mark" data-tone="${esc(mark.tone)}" data-lane="${index % 2}" ` +
-      `style="left:${Number(mark.left_pct) || 0}%" title="${esc(mark.tip)}">` +
-      `<span class="run-mark-dot" aria-hidden="true"></span>` +
-      `<span class="run-mark-label">${esc(mark.label)}</span>` +
-      `<span class="run-mark-time num">${esc(mark.time_label)}</span></span>`).join("");
-    return `<div class="run-timeline" role="img" aria-label="${esc(chart.question)}">` +
+    const marks = chart.marks.map((mark, index) => {
+      const left = Number(mark.left_pct) || 0;
+      const align = left >= 85 ? "end" : (left <= 15 ? "start" : "middle");
+      return `<span class="run-mark" data-tone="${esc(mark.tone)}" ` +
+        `data-lane="${index % 2}" data-align="${align}" style="left:${left}%" ` +
+        `title="${esc(mark.tip)}">` +
+        `<span class="run-mark-dot" aria-hidden="true"></span>` +
+        `<span class="run-mark-label">${esc(mark.label)}</span>` +
+        `<span class="run-mark-time num">${esc(mark.time_label)}</span></span>`;
+    }).join("");
+    return `<div class="run-timeline" role="img" aria-label="${esc(chart.title)}">` +
       `<span class="run-timeline-track"></span>${marks}</div>` +
       `<div class="run-timeline-ends"><span class="num">${esc(chart.start_label)}</span>` +
       `<span class="num">${esc(chart.end_label)}</span></div>`;
@@ -245,7 +259,7 @@
     const sx = (value) => scale(value, chart.x.min, chart.x.max, x0, x0 + innerW);
     const sy = (value) => scale(value, chart.y.min, chart.y.max, y0, PAD.top);
     let svg = `<svg class="run-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" role="img" ` +
-      `aria-label="${esc(chart.question)}">`;
+      `aria-label="${esc(chart.title)}">`;
     chart.y.ticks.forEach((tick) => {
       const y = sy(tick.value);
       svg += `<line class="chart-grid" x1="${x0}" y1="${y}" x2="${x0 + innerW}" y2="${y}"></line>` +
@@ -275,15 +289,9 @@
   }
 
   function chartHtml(chart) {
-    if (chart.placeholder) {
-      return `<article class="run-chart" data-chart="${esc(chart.id)}">` +
-        `<h4 class="chart-question">${esc(chart.question)}</h4>` +
-        `<p class="chart-empty">${esc(chart.placeholder)}</p>` +
-        `<p class="chart-note">${esc(chart.note || "")}</p></article>`;
-    }
     const body = chart.kind === "timeline" ? timelineHtml(chart) : lineHtml(chart);
     return `<article class="run-chart" data-chart="${esc(chart.id)}">` +
-      `<h4 class="chart-question">${esc(chart.question)}</h4>` +
+      `<h4 class="chart-question">${esc(chart.title)}</h4>` +
       (chart.caption ? `<p class="chart-caption">${esc(chart.caption)}</p>` : "") +
       body + `</article>`;
   }
@@ -300,17 +308,31 @@
       `<th>File</th><th>Size</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
+  // The shared row component (design 4.3): one line per event; only a message
+  // with more than one line is a disclosure, summarised by its first line and
+  // the count of the rest. The raw JSONL stays the downloadable artifact.
+  function logRowHtml(row) {
+    const when = `<span class="log-when num">${esc(row.clock || "")}</span>`;
+    const badge = `<span class="log-level" data-tone="${esc(row.tone || "neutral")}">` +
+      `${esc(row.level || "")}</span>`;
+    const source = `<span class="log-source">${esc(row.source || "")}</span>`;
+    if (row.multiline) {
+      return `<details class="log-entry log-multiline"${row.open ? " open" : ""}>` +
+        `<summary>${when}${badge}${source}<span class="log-what">` +
+        `${esc(row.first_line || "")} ` +
+        `<span class="log-more-lines">+ ${esc(String(row.continuation_lines || 0))} lines` +
+        `</span></span></summary>` +
+        `<pre class="log-detail">${esc(row.detail || "")}</pre></details>`;
+    }
+    return `<div class="log-entry">${when}${badge}${source}` +
+      `<span class="log-what">${esc(row.detail || "")}</span></div>`;
+  }
+
   function logHtml(log) {
-    const rows = log.rows.map((row) =>
-      `<details class="run-log-row" data-level="${esc(row.tone)}">` +
-      `<summary><span class="log-level" data-tone="${esc(row.tone)}">` +
-      `${esc(row.level)}</span>` +
-      `<span class="log-when num">${esc(row.ts)}</span>` +
-      `<span class="log-what">${esc(row.what)}</span></summary>` +
-      `<pre class="log-detail">${esc(row.detail)}</pre></details>`).join("");
     return `<p class="run-log-note">${esc(log.note)} · ` +
       `<a href="${esc(log.download.href)}" download="${esc(log.download.filename)}">` +
-      `${esc(log.download.label)}</a></p>${rows}`;
+      `${esc(log.download.label)}</a></p>` +
+      `<div class="run-log">${log.rows.map(logRowHtml).join("")}</div>`;
   }
 
   function exportHtml(block) {
@@ -322,23 +344,34 @@
   function renderReport() {
     panel.classList.remove("pending");
     const view = report;
+    if (setBreadcrumb) {
+      setBreadcrumb([{ label: "Runs", href: backHref() },
+                     { label: view.run.id }]);
+    }
+    const failure = view.log.failure
+      ? `<p class="run-log-failure" role="alert">Last error at ` +
+        `${esc(view.log.failure.clock)} · ${esc(view.log.failure.source)} · ` +
+        `${esc(view.log.failure.message)}</p>`
+      : "";
     panel.innerHTML =
-      `<p class="run-back"><a href="${esc(backHref())}" data-back>← All runs</a>` +
-      `<button type="button" class="widget-btn" data-refresh>Refresh</button></p>` +
+      `<div class="run-toolbar"><button type="button" class="widget-btn" ` +
+      `data-refresh>Refresh</button></div>` +
       `<div class="run-report" data-run="${esc(view.run.id)}">` +
-      headerHtml(view.run) +
+      headerHtml(view.run) + failure +
       `<section class="run-block run-inputs-block"><h3>Inputs</h3>` +
       inputsHtml(view.inputs) + `</section>` +
       `<section class="run-block"><h3>Summary</h3>` + metricsHtml(view.metrics) +
       `</section>` +
-      `<section class="run-block"><h3>Charts</h3><div class="run-charts">` +
-      view.charts.map(chartHtml).join("") + `</div></section>` +
+      (view.charts.length
+        ? `<section class="run-block"><h3>Charts</h3><div class="run-charts">` +
+          view.charts.map(chartHtml).join("") + `</div></section>`
+        : "") +
       `<section class="run-block"><h3>Artifacts</h3>` +
       artifactsTable(view.artifacts) + `</section>` +
       `<section class="run-block"><h3>Log</h3>` + logHtml(view.log) + `</section>` +
       `<section class="run-block"><h3>${esc(view.export.title)}</h3>` +
       exportHtml(view.export) + `</section>` +
-      `<p class="runs-legend">${esc(view.status_legend)}</p></div>`;
+      legendHtml(view) + `</div>`;
   }
 
   // --- export this run ------------------------------------------------------
@@ -413,14 +446,6 @@
       event.preventDefault();
       const next = readUrl();
       next.run = runLink.dataset.runLink;
-      go(next, true);
-      return;
-    }
-    const back = event.target.closest("[data-back]");
-    if (back) {
-      event.preventDefault();
-      const next = readUrl();
-      delete next.run;
       go(next, true);
       return;
     }
