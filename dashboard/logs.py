@@ -70,6 +70,30 @@ def _within(ts, since):
     return parsed >= since
 
 
+def _moment(ts):
+    """A row timestamp as an aware datetime, or None when it has none."""
+    if not ts:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(ts))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _newest_first(rows):
+    """Newest event first; rows without a timestamp keep their order at the end."""
+    floor = datetime.min.replace(tzinfo=timezone.utc)
+
+    def key(row):
+        moment = _moment(row.get("ts"))
+        return (moment is not None, moment or floor)
+
+    return sorted(rows, key=key, reverse=True)
+
+
 def read_source(path, tail=50):
     path = Path(path)
     if not path.is_file():
@@ -142,7 +166,7 @@ def logs_payload(tail=50, range_name="all", include_history=True, now=None):
     undated = sum(1 for row in collected if not row.get("ts"))
     if since is not None:
         collected = [row for row in collected if _within(row.get("ts"), since)]
-    payload = {"logs": collected[-tail:], "undated": undated}
+    payload = {"logs": _newest_first(collected[-tail:]), "undated": undated}
     if include_history:
         payload["history"] = run_history()[:tail]
     else:

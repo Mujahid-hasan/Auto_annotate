@@ -1,15 +1,20 @@
-// dashboard/static/js/pages/logs.js - Logs (slice 7).
-// A live tail of /api/logs (dashboard/logs.py + the view in dashboard/results.py)
-// with a Pause that really pauses: the refresh path reads the flag, so no
-// request is made while paused, and Resume refreshes once immediately. Level
-// words, counts, sources and ranges all arrive formatted; this module filters
-// the current tail, expands rows and copies/downloads the shown text.
+// dashboard/static/js/pages/logs.js - Logs (slice S5).
+// A live tail of /api/logs (dashboard/logs.py + the view in
+// dashboard/results_logs.py) with a Pause that really pauses: the refresh path
+// reads the flag, so no request is made while paused, and Resume refreshes once
+// immediately. Rows are one line each - time, level, source, message - and only
+// a message with more than one line is a <details> (summary: first line, then
+// the count of hidden lines). Level words, counts, sources and ranges arrive
+// formatted; this module filters the tail, pages it with Show older and
+// copies/downloads the shown text.
 (function () {
   "use strict";
   const { escapeHtml: esc, getJson } = window.Dash;
   const LOGS_PATH = "/api/logs"; // page-owned endpoint literals
   const SOURCES_PATH = "/api/logs/sources";
   const REFRESH_MS = 5000;
+  const TAIL = 200; // rows the endpoint returns per request
+  const PAGE = 100; // rows painted before "Show older"
   const panel = document.getElementById("logs-panel");
 
   let view = null;
@@ -19,11 +24,12 @@
   let refreshFailed = false;
   let range = "all";
   let sourcesLoaded = false;
+  let shown = PAGE;
 
   // --- requests -------------------------------------------------------------
 
   function query() {
-    return `${LOGS_PATH}?tail=200&range=${encodeURIComponent(range)}&history=0`;
+    return `${LOGS_PATH}?tail=${TAIL}&range=${encodeURIComponent(range)}&history=0`;
   }
 
   function schedule() {
@@ -95,20 +101,29 @@
   // --- rows -----------------------------------------------------------------
 
   function rowHtml(row) {
-    const badge = row.level
-      ? `<span class="log-level" data-tone="${esc(row.tone)}">${esc(row.level)}</span>` : "";
-    const meta = [row.crop, row.arm, row.verdict]
-      .filter(Boolean).map((value) => `<span class="log-tag">${esc(value)}</span>`).join("");
-    const time = row.clock
-      ? `<span class="log-when num">${esc(row.clock)}</span>` : "";
-    const age = row.age ? `<span class="log-age">${esc(row.age)}</span>` : "";
-    const source = row.source
-      ? `<span class="log-source">${esc(row.source)}</span>` : "";
-    return `<details class="log-entry" data-level="${esc(row.level || "")}" ` +
-      `data-source="${esc(row.source || "")}">` +
-      `<summary>${badge}${time}${age}${source}${meta}` +
-      `<span class="log-what">${esc(row.detail || "")}</span></summary>` +
-      `<pre class="log-detail">${esc(row.detail || "(no detail recorded)")}</pre></details>`;
+    // The shared row line (design 4.3): time · level badge · stage/source · message.
+    const when = `<span class="log-when num">${esc(row.clock || "")}</span>`;
+    const badge = `<span class="log-level" data-tone="${esc(row.tone || "neutral")}">` +
+      `${esc(row.level || "")}</span>`;
+    const source = `<span class="log-source">${esc(row.source || "")}</span>`;
+    const attrs = `data-level="${esc(row.level || "")}" ` +
+      `data-source="${esc(row.source || "")}"`;
+    if (row.multiline) {
+      // The only row that is a disclosure: summary = first line + line count.
+      return `<details class="log-entry log-multiline" ${attrs}>` +
+        `<summary>${when}${badge}${source}` +
+        `<span class="log-what">${esc(row.first_line || "")}` +
+        `<span class="log-more-lines"> + ${esc(String(row.continuation_lines || 0))} lines</span>` +
+        `</span></summary>` +
+        `<pre class="log-detail">${esc(row.detail || "")}</pre></details>`;
+    }
+    return `<div class="log-entry" ${attrs}>${when}${badge}${source}` +
+      `<span class="log-what">${esc(row.detail || "")}</span></div>`;
+  }
+
+  function headerHtml() {
+    return '<div class="log-row-head" aria-hidden="true"><span>Time</span>' +
+      "<span>Level</span><span>Source</span><span>Event</span></div>";
   }
 
   function matches(row) {
@@ -132,16 +147,25 @@
     const host = document.getElementById("log-rows");
     if (!host) return;
     const rows = shownRows();
-    host.innerHTML = rows.length
-      ? rows.map(rowHtml).join("")
-      : '<p class="page-state" data-state="empty">No entry matches these filters.</p>';
+    const visible = rows.slice(0, shown);
+    const more = rows.length - visible.length;
+    host.innerHTML = headerHtml() + (visible.length
+      ? visible.map(rowHtml).join("")
+      : '<p class="page-state" data-state="empty">No entry matches these filters.</p>');
+    if (more > 0) {
+      host.insertAdjacentHTML("beforeend",
+        `<button id="log-more" type="button" class="log-more-btn">` +
+        `Show older (${more})</button>`);
+    }
   }
 
   function paintCounts() {
     const host = document.getElementById("log-count");
-    if (host && view) {
-      host.textContent = `${view.count_text} · ${shownRows().length} shown`;
-    }
+    if (!host || !view) return;
+    const rows = shownRows();
+    const shownNow = Math.min(shown, rows.length);
+    host.textContent = (view.counts_text || view.count_text || "") +
+      (rows.length ? ` · ${shownNow} shown` : "");
   }
 
   function paintLive() {
@@ -184,11 +208,12 @@
       host.innerHTML = emptyHtml(sources.empty || {});
       return;
     }
+    // Four columns: the SHA-256 hash is not operator information (design 4.6).
     const body = sources.rows.map((row) =>
       `<tr><td><span class="source-file">${esc(row.file || "")}</span>` +
       `<span class="source-path">${esc(row.path || "")}</span></td>` +
       `<td class="num">${esc(row.rows || "")}</td><td class="num">${esc(row.size || "")}</td>` +
-      `<td class="num">${esc(row.last || "")}</td><td class="num muted">${esc(row.sha || "")}</td></tr>`
+      `<td class="num">${esc(row.last || "")}</td></tr>`
     ).join("");
     host.innerHTML = `<details class="log-sources-details"><summary>` +
       `${esc(sources.summary)}</summary>` +
@@ -201,9 +226,9 @@
   // --- copy / download ------------------------------------------------------
 
   function shownText() {
-    return shownRows().map((row) => [row.level, row.clock, row.source, row.crop,
-      row.arm, row.verdict, row.detail]
-      .map((value) => (value == null ? "" : String(value))).join("\t")).join("\n");
+    return shownRows().map((row) => [row.level, row.clock, row.source, row.detail]
+      .map((value) => (value == null ? "" : String(value).replace(/\r?\n/g, "\\n")))
+      .join("\t")).join("\n");
   }
 
   function copyShown() {
@@ -273,6 +298,12 @@
     if (!sourcesLoaded) loadSources();
   }
 
+  function resetFilters() {
+    shown = PAGE;
+    paintRows();
+    paintCounts();
+  }
+
   function bind() {
     document.getElementById("log-pause").addEventListener("click", () => {
       paused = !paused;
@@ -283,18 +314,20 @@
       }
       paintLive();
     });
-    document.getElementById("log-search").addEventListener("input", () => {
-      paintRows(); paintCounts();
-    });
-    document.getElementById("log-level-filter").addEventListener("change", () => {
-      paintRows(); paintCounts();
-    });
-    document.getElementById("log-source-filter").addEventListener("change", () => {
-      paintRows(); paintCounts();
-    });
+    document.getElementById("log-search").addEventListener("input", resetFilters);
+    document.getElementById("log-level-filter").addEventListener("change", resetFilters);
+    document.getElementById("log-source-filter").addEventListener("change", resetFilters);
     document.getElementById("log-range").addEventListener("change", (event) => {
       range = event.target.value;
+      shown = PAGE;
       refresh();
+    });
+    document.getElementById("log-rows").addEventListener("click", (event) => {
+      if (event.target && event.target.id === "log-more") {
+        shown += PAGE;
+        paintRows();
+        paintCounts();
+      }
     });
     document.getElementById("log-copy").addEventListener("click", copyShown);
     document.getElementById("log-download").addEventListener("click", downloadShown);

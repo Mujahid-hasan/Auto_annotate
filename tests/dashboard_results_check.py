@@ -405,6 +405,7 @@ AFTER_JS = {
     "logs": """
 () => {
   const q = (s) => [...document.querySelectorAll(s)];
+  const sources = document.querySelector("#log-sources table");
   return {
     rows: q(".log-entry").length,
     levelBadges: q(".log-entry .log-level").length,
@@ -417,8 +418,11 @@ AFTER_JS = {
     copyButton: q("#log-copy").length,
     downloadButton: q("#log-download").length,
     sourcesDetails: q(".log-sources-details").length,
+    sourcesColumns: sources
+      ? [...sources.querySelectorAll("thead th")].map((th) => th.innerText.trim()) : [],
     noteLines: q("#log-note .log-note-line").length,
-    expandable: q(".log-entry details, details.log-entry").length,
+    multilineRows: q("details.log-entry").length,
+    plainRows: q("div.log-entry").length,
     filters: q(".logs-toolbar input, .logs-toolbar select").length,
     emptyStates: q("#logs-panel .page-state[data-state='empty']").length,
   };
@@ -454,7 +458,7 @@ CONTRAST_SELECTORS = {
                             ".chart-note", ".legend-item"],
     "export": ["h1", ".nav-row", ".field-label", ".field-help", ".export-headline",
                ".export-facts dt", ".column-chip", ".export-destination code"],
-    "logs": ["h1", ".nav-row", ".log-level", ".log-when", ".log-what", ".log-tag",
+    "logs": ["h1", ".nav-row", ".log-level", ".log-when", ".log-what", ".log-source",
              ".logs-notes"],
     "controls": ["h1", ".nav-row", ".action-group h3", ".group-intro",
                  ".action-button", ".action-consequence", ".history-row .run-link"],
@@ -787,10 +791,11 @@ def check_logs(browser, label):
         page.wait_for_timeout(200)
         assert page.locator(".log-entry").count() == 0
         page.fill("#log-search", "")
-        # The level filter shows that level only (picked from the real counts).
-        counts = page.inner_text("#log-count")
+        # The level filter shows that level only (picked from the rows on screen).
+        present = {word.lower() for word in
+                   page.locator(".log-entry .log-level").all_inner_texts()}
         level = next((name for name in ("Error", "Warning", "Info")
-                      if (" 0 " + name.lower()) not in counts), "Info")
+                      if name.lower() in present), "Info")
         page.select_option("#log-level-filter", level)
         page.wait_for_timeout(200)
         shown = page.locator(".log-entry .log-level").all_inner_texts()
@@ -803,11 +808,20 @@ def check_logs(browser, label):
             ".some((n) => /time range hides/i.test(n.innerText))")
         assert "range=1h" in requests[-1]
         # Back to all time (the stored logs are weeks old, so 1 h is empty),
-        # then row expansion on a real entry.
+        # then Show older and, for a multi-line message, row expansion.
         page.select_option("#log-range", "all")
         page.wait_for_selector(".log-entry")
-        page.locator(".log-entry summary").first.click()
-        assert page.locator(".log-entry[open] .log-detail").first.is_visible()
+        more = page.locator("#log-more")
+        if more.count():
+            before = page.locator(".log-entry").count()
+            more.click()
+            assert page.locator(".log-entry").count() > before
+        multiline = page.locator("details.log-entry summary")
+        if multiline.count():
+            multiline.first.click()
+            assert page.locator("details.log-entry[open] .log-detail").first.is_visible()
+        else:
+            assert page.locator("div.log-entry").count() > 0
         # Download the shown rows.
         with page.expect_download() as download_info:
             page.click("#log-download")
@@ -815,7 +829,8 @@ def check_logs(browser, label):
         page.screenshot(path=str(OUT / label / f"{label}-state-logs-paused.png"),
                         full_page=True)
         print("[%s] logs OK: live tail, Pause stops every request, Resume "
-              "restarts it, search/level/range filters, expansion, download" % label)
+              "restarts it, search/level/range filters, Show older, expansion, "
+              "download" % label)
     finally:
         context.close()
 

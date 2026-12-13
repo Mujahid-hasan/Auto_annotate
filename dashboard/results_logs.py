@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dashboard import config, format as fmt
-from dashboard.results_shared import (_age, _clock, _unique, formatted, number,
+from dashboard.results_shared import (_age, _unique, formatted, number,
                                       prune)
 
 
@@ -30,11 +30,35 @@ SEVERITY_WORDS = {
 }
 
 
+def _local_clock(timestamp):
+    """ISO timestamp -> ``"13:43:27"`` in this machine's local time zone.
+
+    The artifacts store aware ISO strings; a naive one is read as UTC (the
+    zone the pipeline writes). The operator reads the clock of the machine
+    the console runs on, so every row uses the same zone.
+    """
+    parsed = fmt.parse_ts(timestamp)
+    return None if parsed is None else parsed.astimezone().strftime("%H:%M:%S")
+
+
+def _message_lines(detail):
+    """The message split into lines; a multi-line message is a disclosure."""
+    return str(detail or "").splitlines() or [""]
+
+
 def log_row(row, now=None):
-    """One log line, formatted; only the fields the row really has."""
+    """One log line, formatted; only the fields the row really has.
+
+    ``multiline`` marks a message with more than one line (a traceback, a JSON
+    body). ``first_line`` is then its summary and ``continuation_lines`` the
+    count the page hides behind the disclosure; a single-line row carries
+    neither and renders as one plain line.
+    """
     severity = SEVERITY_WORDS.get(str(row.get("severity") or ""))
     timestamp = row.get("ts")
-    clock = _clock(timestamp)
+    clock = _local_clock(timestamp)
+    lines = _message_lines(row.get("detail"))
+    multiline = len(lines) > 1
     view = {
         "level": severity["label"] if severity else None,
         "tone": severity["tone"] if severity else None,
@@ -45,6 +69,9 @@ def log_row(row, now=None):
         "arm": row.get("arm") or None,
         "verdict": row.get("verdict") or None,
         "detail": row.get("detail") or None,
+        "multiline": multiline,
+        "first_line": lines[0] if multiline else None,
+        "continuation_lines": len(lines) - 1 if multiline else None,
     }
     return prune(view)
 
@@ -67,10 +94,15 @@ def _history_view(history):
             "path": relative,
             "rows": fmt.fmt_count(item.get("rows")) if number(item.get("rows")) is not None else None,
             "size": fmt.fmt_bytes(size) if size is not None else None,
+            # The hash is not a table column (design 4.6); it stays in the
+            # payload for anyone reading the JSON.
             "sha": (str(item.get("sha256"))[:12] if item.get("sha256") else None),
             "last": item.get("last_ts") or None,
         })
     return out
+
+
+HISTORY_COLUMNS = ["File", "Rows", "Size", "Last"]
 
 
 @formatted
@@ -81,11 +113,28 @@ def logs_page(payload, range_value="all", now=None, refresh_error=None):
                 if isinstance(row, dict)]
     rows = [log_row(row, now) for row in raw_rows]
     counts = Counter(row["level"] for row in rows if row.get("level"))
+    moments = [moment for moment in (fmt.parse_ts(row.get("ts"))
+                                       for row in raw_rows) if moment]
+    last_clock = (max(moments).astimezone().strftime("%H:%M:%S")
+                  if moments else None)
+    counts_view = {"events": len(rows),
+                   "warnings": counts.get("Warning", 0),
+                   "errors": counts.get("Error", 0),
+                   "last": last_clock}
+    counts_text = (f"{counts_view['events']} events · "
+                   f"{counts_view['warnings']} warnings · "
+                   f"{counts_view['errors']} errors")
+    if last_clock:
+        counts_text += f" · last {last_clock}"
     undated = int(number((payload or {}).get("undated")) or 0)
     range_labels = dict(RANGE_OPTIONS)
     range_value = range_value if range_value in range_labels else "all"
+    sources = _unique(row.get("source") for row in raw_rows)
     notes = []
     plural = "s" if undated != 1 else ""
+    if rows:
+        files = f"{len(sources)} source file{'s' if len(sources) != 1 else ''}"
+        notes.append(f"{files} · newest events first · older ones stay in the files")
     if undated and range_value != "all":
         notes.append(f"The time range hides {undated} console line{plural} "
                      "(they have no timestamp).")
@@ -97,11 +146,15 @@ def logs_page(payload, range_value="all", now=None, refresh_error=None):
         "state": ("stale" if refresh_error and rows
                   else "data" if rows else "empty"),
         "rows": rows,
+        "counts": counts_view,
+        "counts_text": counts_text,
+        # Kept for the shared view tests that still read the old line; the
+        # page renders counts_text (design 4.6).
         "count_text": (f"{len(rows)} entries · "
                        f"{counts.get('Info', 0)} info · "
                        f"{counts.get('Warning', 0)} warning · "
                        f"{counts.get('Error', 0)} error"),
-        "sources": _unique(row.get("source") for row in raw_rows),
+        "sources": sources,
         "range": {"value": range_value,
                   "label": range_labels[range_value],
                   "options": [{"value": key, "label": label,
@@ -132,15 +185,14 @@ def logs_page(payload, range_value="all", now=None, refresh_error=None):
         "download_label": "Download shown",
         "history": {
             "title": "Log sources",
-            "summary": f"Show the {len((payload or {}).get('history') or [])} source files",
+            "summary": f"Log sources ({len((payload or {}).get('history') or [])})",
             "rows": _history_view((payload or {}).get("history")),
-            "columns": ["File", "Rows", "Size", "Last entry", "SHA-256"],
+            "columns": HISTORY_COLUMNS,
             "note": "Every row read comes from one of these files; nothing is invented.",
         },
         "empty": (None if rows else {
             "title": "No log entries yet",
-            "what": ("This page tails the finished run artifacts: the discovery, "
-                     "dry-run and measurement logs under reports."),
+            "what": "This page tails the finished run artifacts under reports.",
             "why": "No readable log file was found.",
             "actions": [{"label": "See the run history", "href": "/runs"}],
         }),
@@ -154,8 +206,8 @@ def sources_page(history, now=None):
     return {
         "state": "data" if rows else "empty",
         "rows": rows,
-        "columns": ["File", "Rows", "Size", "Last entry", "SHA-256"],
-        "summary": f"Show the {len(rows)} source files",
+        "columns": HISTORY_COLUMNS,
+        "summary": f"Log sources ({len(rows)})",
         "note": "Every row read comes from one of these files; nothing is invented.",
         "empty": (None if rows else {
             "title": "No log sources",
