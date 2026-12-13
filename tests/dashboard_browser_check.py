@@ -33,7 +33,7 @@ if not CHROME:
 BASE = "http://127.0.0.1:8123"
 
 ROUTES = [
-    ("/", "overview-panel", "Idle — no job running"),
+    ("/", "overview-panel", "Nothing is running"),
     ("/runs", "runs-panel", "Showing"),
     ("/progress", "progress-panel", "latency p50"),
     ("/crop-verification", "crop-verification-panel", "what to verify"),
@@ -41,8 +41,8 @@ ROUTES = [
     ("/inference", "inference-panel", "crop"),
     ("/classifier/results", "results-panel", "average precision"),
     ("/classifier/analysis", "analysis-panel", "Precision vs recall"),
-    ("/export", "export-panel", "Export settings"),
-    ("/compute", "compute-panel", "Which GPU can I use"),
+    ("/export", "export-panel", "Preview"),
+    ("/compute", "compute-panel", "History"),
     ("/logs", "logs-panel", "Search"),
     ("/controls", "controls-panel", "Danger zone"),
 ]
@@ -174,6 +174,12 @@ def _assert_no_obstruction(page, phase):
 def check_collapse_layout(page, width, shot_dir):
     """REAL clicks at wide and narrow widths; screenshots are the evidence."""
     button = page.get_by_role("button", name="Collapse or expand navigation")
+    # Below 900 px the rail starts collapsed (a viewport default); this check
+    # tests the toggle, so start from the expanded state the assertions read.
+    if button.get_attribute("aria-expanded") == "false":
+        button.click()
+        page.wait_for_function(
+            "() => !document.getElementById('shell').classList.contains('is-collapsed')")
     assert button.get_attribute("aria-expanded") == "true"
     page.wait_for_function("""() => {
         const w = document.getElementById('gpu-strip');
@@ -186,9 +192,10 @@ def check_collapse_layout(page, width, shot_dir):
     page.wait_for_function(
         "() => document.getElementById('shell').classList.contains('is-collapsed')")
     assert button.get_attribute("aria-expanded") == "false"
-    assert page.locator(".rail").is_hidden()
+    # The rail stays as a 40 px strip; its pages (the nav) are what collapse.
+    assert page.locator("#nav").is_hidden()
     assert page.locator(".canvas").bounding_box()["width"] >= width - 40
-    assert page.evaluate("document.activeElement && document.activeElement.id") == "collapse-top"
+    assert page.evaluate("document.activeElement && document.activeElement.id") == "collapse-toggle"
     _assert_no_obstruction(page, "collapsed@%d" % width)
     page.screenshot(path=str(shot_dir / ("dashboard-collapse-collapsed%s.png" % suffix)))
     button.click()
@@ -1329,7 +1336,9 @@ def main():
                     assert any(word.lower() in shown for word in expected)
                     # The nav fills from the async /api/nav fetch.
                     page.wait_for_selector(".rail .nav-row")
-                    assert page.locator(".rail .nav-row").count() == 15, route
+                    # 15 rows before the all-pages restructure, 14 after:
+                    # Classifier Analysis is a detail page, not in the rail.
+                    assert page.locator(".rail .nav-row").count() == 14, route
                     active = page.locator('.rail .nav-row[aria-current="page"]')
                     assert active.count() == 1, route
                     numbered = page.eval_on_selector_all(
@@ -1361,7 +1370,7 @@ def main():
                         assert page.locator("#compute-panel").count() == 0, route
                         assert page.locator(".compute-host").count() == 0, route
                     assert page.locator(".rail #gpu-strip").count() == 0
-                    assert page.locator("#collapse-top").count() == 1
+                    assert page.locator("#collapse-toggle").count() == 1
                     assert page.locator("#theme-toggle .theme-icon, button.theme-icon").count() == 1
                     assert page.evaluate(
                         "(sel) => !!document.querySelector(sel).closest('.canvas')",

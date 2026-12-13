@@ -1,0 +1,6371 @@
+{
+ "base": "http://127.0.0.1:8138",
+ "checked_at": "2026-12-13T18:12:07.864566+00:00",
+ "routes": [
+  "/",
+  "/annotation",
+  "/crop-verification",
+  "/inference",
+  "/controls",
+  "/classifier/results",
+  "/classifier/analysis",
+  "/export",
+  "/progress",
+  "/runs",
+  "/logs",
+  "/compute"
+ ],
+ "manifest": {
+  "/": "Overview",
+  "/annotation": "Annotation",
+  "/crop-verification": "Crop Verification",
+  "/inference": "Inference",
+  "/controls": "Controls",
+  "/experiment": "Experiments",
+  "/experiment/compare": "Compare arms",
+  "/experiment/single": "Pipeline trace",
+  "/experiment/run": "Run detail",
+  "/classifier/results": "Classifier Results",
+  "/classifier/analysis": "Classifier Analysis",
+  "/export": "Export",
+  "/progress": "Progress",
+  "/runs": "Runs",
+  "/logs": "Logs",
+  "/compute": "Compute"
+ },
+ "budgets": [
+  {
+   "name": "/",
+   "metric": "chars",
+   "before": 764,
+   "budget": 600,
+   "actual": 410,
+   "pass": true
+  },
+  {
+   "name": "/runs",
+   "metric": "chars",
+   "before": 985,
+   "budget": 900,
+   "actual": 675,
+   "pass": true
+  },
+  {
+   "name": "/progress",
+   "metric": "chars",
+   "before": 4996,
+   "budget": 3600,
+   "actual": 3372,
+   "pass": true
+  },
+  {
+   "name": "/progress",
+   "metric": "progressButtons",
+   "before": 17,
+   "budget": 0,
+   "actual": 0,
+   "pass": true
+  },
+  {
+   "name": "/compute",
+   "metric": "chars",
+   "before": 2593,
+   "budget": 2200,
+   "actual": 1969,
+   "pass": true
+  },
+  {
+   "name": "/compute",
+   "metric": "computeQuestionHeadings",
+   "before": 8,
+   "budget": 0,
+   "actual": 0,
+   "pass": true
+  },
+  {
+   "name": "/logs",
+   "metric": "chars",
+   "before": 15727,
+   "budget": 9000,
+   "actual": 4880,
+   "pass": true
+  },
+  {
+   "name": "/logs",
+   "metric": "details",
+   "before": 201,
+   "budget": 40,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "/logs",
+   "metric": "logsSourceColumns",
+   "before": 5,
+   "budget": 4,
+   "actual": 4,
+   "pass": true
+  },
+  {
+   "name": "/controls",
+   "metric": "chars",
+   "before": 1122,
+   "budget": 800,
+   "actual": 541,
+   "pass": true
+  },
+  {
+   "name": "/controls",
+   "metric": "controlsGroupIntros",
+   "before": 4,
+   "budget": 1,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "/crop-verification",
+   "metric": "resultEmptyLines",
+   "before": 4,
+   "budget": 3,
+   "actual": 3,
+   "pass": true
+  },
+  {
+   "name": "/annotation",
+   "metric": "resultEmptyLines",
+   "before": 4,
+   "budget": 3,
+   "actual": 3,
+   "pass": true
+  },
+  {
+   "name": "/inference",
+   "metric": "resultEmptyLines",
+   "before": 4,
+   "budget": 3,
+   "actual": 3,
+   "pass": true
+  },
+  {
+   "name": "/inference",
+   "metric": "inferenceModelDisclosures",
+   "before": 2,
+   "budget": 1,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "/export",
+   "metric": "exportWriteButtons",
+   "before": 2,
+   "budget": 1,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "/export",
+   "metric": "exportDestinations",
+   "before": 3,
+   "budget": 1,
+   "actual": 1,
+   "pass": true
+  },
+  {
+   "name": "/classifier/results",
+   "metric": "classifierMetricSentences",
+   "before": 2,
+   "budget": 0,
+   "actual": 0,
+   "pass": true
+  },
+  {
+   "name": "*",
+   "metric": "navRows",
+   "before": 15,
+   "budget": 14,
+   "actual": 14,
+   "pass": true
+  }
+ ],
+ "extras": {
+  "logsErrorFilter": "reports\\figures\\dashboard-allpages-ux-audit\\final\\logs-error-desktop-light.png"
+ },
+ "readings": [
+  {
+   "route": "/",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 410,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Overview"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Overview"
+    },
+    {
+     "tag": "h2",
+     "text": "RUNNING NOW"
+    },
+    {
+     "tag": "h2",
+     "text": "RECENT RUNS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "megabeast GPU telemetry is stale \u2014 refresh it. Refresh telemetry",
+    "outside": "Running nowNothing is running. Start a job from Controls \u2192Recent runsNo runs yet. Open Controls \u2192",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Overview"
+    },
+    ".nav-row": {
+     "ratio": 13.8,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\root-desktop-light.png"
+  },
+  {
+   "route": "/annotation",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 1199,
+   "height": 954,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Annotation"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    },
+    {
+     "tag": "h3",
+     "text": "LIVE PROGRESS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 3,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 19,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Annotation"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\annotation-desktop-light.png"
+  },
+  {
+   "route": "/crop-verification",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 1577,
+   "height": 981,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Crop Verification"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Crop Verification"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 2,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Crop Verification"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\crop-verification-desktop-light.png"
+  },
+  {
+   "route": "/inference",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 1001,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Inference"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Inference"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 6,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 1,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Inference"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\inference-desktop-light.png"
+  },
+  {
+   "route": "/controls",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 541,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Controls"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Controls"
+    },
+    {
+     "tag": "h3",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU"
+    },
+    {
+     "tag": "h3",
+     "text": "Gate"
+    },
+    {
+     "tag": "h3",
+     "text": "Danger zone"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent history"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 10,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 1,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Controls"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\controls-desktop-light.png"
+  },
+  {
+   "route": "/classifier/results",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 3041,
+   "height": 3426,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Results"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Results"
+    },
+    {
+     "tag": "h2",
+     "text": "39 models ranked by AP"
+    },
+    {
+     "tag": "h3",
+     "text": "Average precision per model (higher is better)"
+    },
+    {
+     "tag": "h3",
+     "text": "Primary ranking"
+    },
+    {
+     "tag": "h3",
+     "text": "Tuned-head ablations"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 53,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 8,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 1,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Classifier Results"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-results-desktop-light.png"
+  },
+  {
+   "route": "/classifier/analysis",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 2527,
+   "height": 999,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Analysis"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Analysis"
+    },
+    {
+     "tag": "h2",
+     "text": "efficientnet_b4"
+    },
+    {
+     "tag": "h3",
+     "text": "Precision vs recall"
+    },
+    {
+     "tag": "h3",
+     "text": "Confusion counts"
+    },
+    {
+     "tag": "h4",
+     "text": "POOLED OVER SEEDS"
+    },
+    {
+     "tag": "h4",
+     "text": "ELLENBROOK_INFERENCE_VERIFIED"
+    },
+    {
+     "tag": "h4",
+     "text": "RAWP23"
+    },
+    {
+     "tag": "h3",
+     "text": "Latency and throughput"
+    },
+    {
+     "tag": "h3",
+     "text": "Peak memory"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Classifier Analysis"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-analysis-desktop-light.png"
+  },
+  {
+   "route": "/export",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 805,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Export"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Export"
+    },
+    {
+     "tag": "h2",
+     "text": "Preview"
+    },
+    {
+     "tag": "h3",
+     "text": "COLUMNS (7)"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent exports"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 1,
+   "exportDestinations": 1,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Export"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\export-desktop-light.png"
+  },
+  {
+   "route": "/progress",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 3372,
+   "height": 1571,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Progress"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Progress"
+    },
+    {
+     "tag": "h2",
+     "text": "Running now"
+    },
+    {
+     "tag": "h3",
+     "text": "Excavator crop classifier comparison"
+    },
+    {
+     "tag": "h2",
+     "text": "All runs"
+    },
+    {
+     "tag": "h3",
+     "text": "Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 1,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Progress"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "finishedAttempt": {
+    "run": "classifier:excavator:excavator-20261213-gate-v1-muja-g1-baseline-r2",
+    "facts": [
+     "ELAPSED RUNTIME",
+     "ESTIMATED FINISH",
+     "THROUGHPUT",
+     "EPOCH",
+     "TIME PER EPOCH",
+     "LAST UPDATE"
+    ]
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\progress-desktop-light.png"
+  },
+  {
+   "route": "/runs",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 675,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Runs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Runs"
+    },
+    {
+     "tag": "h2",
+     "text": "No runs recorded yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 1,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Runs"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\runs-desktop-light.png"
+  },
+  {
+   "route": "/logs",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 4880,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Logs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Logs"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 4,
+   "logsSourceColumns": 4,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Logs"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\logs-desktop-light.png"
+  },
+  {
+   "route": "/compute",
+   "viewport": "desktop",
+   "theme": "light",
+   "chars": 1969,
+   "height": 982,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Compute"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Compute"
+    },
+    {
+     "tag": "h2",
+     "text": "megabeast"
+    },
+    {
+     "tag": "h2",
+     "text": "bigbeast"
+    },
+    {
+     "tag": "h2",
+     "text": "HISTORY \u00b7 the last hour \u00b7 no job events"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 2 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 3 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 4 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 5 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 bigbeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 bigbeast"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [
+    "GPU 0 \u00b7 megabeast",
+    "GPU 1 \u00b7 megabeast",
+    "GPU 2 \u00b7 megabeast",
+    "GPU 3 \u00b7 megabeast",
+    "GPU 4 \u00b7 megabeast",
+    "GPU 5 \u00b7 megabeast",
+    "GPU 0 \u00b7 bigbeast",
+    "GPU 1 \u00b7 bigbeast"
+   ],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 15,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Compute"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\compute-desktop-light.png"
+  },
+  {
+   "route": "/",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 410,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Overview"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Overview"
+    },
+    {
+     "tag": "h2",
+     "text": "RUNNING NOW"
+    },
+    {
+     "tag": "h2",
+     "text": "RECENT RUNS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "megabeast GPU telemetry is stale \u2014 refresh it. Refresh telemetry",
+    "outside": "Running nowNothing is running. Start a job from Controls \u2192Recent runsNo runs yet. Open Controls \u2192",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Overview"
+    },
+    ".nav-row": {
+     "ratio": 12.49,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\root-desktop-dark.png"
+  },
+  {
+   "route": "/annotation",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 1199,
+   "height": 954,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Annotation"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    },
+    {
+     "tag": "h3",
+     "text": "LIVE PROGRESS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 3,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 19,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Annotation"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\annotation-desktop-dark.png"
+  },
+  {
+   "route": "/crop-verification",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 1412,
+   "height": 980,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Crop Verification"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Crop Verification"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 2,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Crop Verification"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\crop-verification-desktop-dark.png"
+  },
+  {
+   "route": "/inference",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 1001,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Inference"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Inference"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 6,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 1,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Inference"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\inference-desktop-dark.png"
+  },
+  {
+   "route": "/controls",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 541,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Controls"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Controls"
+    },
+    {
+     "tag": "h3",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU"
+    },
+    {
+     "tag": "h3",
+     "text": "Gate"
+    },
+    {
+     "tag": "h3",
+     "text": "Danger zone"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent history"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 10,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 1,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Controls"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\controls-desktop-dark.png"
+  },
+  {
+   "route": "/classifier/results",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 3206,
+   "height": 3426,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Results"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Results"
+    },
+    {
+     "tag": "h2",
+     "text": "39 models ranked by AP"
+    },
+    {
+     "tag": "h3",
+     "text": "Average precision per model (higher is better)"
+    },
+    {
+     "tag": "h3",
+     "text": "Primary ranking"
+    },
+    {
+     "tag": "h3",
+     "text": "Tuned-head ablations"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 53,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 8,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 1,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Classifier Results"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-results-desktop-dark.png"
+  },
+  {
+   "route": "/classifier/analysis",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 2527,
+   "height": 999,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Analysis"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Analysis"
+    },
+    {
+     "tag": "h2",
+     "text": "efficientnet_b4"
+    },
+    {
+     "tag": "h3",
+     "text": "Precision vs recall"
+    },
+    {
+     "tag": "h3",
+     "text": "Confusion counts"
+    },
+    {
+     "tag": "h4",
+     "text": "POOLED OVER SEEDS"
+    },
+    {
+     "tag": "h4",
+     "text": "ELLENBROOK_INFERENCE_VERIFIED"
+    },
+    {
+     "tag": "h4",
+     "text": "RAWP23"
+    },
+    {
+     "tag": "h3",
+     "text": "Latency and throughput"
+    },
+    {
+     "tag": "h3",
+     "text": "Peak memory"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Classifier Analysis"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-analysis-desktop-dark.png"
+  },
+  {
+   "route": "/export",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 805,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Export"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Export"
+    },
+    {
+     "tag": "h2",
+     "text": "Preview"
+    },
+    {
+     "tag": "h3",
+     "text": "COLUMNS (7)"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent exports"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 1,
+   "exportDestinations": 1,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Export"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\export-desktop-dark.png"
+  },
+  {
+   "route": "/progress",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 3372,
+   "height": 1571,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Progress"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Progress"
+    },
+    {
+     "tag": "h2",
+     "text": "Running now"
+    },
+    {
+     "tag": "h3",
+     "text": "Excavator crop classifier comparison"
+    },
+    {
+     "tag": "h2",
+     "text": "All runs"
+    },
+    {
+     "tag": "h3",
+     "text": "Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 1,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Progress"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "finishedAttempt": {
+    "run": "classifier:excavator:excavator-20261213-gate-v1-muja-g1-baseline-r2",
+    "facts": [
+     "ELAPSED RUNTIME",
+     "ESTIMATED FINISH",
+     "THROUGHPUT",
+     "EPOCH",
+     "TIME PER EPOCH",
+     "LAST UPDATE"
+    ]
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\progress-desktop-dark.png"
+  },
+  {
+   "route": "/runs",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 675,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Runs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Runs"
+    },
+    {
+     "tag": "h2",
+     "text": "No runs recorded yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 1,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Runs"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\runs-desktop-dark.png"
+  },
+  {
+   "route": "/logs",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 4880,
+   "height": 945,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Logs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Logs"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 4,
+   "logsSourceColumns": 4,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Logs"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00ab\nAUTO-ANNOTATE\nOverview\nWORK\nAnnotat"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\logs-desktop-dark.png"
+  },
+  {
+   "route": "/compute",
+   "viewport": "desktop",
+   "theme": "dark",
+   "chars": 1969,
+   "height": 982,
+   "scrollWidth": 1905,
+   "clientWidth": 1905,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Compute"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Compute"
+    },
+    {
+     "tag": "h2",
+     "text": "megabeast"
+    },
+    {
+     "tag": "h2",
+     "text": "bigbeast"
+    },
+    {
+     "tag": "h2",
+     "text": "HISTORY \u00b7 the last hour \u00b7 no job events"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 2 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 3 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 4 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 5 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 bigbeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 bigbeast"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [
+    "GPU 0 \u00b7 megabeast",
+    "GPU 1 \u00b7 megabeast",
+    "GPU 2 \u00b7 megabeast",
+    "GPU 3 \u00b7 megabeast",
+    "GPU 4 \u00b7 megabeast",
+    "GPU 5 \u00b7 megabeast",
+    "GPU 0 \u00b7 bigbeast",
+    "GPU 1 \u00b7 bigbeast"
+   ],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 15,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Compute"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "WORK"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\compute-desktop-dark.png"
+  },
+  {
+   "route": "/",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 204,
+   "height": 900,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Overview"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Overview"
+    },
+    {
+     "tag": "h2",
+     "text": "RUNNING NOW"
+    },
+    {
+     "tag": "h2",
+     "text": "RECENT RUNS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "megabeast GPU telemetry is stale \u2014 refresh it. Refresh telemetry",
+    "outside": "Running nowNothing is running. Start a job from Controls \u2192Recent runsNo runs yet. Open Controls \u2192",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Overview"
+    },
+    ".nav-row": {
+     "ratio": 13.8,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nOverview\n\nmegabeast GPU telemetry i"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\root-narrow-light.png"
+  },
+  {
+   "route": "/annotation",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 993,
+   "height": 1219,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Annotation"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    },
+    {
+     "tag": "h3",
+     "text": "LIVE PROGRESS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 3,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 19,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Annotation"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nAnnotation\nRun annotation\nGold set\n"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\annotation-narrow-light.png"
+  },
+  {
+   "route": "/crop-verification",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 1206,
+   "height": 1180,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Crop Verification"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Crop Verification"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 2,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Crop Verification"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nCrop Verification\n\nCheck staged cro"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\crop-verification-narrow-light.png"
+  },
+  {
+   "route": "/inference",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 795,
+   "height": 1089,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Inference"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Inference"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 6,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 1,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Inference"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nInference\nCropFull image\nImage\n\nThe"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\inference-narrow-light.png"
+  },
+  {
+   "route": "/controls",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 335,
+   "height": 900,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Controls"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Controls"
+    },
+    {
+     "tag": "h3",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU"
+    },
+    {
+     "tag": "h3",
+     "text": "Gate"
+    },
+    {
+     "tag": "h3",
+     "text": "Danger zone"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent history"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 10,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 1,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Controls"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nControls\nAnnotation\nStart annotatio"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\controls-narrow-light.png"
+  },
+  {
+   "route": "/classifier/results",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 2797,
+   "height": 3448,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Results"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Results"
+    },
+    {
+     "tag": "h2",
+     "text": "39 models ranked by AP"
+    },
+    {
+     "tag": "h3",
+     "text": "Average precision per model (higher is better)"
+    },
+    {
+     "tag": "h3",
+     "text": "Primary ranking"
+    },
+    {
+     "tag": "h3",
+     "text": "Tuned-head ablations"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 53,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 8,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 1,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Classifier Results"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nClassifier Results\n39 models ranked"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-results-narrow-light.png"
+  },
+  {
+   "route": "/classifier/analysis",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 2321,
+   "height": 1214,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Analysis"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Analysis"
+    },
+    {
+     "tag": "h2",
+     "text": "efficientnet_b4"
+    },
+    {
+     "tag": "h3",
+     "text": "Precision vs recall"
+    },
+    {
+     "tag": "h3",
+     "text": "Confusion counts"
+    },
+    {
+     "tag": "h4",
+     "text": "POOLED OVER SEEDS"
+    },
+    {
+     "tag": "h4",
+     "text": "ELLENBROOK_INFERENCE_VERIFIED"
+    },
+    {
+     "tag": "h4",
+     "text": "RAWP23"
+    },
+    {
+     "tag": "h3",
+     "text": "Latency and throughput"
+    },
+    {
+     "tag": "h3",
+     "text": "Peak memory"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Classifier Analysis"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nClassifier results\n/\nefficientnet_b"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-analysis-narrow-light.png"
+  },
+  {
+   "route": "/export",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 599,
+   "height": 963,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Export"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Export"
+    },
+    {
+     "tag": "h2",
+     "text": "Preview"
+    },
+    {
+     "tag": "h3",
+     "text": "COLUMNS (7)"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent exports"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 1,
+   "exportDestinations": 1,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Export"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nExport\nSOURCE\nClassifier results\nAn"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\export-narrow-light.png"
+  },
+  {
+   "route": "/progress",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 3166,
+   "height": 1860,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Progress"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Progress"
+    },
+    {
+     "tag": "h2",
+     "text": "Running now"
+    },
+    {
+     "tag": "h3",
+     "text": "Excavator crop classifier comparison"
+    },
+    {
+     "tag": "h2",
+     "text": "All runs"
+    },
+    {
+     "tag": "h3",
+     "text": "Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 1,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Progress"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nProgress\nRunning now\nRUNNING\nExcava"
+    }
+   },
+   "finishedAttempt": {
+    "run": "classifier:excavator:excavator-20261213-gate-v1-muja-g1-baseline-r2",
+    "facts": [
+     "ELAPSED RUNTIME",
+     "ESTIMATED FINISH",
+     "THROUGHPUT",
+     "EPOCH",
+     "TIME PER EPOCH",
+     "LAST UPDATE"
+    ]
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\progress-narrow-light.png"
+  },
+  {
+   "route": "/runs",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 469,
+   "height": 900,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Runs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Runs"
+    },
+    {
+     "tag": "h2",
+     "text": "No runs recorded yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 1,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Runs"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nRuns\nDATE RANGE\nLast 24 hours\nLast "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\runs-narrow-light.png"
+  },
+  {
+   "route": "/logs",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 4674,
+   "height": 968,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Logs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Logs"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 4,
+   "logsSourceColumns": 4,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Logs"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nLogs\nLIVE\nPause\nSEARCH\nLEVEL\nAll le"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\logs-narrow-light.png"
+  },
+  {
+   "route": "/compute",
+   "viewport": "narrow",
+   "theme": "light",
+   "chars": 1735,
+   "height": 1874,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Compute"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Compute"
+    },
+    {
+     "tag": "h2",
+     "text": "megabeast"
+    },
+    {
+     "tag": "h2",
+     "text": "bigbeast"
+    },
+    {
+     "tag": "h2",
+     "text": "HISTORY \u00b7 the last hour \u00b7 no job events"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 2 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 3 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 4 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 5 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 bigbeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 bigbeast"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [
+    "GPU 0 \u00b7 megabeast",
+    "GPU 1 \u00b7 megabeast",
+    "GPU 2 \u00b7 megabeast",
+    "GPU 3 \u00b7 megabeast",
+    "GPU 4 \u00b7 megabeast",
+    "GPU 5 \u00b7 megabeast",
+    "GPU 0 \u00b7 bigbeast",
+    "GPU 1 \u00b7 bigbeast"
+   ],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 15,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "36px",
+     "text": "Compute"
+    },
+    ".nav-row": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 7.58,
+     "color": "rgb(71, 85, 105)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 17.85,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "12px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    },
+    "body": {
+     "ratio": 16.34,
+     "color": "rgb(15, 23, 42)",
+     "fontSize": "13px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\compute-narrow-light.png"
+  },
+  {
+   "route": "/",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 204,
+   "height": 900,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Overview"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Overview"
+    },
+    {
+     "tag": "h2",
+     "text": "RUNNING NOW"
+    },
+    {
+     "tag": "h2",
+     "text": "RECENT RUNS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "megabeast GPU telemetry is stale \u2014 refresh it. Refresh telemetry",
+    "outside": "Running nowNothing is running. Start a job from Controls \u2192Recent runsNo runs yet. Open Controls \u2192",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Overview"
+    },
+    ".nav-row": {
+     "ratio": 12.49,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nOverview\n\nmegabeast GPU telemetry i"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\root-narrow-dark.png"
+  },
+  {
+   "route": "/annotation",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 993,
+   "height": 1219,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Annotation"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    },
+    {
+     "tag": "h3",
+     "text": "LIVE PROGRESS"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 3,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 19,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Annotation"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nAnnotation\nRun annotation\nGold set\n"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\annotation-narrow-dark.png"
+  },
+  {
+   "route": "/crop-verification",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 1206,
+   "height": 1180,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Crop Verification"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Crop Verification"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 2,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Crop Verification"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nCrop Verification\n\nCheck staged cro"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\crop-verification-narrow-dark.png"
+  },
+  {
+   "route": "/inference",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 795,
+   "height": 1089,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Inference"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Inference"
+    },
+    {
+     "tag": "h2",
+     "text": "RESULT"
+    },
+    {
+     "tag": "h4",
+     "text": "No result yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 6,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 3,
+   "inferenceModelDisclosures": 1,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Inference"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nInference\nCropFull image\nImage\n\nThe"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\inference-narrow-dark.png"
+  },
+  {
+   "route": "/controls",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 335,
+   "height": 900,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Controls"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Controls"
+    },
+    {
+     "tag": "h3",
+     "text": "Annotation"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU"
+    },
+    {
+     "tag": "h3",
+     "text": "Gate"
+    },
+    {
+     "tag": "h3",
+     "text": "Danger zone"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent history"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 10,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 1,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Controls"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nControls\nAnnotation\nStart annotatio"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\controls-narrow-dark.png"
+  },
+  {
+   "route": "/classifier/results",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 2797,
+   "height": 3448,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Results"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Results"
+    },
+    {
+     "tag": "h2",
+     "text": "39 models ranked by AP"
+    },
+    {
+     "tag": "h3",
+     "text": "Average precision per model (higher is better)"
+    },
+    {
+     "tag": "h3",
+     "text": "Primary ranking"
+    },
+    {
+     "tag": "h3",
+     "text": "Tuned-head ablations"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 53,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 8,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 1,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Classifier Results"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nClassifier Results\n39 models ranked"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-results-narrow-dark.png"
+  },
+  {
+   "route": "/classifier/analysis",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 2321,
+   "height": 1214,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Classifier Analysis"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Classifier Analysis"
+    },
+    {
+     "tag": "h2",
+     "text": "efficientnet_b4"
+    },
+    {
+     "tag": "h3",
+     "text": "Precision vs recall"
+    },
+    {
+     "tag": "h3",
+     "text": "Confusion counts"
+    },
+    {
+     "tag": "h4",
+     "text": "POOLED OVER SEEDS"
+    },
+    {
+     "tag": "h4",
+     "text": "ELLENBROOK_INFERENCE_VERIFIED"
+    },
+    {
+     "tag": "h4",
+     "text": "RAWP23"
+    },
+    {
+     "tag": "h3",
+     "text": "Latency and throughput"
+    },
+    {
+     "tag": "h3",
+     "text": "Peak memory"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Classifier Analysis"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nClassifier results\n/\nefficientnet_b"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\classifier-analysis-narrow-dark.png"
+  },
+  {
+   "route": "/export",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 599,
+   "height": 963,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Export"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Export"
+    },
+    {
+     "tag": "h2",
+     "text": "Preview"
+    },
+    {
+     "tag": "h3",
+     "text": "COLUMNS (7)"
+    },
+    {
+     "tag": "h3",
+     "text": "Recent exports"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 2,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 1,
+   "exportDestinations": 1,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Export"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nExport\nSOURCE\nClassifier results\nAn"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\export-narrow-dark.png"
+  },
+  {
+   "route": "/progress",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 3166,
+   "height": 1860,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Progress"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Progress"
+    },
+    {
+     "tag": "h2",
+     "text": "Running now"
+    },
+    {
+     "tag": "h3",
+     "text": "Excavator crop classifier comparison"
+    },
+    {
+     "tag": "h2",
+     "text": "All runs"
+    },
+    {
+     "tag": "h3",
+     "text": "Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026"
+    },
+    {
+     "tag": "h3",
+     "text": ""
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 4,
+   "detailsOpen": 1,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 0,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Progress"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nProgress\nRunning now\nRUNNING\nExcava"
+    }
+   },
+   "finishedAttempt": {
+    "run": "classifier:excavator:excavator-20261213-gate-v1-muja-g1-baseline-r2",
+    "facts": [
+     "ELAPSED RUNTIME",
+     "ESTIMATED FINISH",
+     "THROUGHPUT",
+     "EPOCH",
+     "TIME PER EPOCH",
+     "LAST UPDATE"
+    ]
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\progress-narrow-dark.png"
+  },
+  {
+   "route": "/runs",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 469,
+   "height": 900,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Runs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Runs"
+    },
+    {
+     "tag": "h2",
+     "text": "No runs recorded yet"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 1,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Runs"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nRuns\nDATE RANGE\nLast 24 hours\nLast "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\runs-narrow-dark.png"
+  },
+  {
+   "route": "/logs",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 4674,
+   "height": 968,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Logs"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Logs"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 1,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 4,
+   "logsSourceColumns": 4,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Logs"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "bigbeast \u25cf unreachable"
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "bigbeast \u25cf unreachable\n\u00bb\nLogs\nLIVE\nPause\nSEARCH\nLEVEL\nAll le"
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\logs-narrow-dark.png"
+  },
+  {
+   "route": "/compute",
+   "viewport": "narrow",
+   "theme": "dark",
+   "chars": 1735,
+   "height": 1874,
+   "scrollWidth": 760,
+   "clientWidth": 760,
+   "overflow": false,
+   "banned": {
+    "null": 0,
+    "not_measured": false,
+    "NaN": false,
+    "undefined": false
+   },
+   "h1": [
+    "Compute"
+   ],
+   "headings": [
+    {
+     "tag": "h1",
+     "text": "Compute"
+    },
+    {
+     "tag": "h2",
+     "text": "megabeast"
+    },
+    {
+     "tag": "h2",
+     "text": "bigbeast"
+    },
+    {
+     "tag": "h2",
+     "text": "HISTORY \u00b7 the last hour \u00b7 no job events"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 2 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 3 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 4 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 5 \u00b7 megabeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 0 \u00b7 bigbeast"
+    },
+    {
+     "tag": "h3",
+     "text": "GPU 1 \u00b7 bigbeast"
+    }
+   ],
+   "questionHeadings": [],
+   "ledes": [],
+   "nav": {
+    "rows": [
+     "Overview",
+     "Annotation",
+     "Crop Verification",
+     "Inference",
+     "Controls",
+     "Experiments",
+     "Compare arms",
+     "Pipeline trace",
+     "Classifier Results",
+     "Export",
+     "Progress",
+     "Runs",
+     "Logs",
+     "Compute"
+    ],
+    "groups": [
+     "Work",
+     "Experiment",
+     "Results",
+     "Monitor",
+     "Compute"
+    ],
+    "duplicateRows": [],
+    "duplicateGroups": [],
+    "firstRow": "Overview"
+   },
+   "details": 0,
+   "detailsOpen": 0,
+   "logDetails": 0,
+   "logDetailsNotMultiline": 0,
+   "logDetailsWithoutDetail": 0,
+   "computeChartLabels": [
+    "GPU 0 \u00b7 megabeast",
+    "GPU 1 \u00b7 megabeast",
+    "GPU 2 \u00b7 megabeast",
+    "GPU 3 \u00b7 megabeast",
+    "GPU 4 \u00b7 megabeast",
+    "GPU 5 \u00b7 megabeast",
+    "GPU 0 \u00b7 bigbeast",
+    "GPU 1 \u00b7 bigbeast"
+   ],
+   "computeQuestionHeadings": 0,
+   "overview": {
+    "attention": "",
+    "outside": "",
+    "gpuOutsideAttention": null,
+    "computeWidget": false,
+    "metricRows": 0
+   },
+   "progressButtons": 15,
+   "logsSourceColumns": 0,
+   "controlsGroupIntros": 0,
+   "resultEmptyLines": 0,
+   "inferenceModelDisclosures": 0,
+   "exportWriteButtons": 0,
+   "exportDestinations": 0,
+   "classifierMetricSentences": 0,
+   "classifierMetricSentencesInHelp": 0,
+   "contrast": {
+    "h1": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "36px",
+     "text": "Compute"
+    },
+    ".nav-row": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "Overview"
+    },
+    ".nav-group": {
+     "ratio": 8.22,
+     "color": "rgb(163, 175, 190)",
+     "fontSize": "11px",
+     "text": "Work"
+    },
+    "#gpu-strip": {
+     "ratio": 16.44,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "12px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    },
+    "body": {
+     "ratio": 17.59,
+     "color": "rgb(240, 243, 247)",
+     "fontSize": "13px",
+     "text": "megabeast \u25cf reachable \u00b7 GPU1 free 20.0/20.0 GiB \u00b7 GPU5 free "
+    }
+   },
+   "screenshot": "reports\\figures\\dashboard-allpages-ux-audit\\final\\compute-narrow-dark.png"
+  }
+ ]
+}
