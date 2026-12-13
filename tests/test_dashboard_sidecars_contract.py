@@ -3,17 +3,26 @@
 The renderer maps the server views to SVG rectangles and DOM controls and
 formats nothing: every string it prints is built by dashboard/outcomes.py,
 dashboard/sidecars.py or dashboard/experiment_view.py and served by the
-allowlisted read endpoints. These assertions are scoped to the recorded-view
-section of experiment_run.js; the viewport gestures (zoom/pan/fit) are
-client-side view state and the rest of the page legitimately does its own
-chart geometry.
+allowlisted read endpoints. The run page's render is split into four modules
+registered by experiment_run.js, so the page-wide assertions read all five
+and the recorded-view assertions are scoped to the recorded-view section of
+experiment_run_viewer.js; the viewport gestures (zoom/pan/fit) are client-side
+view state and the rest of the page legitimately does its own chart geometry.
 """
 
 from dashboard import config
 
 STATIC = config.DASHBOARD_DIR / "static"
-JS = (STATIC / "js" / "pages" / "experiment_run.js").read_text(encoding="utf-8")
-CSS = (STATIC / "css" / "experiment.css").read_text(encoding="utf-8")
+RUN_MODULES = ("experiment_run.js", "experiment_run_header.js",
+               "experiment_run_viewer.js", "experiment_run_stages.js",
+               "experiment_run_log.js")
+JS = "\n".join((STATIC / "js" / "pages" / name).read_text(encoding="utf-8")
+               for name in RUN_MODULES)
+VIEWER_JS = (STATIC / "js" / "pages" /
+             "experiment_run_viewer.js").read_text(encoding="utf-8")
+# The run page's styles are split out of the shared experiment.css.
+CSS = "\n".join((STATIC / "css" / name).read_text(encoding="utf-8")
+               for name in ("experiment.css", "experiment-run.css"))
 SHELL_CSS = (STATIC / "css" / "shell.css").read_text(encoding="utf-8")
 SIDECARS_PY = (config.DASHBOARD_DIR / "sidecars.py").read_text(encoding="utf-8")
 OUTCOMES_PY = (config.DASHBOARD_DIR / "outcomes.py").read_text(encoding="utf-8")
@@ -21,8 +30,9 @@ VIEW_PY = (config.DASHBOARD_DIR / "experiment_view.py").read_text(encoding="utf-
 
 
 def recorded_section() -> str:
-    return JS.split("// --- Recorded view: tabs, toggles, summary and boxes", 1)[1].split(
-        "// --- Log ---", 1)[0]
+    return VIEWER_JS.split(
+        "// --- Recorded view: tabs, toggles, summary and boxes", 1)[1].split(
+        "// --- Keyboard map", 1)[0]
 
 
 def test_the_page_owns_only_the_experiment_read_endpoints():
@@ -40,7 +50,10 @@ def test_the_page_owns_only_the_experiment_read_endpoints():
 def test_the_renderer_prints_the_server_view():
     section = recorded_section()
     for marker in ("matchView.tabs", "tab.summary", "tab.toggles",
-                   "matchView.legend", "matchView.ground_truth",
+                   # The legend list is gone: each toggle prints its server
+                   # swatch style instead.
+                   "swatchHtml(master)", "swatchHtml(toggle)",
+                   "matchView.ground_truth",
                    "matchView.result", "matchView.missed", "entry.rect",
                    "entry.title", "entry.category", "entry.decision",
                    "view.canvas", "view.image.servable", "view.image.url",
