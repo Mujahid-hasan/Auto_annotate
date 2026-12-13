@@ -358,10 +358,10 @@ def test_freshness_is_a_stale_banner_for_old_data():
         {"done": 307, "last_write": "2026-11-17T18:56:21+00:00", "stalled": True},
         "2026-12-11T00:00:00+00:00")
     assert banner["state"] == "stale" and banner["badge"] == "STALE"
-    assert banner["headline"] == "STALE - Annotation run · last data 23 d ago"
+    assert banner["headline"] == "Annotation data is stale · last write 18 Nov 2026"
     assert banner["when"] == ("Last write 2026-11-18 00:56 UTC+6 "
                                "(2026-11-17 18:56 UTC)")
-    assert "annotation numbers below" in banner["detail"]
+    assert "numbers below" in banner["detail"]
     assert banner["run"]["label"] == "Annotation run"
     no_banned(banner)
 
@@ -371,6 +371,7 @@ def test_freshness_is_live_only_inside_the_stall_threshold():
         {"done": 2, "last_write": "2026-12-10T23:59:00+00:00", "stalled": False},
         "2026-12-11T00:00:00+00:00")
     assert banner["state"] == "live" and banner["badge"] == "LIVE"
+    assert banner["headline"] == "Annotation data is live · updated 1 min ago"
     # One second past the backend's own stall threshold is stale, not live.
     late = progress.freshness_view(
         {"done": 2, "last_write": "2026-12-10T23:49:00+00:00", "stalled": False},
@@ -381,6 +382,7 @@ def test_freshness_is_live_only_inside_the_stall_threshold():
 def test_freshness_is_unknown_without_a_timestamp():
     banner = progress.freshness_view({"done": 0})
     assert banner["state"] == "unknown" and banner["badge"] == "NO TIMESTAMP"
+    assert banner["headline"] == "Annotation data has no recorded timestamp"
     assert "cannot be called live" in banner["detail"]
 
 
@@ -433,18 +435,29 @@ def test_mib_text_never_prints_zero_gib_for_a_real_mib():
 # --- operational facts ------------------------------------------------------
 
 REQUESTED_FACTS = ["Elapsed runtime", "Estimated finish", "Throughput", "Epoch",
-                   "Last update", "GPUs in use", "VRAM used", "RAM used"]
+                   "Last update"]
+HARDWARE_FACTS = ["GPUs in use", "VRAM used", "RAM used"]
 
 
 def test_annotation_facts_cover_every_requested_fact_with_a_reason():
     facts = progress.annotation_facts(PROGRESS, {"state": "unavailable"})
     assert [fact["key"] for fact in facts] == REQUESTED_FACTS
     by_key = {fact["key"]: fact for fact in facts}
-    for key in ("Elapsed runtime", "Estimated finish", "Throughput", "RAM used"):
+    for key in ("Elapsed runtime", "Estimated finish", "Throughput"):
         assert by_key[key].get("reason") and "value" not in by_key[key], key
     assert "not epoch-based" in by_key["Epoch"]["reason"]
-    assert by_key["GPUs in use"]["reason"] == "No stored hardware sample recorded GPU rows."
     no_banned(facts)
+
+
+def test_annotation_facts_add_hardware_only_while_live():
+    live = progress.annotation_facts(PROGRESS, {"state": "unavailable"}, live=True)
+    assert [fact["key"] for fact in live] == REQUESTED_FACTS + HARDWARE_FACTS
+    by_key = {fact["key"]: fact for fact in live}
+    assert by_key["GPUs in use"]["reason"] == "No stored hardware sample recorded GPU rows."
+    # A finished / stalled attempt keeps its outcome facts and drops the
+    # hardware rows entirely (they are not printed as "not recorded").
+    finished = progress.annotation_facts(PROGRESS, {"state": "measured"})
+    assert not [fact for fact in finished if fact["key"] in HARDWARE_FACTS]
 
 
 def test_annotation_facts_print_values_when_measured():
@@ -466,13 +479,16 @@ def test_classifier_facts_use_epochs_seeds_and_real_times():
     assert by_key["Elapsed runtime"]["value"] == "6 min 03 s"
     assert by_key["Epoch"]["value"] == "8 of 8"
     assert by_key["Throughput"]["value"] == "3 seeds in 6 min 03 s (about 30 seeds/h)"
-    assert by_key["VRAM used"]["value"] == "880 MiB peak allocated (current model)"
     # Every recorded counter is already at its maximum, so there is no remaining
     # work to time - the reason is named instead of an invented ETA.
     assert by_key["Estimated finish"]["reason"] == (
         "No ETA - the recorded counters show no remaining work to time.")
-    assert "NVIDIA RTX A5000" in by_key["GPUs in use"]["reason"]
-    assert by_key["RAM used"]["reason"] == "The progress file records no RAM sample."
+    # A finished run shows outcome facts only: GPU / VRAM / RAM are absent.
+    assert not [key for key in by_key if key in HARDWARE_FACTS]
+    live = {fact["key"]: fact for fact in progress.classifier_facts(data, live=True)}
+    assert live["VRAM used"]["value"] == "880 MiB peak allocated (current model)"
+    assert "NVIDIA RTX A5000" in live["GPUs in use"]["reason"]
+    assert live["RAM used"]["reason"] == "The progress file records no RAM sample."
 
 
 # --- run selector -----------------------------------------------------------
@@ -501,12 +517,12 @@ def test_select_run_marks_exactly_one_and_falls_back_to_the_first():
 
 def test_concurrency_summary_counts_active_runs_and_real_overlaps():
     summary = progress.concurrency_summary(_entries())
-    assert summary["text"] == "2 runs are active at the same time"
+    assert summary["text"] == "3 runs · 2 running · 0 hidden"
     assert summary["active_count"] == 2
     assert summary["overlap_count"] == 1
     assert "one annotation job at a time" in summary["note"]
-    single = progress.concurrency_summary([_entries()[2]])
-    assert single["text"] == "No run is active now"
+    single = progress.concurrency_summary([_entries()[2]], hidden=4)
+    assert single["text"] == "1 run · 0 running · 4 hidden"
     assert single["overlap_count"] == 0
 
 
@@ -522,10 +538,11 @@ def test_runs_view_lists_the_annotation_and_classifier_runs():
     ids = [entry["id"] for entry in view["entries"]]
     assert ids == ["annotation", "classifier:excavator"]
     assert [entry["selected"] for entry in view["entries"]] == [True, False]
+    assert view["title"] == "All runs"
     assert view["entries"][0]["name"] == "Annotation run · last data 18 Nov 2026"
     assert view["entries"][1]["name"] == (
         "Classifier comparison run · excavator · 27 Nov 2026")
-    assert view["summary"]["text"] == "No run is active now"
+    assert view["summary"]["text"] == "2 runs · 0 running · 0 hidden"
     no_banned(view)
 
 
@@ -560,7 +577,7 @@ def test_runs_view_empty_state_teaches():
     view = progress.build_runs_view({}, now_ts=NOW)
     assert view["entries"] == []
     assert view["empty"]["title"] == "No run is recorded yet"
-    assert view["summary"]["text"] == "No run is active now"
+    assert view["summary"]["text"] == "0 runs · 0 running · 0 hidden"
 
 # --- live progress: state, bar, ETA, throughput, hero ------------------------
 
@@ -730,25 +747,27 @@ def test_classifier_entry_reads_gpu_vram_and_ram_from_its_own_hardware():
     assert entry["bar"]["percent"] == 50
 
 
-def test_live_now_lists_every_active_run_then_falls_back_to_the_newest():
+def test_live_now_lists_every_active_run_and_never_dresses_history_as_live():
     active = progress.live_now([
         {"id": "a", "active": True, "status": {"word": "Running", "tone": "live"},
          "task_text": "A", "data_ts": "2026-12-12T16:00:00Z"},
         {"id": "b", "active": True, "status": {"word": "Running", "tone": "live"},
          "task_text": "B", "data_ts": "2026-12-12T16:01:00Z"},
     ])
-    assert active["state"] == "active"
+    assert active["state"] == "active" and active["title"] == "Running now"
+    assert active["active"] == 2
     assert [card["entry_id"] for card in active["cards"]] == ["a", "b"]
-    assert active["headline"] == "2 runs are running now"
+    assert "headline" not in active
+    # A finished run is not "running now": the block says nothing is running
+    # and All runs still lists the history.
     last = progress.live_now([
         {"id": "old", "active": False, "status": {"word": "Complete", "tone": "ok"},
          "task_text": "Old", "data_ts": "2026-12-01T00:00:00Z"},
         {"id": "new", "active": False, "status": {"word": "Stalled", "tone": "warning"},
          "task_text": "New", "data_ts": "2026-12-12T00:00:00Z"},
     ])
-    assert last["state"] == "last"
-    assert [card["entry_id"] for card in last["cards"]] == ["new"]
-    assert last["headline"].startswith("No run is running now")
+    assert last["state"] == "empty" and last["cards"] == []
+    assert last["headline"] == "Nothing is running."
     empty = progress.live_now([])
     assert empty["state"] == "empty" and empty["cards"] == []
 

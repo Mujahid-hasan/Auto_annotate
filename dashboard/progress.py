@@ -247,7 +247,8 @@ def overall_chart(progress):
         caption += f" · {rate}"
     return {
         "id": "overall", "order": 1, "kind": "bar",
-        "question": "How far along is the run?",
+        # The bar itself answers the question; the heading names its subject.
+        "question": "Annotation progress",
         "caption": caption,
         "total_label": f"{fmt.fmt_count(done)} / {fmt.fmt_count(planned)} frames",
         "segments": shown,
@@ -718,8 +719,8 @@ def freshness_view(progress, now_ts=None, stall_seconds=None):
     ``stale`` when the backend already flagged the snapshot stalled or the last
     write is older than the stall threshold, ``live`` when it is inside it, and
     ``unknown`` when no timestamp was recorded - never "live" without proof.
-    The headline names the run it describes: a banner without a run is read as
-    the state of the whole page, including the live classifier block.
+    The headline is one line: what the data is and when it was last written.
+    The run it belongs to and the full reason stay in ``run`` / ``detail``.
     """
     progress = progress or {}
     threshold = config.STALL_SECONDS if stall_seconds is None else stall_seconds
@@ -728,24 +729,24 @@ def freshness_view(progress, now_ts=None, stall_seconds=None):
     age = fmt.fmt_age(last, now_ts)
     when = utc_label(last)
     label = annotation_run_label(progress)
+    date_text = run_date_text(last) if fmt.parse_ts(last) else None
     if last and (progress.get("stalled") is True
                  or (age_s is not None and age_s > threshold)):
         banner = {"state": "stale", "badge": "STALE",
-                  "headline": (f"STALE - {label} · last data "
-                               f"{age or 'at an unknown time'}"),
-                  "detail": ("Nothing has arrived since. The annotation numbers "
-                             "below are the last recorded values, not live progress.")}
+                  "headline": ("Annotation data is stale · last write "
+                               + (date_text or "at an unknown time")),
+                  "detail": ("Nothing has arrived since. The numbers below are "
+                             "the last recorded values, not live progress.")}
     elif last and age_s is not None and age_s <= threshold:
         banner = {"state": "live", "badge": "LIVE",
-                  "headline": f"Live - {label} · updated {age}",
-                  "detail": ("The log is advancing; the annotation numbers below "
-                             "update as frames arrive.")}
+                  "headline": f"Annotation data is live · updated {age}",
+                  "detail": ("The log is advancing; the numbers below update as "
+                             "frames arrive.")}
     else:
         banner = {"state": "unknown", "badge": "NO TIMESTAMP",
-                  "headline": (f"Freshness unknown - {label} · "
-                               "no timestamp was recorded"),
-                  "detail": ("The log records no last-write time, so these "
-                             "annotation numbers cannot be called live.")}
+                  "headline": "Annotation data has no recorded timestamp",
+                  "detail": ("The log records no last-write time, so these numbers "
+                             "cannot be called live.")}
     banner["run"] = {"label": label}
     local_when = local_label(last)
     if when:
@@ -897,8 +898,12 @@ def _gpu_fact_rows(hardware):
     ]
 
 
-def annotation_facts(progress, hardware=None, now_ts=None):
-    """The owner's fact list for the annotation run: value or explicit reason."""
+def annotation_facts(progress, hardware=None, now_ts=None, live=False):
+    """The owner's fact list for the annotation run: value or explicit reason.
+
+    Machine telemetry (GPU / VRAM / RAM) is a fact of a *live* attempt only; a
+    finished or stalled run keeps its outcome facts and drops the hardware rows.
+    """
     progress = progress or {}
     facts = []
     elapsed = _num(progress.get("elapsed_s"))
@@ -923,7 +928,8 @@ def annotation_facts(progress, hardware=None, now_ts=None):
     facts.append(_fact(
         "Last update", fmt.fmt_age(progress.get("last_write"), now_ts),
         reason="The annotation log records no timestamp."))
-    facts.extend(_gpu_fact_rows(hardware))
+    if live:
+        facts.extend(_gpu_fact_rows(hardware))
     return facts
 
 
@@ -934,14 +940,16 @@ def _span_seconds(start, end):
     return round((last - first).total_seconds(), 1)
 
 
-def classifier_facts(entry_progress, now_ts=None, hardware=None, elapsed=None):
+def classifier_facts(entry_progress, now_ts=None, hardware=None, elapsed=None,
+                     live=False):
     """The same fact list for one classifier comparison run.
 
     ``hardware`` is the run's own hardware summary (from its hardware.jsonl)
     when one was recorded; ``elapsed`` lets an active run report time since its
     start instead of only the recorded start-update span. With no progress file
     at all (an in-flight attempt before its first fetch) each missing fact says
-    exactly that instead of implying a file that recorded nothing.
+    exactly that instead of implying a file that recorded nothing. Machine
+    telemetry rows are kept for a ``live`` attempt only (O3).
     """
     data = entry_progress or {}
     unpublished = ("No progress file is published yet."
@@ -983,41 +991,42 @@ def classifier_facts(entry_progress, now_ts=None, hardware=None, elapsed=None):
     facts.append(_fact(
         "Last update", fmt.fmt_age(updated, now_ts),
         reason=unpublished or "The progress file records no update time."))
-    device = data.get("cuda_cudnn_versions")
-    device_text = None
-    if isinstance(device, dict):
-        name = device.get("gpu")
-        index = device.get("device_index")
-        if name:
-            device_text = (f"not recorded - the file names the device it ran "
-                           f"on: {name}" +
-                           (f" (device {index})" if index is not None else ""))
-    hardware = hardware or {}
-    gpu_value = None
-    if hardware.get("gpu_count"):
-        where = f"{hardware['gpu_host']} · " if hardware.get("gpu_host") else ""
-        gpu_value = (f"{where}{hardware.get('in_use', 0)} of "
-                     f"{hardware['gpu_count']} cards in use" +
-                     (f" · sampled {hardware['gpu_age']}"
-                      if hardware.get("gpu_age") else ""))
-    elif device_text:
+    if live:
+        device = data.get("cuda_cudnn_versions")
+        device_text = None
+        if isinstance(device, dict):
+            name = device.get("gpu")
+            index = device.get("device_index")
+            if name:
+                device_text = (f"not recorded - the file names the device it ran "
+                               f"on: {name}" +
+                               (f" (device {index})" if index is not None else ""))
+        hardware = hardware or {}
         gpu_value = None
-    facts.append(_fact("GPUs in use", gpu_value,
-                       reason=device_text or "not recorded"))
-    vram = hardware.get("vram_text")
-    if vram:
-        vram_text = (f"{hardware['gpu_host']} · {vram}" if hardware.get("gpu_host")
-                     else vram) + (f" · sampled {hardware['gpu_age']}"
-                                   if hardware.get("gpu_age") else "")
-    else:
-        peak = _mib_text(_num(metrics.get("peak_VRAM_alloc_MiB")))
-        vram_text = f"{peak} peak allocated (current model)" if peak else None
-    facts.append(_fact(
-        "VRAM used", vram_text,
-        reason=unpublished or "The progress file records no VRAM for the current model."))
-    facts.append(_fact(
-        "RAM used", hardware.get("ram_text"),
-        reason=unpublished or "The progress file records no RAM sample."))
+        if hardware.get("gpu_count"):
+            where = f"{hardware['gpu_host']} · " if hardware.get("gpu_host") else ""
+            gpu_value = (f"{where}{hardware.get('in_use', 0)} of "
+                         f"{hardware['gpu_count']} cards in use" +
+                         (f" · sampled {hardware['gpu_age']}"
+                          if hardware.get("gpu_age") else ""))
+        elif device_text:
+            gpu_value = None
+        facts.append(_fact("GPUs in use", gpu_value,
+                           reason=device_text or "not recorded"))
+        vram = hardware.get("vram_text")
+        if vram:
+            vram_text = (f"{hardware['gpu_host']} · {vram}" if hardware.get("gpu_host")
+                         else vram) + (f" · sampled {hardware['gpu_age']}"
+                                       if hardware.get("gpu_age") else "")
+        else:
+            peak = _mib_text(_num(metrics.get("peak_VRAM_alloc_MiB")))
+            vram_text = f"{peak} peak allocated (current model)" if peak else None
+        facts.append(_fact(
+            "VRAM used", vram_text,
+            reason=unpublished or "The progress file records no VRAM for the current model."))
+        facts.append(_fact(
+            "RAM used", hardware.get("ram_text"),
+            reason=unpublished or "The progress file records no RAM sample."))
     return facts
 
 
@@ -1327,14 +1336,6 @@ def _attempt_state(attempt, now_ts=None, stall_seconds=None):
 # another checkout. The selector lists what really exists, each entry with its
 # own state, bar, metrics and facts, and states the concurrency it can prove.
 
-STATUS_LEGEND = (
-    "Running: an attempt is in flight (sampler recorded, no release proof) or "
-    "its progress is fresh · Stalled: the last update is past the stall "
-    "threshold · Complete / Failed: the progress file's own status · Released: "
-    "the attempt ended without a progress file · Succeeded / Cancelled / "
-    "Stale: the audit-log run status")
-
-
 def _progress_block(done, planned, unit="frames"):
     done = _num(done)
     planned = _num(planned)
@@ -1359,6 +1360,7 @@ def annotation_run_entry(progress, hardware=None, now_ts=None, rows=None):
     """
     progress = progress or {}
     freshness = freshness_view(progress, now_ts)
+    live = freshness["state"] == "live"
     status = {"stale": {"word": "Stalled", "tone": "warning"},
               "live": {"word": "Running", "tone": "live"},
               "unknown": {"word": "Unknown", "tone": "neutral"}}[freshness["state"]]
@@ -1377,7 +1379,7 @@ def annotation_run_entry(progress, hardware=None, now_ts=None, rows=None):
                    "subject": source_label(subject) if subject else None},
         "attempt_label": "annotation log",
         "status": status,
-        "active": freshness["state"] == "live",
+        "active": live,
         "data_state": freshness["state"],
         "data_ts": progress.get("last_write"),
         "age_text": fmt.fmt_age(progress.get("last_write"), now_ts),
@@ -1399,11 +1401,11 @@ def annotation_run_entry(progress, hardware=None, now_ts=None, rows=None):
                      "ETA not computable - the annotation log records no per-frame timestamps"),
         "started_text": "Start not recorded",
         "duration_text": duration_text(
-            elapsed, active=freshness["state"] == "live", finished=False),
-        "facts": annotation_facts(progress, hardware, now_ts),
+            elapsed, active=live, finished=False),
+        "facts": annotation_facts(progress, hardware, now_ts, live=live),
         "facts_label": "Recorded for this run",
     }
-    if rows is not None:
+    if rows is not None and live:
         errors = error_chart(rows)
         if errors and not errors.get("placeholder"):
             entry["charts"] = [errors]
@@ -1580,7 +1582,8 @@ def classifier_run_entry(item, now_ts=None):
         "progress": epoch_block,
         "seeds_text": seeds_text,
         "metrics": metric_rows,
-        "facts": classifier_facts(data, now_ts, hardware=hardware, elapsed=elapsed),
+        "facts": classifier_facts(data, now_ts, hardware=hardware,
+                                  elapsed=elapsed, live=state["active"]),
         "facts_label": "Recorded for this run",
     }
 
@@ -1686,12 +1689,15 @@ def attempt_row(entry):
         "state": {"word": status.get("word"), "tone": status.get("tone")},
         "active": bool(entry.get("active")),
         "selected": bool(entry.get("selected")),
+        "href": "?run=" + runs.quote(entry.get("id") or ""),
         "started_text": entry.get("started_text") or "Start not recorded",
         "duration_text": entry.get("duration_text") or "Duration not recorded",
     }
     if entry.get("age_text"):
         row["age_text"] = entry["age_text"]
     if entry.get("state_short"):
+        # Evidence is a row tooltip, not a second line: the state chip is the
+        # visible answer and the row stays one line.
         row["evidence_text"] = entry["state_short"]
     if entry.get("counters_text"):
         row["counters_text"] = entry["counters_text"]
@@ -1852,8 +1858,8 @@ def select_run(entries, requested=None):
     return entries
 
 
-def concurrency_summary(entries):
-    """How many runs exist, how many are active, and what really overlaps."""
+def concurrency_summary(entries, hidden=0):
+    """How many runs exist, how many are active, and how many are not listed."""
     entries = entries or []
     active = [entry for entry in entries if entry.get("active")]
     windows = [entry for entry in entries
@@ -1863,12 +1869,9 @@ def concurrency_summary(entries):
         for second in windows[index + 1:]:
             if _windows_overlap(first["window"], second["window"]):
                 overlaps += 1
-    if len(active) > 1:
-        text = f"{len(active)} runs are active at the same time"
-    elif len(active) == 1:
-        text = "1 run is active now"
-    else:
-        text = "No run is active now"
+    count = len(entries)
+    text = (f"{count} run" + ("" if count == 1 else "s")
+            + f" · {len(active)} running · {hidden} hidden")
     note = ("The dashboard tracks one annotation job at a time (the runner "
             "lock and its progress log); there is no run queue. Classifier "
             "comparison runs are read from their own out-dirs (one progress "
@@ -1920,31 +1923,20 @@ def _hero_card(entry):
 
 
 def live_now(entries, now_ts=None):
-    """The Now-running block: every active run, else the newest recorded one.
+    """The Running now block: one card per active run, or one honest line.
 
     "Running now" is never inferred from a wall clock: it is the entries whose
-    state is active (in flight, or a fresh running file). When nothing is
-    active the newest recorded run is shown with its own status, so the page
-    still answers "what happened last" without pretending it is live.
+    state is active (in flight, or a fresh running file). A finished run is
+    history and stays in All runs; it is never dressed as live here.
     """
-    entries = entries or []
-    active = [entry for entry in entries if entry.get("active")]
-    if active:
-        return {"state": "active",
-                "headline": ("1 run is running now" if len(active) == 1
-                             else f"{len(active)} runs are running now"),
-                "question": "What is running right now, and how far along is it?",
-                "cards": [_hero_card(entry) for entry in active]}
-    dated = [entry for entry in entries if fmt.parse_ts(entry.get("data_ts"))]
-    latest = max(dated, key=lambda entry: fmt.parse_ts(entry["data_ts"])) if dated else None
-    if latest is not None:
-        return {"state": "last",
-                "headline": "No run is running now - the last recorded run is shown",
-                "question": "What ran last, and how far did it get?",
-                "cards": [_hero_card(latest)]}
-    return {"state": "empty", "headline": "No run is running now",
-            "question": "What is running right now, and how far along is it?",
-            "cards": []}
+    active = [entry for entry in entries or [] if entry.get("active")]
+    now = {"title": "Running now",
+           "state": "active" if active else "empty",
+           "active": len(active),
+           "cards": [_hero_card(entry) for entry in active]}
+    if not active:
+        now["headline"] = "Nothing is running."
+    return now
 
 
 RUN_ENTRY_CAP = 20
@@ -1985,12 +1977,11 @@ def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_sample
     now_view = live_now(entries, now_ts)
     entries, hidden_entries = _cap_entries(entries)
     entries = select_run(entries, requested)
+    hidden_total = hidden_entries + max(kept_total - len(kept), 0)
     view = {
-        "title": "Runs this dashboard can see",
-        "legend": STATUS_LEGEND,
-        "legend_title": "Status words",
+        "title": "All runs",
         "now": now_view,
-        "summary": concurrency_summary(entries),
+        "summary": concurrency_summary(entries, hidden_total),
         "entries": entries,
         "groups": build_run_groups(entries),
         "empty": (None if entries else {

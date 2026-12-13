@@ -190,13 +190,16 @@ def test_progress_runs_endpoint_lists_runs_and_selects_one():
     # The run selector: the annotation run always, classifier runs from their
     # own progress files, and the selection is server-side (?run=).
     data = client.get("/api/progress/runs").json()
-    assert data["title"] == "Runs this dashboard can see"
+    assert data["title"] == "All runs"
     assert [entry["id"] for entry in data["entries"]] == ["annotation"]
     assert data["entries"][0]["selected"] is True
-    assert [fact["key"] for fact in data["entries"][0]["facts"]] == [
-        "Elapsed runtime", "Estimated finish", "Throughput", "Epoch",
-        "Last update", "GPUs in use", "VRAM used", "RAM used"]
-    assert data["summary"]["text"] == "No run is active now"
+    keys = [fact["key"] for fact in data["entries"][0]["facts"]]
+    assert keys[:5] == ["Elapsed runtime", "Estimated finish", "Throughput",
+                        "Epoch", "Last update"]
+    # Machine telemetry rows exist only for a live attempt.
+    hardware = [key for key in keys if key in ("GPUs in use", "VRAM used", "RAM used")]
+    assert bool(hardware) == bool(data["entries"][0]["active"]), keys
+    assert data["summary"]["text"] == "1 run · 0 running · 0 hidden"
     assert "one annotation job at a time" in data["summary"]["note"]
     # The run list is grouped per experiment; the annotation log is one attempt.
     assert [group["id"] for group in data["groups"]] == ["annotation:log"]
