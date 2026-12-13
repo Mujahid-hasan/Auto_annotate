@@ -139,6 +139,7 @@ def _make_run(tmp_path, bench, *, frames, predictions, split="custom",
     from experiment.record import RunStore
 
     store = RunStore.create(tmp_path / "runs", run_id, {
+        "experiment_id": "exp-20261209-1",
         "arm": "A1",
         "config_sha256": "a" * 64,
         "git_sha": "b" * 40,

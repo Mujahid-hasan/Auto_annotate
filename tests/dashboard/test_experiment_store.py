@@ -41,6 +41,26 @@ def _run(root, run_id, *, started_at="2026-12-09T14:03:22Z", arm="A3",
     return run_dir
 
 
+def _record(root, experiment_id, **overrides):
+    """One fabricated registry record under ``root/_registry``."""
+    payload = {
+        "schema": 1,
+        "experiment_id": experiment_id,
+        "label": "Experiment 1",
+        "date": "2026-12-09",
+        "split": "pilot",
+        "created_at": "2026-12-09T14:03:22Z",
+        "created_by": "tests",
+        "host": "ws-01",
+        "legacy_runs": [],
+    }
+    payload.update(overrides)
+    path = root / "_registry" / f"{experiment_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return path
+
+
 def _summary(**overrides):
     payload = {
         "schema": 1,
@@ -443,6 +463,93 @@ def test_no_stats_file_yet_is_an_empty_read(tmp_path):
 
     assert experiment_store.read_stats_since(run_dir, 0) == []
     assert experiment_store.StatsTailer(run_dir).read() == []
+
+
+# --- Experiment records -----------------------------------------------------
+
+def test_schema_two_run_json_exposes_its_experiment_id(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    meta.update(schema=2, experiment_id="exp-20261209-1")
+    (run_dir / "run.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    assert experiment_store.read_run(run_dir).experiment_id == (
+        "exp-20261209-1")
+
+
+def test_schema_one_run_json_has_no_experiment_id(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+
+    assert experiment_store.read_run(run_dir).experiment_id is None
+
+
+def test_reading_a_run_never_rewrites_run_json(tmp_path):
+    run_dir = _run(tmp_path, "run-1")
+    meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    meta.update(schema=2, experiment_id="exp-20261209-1")
+    (run_dir / "run.json").write_text(json.dumps(meta), encoding="utf-8")
+    before = (run_dir / "run.json").read_bytes()
+
+    experiment_store.read_run(run_dir)
+    experiment_store.list_runs(tmp_path)
+
+    assert (run_dir / "run.json").read_bytes() == before
+
+
+def test_list_experiments_reads_records_oldest_first(tmp_path):
+    _record(tmp_path, "exp-20261211-1", label="Experiment 2",
+            date="2026-12-11")
+    _record(tmp_path, "exp-20261210-1", label="Experiment 1",
+            date="2026-12-10")
+    _record(tmp_path, "exp-20261211-2", label="Experiment 3",
+            date="2026-12-11")
+
+    records = experiment_store.list_experiments(tmp_path)
+
+    assert [record.experiment_id for record in records] == [
+        "exp-20261210-1", "exp-20261211-1", "exp-20261211-2"]
+    assert records[0].label == "Experiment 1"
+    assert records[0].split == "pilot"
+
+
+def test_list_experiments_skips_bad_files_with_a_problem_note(tmp_path):
+    _record(tmp_path, "exp-20261210-1")
+    _record(tmp_path, "exp-20261210-2", schema=9)
+    _record(tmp_path, "exp-20261210-3", date="not-a-date")
+    (tmp_path / "_registry" / "exp-20261210-4.json").write_text(
+        "{not json", encoding="utf-8")
+
+    records, problems = experiment_store.read_experiment_registry(tmp_path)
+
+    assert [record.experiment_id for record in records] == [
+        "exp-20261210-1"]
+    assert len(problems) == 3
+
+
+def test_duplicate_legacy_run_stays_with_the_lexicographically_first(
+        tmp_path):
+    _record(tmp_path, "exp-20261210-2", legacy_runs=["run-1", "run-2"])
+    _record(tmp_path, "exp-20261210-1", legacy_runs=["run-1"])
+
+    records = experiment_store.list_experiments(tmp_path)
+    by_id = {record.experiment_id: record for record in records}
+
+    assert by_id["exp-20261210-1"].legacy_runs == ("run-1",)
+    assert by_id["exp-20261210-2"].legacy_runs == ("run-2",)
+    assert "run-1" in by_id["exp-20261210-2"].problem
+
+
+def test_registry_directory_is_not_a_run(tmp_path):
+    _record(tmp_path, "exp-20261210-1")
+
+    assert experiment_store.list_runs(tmp_path) == []
+
+
+def test_missing_registry_is_empty(tmp_path):
+    records, problems = experiment_store.read_experiment_registry(
+        tmp_path / "missing")
+
+    assert records == [] and problems == []
 
 
 # --- Read-only contract -----------------------------------------------------

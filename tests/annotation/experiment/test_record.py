@@ -16,6 +16,7 @@ sys.path.insert(0, str(REPO / "scripts" / "annotation"))
 RUN_ID = "20261209T140322Z__A3__pilot__ab12cd"
 
 RUN_META = {
+    "experiment_id": "exp-20261209-1",
     "arm": "A3",
     "config_sha256": "a" * 64,
     "git_sha": "b" * 40,
@@ -110,8 +111,9 @@ def test_create_writes_a_schema_valid_run_json(tmp_path):
 
     run_path = store.run_dir / "run.json"
     payload = json.loads(run_path.read_text(encoding="utf-8"))
-    assert payload["schema"] == 1
+    assert payload["schema"] == 2
     assert payload["run_id"] == RUN_ID
+    assert payload["experiment_id"] == "exp-20261209-1"
     assert payload["arm"] == "A3"
     assert payload["split"] == "pilot"
     assert payload["frames"] == RUN_META["frames"]
@@ -120,6 +122,51 @@ def test_create_writes_a_schema_valid_run_json(tmp_path):
     assert run_path.read_text(encoding="utf-8") == (
         json.dumps(payload, sort_keys=True) + "\n")
     assert b"\r" not in run_path.read_bytes()
+
+
+def test_schema_one_run_json_stays_valid_and_unchanged(tmp_path):
+    """Legacy runs are never migrated: schema 1 keeps its 11 fields."""
+    from experiment.record import RunStore
+
+    legacy = {"schema": 1, "run_id": RUN_ID, **{
+        key: value for key, value in RUN_META.items()
+        if key != "experiment_id"}}
+    run_dir = tmp_path / "runs" / RUN_ID
+    run_dir.mkdir(parents=True)
+    raw = json.dumps(legacy, sort_keys=True) + "\n"
+    (run_dir / "run.json").write_text(raw, encoding="utf-8")
+
+    store = RunStore.open(run_dir)
+
+    assert store.run_dir == run_dir
+    assert (run_dir / "run.json").read_text(encoding="utf-8") == raw
+
+
+def test_schema_two_requires_an_experiment_id(tmp_path):
+    from experiment.record import RunStore
+
+    meta = dict(RUN_META)
+    del meta["experiment_id"]
+
+    with pytest.raises(ValueError, match="experiment_id"):
+        RunStore.create(tmp_path / "runs", RUN_ID, meta)
+
+
+def test_schema_two_rejects_a_malformed_experiment_id(tmp_path):
+    from experiment.record import RunStore
+
+    with pytest.raises(ValueError, match="experiment_id"):
+        RunStore.create(
+            tmp_path / "runs", RUN_ID,
+            {**RUN_META, "experiment_id": "experiment one"})
+    assert not (tmp_path / "runs" / RUN_ID).exists()
+
+
+def test_unsupported_schema_is_refused(tmp_path):
+    from experiment.record import validate_run_meta
+
+    with pytest.raises(ValueError, match="unsupported schema"):
+        validate_run_meta({"schema": 3, "run_id": RUN_ID})
 
 
 def test_create_initialises_the_append_only_streams(tmp_path):

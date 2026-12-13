@@ -23,18 +23,33 @@ byte-offset tailers (``JsonlTailer`` / ``StatsTailer``). Their seqs start
 differently - stats at 1 (the sampler owns seq 1 upward), events at 0 (the
 runner's first event is seq 0) - so an ``events?since=`` endpoint must
 default to ``-1``, never ``0``, or it silently drops the first event.
+
+Experiments: ``run.json`` schema 2 carries an ``experiment_id`` pointer
+(``RunInfo.experiment_id``; None for a schema-1 run) and the explicit
+records live in ``<out_root>/_registry``. ``read_experiment_registry`` reads
+them tolerantly - a bad file is skipped with a note - and
+``list_experiments`` returns the usable ones, oldest first. This module
+still never writes: no ``run.json`` is ever migrated or rewritten.
 """
 from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 RUN_FILE = "run.json"
 SUMMARY_FILE = "summary.json"
 STATS_FILE = "stats.jsonl"
+
+# The explicit experiment records live beside the run directories. The
+# underscore marks the directory as not a run: it holds no run.json.
+REGISTRY_DIR = "_registry"
+EXPERIMENT_FILE_SUFFIX = ".json"
+EXPERIMENT_SCHEMA_VERSION = 1
+EXPERIMENT_ID_PATTERN = re.compile(r"^exp-[0-9]{8}-[0-9]{1,3}$")
 
 # The lifecycle states a run directory can express (P1 chips minus the
 # controller-only "queued" and "dropped").
@@ -112,6 +127,8 @@ class RunInfo:
     eta_s: float | None
     stage: str | None
     exit_code: int | None
+    # Schema-2 pointer to an experiment record; None for a schema-1 run.
+    experiment_id: str | None = None
 
 
 def _last_line(path: Path) -> bytes | None:
@@ -244,6 +261,7 @@ def read_run(run_dir: Path | str) -> RunInfo | None:
         eta_s=eta_s,
         stage=stage,
         exit_code=exit_code,
+        experiment_id=_text(meta.get("experiment_id")) or None,
     )
 
 
@@ -270,6 +288,146 @@ def list_runs(out_root: Path | str) -> list[RunInfo]:
                              if child.is_dir())
             if info is not None]
     return sorted(runs, key=_sort_key, reverse=True)
+
+
+# --- Experiments ------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ExperimentRecord:
+    """One explicit experiment record (registry schema 1).
+
+    ``problem`` is a non-fatal note: a legacy run id that another record
+    already claims is dropped here (the lexicographically first record keeps
+    it), so consumers of ``legacy_runs`` never see one run twice.
+    """
+
+    experiment_id: str
+    label: str
+    date: str
+    split: str
+    created_at: str
+    created_by: str
+    host: str
+    legacy_runs: tuple[str, ...]
+    problem: str = ""
+
+
+def _experiment_text(payload: dict, field: str, *, allow_empty=False) -> str:
+    value = payload.get(field)
+    if not isinstance(value, str) or (not allow_empty and not value):
+        expected = "a string" if allow_empty else "non-empty text"
+        raise ValueError(f"{field}: expected {expected}, got {value!r}")
+    return value
+
+
+def _experiment_record(payload: dict, path: Path) -> ExperimentRecord:
+    """Validate one registry payload; a bad field is a ValueError."""
+    schema = payload.get("schema")
+    if isinstance(schema, bool) or schema != EXPERIMENT_SCHEMA_VERSION:
+        raise ValueError(
+            f"schema: expected {EXPERIMENT_SCHEMA_VERSION}, got {schema!r}")
+    experiment_id = _experiment_text(payload, "experiment_id")
+    if not EXPERIMENT_ID_PATTERN.fullmatch(experiment_id):
+        raise ValueError(f"experiment_id: invalid id {experiment_id!r}")
+    if path.stem != experiment_id:
+        raise ValueError(
+            f"experiment_id: {experiment_id!r} does not match the filename")
+    label = _experiment_text(payload, "label")
+    date = _experiment_text(payload, "date")
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date):
+        raise ValueError(f"date: expected YYYY-MM-DD, got {date!r}")
+    try:
+        datetime.strptime(date, "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError(f"date: invalid date {date!r}: {exc}") from exc
+    split = _experiment_text(payload, "split", allow_empty=True)
+    created_at = _experiment_text(payload, "created_at")
+    created_by = _experiment_text(payload, "created_by")
+    host = _experiment_text(payload, "host", allow_empty=True)
+    legacy = payload.get("legacy_runs")
+    if not isinstance(legacy, list):
+        raise ValueError(f"legacy_runs: expected a list, got {legacy!r}")
+    for index, run_id in enumerate(legacy):
+        if not isinstance(run_id, str) or not run_id:
+            raise ValueError(
+                f"legacy_runs[{index}]: expected non-empty text, "
+                f"got {run_id!r}")
+    return ExperimentRecord(
+        experiment_id=experiment_id, label=label, date=date, split=split,
+        created_at=created_at, created_by=created_by, host=host,
+        legacy_runs=tuple(legacy))
+
+
+def read_experiment(path: Path | str) -> ExperimentRecord | None:
+    """One registry record, or None when the file is missing or unusable."""
+    path = Path(path)
+    payload = _read_json_object(path)
+    if payload is None:
+        return None
+    try:
+        return _experiment_record(payload, path)
+    except ValueError:
+        return None
+
+
+def _experiment_number(experiment_id: str) -> int:
+    """The numeric id suffix, so exp-...-10 sorts after exp-...-9."""
+    try:
+        return int(experiment_id.rsplit("-", 1)[1])
+    except (IndexError, ValueError):
+        return 0
+
+
+def read_experiment_registry(
+        out_root: Path | str) -> tuple[list[ExperimentRecord], list[str]]:
+    """Every usable record under ``out_root`` plus the notes for skipped ones.
+
+    Tolerant by contract: a bad file is skipped with a note, never fatal. A
+    legacy run id claimed by two records stays with the lexicographically
+    first experiment id; the later record keeps its other ids and carries a
+    ``problem`` note.
+    """
+    directory = Path(out_root) / REGISTRY_DIR
+    if not directory.is_dir():
+        return [], []
+    records: list[ExperimentRecord] = []
+    problems: list[str] = []
+    for path in sorted(directory.glob("*" + EXPERIMENT_FILE_SUFFIX)):
+        payload = _read_json_object(path)
+        if payload is None:
+            problems.append(f"{path.name}: unreadable JSON object")
+            continue
+        try:
+            records.append(_experiment_record(payload, path))
+        except ValueError as exc:
+            problems.append(f"{path.name}: {exc}")
+
+    claimed: dict[str, str] = {}
+    unique: list[ExperimentRecord] = []
+    for record in sorted(records, key=lambda item: item.experiment_id):
+        kept: list[str] = []
+        notes: list[str] = []
+        for run_id in record.legacy_runs:
+            first = claimed.get(run_id)
+            if first is None:
+                claimed[run_id] = record.experiment_id
+                kept.append(run_id)
+            else:
+                notes.append(
+                    f"legacy run {run_id} already claimed by {first}")
+        if notes:
+            record = replace(
+                record, legacy_runs=tuple(kept), problem="; ".join(notes))
+        unique.append(record)
+    unique.sort(key=lambda record: (
+        record.date, _experiment_number(record.experiment_id),
+        record.experiment_id))
+    return unique, problems
+
+
+def list_experiments(out_root: Path | str) -> list[ExperimentRecord]:
+    """The experiment records under ``out_root``, oldest first (design 4.6)."""
+    return read_experiment_registry(out_root)[0]
 
 
 # --- JSONL tailing ----------------------------------------------------------

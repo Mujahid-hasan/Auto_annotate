@@ -44,9 +44,10 @@ from queue import Empty
 from typing import Callable, Mapping, Sequence
 
 from experiment.config import ArmConfig, StageConfig, validate_arm_config
+from experiment.experiments import resolve_experiment
 from experiment.record import (
-    RUN_ID_PATTERN, RUN_SCHEMA_VERSION, ProvenanceRecorder, RunExistsError,
-    RunStore)
+    RUN_ID_PATTERN, ProvenanceRecorder, RunExistsError, RunStore,
+    SUMMARY_SCHEMA_VERSION)
 from experiment.stages import Box, FrameContext, Stage
 from experiment.stats import SamplerThread, SystemClock, iso_z
 from lock_benchmark import DEFAULT_BASE as DEFAULT_GOLD_DIR
@@ -346,6 +347,18 @@ def format_plan(plan: Plan) -> list[str]:
     return lines
 
 
+def local_date(moment: datetime) -> str:
+    """The dashboard host's local date for a UTC moment (``YYYY-MM-DD``).
+
+    The owner reads the experiment pages on this host, so the experiment a
+    run joins is keyed by the local date - the same conversion the dashboard's
+    ``experiment_view.time_label`` applies to a run's ``started_at``.
+    """
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone().date().isoformat()
+
+
 def make_run_id(arm: str, split: str, *, wall: datetime | None = None,
                 suffix: str | None = None) -> str:
     """Plan format: 20261209T140322Z__A3__pilot__ab12cd."""
@@ -550,7 +563,10 @@ def run_arm(
         probe=None, background_sampler=False, size_probe=None, git_sha=None,
         lock_path=DEFAULT_LOCK, gold_dir=DEFAULT_GOLD_DIR,
         frame_index_path=DEFAULT_FRAME_INDEX,
-        manifest_path=DEFAULT_MANIFEST) -> RunResult | Plan:
+        manifest_path=DEFAULT_MANIFEST,
+        experiment: str | None = None, experiment_label: str | None = None,
+        new_experiment: bool = False, experiment_date: str | None = None,
+        allow_split_mix: bool = False) -> RunResult | Plan:
     """Plan one arm and either return the plan (dry run) or execute it.
 
     Dry runs create nothing and touch no registry or service: the caller
@@ -559,6 +575,13 @@ def run_arm(
     raises. Stats are sampled once per frame inline (deterministic with an
     injected clock and probe); ``background_sampler=True`` additionally
     runs the real ``SamplerThread`` at its 2 s cadence.
+
+    A real run also attaches to an explicit experiment record (design 4.4):
+    ``experiment`` names an existing id, ``experiment_label`` or
+    ``new_experiment`` creates one, and with none of them the newest record
+    for (local date, split) is used or created. ``experiment_date`` overrides
+    that local date for creation/auto-attach; ``allow_split_mix`` is the
+    explicit override for attaching to an experiment of another split.
     """
     plan = build_plan(
         arm_path=arm_path, split=split, frames_file=frames_file,
@@ -575,7 +598,17 @@ def run_arm(
         run_id = make_run_id(
             plan.config.arm, plan.split, wall=clock.wall())
 
+    # The experiment record is written before the run directory, so run.json
+    # can carry its id. A run that then fails to start leaves an empty
+    # experiment behind - harmless and visible (0 runs).
+    experiment_record = resolve_experiment(
+        out_root, date=experiment_date or local_date(clock.wall()),
+        split=plan.split, experiment_id=experiment, label=experiment_label,
+        new=new_experiment, allow_split_mix=allow_split_mix,
+        created_by="scripts/annotation/run_arm.py")
+
     store = RunStore.create(out_root, run_id, {
+        "experiment_id": experiment_record["experiment_id"],
         "arm": plan.config.arm,
         "config_sha256": plan.config_sha256,
         "git_sha": _git_sha() if git_sha is None else git_sha,
@@ -679,7 +712,7 @@ def run_arm(
                     f"stats sampler swallowed {sampler_errors} "
                     "probe error(s)")
         summary = {
-            "schema": RUN_SCHEMA_VERSION,
+            "schema": SUMMARY_SCHEMA_VERSION,
             "run_id": run_id,
             "frames_total": len(plan.frames),
             "frames_done": frames_done,
@@ -813,6 +846,22 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--out-root", default=str(DEFAULT_OUT_ROOT))
     parser.add_argument(
         "--run-id", help="run directory name (generated when omitted)")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--experiment", metavar="ID",
+        help="attach this run to an existing experiment record")
+    group.add_argument(
+        "--experiment-label", metavar="TEXT",
+        help="create an experiment with this label")
+    group.add_argument(
+        "--new-experiment", action="store_true",
+        help="create an experiment with the next automatic label")
+    parser.add_argument(
+        "--date", metavar="YYYY-MM-DD",
+        help="local date for the experiment (default: today on this host)")
+    parser.add_argument(
+        "--allow-split-mix", action="store_true",
+        help="attach to an experiment of another split anyway")
     parser.add_argument(
         "--dry-run", action="store_true",
         help="print the resolved stage DAG and frames; create nothing")
@@ -828,6 +877,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """Thin CLI: parse, plan (verifying the lock), then dry-run or execute."""
     args = _parse_args(argv)
+    if args.date and args.experiment:
+        print("run_arm: --date cannot be combined with --experiment",
+              file=sys.stderr)
+        return 2
     probe = None if args.dry_run else SystemProbe()
     if probe is not None:
         # NVML's init is reference-counted; release it at interpreter exit.
@@ -850,7 +903,12 @@ def main(argv: list[str] | None = None) -> int:
             background_sampler=True, lock_path=DEFAULT_LOCK,
             gold_dir=DEFAULT_GOLD_DIR,
             frame_index_path=DEFAULT_FRAME_INDEX,
-            manifest_path=DEFAULT_MANIFEST)
+            manifest_path=DEFAULT_MANIFEST,
+            experiment=args.experiment,
+            experiment_label=args.experiment_label,
+            new_experiment=args.new_experiment,
+            experiment_date=args.date,
+            allow_split_mix=args.allow_split_mix)
     except (RunExistsError, ValueError, RuntimeError, OSError) as exc:
         print(f"run_arm: {exc}", file=sys.stderr)
         return 2

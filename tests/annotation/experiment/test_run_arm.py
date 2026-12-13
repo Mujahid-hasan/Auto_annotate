@@ -524,7 +524,7 @@ def test_frame_index_with_non_utf8_encoding_names_the_file(
 # --- run.json metadata -----------------------------------------------------
 
 def test_run_json_has_the_required_metadata(tmp_path, bench):
-    from experiment.record import RUN_FIELDS
+    from experiment.record import RUN_FIELDS_V2
 
     arm = _write_arm(tmp_path)
     result = _run(
@@ -532,8 +532,9 @@ def test_run_json_has_the_required_metadata(tmp_path, bench):
 
     meta = json.loads(
         (result.run_dir / "run.json").read_text(encoding="utf-8"))
-    assert set(meta) == set(RUN_FIELDS)
-    assert meta["schema"] == 1
+    assert set(meta) == set(RUN_FIELDS_V2)
+    assert meta["schema"] == 2
+    assert meta["experiment_id"].startswith("exp-")
     assert meta["run_id"] == RUN_ID
     assert meta["arm"] == "A1"
     assert meta["config_sha256"] == hashlib.sha256(
@@ -547,6 +548,78 @@ def test_run_json_has_the_required_metadata(tmp_path, bench):
     assert meta["services"] == {"detector": "fake@1"}
     assert meta["started_at"] == "2026-12-09T14:03:22Z"
     assert meta["host"]
+
+
+# --- Experiment record attachment (design 4.4) ------------------------------
+
+def test_run_creates_and_points_at_an_experiment_record(tmp_path, bench):
+    from experiment.experiments import load_experiments
+
+    out_root = tmp_path / "runs"
+    result = _run(tmp_path, bench, out_root=out_root)
+
+    from run_arm import local_date
+
+    records = load_experiments(out_root)
+    assert len(records) == 1
+    assert records[0]["split"] == "pilot"
+    # FakeClock's WALL, in the host's local date (the same conversion).
+    assert records[0]["date"] == local_date(WALL)
+    assert records[0]["label"] == "Experiment 1"
+    meta = json.loads(
+        (result.run_dir / "run.json").read_text(encoding="utf-8"))
+    assert meta["experiment_id"] == records[0]["experiment_id"]
+
+
+def test_a_second_run_the_same_day_attaches_to_the_same_experiment(
+        tmp_path, bench):
+    from experiment.experiments import load_experiments
+
+    out_root = tmp_path / "runs"
+    first = _run(tmp_path, bench, out_root=out_root)
+    second = _run(
+        tmp_path, bench, out_root=out_root,
+        run_id="20261209T150000Z__A1__pilot__ffff01")
+
+    assert len(load_experiments(out_root)) == 1
+    first_meta = json.loads(
+        (first.run_dir / "run.json").read_text(encoding="utf-8"))
+    second_meta = json.loads(
+        (second.run_dir / "run.json").read_text(encoding="utf-8"))
+    assert first_meta["experiment_id"] == second_meta["experiment_id"]
+
+
+def test_explicit_experiment_refuses_a_split_mismatch_unless_allowed(
+        tmp_path, bench):
+    from experiment.experiments import create_experiment
+
+    out_root = tmp_path / "runs"
+    record = create_experiment(
+        out_root, date="2026-12-09", split="sealed", label="Sealed batch",
+        now=WALL)
+
+    with pytest.raises(ValueError, match="allow-split-mix"):
+        _run(tmp_path, bench, out_root=out_root,
+             experiment=record["experiment_id"])
+
+    result = _run(
+        tmp_path, bench, out_root=out_root,
+        experiment=record["experiment_id"], allow_split_mix=True)
+    meta = json.loads(
+        (result.run_dir / "run.json").read_text(encoding="utf-8"))
+    assert meta["experiment_id"] == record["experiment_id"]
+
+
+def test_date_override_creates_the_record_for_that_date(tmp_path, bench):
+    from experiment.experiments import load_experiments
+
+    out_root = tmp_path / "runs"
+    _run(tmp_path, bench, out_root=out_root, experiment_date="2026-12-01")
+
+    records = load_experiments(out_root)
+    assert [record["experiment_id"] for record in records] == [
+        "exp-20261201-1"]
+    assert records[0]["date"] == "2026-12-01"
 
 
 # --- Ordering, timing, sampler errors, registry, laziness, determinism ------

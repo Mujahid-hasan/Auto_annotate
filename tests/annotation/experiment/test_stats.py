@@ -23,6 +23,7 @@ WALL = datetime(2026, 12, 9, 14, 3, 22, tzinfo=timezone.utc)
 RUN_ID = "20261209T140322Z__A3__pilot__ab12cd"
 
 RUN_META = {
+    "experiment_id": "exp-20261209-1",
     "arm": "A3",
     "config_sha256": "a" * 64,
     "git_sha": "b" * 40,

@@ -30,18 +30,26 @@ from pathlib import Path
 
 # --- Schema constants (Section 6.1 of the plan) -----------------------------
 
-RUN_SCHEMA_VERSION = 1
+# Schema 2 adds ``experiment_id`` (the explicit experiment record pointer).
+# Schema 1 run.json files stay valid and are never rewritten: run.json is
+# immutable and hashed by results.json.
+RUN_SCHEMA_VERSION = 2
 
 # Run ids name one directory under out_root. The dashboard accepts the same
 # grammar when it takes a run id from a query string, so writer and reader
 # must agree on it.
 RUN_ID_PATTERN = re.compile(r"^[0-9A-Za-z_-]+$")
 
-# run.json: exact top-level fields, no others.
+# Experiment ids name one registry record: exp-YYYYMMDD-N.
+EXPERIMENT_ID_PATTERN = re.compile(r"^exp-[0-9]{8}-[0-9]{1,3}$")
+
+# run.json schema 1: exact top-level fields, no others.
 RUN_FIELDS = (
     "schema", "run_id", "arm", "config_sha256", "git_sha", "split", "frames",
     "benchmark_lock_sha256", "services", "started_at", "host",
 )
+# run.json schema 2: the same fields plus the experiment pointer.
+RUN_FIELDS_V2 = RUN_FIELDS + ("experiment_id",)
 
 # predictions.jsonl: one record per frame, in manifest order. The Box
 # serialization mapping is fixed: cls -> "class", xyxy -> "box_xyxy",
@@ -64,7 +72,9 @@ EVENT_FIELDS = ("seq", "ts", "level", "stage", "message")
 EVENT_LEVELS = ("debug", "info", "warning", "error")
 
 # summary.json: written once, atomically, when the run is over. exit_status
-# is the symbolic outcome ("ok" | "failed"), exit_code the process code.
+# is the symbolic outcome ("ok" | "failed"), exit_code the process code. It
+# has its own schema: the run.json bump to 2 changed no summary field.
+SUMMARY_SCHEMA_VERSION = 1
 SUMMARY_FIELDS = (
     "schema", "run_id", "frames_total", "frames_done", "gpu_s_total",
     "wall_s_total", "peak_vram_mb", "stage_ms", "per_class", "exit_status",
@@ -186,8 +196,20 @@ def _text_map(where: str, value: object) -> dict:
 # --- Artifact validators ----------------------------------------------------
 
 def validate_run_meta(payload: dict) -> dict:
-    """Validate the run.json payload written by ``RunStore.create``."""
-    _object("run.json", payload, RUN_FIELDS)
+    """Validate a run.json payload: schema 1 (legacy) or schema 2.
+
+    Schema 1 keeps exactly the original 11 fields. Schema 2 adds
+    ``experiment_id``, a non-empty pointer to a registry record. Any other
+    schema is refused: a reader must never guess what a newer file means.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError(f"run.json: expected an object, got {payload!r}")
+    schema = payload.get("schema")
+    if (isinstance(schema, bool) or not isinstance(schema, int)
+            or schema not in (1, 2)):
+        raise ValueError(
+            f"run.json.schema: unsupported schema {schema!r}; expected 1 or 2")
+    _object("run.json", payload, RUN_FIELDS if schema == 1 else RUN_FIELDS_V2)
     _integer("run.json.schema", payload["schema"], minimum=1)
     _text("run.json.run_id", payload["run_id"])
     _text("run.json.arm", payload["arm"])
@@ -199,6 +221,13 @@ def validate_run_meta(payload: dict) -> dict:
     _text_map("run.json.services", payload["services"])
     _text("run.json.started_at", payload["started_at"])
     _text("run.json.host", payload["host"])
+    if schema == 2:
+        experiment_id = _text(
+            "run.json.experiment_id", payload["experiment_id"])
+        if not EXPERIMENT_ID_PATTERN.fullmatch(experiment_id):
+            raise ValueError(
+                "run.json.experiment_id: expected to match "
+                f"{EXPERIMENT_ID_PATTERN.pattern!r}, got {experiment_id!r}")
     return payload
 
 
