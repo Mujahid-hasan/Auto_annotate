@@ -1,0 +1,316 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1980,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "now": {
+   "headline": "1 RUN IS RUNNING NOW",
+   "question": "What is running right now, and how far along is it?",
+   "cards": 1,
+   "active": 1,
+   "cardTexts": [
+    "RUNNING\nExcavator crop classifier comparison\n6 h ago\n\nProgress not published yet\n\nModel not recorded yet\nElapsed 5 h 51 min since the sampler started\nETA not computable - no recorded work counters yet\nProgress not published yet\n\nThe sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.\n\nClassifier comparison run \u00b7 excavator \u00b7 12 Dec 2026 \u00b7 Classifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "statuses": [
+    "RUNNING"
+   ],
+   "tasks": [
+    "Excavator crop classifier comparison"
+   ],
+   "metas": [
+    [
+     "Model not recorded yet",
+     "Elapsed 5 h 51 min since the sampler started",
+     "ETA not computable - no recorded work counters yet",
+     "Progress not published yet"
+    ]
+   ],
+   "bars": [
+    {
+     "indeterminate": "true",
+     "now": null,
+     "label": "Progress not published yet",
+     "fill": ""
+    }
+   ]
+  },
+  "runs": {
+   "choices": 15,
+   "pressed": [
+    "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "withBar": 5,
+   "summary": "Runs this dashboard can see \u00b7 1 run is active now",
+   "statuses": [
+    "Running",
+    "Stalled",
+    "Released",
+    "Released",
+    "Complete",
+    "Complete",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Complete"
+   ]
+  },
+  "facts": {
+   "title": "Run facts \u00b7 Classifier comparison run \u00b7 excavator \u00b7 12 Dec 2026",
+   "caption": "Classifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11 \u00b7 Running \u00b7 last data 6 h ago \u00b7 Started 12 Dec 2026",
+   "keys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "values": [
+    "5 h 51 min",
+    "No ETA - no recorded work counters yet.",
+    "No recorded work count to derive a rate.",
+    "No progress file is published yet.",
+    "not recorded",
+    "No progress file is published yet.",
+    "No progress file is published yet."
+   ],
+   "missing": 6,
+   "bar": {
+    "indeterminate": "true",
+    "now": null,
+    "label": "Progress not published yet",
+    "fill": ""
+   },
+   "meta": [
+    "Model not recorded yet",
+    "Elapsed 5 h 51 min since the sampler started",
+    "ETA not computable - no recorded work counters yet",
+    "Progress not published yet"
+   ],
+   "detail": "The sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts."
+  },
+  "banner": {
+   "state": "stale",
+   "text": "STALE\n\nSTALE - last data 25 d ago\n\nLast write 2026-11-17 18:56 UTC\n\nNothing has arrived since. Every number, chart and fact below is the last recorded value, not live progress."
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".now-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "17px",
+    "text": "Excavator crop classifier comparison"
+   },
+   ".now-meta span": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Model not recorded yet"
+   },
+   ".live-bar-text": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Progress not published yet"
+   },
+   ".progress-fact .v": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "5 h 51 min"
+   },
+   ".run-choice-meta": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   }
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-live-progress\\before-audit\\before-audit-progress-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3447,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "now": {
+   "headline": "1 RUN IS RUNNING NOW",
+   "question": "What is running right now, and how far along is it?",
+   "cards": 1,
+   "active": 1,
+   "cardTexts": [
+    "RUNNING\nExcavator crop classifier comparison\n6 h ago\n\nProgress not published yet\n\nModel not recorded yet\nElapsed 5 h 51 min since the sampler started\nETA not computable - no recorded work counters yet\nProgress not published yet\n\nThe sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.\n\nClassifier comparison run \u00b7 excavator \u00b7 12 Dec 2026 \u00b7 Classifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "statuses": [
+    "RUNNING"
+   ],
+   "tasks": [
+    "Excavator crop classifier comparison"
+   ],
+   "metas": [
+    [
+     "Model not recorded yet",
+     "Elapsed 5 h 51 min since the sampler started",
+     "ETA not computable - no recorded work counters yet",
+     "Progress not published yet"
+    ]
+   ],
+   "bars": [
+    {
+     "indeterminate": "true",
+     "now": null,
+     "label": "Progress not published yet",
+     "fill": ""
+    }
+   ]
+  },
+  "runs": {
+   "choices": 15,
+   "pressed": [
+    "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "withBar": 5,
+   "summary": "Runs this dashboard can see \u00b7 1 run is active now",
+   "statuses": [
+    "Running",
+    "Stalled",
+    "Released",
+    "Released",
+    "Complete",
+    "Complete",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Complete"
+   ]
+  },
+  "facts": {
+   "title": "Run facts \u00b7 Classifier comparison run \u00b7 excavator \u00b7 12 Dec 2026",
+   "caption": "Classifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11 \u00b7 Running \u00b7 last data 6 h ago \u00b7 Started 12 Dec 2026",
+   "keys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "values": [
+    "5 h 51 min",
+    "No ETA - no recorded work counters yet.",
+    "No recorded work count to derive a rate.",
+    "No progress file is published yet.",
+    "not recorded",
+    "No progress file is published yet.",
+    "No progress file is published yet."
+   ],
+   "missing": 6,
+   "bar": {
+    "indeterminate": "true",
+    "now": null,
+    "label": "Progress not published yet",
+    "fill": ""
+   },
+   "meta": [
+    "Model not recorded yet",
+    "Elapsed 5 h 51 min since the sampler started",
+    "ETA not computable - no recorded work counters yet",
+    "Progress not published yet"
+   ],
+   "detail": "The sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts."
+  },
+  "banner": {
+   "state": "stale",
+   "text": "STALE\n\nSTALE - last data 25 d ago\n\nLast write 2026-11-17 18:56 UTC\n\nNothing has arrived since. Every number, chart and fact below is the last recorded value, not live progress."
+  },
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".now-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "17px",
+    "text": "Excavator crop classifier comparison"
+   },
+   ".now-meta span": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Model not recorded yet"
+   },
+   ".live-bar-text": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Progress not published yet"
+   },
+   ".progress-fact .v": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "5 h 51 min"
+   },
+   ".run-choice-meta": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": ""
+   }
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-live-progress\\before-audit\\before-audit-progress-narrow.png"
+ }
+]
