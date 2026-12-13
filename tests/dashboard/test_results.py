@@ -429,12 +429,14 @@ def test_recent_exports_are_newest_first_labelled_and_capped():
 
 
 def test_export_page_offers_defaults_and_teaches_an_empty_history():
-    view = results.export_page([], [], root="C:/exports", now=NOW)
+    view = results.export_page([], [], now=NOW)
     assert view["defaults"]["source"] == "logs"
     assert view["defaults"]["format"] == "json"
     assert view["recent"] == []
-    assert view["recent_empty"]["what"]
-    assert view["destination_root"] == "C:/exports"
+    assert view["recent_empty"] == "No export has been recorded yet."
+    # One line about the write path, and no second destination.
+    assert view["notes"] == ["Nothing is written until you confirm the preview."]
+    assert "destination_root" not in view
     assert_clean(view)
 
 
@@ -450,6 +452,7 @@ def test_export_preview_view_states_rows_columns_size_and_destination():
     assert view["headline"] == "200 rows · 2 columns · 40.7 KB"
     assert view["destination"].endswith("logs-abc.json")
     assert view["columns"]["count"] == 2
+    assert view["columns"]["label"] == "(2)"
     assert {"key": "Format", "value": "JSON"} in view["facts"]
     assert {"key": "Filter", "value": "Severity = Error"} in view["facts"]
     assert view["hash"] == "a" * 64

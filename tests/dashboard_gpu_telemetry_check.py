@@ -67,9 +67,9 @@ def new_page(browser, width, height):
 
 def settle(page):
     """Wait for the shell nav, the strip and the Compute panel to render."""
-    page.wait_for_selector(".rail .nav-row", timeout=30000)
-    page.wait_for_selector("#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty",
-                           timeout=30000)
+    # The rail starts collapsed below 900 px, so the rows are attached but hidden.
+    page.wait_for_selector(".rail .nav-row", state="attached", timeout=30000)
+    page.wait_for_selector("#gpu-strip", state="attached", timeout=30000)
     page.wait_for_function(
         "() => { const el = document.getElementById('compute-panel');"
         " if (!el) return false;"
