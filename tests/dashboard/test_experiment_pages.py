@@ -60,7 +60,7 @@ def test_experiment_pages_are_in_the_navigation():
     """The experiment views are reachable from the rail, without internal names."""
     routes = pytest.importorskip("dashboard.routes")
     nav = {page["route"]: page for page in routes.NAV_PAGES}
-    assert nav["/experiment"]["title"] == "Experiment runs"
+    assert nav["/experiment"]["title"] == "Experiments"
     assert nav["/experiment/compare"]["title"] == "Compare arms"
     assert nav["/experiment"]["group"] == nav["/experiment/compare"]["group"]
     # The run detail needs a run id: routed, but reached by clicking a run.

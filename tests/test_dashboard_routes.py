@@ -49,7 +49,12 @@ def test_nav_payload_is_the_manifest_in_order():
     nav = TestClient(app).get("/api/nav").json()
     assert nav["groups"] == routes.groups()
     assert nav["pages"] == [{"route": p["route"], "title": p["title"],
-                             "group": p["group"]} for p in routes.NAV_PAGES]
+                             "group": p["group"], "nav": p.get("nav", True)}
+                            for p in routes.PAGES]
+    # The rail lists only the pages that opt in; the head title resolves every
+    # route, detail pages included.
+    assert [p["route"] for p in nav["pages"] if p["nav"]] == [
+        p["route"] for p in routes.NAV_PAGES]
     # A group is one contiguous block: its pages never interleave with another.
     seen = []
     for page in nav["pages"]:

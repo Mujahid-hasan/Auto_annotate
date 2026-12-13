@@ -13,7 +13,6 @@ code, pre, .num, .val { font-variant-numeric: tabular-nums; }
   grid-template-rows: auto auto minmax(0, 1fr); min-height: 100vh; }
 .shell-top { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px;
   border-bottom: 2px solid var(--edge); background: var(--surface); padding: 6px 14px; }
-.shell-top-label { color: var(--dim); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
 .collapse-top { padding: 2px 10px; min-width: 34px; }
 .theme-icon { margin-left: auto; min-width: 38px; font-size: 17px; line-height: 1; }
 /* Collapsed: one full-width column. A 0px first column combined with the
@@ -46,8 +45,8 @@ code, pre, .num, .val { font-variant-numeric: tabular-nums; }
   gap: 20px; border-bottom: 2px solid var(--text); padding-bottom: 14px; margin-bottom: 20px; }
 #page { grid-column: 1; grid-row: 2; min-width: 0; }
 
-/* Global GPU strip: one compact line per connected host, on every page.
-   The detail lives on the Compute page; this must never grow into a panel. */
+/* Global GPU strip: one compact line per connected host. The detail lives on
+   the Compute page; this must never grow into a panel. */
 .gpu-strip { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center;
   gap: 16px; min-width: 0; padding: 4px 14px; border-bottom: 1px solid var(--edge);
   background: var(--surface); font-size: 12px; }
@@ -62,8 +61,18 @@ code, pre, .num, .val { font-variant-numeric: tabular-nums; }
   text-decoration: none; }
 .gpu-strip-link:hover { text-decoration: underline; }
 .gpu-strip-empty { color: var(--dim); line-height: 17px; }
+/* Alert mode (any page except Compute, no run live): only unreachable hosts
+   stay, as one attention line. shell.js sets data-mode from the route and the
+   SSE snapshot; the full strip returns on Compute or while a run is live. */
+.gpu-strip[data-mode="alert"] .gpu-strip-host:has(.gpu-strip-dot[data-state="reachable"]) {
+  display: none; }
+.gpu-strip[data-mode="alert"] .gpu-strip-link,
+.gpu-strip[data-mode="alert"] .gpu-strip-detail,
+.gpu-strip[data-mode="alert"] .gpu-strip-empty { display: none; }
+.gpu-strip[data-mode="alert"]:not(:has(.gpu-strip-dot[data-state="unreachable"])) {
+  display: none; }
+.gpu-strip[data-mode="alert"] { border-bottom-color: var(--amber); }
 .head-title { min-width: 0; }
-.eyebrow { color: var(--dim); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; }
 h1 { font-size: 36px; line-height: 1.05; letter-spacing: -.03em; margin: 4px 0 6px; }
 
 /* Shared small action button (Compute host controls, Overview job controls). */

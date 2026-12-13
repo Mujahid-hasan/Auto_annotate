@@ -29,7 +29,7 @@ PAGES = (
     {"route": "/inference", "title": "Single-image Inference",
      "group": "Workflows", "page": "inference",
      "page_file": "inference.html"},
-    {"route": "/experiment", "title": "Experiment runs",
+    {"route": "/experiment", "title": "Experiments",
      "group": "Experiment", "page": "experiment",
      "page_file": "experiment.html", "page_dir": "experiment_pages"},
     {"route": "/experiment/compare", "title": "Compare arms",
@@ -101,9 +101,14 @@ def groups():
 
 
 def nav_payload():
-    """The shell's navigation: groups in manifest order, pages in manifest order."""
+    """Every manifest page with its ``nav`` flag, groups in manifest order.
+
+    The rail filters on the flag; the head title does not, so a detail page
+    (``nav=False``) still reads its manifest title instead of its page key.
+    """
     return {
         "groups": groups(),
-        "pages": [{"route": p["route"], "title": p["title"], "group": p["group"]}
-                  for p in NAV_PAGES],
+        "pages": [{"route": p["route"], "title": p["title"],
+                   "group": p["group"], "nav": p.get("nav", True)}
+                  for p in PAGES],
     }

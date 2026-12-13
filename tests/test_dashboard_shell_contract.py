@@ -121,6 +121,45 @@ def test_strip_is_in_the_shell_and_the_widget_is_not():
     assert ".compute-host {" in CSS and ".vram-bar {" in CSS
 
 
+def test_shell_head_is_the_manifest_title_without_slogan_copy():
+    # Owner rule: every visible string states a fact, a number or an action.
+    # One brand (the rail) and one heading: no eyebrow, no second brand layer.
+    head = JS.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
+    assert "FOUR WORKFLOWS" not in JS and "OPERATOR CONSOLE" not in JS
+    assert "eyebrow" not in JS and "eyebrow" not in CSS
+    assert "shell-top-label" not in JS and "shell-top-label" not in CSS
+    assert head.count("<h1>") == 1
+    assert "titleFor(currentRoute())" in head
+
+
+def test_detail_page_head_uses_the_manifest_title_even_when_not_in_the_rail():
+    # /experiment/run is nav=False: the rail filters it out, the h1 still reads
+    # its manifest title instead of the internal page key.
+    payload = routes.nav_payload()
+    by_route = {page["route"]: page for page in payload["pages"]}
+    assert len(payload["pages"]) == len(routes.PAGES)
+    assert by_route["/experiment/run"]["title"] == "Run detail"
+    assert by_route["/experiment/run"]["nav"] is False
+    assert "p.nav !== false" in JS
+
+
+def test_experiment_nav_item_is_named_experiments():
+    titles = {page["route"]: page["title"] for page in routes.PAGES}
+    assert titles["/experiment"] == "Experiments"
+    assert "Experiment runs" not in titles.values()
+
+
+def test_gpu_strip_is_capacity_context_outside_compute():
+    # Full strip on Compute; elsewhere an unreachable-host alert only, and the
+    # full strip again while a run is live (the SSE snapshot says so).
+    assert 'currentRoute() === "/compute"' in JS
+    assert "strip.dataset.mode" in JS
+    assert "isRunLive" in JS and '"held"' in JS and "last_write" in JS
+    alert = CSS.split('.gpu-strip[data-mode="alert"]', 1)[1]
+    assert ':has(.gpu-strip-dot[data-state="reachable"])' in alert
+    assert ':has(.gpu-strip-dot[data-state="unreachable"])' in alert
+
+
 def test_strip_renders_only_server_formatted_values():
     # Formatting (GiB, omissions, temperature) is dashboard/gpu_strip.py; the
     # renderer must never reintroduce a null fallback or a MiB label.

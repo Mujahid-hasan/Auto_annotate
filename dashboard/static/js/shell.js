@@ -67,7 +67,9 @@
   function navHtml(route) {
     let html = "";
     for (const group of NAV.groups) {
-      const pages = NAV.pages.filter((p) => p.group === group);
+      // Detail pages ride the payload for their titles; only opt-in pages
+      // are listed in the rail.
+      const pages = NAV.pages.filter((p) => p.group === group && p.nav !== false);
       if (!pages.length) continue;
       html += `<div class="nav-group">${escapeHtml(group)}</div>`;
       for (const page of pages) {
@@ -101,18 +103,17 @@
       `<button id="collapse-top" class="collapse-top" type="button" ` +
       `aria-expanded="${collapsed ? "false" : "true"}" aria-label="Collapse or expand navigation">` +
       `${collapsed ? "»" : "«"}</button>` +
-      `<span class="shell-top-label">OPERATOR CONSOLE</span>` +
       `<button id="theme-toggle" class="theme-icon" type="button" ` +
       `aria-label="Toggle light or dark theme">${themeGlyph()}</button></div>` +
       `<section id="gpu-strip" class="gpu-strip" aria-label="GPU status"></section>` +
       `<aside class="rail"><div class="brand">AUTO-ANNOTATE</div>` +
       `<nav id="nav" aria-label="Pages"></nav></aside>` +
       `<div class="canvas"><header class="page-head"><div class="head-title">` +
-      `<div class="eyebrow">FOUR WORKFLOWS · ONE DECISION</div>` +
       `<h1>${escapeHtml(titleFor(currentRoute()) || page)}</h1></div></header>` +
       `<main id="page"></main></div>`;
     const panels = document.getElementById("page-panels");
     if (panels) document.getElementById("page").appendChild(panels);
+    setStripMode();
 
     document.getElementById("collapse-top").addEventListener("click", (event) => {
       const next = !root.classList.contains("is-collapsed");
@@ -130,7 +131,28 @@
   }
 
   function renderStatus(s) {
+    runLive = isRunLive(s);
+    setStripMode();
     if (window.Operator) window.Operator.onUpdate(s, sseState);
+  }
+
+  // The GPU strip is capacity context: the full line belongs to Compute. On
+  // every other page it is an unreachable-host alert only (shell.css hides
+  // the rest), or the full line again while a run is live. "Live" uses the
+  // same evidence as dashboard.state.active_job: a held runner lock or a
+  // fresh, unstalled progress write.
+  let runLive = false;
+  function isRunLive(s) {
+    if (!s) return false;
+    if (String((s.lock || {}).state) === "held") return true;
+    const p = s.progress || {};
+    return Boolean(p.last_write) && p.stalled === false;
+  }
+  function setStripMode() {
+    const strip = document.getElementById("gpu-strip");
+    if (!strip) return;
+    strip.dataset.mode =
+      (currentRoute() === "/compute" || runLive) ? "full" : "alert";
   }
 
   function boot() {
