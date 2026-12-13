@@ -551,15 +551,18 @@ def _rect(box, source_size, canvas_size) -> dict | None:
 
 
 def _toggle(value: str, label: str, count: int, attr: str,
-            *, disabled: bool = False) -> dict:
+            *, disabled: bool = False, style: str = "") -> dict:
+    """One layer toggle. ``style`` is its swatch (the legend merged into the
+    toggle): the outcome style by default, its own name."""
     return {"value": value, "label": label, "count": count, "attr": attr,
-            "checked": True, "disabled": disabled}
+            "checked": True, "disabled": disabled, "style": style or value}
 
 
 def _master(value: str, label: str, count: int, checked: bool) -> dict:
     """A whole-layer switch (ground truth / experiment output) for one tab."""
     return {"value": value, "label": label, "count": count,
-            "checked": checked, "master": True}
+            "checked": checked, "master": True,
+            "style": "gold" if value == "ground_truth" else "output"}
 
 
 def match_stats(counts: dict, *, gold_available: bool = True) -> dict:

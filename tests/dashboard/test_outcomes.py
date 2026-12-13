@@ -466,6 +466,23 @@ def test_every_outcome_has_its_own_style():
     assert set(styles) <= legend
 
 
+def test_every_toggle_carries_its_swatch():
+    """The legend is merged into the toggles: each one names its style."""
+    view = outcomes.build_match_view(
+        run_id="r", frame="f.jpg", predictions=[entry([0, 0, 10, 10])],
+        verify_rows=[verify([0, 0, 10, 10])],
+        gold=_gold_read([("person", [0, 0, 10, 10])]),
+        source_size=(10, 10), canvas_size=(10, 10),
+        tile_row={"frame": "f.jpg", "image_size": [10, 10],
+                  "tile_size": 5, "overlap": 0.2,
+                  "windows": [[0, 0, 5, 5]]})
+    for tab in view["tabs"]:
+        for toggle in tab["toggles"]:
+            assert toggle["style"] == toggle["value"], toggle
+        masters = {master["value"]: master["style"] for master in tab["masters"]}
+        assert masters == {"ground_truth": "gold", "output": "output"}
+
+
 def test_master_toggles_differ_per_tab():
     view = outcomes.build_match_view(
         run_id="r", frame="f.jpg", predictions=[entry([0, 0, 10, 10])],

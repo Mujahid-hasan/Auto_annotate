@@ -92,11 +92,15 @@ def test_exactly_two_tabs_come_from_the_server():
     assert 'data-tab="result"' not in RUN_JS
 
 
-def test_one_legend_and_no_tile_windows_in_the_viewer():
-    # One legend: colour = outcome, line style = source/decision.
+def test_one_legend_vocabulary_and_no_legend_list():
+    # One legend vocabulary: colour = outcome, line style = source/decision.
     assert "matchLegendHtml" in SHARED_JS
     assert "legend-style" in SHARED_JS
-    assert "legend.items" in SHARED_JS
+    # The run page prints no separate legend list: each toggle carries its
+    # swatch instead.
+    assert "matchLegendHtml" not in RUN_JS
+    assert 'id="match-legend"' not in RUN_JS
+    assert "overlay-swatch" in RUN_JS
     # Slicing windows are no longer drawn on the image.
     assert "tile-window" not in RUN_JS
     assert "tile-window" not in CSS
@@ -119,15 +123,30 @@ def test_every_outcome_has_its_own_style_from_the_server():
     assert "fill: none" in CSS
 
 
-def test_the_run_gallery_shows_every_frame():
-    assert "galleryHtml(S.detail.gallery)" in RUN_JS
-    assert "frame-gallery" in RUN_JS
+def test_the_filmstrip_shows_every_frame():
+    assert "filmstripHtml(S.detail.gallery)" in RUN_JS
+    assert "frame-filmstrip" in RUN_JS
     assert "gallery.items" in RUN_JS
     assert "aria-pressed" in RUN_JS
     assert "max=320" in RUN_JS
-    assert ".exp-gallery" in CSS
+    assert ".exp-filmstrip" in CSS
+    # The filmstrip is the only frame selector: the old select is gone.
+    assert 'id="frame-select"' not in RUN_JS
+    assert "exp-frame-pick" not in RUN_JS
     # The gallery is the plain preview: no second box layer, no legend.
     assert RUN_JS.count("?plain=1") >= 2
+
+
+def test_the_viewer_keyboard_map_is_the_documented_one():
+    # Design 3.6: frame steps, run steps, view, tabs, tiling, shortcut list.
+    for key in ('"ArrowLeft"', '"ArrowRight"', '"Home"', '"End"', '"[":',
+                '"]":', '"f": case "F"', '"1":', '"+": case "="',
+                '"g": case "G"', '"r": case "R"', '"t": case "T"', '"?"'):
+        assert key in RUN_JS, key
+    # Ignored while focus is in a field or on a summary.
+    assert 'target.closest("input, select, textarea, summary' in RUN_JS
+    # The shortcut list is the one place the map is printed.
+    assert "Keyboard shortcuts" in RUN_JS
 
 
 def test_the_stage_strip_lists_the_pipeline_above_the_image():

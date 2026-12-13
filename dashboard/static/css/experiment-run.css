@@ -32,14 +32,6 @@
 .exp-stage-reference > summary { cursor: pointer; padding: 6px 8px; font-size: 12px; }
 .stage-reference-entry { padding: 0 10px 8px; }
 .stage-reference-entry h4 { margin: 8px 0 4px; font-size: 12px; }
-/* P2 header */
-.exp-header { border-top: 2px solid var(--text); border-bottom: 1px solid var(--edge);
-  padding: 10px 0 12px; margin-bottom: 16px; }
-.exp-title { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
-.exp-title h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
-.exp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.exp-header-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px 16px; margin-top: 10px; align-items: end; }
 /* P2 hardware cards */
 .exp-hw-grid { display: grid; gap: 8px; margin-bottom: 18px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
@@ -126,29 +118,57 @@
 .sidecar-detail p { margin: 0 0 4px; }
 .sidecar-reply { white-space: pre-wrap; overflow-wrap: anywhere;
   font-family: var(--font-data); font-size: 10px; }
-.exp-frame-pick { display: block; margin-bottom: 8px; color: var(--dim); font-size: 11px;
-  text-transform: uppercase; letter-spacing: .08em; }
-.exp-frame-pick select { margin-left: 6px; background: var(--raised); color: var(--text);
-  border: 1px solid var(--edge); padding: 3px 6px; font: inherit;
-  text-transform: none; letter-spacing: 0; }
-/* Frame gallery: every result image of the run, one tile per manifest frame. */
-.exp-gallery { display: grid; gap: 6px; margin: 0 0 10px;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
-.exp-gallery-item { display: flex; flex-direction: column; gap: 3px; padding: 4px;
-  background: var(--surface); color: var(--text); border: 1px solid var(--edge);
-  font: inherit; font-size: 10px; cursor: pointer; text-align: left;
-  min-width: 0; }
-.exp-gallery-item:hover { background: var(--raised); }
-.exp-gallery-item.is-selected { border-color: var(--accent);
+/* Viewer layout: the image column, with the filmstrip as a rail on wide
+   screens and a strip below the image when narrow. */
+.run-viewer { display: block; }
+.run-viewer-main { min-width: 0; }
+.run-viewer-frame { display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 10px; }
+.exp-filmstrip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.exp-filmstrip-item { flex: 0 0 auto; width: 104px; display: flex; flex-direction: column;
+  gap: 2px; padding: 3px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--edge); font: inherit; font-size: 10px; cursor: pointer;
+  text-align: left; }
+.exp-filmstrip-item:hover { background: var(--raised); }
+.exp-filmstrip-item.is-selected { border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent); }
-.exp-gallery-item img { display: block; width: 100%; height: 64px;
+.exp-filmstrip-item img { display: block; width: 100%; height: 58px;
   object-fit: cover; background: var(--raised); }
-.exp-gallery-missing { display: flex; align-items: center; justify-content: center;
-  height: 64px; border: 1px dashed var(--edge); color: var(--dim);
+.exp-filmstrip-missing { display: flex; align-items: center; justify-content: center;
+  height: 58px; border: 1px dashed var(--edge); color: var(--dim);
   text-align: center; }
-.exp-gallery-label { color: var(--dim); }
-.exp-gallery-item.is-selected .exp-gallery-label { color: var(--text); }
-.exp-gallery-note { margin: 0 0 8px; font-size: 11px; color: var(--dim); }
+.exp-filmstrip-label { color: var(--dim); }
+.exp-filmstrip-item.is-selected .exp-filmstrip-label { color: var(--text); }
+.exp-filmstrip-note { flex: 1 0 100%; margin: 0; font-size: 11px; color: var(--dim); }
+@media (min-width: 1200px) {
+  .run-viewer-frame { grid-template-columns: minmax(0, 1fr) 124px;
+    align-items: start; }
+  .exp-filmstrip { flex-direction: column; overflow-x: visible; max-height: 70vh;
+    overflow-y: auto; }
+  .exp-filmstrip-item { width: auto; }
+}
+/* Toolbar: which frame, how to move, what file, full detail. */
+.run-viewer-toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px;
+  align-items: center; margin-bottom: 6px; font-size: 11px; }
+.run-viewer-toolbar button { background: var(--raised); color: var(--text);
+  border: 1px solid var(--edge); padding: 2px 8px; font: inherit; cursor: pointer; }
+.run-viewer-toolbar button:disabled { opacity: .45; cursor: default; }
+.run-frame-counter { font-weight: 600; }
+.run-frame-name { color: var(--dim); overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 26ch; }
+/* Keyboard shortcut list, toggled with "?". */
+.run-shortcuts { margin-top: 8px; font-size: 11px; }
+.run-shortcuts > summary { cursor: pointer; color: var(--dim); }
+.shortcut-list { display: grid; grid-template-columns: max-content 1fr;
+  gap: 2px 12px; margin: 4px 0 0; }
+.shortcut-list dt, .shortcut-list dd { margin: 0; }
+.shortcut-list dd { color: var(--dim); }
+.shortcut-list kbd { font-family: var(--font-data); border: 1px solid var(--edge);
+  padding: 0 4px; }
+/* The swatch is the legend merged into each toggle. */
+.overlay-swatch { margin-right: 2px; }
+.overlay-swatch[data-style="output"] { border-color: var(--accent);
+  border-top-style: double; }
 /* Stage strip above the image: pipeline order, purpose, real output. */
 .stage-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
 .stage-strip button { display: inline-flex; align-items: baseline; gap: 6px;
@@ -210,9 +230,8 @@
   font-weight: 600; }
 .master-toggle + .overlay-toggle { margin-left: 4px; }
 .exp-frame-summary { margin: 0 0 6px; font-size: 12px; }
-.exp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none;
-  margin: 6px 0 0; padding: 0; font-size: 10px; color: var(--dim); }
-/* One legend: colour = outcome, line style = source/decision. */
+/* One legend vocabulary: colour = outcome, line style = source/decision. Each
+   toggle prints its own swatch, so there is no separate legend list. */
 .legend-style { display: inline-block; width: 18px; height: 0;
   border-top: 2px solid var(--text); margin-right: 4px; vertical-align: middle; }
 .legend-style[data-style="accurate"] { border-color: var(--emerald); }
