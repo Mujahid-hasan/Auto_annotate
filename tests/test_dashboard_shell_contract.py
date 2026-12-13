@@ -376,8 +376,12 @@ def test_progress_page_renders_the_server_view_and_formats_nothing():
     for marker in ("toFixed", "Intl.NumberFormat", "NumberFormat(", "Math.round",
                    "parseFloat", "%'"):
         assert marker not in js, marker
-    # The default five are merged from the two server payloads by their order.
-    assert ".sort((a, b) => (a.order || 0) - (b.order || 0))" in js
+    # The old five-chart merge is gone: live charts, grouped attempts and
+    # reference curves each render their own server-built payload.
+    assert "defaultCharts" not in js
+    assert "detail.groups" in js and "group.attempts" in js
+    assert "attempt.duration_text" in js and "attempt.started_text" in js
+    assert "chart.reference" in js and "live.latency_note" in js
     for marker in ("chart-axis", "chart-band", "series.band", "chart-ref",
                    "data-tip", "chart-question"):
         assert marker in js, marker

@@ -51,9 +51,8 @@ _CANDIDATES = (
 CHROME = next((p for p in _CANDIDATES if p and Path(p).is_file()), None)
 
 BANNED = ("not_measured", "NaN", "undefined")
-# Real ids in this checkout's configured roots: the active attempt and the last
-# run whose artifacts were fetched.
-ACTIVE_RUN = "excavator-20261212-gate-v1-muja-g2-r10"
+# Real ids in this checkout's configured roots: the last run whose artifacts
+# were fetched. The active attempt is read from the page (it changes over time).
 RECORDED_RUN = "excavator-20261212-gate-v1-muja-g2-r8"
 
 
@@ -72,7 +71,10 @@ def settle(page):
     page.wait_for_selector("#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty",
                            timeout=30000)
     page.wait_for_selector("#progress-now .now-card", timeout=30000)
+    page.wait_for_selector("#progress-runs .run-group", state="attached", timeout=30000)
     page.wait_for_selector("#progress-runs .run-choice", state="attached", timeout=30000)
+    page.wait_for_selector("#progress-reference-charts .progress-chart",
+                           state="attached", timeout=30000)
     page.wait_for_timeout(600)
 
 
@@ -122,9 +124,28 @@ MEASURE_JS = """
       pressed: [...document.querySelectorAll("#progress-runs .run-choice[aria-pressed='true']")]
         .map((b) => b.getAttribute("data-run")),
       withBar: count("#progress-runs .run-choice .run-choice-bar"),
-      summary: (document.querySelector("#progress-runs summary") || {}).innerText || "",
+      summary: (document.querySelector("#progress-runs .runs-summary") || {}).innerText || "",
       statuses: [...document.querySelectorAll("#progress-runs .run-status")]
         .map((s) => (s.textContent || "").trim()),
+      groups: count("#progress-runs .run-group"),
+      groupTitles: [...document.querySelectorAll("#progress-runs .run-group-title")]
+        .map((t) => t.innerText.trim()),
+      openGroups: [...document.querySelectorAll("#progress-runs .run-group[open]")]
+        .map((d) => d.getAttribute("data-group")),
+      attempts: [...document.querySelectorAll("#progress-runs .run-attempt")].map((b) => ({
+        id: b.getAttribute("data-run"),
+        // textContent: attempts in a closed group are not rendered, but they
+        // are still part of the list and must be judged.
+        short: ((b.querySelector(".run-attempt-id") || {}).textContent || "").trim(),
+        state: ((b.querySelector(".run-status") || {}).textContent || "").trim(),
+        times: ((b.querySelector(".run-attempt-times") || {}).textContent || "").trim(),
+        evidence: ((b.querySelector(".run-attempt-evidence") || {}).textContent || "").trim(),
+      })),
+      // The active attempt is the only row that keeps its bar.
+      activeAttempt: (() => {
+        const bar = document.querySelector("#progress-runs .run-attempt .run-choice-bar");
+        return bar ? bar.closest(".run-attempt").getAttribute("data-run") : null;
+      })(),
     },
     facts: {
       title: (document.querySelector("#progress-facts .facts-title") || {}).innerText || "",
@@ -138,6 +159,8 @@ MEASURE_JS = """
       meta: [...document.querySelectorAll("#progress-facts .now-meta span")]
         .map((s) => s.innerText.trim()),
       detail: (document.querySelector("#progress-facts .now-detail") || {}).innerText || "",
+      charts: [...document.querySelectorAll("#progress-facts .run-detail-charts .progress-chart")]
+        .map((c) => c.getAttribute("data-chart-id")),
     },
     banner: {
       state: (document.querySelector("#progress-freshness .progress-banner") || {})
@@ -146,6 +169,28 @@ MEASURE_JS = """
       text: (document.querySelector("#progress-freshness .progress-banner") || {})
         .innerText || "",
     },
+    annotation: {
+      charts: [...document.querySelectorAll("#progress-charts .progress-chart")]
+        .map((c) => c.getAttribute("data-chart-id")),
+      kpis: count("#progress-summary .progress-kpi"),
+      latencyNote: (document.querySelector("#progress-latency-note") || {}).innerText || "",
+      latencyHidden: (document.querySelector("#progress-latency-note") || {}).hidden,
+      top: document.querySelector("#progress-annotation")
+        ? document.querySelector("#progress-annotation").getBoundingClientRect().top + window.scrollY : null,
+    },
+    reference: {
+      title: (document.querySelector("#progress-reference-title") || {}).innerText || "",
+      charts: [...document.querySelectorAll("#progress-reference-charts .progress-chart")].map((c) => ({
+        id: c.getAttribute("data-chart-id"),
+        scope: ((c.querySelector(".chart-scope") || {}).innerText || "").trim(),
+        stale: c.querySelector(".chart-scope")
+          ? c.querySelector(".chart-scope").getAttribute("data-stale") : null,
+      })),
+    },
+    nowBottom: (() => {
+      const el = document.querySelector("#progress-now");
+      return el ? el.getBoundingClientRect().bottom + window.scrollY : null;
+    })(),
   };
 }
 """
@@ -191,7 +236,8 @@ CONTRAST_JS = """
 """
 
 CONTRAST_SELECTORS = ["h1", ".nav-row", ".now-title", ".now-meta span",
-                      ".live-bar-text", ".progress-fact .v", ".run-choice-meta"]
+                      ".live-bar-text", ".progress-fact .v", ".run-attempt-times",
+                      ".run-group-title", ".chart-scope"]
 
 
 def measure(page):
@@ -203,9 +249,11 @@ def measure(page):
 def click_run(page, needle):
     selector = f"#progress-runs .run-choice[data-run*='{needle}']"
     page.wait_for_selector(selector, state="attached")
-    # The selector is a disclosure: a user opens it before choosing a run.
-    page.evaluate("() => { const d = document.querySelector('.progress-runs-details');"
-                  " if (d) d.open = true; }")
+    # The run list is grouped: a user opens the experiment's group before
+    # choosing an attempt inside it.
+    page.evaluate("(sel) => { const b = document.querySelector(sel);"
+                  " const d = b && b.closest('details'); if (d) d.open = true; }",
+                  selector)
     page.click(selector)
     page.wait_for_function(
         """(sel) => {
@@ -245,19 +293,54 @@ def assert_hero(data, where):
     for bar in indeterminate:
         assert bar["now"] is None, bar  # never a fake 0%
     first = now["metas"][0]
-    assert len(first) >= 4 and all(first), first
+    # The card keeps what changes a decision: elapsed and ETA (the model line
+    # only when one is recorded; the done text repeats the bar text).
+    assert len(first) >= 2 and all(first), first
     print(f"[{where}] hero OK: {now['headline']!r}, statuses {now['statuses']}, "
           f"bars {[(b['indeterminate'], b['now']) for b in now['bars']]}")
 
 
+def real_attempt_ids():
+    """Every classifier attempt that really exists on disk, as entry ids."""
+    sys.path.insert(0, str(REPO))
+    from dashboard import classifier
+    from dashboard import progress as progress_mod
+    return {progress_mod.classifier_run_entry(attempt, None)["id"]
+            for attempt in classifier.run_attempts()}
+
+
 def assert_runs(data, where):
     runs = data["runs"]
+    # One group per experiment family, attempts nested inside.
+    assert runs["groups"] >= 2, runs
+    assert len(runs["groupTitles"]) == runs["groups"], runs
+    assert any(title.startswith("Classifier comparison") for title in runs["groupTitles"]), \
+        runs["groupTitles"]
+    assert any(title.startswith("Annotation") for title in runs["groupTitles"]), \
+        runs["groupTitles"]
+    assert runs["openGroups"], runs  # the active attempt's group is open
     assert runs["choices"] >= 3, runs
     assert len(runs["pressed"]) == 1, runs
-    assert "run is active now" in runs["summary"], runs["summary"]
+    assert "active now" in runs["summary"].lower(), runs["summary"]
     assert runs["withBar"] >= 1, runs
     assert "running" in [s.lower() for s in runs["statuses"]], runs["statuses"]
-    print(f"[{where}] runs OK: {runs['choices']} listed, "
+    # Every attempt row: a short id, a state, and a start + duration line (with
+    # an explicit "not recorded" when the files hold nothing).
+    shorts = [attempt["short"] for attempt in runs["attempts"]]
+    assert len(shorts) == len(set(shorts)), shorts
+    for attempt in runs["attempts"]:
+        assert attempt["short"] and attempt["state"], attempt
+        assert "·" in attempt["times"], attempt
+        assert ("Started" in attempt["times"]
+                or "Start not recorded" in attempt["times"]), attempt
+        assert ("Running" in attempt["times"] or "Took" in attempt["times"]
+                or "Elapsed" in attempt["times"]
+                or "Duration not recorded" in attempt["times"]), attempt
+    # No phantom rows: the classifier rows are exactly the attempts on disk.
+    listed = {attempt["id"] for attempt in runs["attempts"]
+              if (attempt["id"] or "").startswith("classifier:")}
+    assert listed == real_attempt_ids(), listed ^ real_attempt_ids()
+    print(f"[{where}] runs OK: {runs['groups']} groups, {runs['choices']} attempts, "
           f"{runs['withBar']} with bars, summary {runs['summary']!r}")
 
 
@@ -300,7 +383,42 @@ def assert_annotation_facts(data, where):
     assert data["facts"]["bar"]["now"] == "45", data["facts"]["bar"]
     assert data["banner"]["state"] == "stale", data["banner"]
     assert "STALE" in data["banner"]["text"], data["banner"]["text"]
-    print(f"[{where}] annotation OK: 45% bar, stale banner unmistakable")
+    # The errors chart is diagnosis of this run, so it lives in this detail.
+    assert "errors" in data["facts"]["charts"], data["facts"]["charts"]
+    print(f"[{where}] annotation OK: 45% bar, stale banner named, errors chart in detail")
+
+
+def assert_annotation_block(data, where):
+    """The annotation block is named, stale, and below the live block."""
+    annotation = data["annotation"]
+    assert annotation["kpis"] >= 5, annotation
+    # An empty latency chart is not drawn; one text line replaces it.
+    assert "latency" not in annotation["charts"], annotation["charts"]
+    assert annotation["latencyHidden"] is False, annotation
+    assert "Latency p50 / p95" in annotation["latencyNote"], annotation
+    assert data["banner"]["state"] == "stale", data["banner"]
+    text = data["banner"]["text"]
+    for needle in ("STALE", "Annotation run", "Telehandler"):
+        assert needle in text, (needle, text)
+    # Stale content never appears above the live running block.
+    assert annotation["top"] > data["nowBottom"], (annotation["top"], data["nowBottom"])
+    print(f"[{where}] annotation block OK: named stale banner, {annotation['kpis']} KPIs, "
+          f"no empty latency frame, below live content")
+
+
+def assert_reference(data, where):
+    """The threshold charts are tied to their runs and age, never live."""
+    reference = data["reference"]
+    assert reference["charts"], reference
+    assert "REFERENCE" in reference["title"], reference["title"]
+    assert "recorded" in reference["title"], reference["title"]
+    for chart in reference["charts"]:
+        assert chart["stale"] == "true", chart
+        assert "REFERENCE" in chart["scope"], chart
+        assert "not live" in chart["scope"], chart
+        assert "d ago" in chart["scope"], chart
+    print(f"[{where}] reference OK: {len(reference['charts'])} charts scoped to their "
+          f"runs and age")
 
 
 def capture_real(browser, label, expect, results, theme="light"):
@@ -325,9 +443,15 @@ def capture_real(browser, label, expect, results, theme="light"):
             assert_common(data, where)
             assert_hero(data, where)
             assert_runs(data, where)
+            assert_annotation_block(data, where)
+            assert_reference(data, where)
             click_run(page, RECORDED_RUN)
             assert_recorded_facts(page, measure(page), f"{where}/recorded")
-            click_run(page, ACTIVE_RUN)
+            # The in-flight attempt changes over time; the page marks it (only
+            # the active row keeps a bar), so never hardcode its id.
+            active_id = data["runs"]["activeAttempt"]
+            assert active_id, data["runs"]
+            click_run(page, active_id)
             assert_active_facts(page, measure(page), f"{where}/active")
             click_run(page, "annotation")
             assert_annotation_facts(measure(page), f"{where}/annotation")

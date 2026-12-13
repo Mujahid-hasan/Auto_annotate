@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterable
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -353,6 +354,8 @@ def api_progress_runs(run: str = Query("")):
         hardware_samples=operators.history(limit=config.GPU_SAMPLE_LIMIT),
         now_ts=state.now(),
         requested=run,
+        # The errors chart is diagnosis of this run, so it renders in its detail.
+        annotation_rows=state.read_jsonl(config.LIVE_PROGRESS_PATH),
     )
 
 
@@ -462,11 +465,23 @@ def api_forms(workflow: str):
 
 @app.get("/api/progress/curves")
 def api_progress_curves():
-    """The two per-arm quality charts and the on-demand drill-down catalog."""
+    """The two per-arm reference charts and the on-demand drill-down catalog.
+
+    Each curve file's recorded write time is passed along so the charts can say
+    how old their data is instead of looking live next to live progress.
+    """
     curves = {key: metrics.load_curve(path) for key, path in config.CURVE_FILES.items()}
     score_points = [point for path in config.SCORES_FILES.values()
                     for point in metrics.load_scores(path)]
-    return progress.build_curve_view(curves, score_points)
+    recorded = {}
+    for key, path in config.CURVE_FILES.items():
+        try:
+            recorded[key] = datetime.fromtimestamp(
+                Path(path).stat().st_mtime, timezone.utc).isoformat()
+        except OSError:
+            continue
+    return progress.build_curve_view(curves, score_points, now_ts=state.now(),
+                                     recorded=recorded)
 
 
 # Status-only preview of the long experiment plan. Kept under /api/experiment/*

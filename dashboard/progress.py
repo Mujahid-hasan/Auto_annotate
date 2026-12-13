@@ -300,8 +300,7 @@ def latency_chart(rows):
                for index, row in enumerate(rows, start=1)]
     samples = [(index, value) for index, value in samples if value is not None]
     if len(samples) < 2:
-        return _placeholder("latency", 5, "Is it slowing down?",
-                            "Latency p50 / p95 are not recorded in the annotation log yet.")
+        return None
     values, p50, p95 = [], [], []
     for index, value in samples:
         values.append(value)
@@ -376,18 +375,28 @@ def provenance_line(progress, now_ts=None):
     rate = fmt.fmt_tokens_per_s(_num(progress.get("tokens_per_s")))
     if rate:
         parts.append(f"Throughput {rate}")
-    else:
-        parts.append("No per-frame timestamps, so throughput and ETA are unavailable")
     return " · ".join(parts)
 
 
 def build_progress_view(rows, progress, now_ts=None):
-    """Everything the page renders from the live annotation log."""
-    charts = [overall_chart(progress), error_chart(rows), latency_chart(rows)]
-    return {"summary": summary_items(progress),
+    """What the main surface renders from the annotation log.
+
+    The errors chart is diagnosis of one run and lives in that run's detail
+    (``build_runs_view``); the latency panel is a single text line until
+    latencies are recorded - an empty chart frame is not a chart.
+    """
+    latency = latency_chart(rows)
+    charts = [overall_chart(progress)]
+    if latency:
+        charts.append(latency)
+    view = {"summary": summary_items(progress),
             "freshness": freshness_view(progress, now_ts),
             "provenance": provenance_line(progress, now_ts),
-            "charts": [chart for chart in charts if chart]}
+            "charts": charts}
+    if not latency:
+        view["latency_note"] = ("Latency p50 / p95: not recorded - the "
+                                "annotation log has no per-frame timestamps yet.")
+    return view
 
 
 # --- questions 2-3 and the drill-down -------------------------------------
@@ -578,22 +587,85 @@ def drilldown_filters(entries):
     }
 
 
-def build_curve_view(curves_by_source, score_points=()):
-    """The two quality charts plus the on-demand drill-down catalog."""
+def reference_sources(recorded, now_ts=None):
+    """Named sources of the reference curves, with their recorded time and age.
+
+    ``recorded`` maps a curve source key to the file's recorded write time (the
+    file is the only timestamp this data has); nothing is assumed when a
+    source has none.
+    """
+    sources = []
+    for key in sorted(recorded or {}):
+        moment = fmt.parse_ts(recorded[key])
+        if moment is None:
+            continue
+        stamp = moment.isoformat()
+        sources.append({"key": key, "label": source_label(key),
+                        "recorded": stamp,
+                        "date_text": run_date_text(moment),
+                        "age_text": fmt.fmt_age(stamp, now_ts)})
+    sources.sort(key=lambda item: item["recorded"])
+    return sources
+
+
+def reference_view(sources, now_ts=None):
+    """The reference section's heading: which runs, recorded when, how old."""
+    if not sources:
+        return None
+    newest = max(sources, key=lambda item: item["recorded"])
+    age_s = _age_seconds(newest["recorded"], now_ts)
+    stale = age_s is None or age_s > config.STALL_SECONDS
+    text = " · ".join(
+        f"{item['label']} recorded {item['date_text']}"
+        + (f" ({item['age_text']})" if item.get("age_text") else "")
+        for item in sources)
+    return {"title": "Crop verification curves",
+            "badge": "REFERENCE",
+            "stale": stale,
+            "age_text": newest.get("age_text"),
+            "text": (text + " - reference data from completed runs, "
+                     "not live progress.")}
+
+
+def _reference_scope(reference):
+    """The short line under one reference chart: badge text + age + not live."""
+    age = reference.get("age_text")
+    if reference.get("stale"):
+        text = f"{age} · not live progress" if age else "age not recorded · not live progress"
+    else:
+        text = f"recorded {age}" if age else "recorded just now"
+    return {"badge": reference.get("badge") or "REFERENCE",
+            "stale": bool(reference.get("stale")), "text": text}
+
+
+def build_curve_view(curves_by_source, score_points=(), now_ts=None, recorded=None):
+    """The two reference quality charts, their provenance, and the drill-down.
+
+    ``recorded`` names when each curve source was written; each chart then
+    states how old its data is, so an old curve can never read as live.
+    """
     refs = decision_lines(score_points)
     curves = curves_by_source or {}
     entries = drilldown_entries(curves)
-    return {
-        "charts": [
-            quality_chart("false-accept", 2, "false_accept", curves, refs),
-            quality_chart("false-reject", 3, "false_reject", curves),
-        ],
+    reference = reference_view(reference_sources(recorded, now_ts), now_ts)
+    charts = [
+        quality_chart("false-accept", 2, "false_accept", curves, refs),
+        quality_chart("false-reject", 3, "false_reject", curves),
+    ]
+    if reference:
+        for chart in charts:
+            chart["reference"] = _reference_scope(reference)
+    view = {
+        "charts": charts,
         "drilldown": {
             "filters": drilldown_filters(entries),
             "entries": entries,
             "cap": DRILLDOWN_CAP,
         },
     }
+    if reference:
+        view["reference"] = reference
+    return view
 
 
 # --- freshness: is this page live or is it old? ----------------------------
@@ -618,12 +690,30 @@ def utc_label(timestamp):
     return parsed.strftime("%Y-%m-%d %H:%M UTC") if parsed else None
 
 
+def _log_subject(progress):
+    """The dataset folder the annotation log lives in (``annotation/<name>/``)."""
+    source = str((progress or {}).get("source") or "").replace("\\", "/")
+    parts = [part for part in source.split("/") if part]
+    for index, part in enumerate(parts[:-1]):
+        if part.lower() == "annotation" and index + 1 < len(parts) - 1:
+            return parts[index + 1]
+    return None
+
+
+def annotation_run_label(progress):
+    """``Annotation run · Telehandler`` - the run the annotation block belongs to."""
+    subject = _log_subject(progress)
+    return "Annotation run" + (f" · {source_label(subject)}" if subject else "")
+
+
 def freshness_view(progress, now_ts=None, stall_seconds=None):
     """The stale/live banner for the annotation progress snapshot.
 
     ``stale`` when the backend already flagged the snapshot stalled or the last
     write is older than the stall threshold, ``live`` when it is inside it, and
     ``unknown`` when no timestamp was recorded - never "live" without proof.
+    The headline names the run it describes: a banner without a run is read as
+    the state of the whole page, including the live classifier block.
     """
     progress = progress or {}
     threshold = config.STALL_SECONDS if stall_seconds is None else stall_seconds
@@ -631,22 +721,26 @@ def freshness_view(progress, now_ts=None, stall_seconds=None):
     age_s = _age_seconds(last, now_ts)
     age = fmt.fmt_age(last, now_ts)
     when = utc_label(last)
+    label = annotation_run_label(progress)
     if last and (progress.get("stalled") is True
                  or (age_s is not None and age_s > threshold)):
         banner = {"state": "stale", "badge": "STALE",
-                  "headline": f"STALE - last data {age or 'at an unknown time'}",
-                  "detail": ("Nothing has arrived since. Every number, chart and "
-                             "fact below is the last recorded value, not live progress.")}
+                  "headline": (f"STALE - {label} · last data "
+                               f"{age or 'at an unknown time'}"),
+                  "detail": ("Nothing has arrived since. The annotation numbers "
+                             "below are the last recorded values, not live progress.")}
     elif last and age_s is not None and age_s <= threshold:
         banner = {"state": "live", "badge": "LIVE",
-                  "headline": f"Live - updated {age}",
-                  "detail": ("The log is advancing; the values below update as "
-                             "frames arrive.")}
+                  "headline": f"Live - {label} · updated {age}",
+                  "detail": ("The log is advancing; the annotation numbers below "
+                             "update as frames arrive.")}
     else:
         banner = {"state": "unknown", "badge": "NO TIMESTAMP",
-                  "headline": "Freshness unknown - no timestamp was recorded",
-                  "detail": ("The log records no last-write time, so these values "
-                             "cannot be called live.")}
+                  "headline": (f"Freshness unknown - {label} · "
+                               "no timestamp was recorded"),
+                  "detail": ("The log records no last-write time, so these "
+                             "annotation numbers cannot be called live.")}
+    banner["run"] = {"label": label}
     if when:
         banner["when"] = f"Last write {when}"
     return banner
@@ -1081,8 +1175,43 @@ def attempt_state(attempt, now_ts=None, stall_seconds=None):
     count as a current run. A sampler without a release proof is in flight even
     when its progress file has not been fetched yet (that is the harness's real
     write order); a progress file that has stopped advancing is *Stalled*, not
-    live, however its last status reads.
+    live, however its last status reads. ``short`` is the one-line evidence for
+    the state (or absent when the state needs none).
     """
+    attempt = attempt or {}
+    state = _attempt_state(attempt, now_ts, stall_seconds)
+    data = attempt.get("progress") if isinstance(attempt.get("progress"), dict) else {}
+    short = _state_short(state, attempt, data)
+    if short:
+        state["short"] = short
+    return state
+
+
+def _state_short(state, attempt, data):
+    """One evidence line for a state word, or None when the word says it all."""
+    word = state.get("word")
+    if word == "Running":
+        if state.get("data_state") == "unpublished":
+            return "in flight - no release proof"
+        if state.get("data_state") == "stale":
+            return "in flight - progress not advancing"
+        return None
+    if word == "Released":
+        release = attempt.get("release") if isinstance(attempt.get("release"), dict) else {}
+        reason = release.get("exit_reason")
+        return ("ended without a progress file"
+                + (f" (exit reason {reason})" if reason else ""))
+    if word == "Unverified":
+        return "no verified release proof"
+    if word == "Stalled":
+        return "progress not advancing"
+    if word == "Unknown":
+        return "progress file unreadable" if data.get("malformed") else "no state recorded"
+    return None
+
+
+def _attempt_state(attempt, now_ts=None, stall_seconds=None):
+    """The recorded state of one attempt (see attempt_state)."""
     attempt = attempt or {}
     data = attempt.get("progress") if isinstance(attempt.get("progress"), dict) else {}
     status = str(data.get("status") or "")
@@ -1130,10 +1259,23 @@ def attempt_state(attempt, now_ts=None, stall_seconds=None):
         return {"word": "Failed", "tone": "error", "active": False,
                 "data_state": "stale" if stale else "live",
                 "age_text": age_text, "detail": ""}
+    release = attempt.get("release") if isinstance(attempt.get("release"), dict) else None
+    if release and release.get("sampler_stopped") is False:
+        # The release file exists but says the sampler was not confirmed gone:
+        # claiming "stopped" would be a claim the evidence does not support.
+        return {"word": "Unverified", "tone": "warning", "active": False,
+                "data_state": "unknown", "age_text": age_text,
+                "detail": ("A release proof was written, but the remote sampler "
+                           "was not confirmed gone - the attempt may still be "
+                           "running.")}
     if attempt.get("release"):
+        reason = release.get("exit_reason") if release else None
+        detail = "A release proof exists but no progress file was recorded."
+        if reason:
+            detail += f" Recorded exit reason: {reason}."
         return {"word": "Released", "tone": "neutral", "active": False,
                 "data_state": "unknown", "age_text": age_text,
-                "detail": "A release proof exists but no progress file was recorded."}
+                "detail": detail}
     return {"word": "Unknown", "tone": "neutral", "active": False,
             "data_state": "unknown", "age_text": age_text,
             "detail": "No status is recorded."}
@@ -1170,8 +1312,13 @@ def _progress_block(done, planned, unit="frames"):
     return None
 
 
-def annotation_run_entry(progress, hardware=None, now_ts=None):
-    """The live annotation run: one entry with its own progress, metrics, facts."""
+def annotation_run_entry(progress, hardware=None, now_ts=None, rows=None):
+    """The live annotation run: one entry with its own progress, facts, charts.
+
+    ``rows`` are the annotation log rows; when given, the errors chart (which
+    no longer earns a place on the main surface) is carried as this run's
+    detail chart.
+    """
     progress = progress or {}
     freshness = freshness_view(progress, now_ts)
     status = {"stale": {"word": "Stalled", "tone": "warning"},
@@ -1180,11 +1327,16 @@ def annotation_run_entry(progress, hardware=None, now_ts=None):
     block = _progress_block(progress.get("done"), progress.get("planned"))
     elapsed = _num(progress.get("elapsed_s"))
     eta = fmt.fmt_eta(progress.get("eta_s"))
+    subject = _log_subject(progress)
     entry = {
         "id": "annotation",
         "name": runs.run_name_for("Annotation", last=progress.get("last_write")),
         "source": "Live annotation log",
         "source_tone": "accent",
+        "family": {"id": f"annotation:{subject or 'log'}",
+                   "kind": "Annotation",
+                   "subject": source_label(subject) if subject else None},
+        "attempt_label": "annotation log",
         "status": status,
         "active": freshness["state"] == "live",
         "data_state": freshness["state"],
@@ -1205,10 +1357,16 @@ def annotation_run_entry(progress, hardware=None, now_ts=None):
                          else "Elapsed not recorded - the annotation log records no start time"),
         "eta_text": (f"ETA {eta}" if eta else
                      "ETA not computable - the annotation log records no per-frame timestamps"),
-        "metrics": summary_items(progress)[:6],
+        "started_text": "Start not recorded",
+        "duration_text": duration_text(
+            elapsed, active=freshness["state"] == "live", finished=False),
         "facts": annotation_facts(progress, hardware, now_ts),
         "facts_label": "Recorded for this run",
     }
+    if rows is not None:
+        errors = error_chart(rows)
+        if errors and not errors.get("placeholder"):
+            entry["charts"] = [errors]
     return entry
 
 
@@ -1272,7 +1430,9 @@ def classifier_run_entry(item, now_ts=None):
     run_id = attempt.get("run_id")
     state = attempt_state(attempt, now_ts)
     sampler_ts = _sampler_ts(attempt) if attempt.get("sampler") else None
-    started = fmt.parse_ts(data.get("started_at")) or fmt.parse_ts(sampler_ts)
+    own_start = fmt.parse_ts(data.get("started_at"))
+    started = own_start or fmt.parse_ts(sampler_ts)
+    started_basis = "progress" if own_start else ("sampler" if started else None)
     version = data.get("version") or data.get("run_version")
     metrics = data.get("current_metrics") if isinstance(data.get("current_metrics"), dict) else {}
     metric_rows = []
@@ -1332,15 +1492,24 @@ def classifier_run_entry(item, now_ts=None):
         "source": ("Classifier progress file"
                    + (f" · {run_id}" if run_id else "")),
         "source_tone": "violet",
+        "family": {"id": f"classifier:{subject or 'run'}",
+                   "kind": "Classifier comparison",
+                   "subject": source_label(subject) if subject else None},
+        "attempt_label": label,
         "status": {"word": state["word"], "tone": state["tone"]},
         "active": state["active"],
         "data_state": state["data_state"],
         "data_ts": data_ts,
         "age_text": state["age_text"],
         "state_detail": state["detail"],
+        "state_short": state.get("short"),
+        "started_text": started_text(started, started_basis),
+        "duration_text": duration_text(elapsed, active=state["active"],
+                                       finished=state["word"] == "Complete"),
         "task_text": (f"{source_label(subject)} crop classifier comparison"
                       if subject else "Crop classifier comparison"),
         "model_text": " · ".join(model_parts) or "Model not recorded yet",
+        "model_recorded": bool(model_parts),
         "bar": bar,
         "done_text": (bar.get("text") if bar else "No progress recorded"),
         "elapsed_text": (f"Elapsed {runs.duration_label(elapsed)}"
@@ -1372,6 +1541,148 @@ def run_date_text(moment):
     if moment is None:
         return "an unknown date"
     return f"{moment.day} {runs.MONTHS[moment.month - 1]} {moment.year}"
+
+
+def run_datetime_text(moment):
+    """A datetime -> ``12 Dec 2026 18:26 UTC`` (deterministic, no locale)."""
+    if moment is None:
+        return None
+    return f"{run_date_text(moment)} {moment:%H:%M} UTC"
+
+
+def started_text(moment, basis=None):
+    """``Started ...``, naming the sampler when that is the recorded fallback."""
+    if moment is None:
+        return "Start not recorded"
+    text = f"Started {run_datetime_text(moment)}"
+    if basis == "sampler":
+        text += " · from the sampler"
+    return text
+
+
+def duration_text(seconds, active=False, finished=False):
+    """A recorded span as running / took / elapsed, or a named absence."""
+    label = runs.duration_label(seconds) if _num(seconds) is not None else None
+    if label is None:
+        return "Duration not recorded"
+    if active:
+        return f"Running {label}"
+    if finished:
+        return f"Took {label}"
+    return f"Elapsed {label}"
+
+
+def attempt_short_label(label, unique=False):
+    """``excavator-...-r11`` -> ``r11``; a gate attempt keeps its batch name.
+
+    ``unique`` (used when two attempts in one group would both read ``rN``)
+    strips the class/date prefix instead, so the colliding rows stay apart.
+    """
+    text = str(label or "").strip()
+    if not text:
+        return "attempt"
+    match = re.search(r"-r(\d+)$", text)
+    if match and not unique:
+        return f"r{match.group(1)}"
+    match = re.fullmatch(r"[a-z0-9_]+-\d{8}-(.+)", text)
+    if match:
+        return match.group(1)
+    return text
+
+
+def attempt_row(entry):
+    """One attempt row: id, state, start, duration, and the bar only if active."""
+    entry = entry or {}
+    status = entry.get("status") or {}
+    row = {
+        "id": entry.get("id"),
+        "short": attempt_short_label(entry.get("attempt_label")),
+        "state": {"word": status.get("word"), "tone": status.get("tone")},
+        "active": bool(entry.get("active")),
+        "selected": bool(entry.get("selected")),
+        "started_text": entry.get("started_text") or "Start not recorded",
+        "duration_text": entry.get("duration_text") or "Duration not recorded",
+    }
+    if entry.get("age_text"):
+        row["age_text"] = entry["age_text"]
+    if entry.get("state_short"):
+        row["evidence_text"] = entry["state_short"]
+    if row["active"] and entry.get("bar"):
+        row["bar"] = entry["bar"]
+    return row
+
+
+def _entry_ts(entry):
+    return fmt.parse_ts((entry or {}).get("data_ts"))
+
+
+def _attempt_sort_key(entry):
+    moment = _entry_ts(entry)
+    return ((0, -moment.timestamp()) if moment else (1, 0.0),
+            attempt_short_label((entry or {}).get("attempt_label")))
+
+
+def _group_sort_key(group):
+    moment = _entry_ts(group)
+    return (0 if group.get("active") else 1,
+            -(moment.timestamp() if moment else 0.0), group["id"])
+
+
+def build_run_groups(entries):
+    """One group per experiment family, attempts nested newest first.
+
+    Only entries that really exist become attempts - a future attempt is never
+    drawn unless a real launch plan lists it (none does). The group holding the
+    active or the selected attempt is open by default; the browser keeps the
+    user's own open/closed choice across refreshes.
+    """
+    groups, order = {}, []
+    for entry in entries or []:
+        family = entry.get("family") or {}
+        group_id = family.get("id") or "run"
+        if group_id not in groups:
+            groups[group_id] = {"id": group_id,
+                                "kind": family.get("kind") or "Run",
+                                "subject": family.get("subject"),
+                                "attempts": []}
+            order.append(group_id)
+        groups[group_id]["attempts"].append(entry)
+    out = []
+    for group_id in order:
+        group = groups[group_id]
+        attempts = sorted(group["attempts"], key=_attempt_sort_key)
+        rows = [attempt_row(attempt) for attempt in attempts]
+        # Two attempts can share "rN" across gate batches; the colliding rows
+        # then keep their batch name so no two rows read the same id.
+        counts = {}
+        for row in rows:
+            counts[row["short"]] = counts.get(row["short"], 0) + 1
+        repeats = {short for short, count in counts.items() if count > 1}
+        for row, attempt in zip(rows, attempts):
+            if row["short"] in repeats:
+                row["short"] = attempt_short_label(attempt.get("attempt_label"),
+                                                   unique=True)
+        active = sum(1 for row in rows if row["active"])
+        newest = _entry_ts(attempts[0]) if attempts else None
+        title = [group["kind"]]
+        if group.get("subject"):
+            title.append(group["subject"])
+        if newest is not None:
+            title.append(run_date_text(newest))
+        attempt_count = f"{len(rows)} attempt" + ("" if len(rows) == 1 else "s")
+        out.append({
+            "id": group_id,
+            "title": " · ".join(title),
+            "summary_text": (f"{active} running now · {attempt_count}"
+                             if active else
+                             f"no attempt running · {attempt_count}"),
+            "active": active > 0,
+            "open": any(row["active"] or row["selected"] for row in rows),
+            "attempts": rows,
+            **({"data_ts": newest.isoformat()} if newest is not None else {}),
+        })
+    out.sort(key=_group_sort_key)
+    return out
 
 
 def _run_window(run, now):
@@ -1420,11 +1731,17 @@ def audit_run_entry(run, now_ts=None):
         "name": runs.run_name(run),
         "source": "Audit log",
         "source_tone": "amber",
+        "family": {"id": f"audit:{run['workflow']}",
+                   "kind": runs.WORKFLOW_LABELS[run["workflow"]]},
+        "attempt_label": run["id"],
         "status": {"word": run["status_label"], "tone": run["status_tone"]},
         "active": run["status"] == "running",
         "window": {"start": run["started"].isoformat(),
                    "end": (run["ended"] or now).isoformat()},
         "window_text": row["started_label"] or "",
+        "started_text": started_text(run["started"]),
+        "duration_text": (f"Took {row['duration_label']}"
+                          if row.get("duration_label") else "Duration not recorded"),
         "progress": None,
         "metrics": runs.run_numbers(run),
         "facts": [_fact("Workflow", value=runs.WORKFLOW_LABELS[run["workflow"]]),
@@ -1489,23 +1806,29 @@ def _windows_overlap(a, b):
 
 
 def _hero_card(entry):
-    """One Now-running card: only fields the entry really carries."""
-    return {
+    """One Now-running card: only fields that change a decision right now.
+
+    The run name repeats the group title, the done text repeats the bar text,
+    and an unrecorded model is a reason, not a status - it stays in the facts
+    panel. Everything kept here is the live answer: state, bar, elapsed, ETA,
+    age and why.
+    """
+    card = {
         "entry_id": entry.get("id"),
-        "name": entry.get("name"),
         "source": entry.get("source"),
         "task_text": entry.get("task_text"),
-        "model_text": entry.get("model_text"),
         "status": entry.get("status"),
         "active": bool(entry.get("active")),
         "data_state": entry.get("data_state"),
         "bar": entry.get("bar"),
-        "done_text": entry.get("done_text"),
         "elapsed_text": entry.get("elapsed_text"),
         "eta_text": entry.get("eta_text"),
         "age_text": entry.get("age_text"),
         "state_detail": entry.get("state_detail"),
     }
+    if entry.get("model_recorded"):
+        card["model_text"] = entry.get("model_text")
+    return card
 
 
 def live_now(entries, now_ts=None):
@@ -1549,12 +1872,16 @@ def _cap_entries(entries, cap=RUN_ENTRY_CAP):
 
 
 def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_samples=(),
-                    now_ts=None, requested=None):
-    """The Now-running block, the run selector and the selected run's facts."""
+                    now_ts=None, requested=None, annotation_rows=None):
+    """The Now-running block, the grouped run list and the selected run's facts.
+
+    ``groups`` is the one-dropdown-per-experiment list (attempts nested newest
+    first); ``entries`` stays the flat selection list the facts panel reads.
+    """
     entries = []
     if progress:
         entries.append(annotation_run_entry(progress, hardware_summary(
-            hardware_samples, now_ts), now_ts))
+            hardware_samples, now_ts), now_ts, rows=annotation_rows))
     for item in classifier_runs or []:
         entries.append(classifier_run_entry(item, now_ts))
     kept, kept_total = concurrent_audit_runs(audit_runs, now_ts)
@@ -1577,6 +1904,7 @@ def build_runs_view(progress, classifier_runs=(), audit_runs=(), hardware_sample
         "now": now_view,
         "summary": concurrency_summary(entries),
         "entries": entries,
+        "groups": build_run_groups(entries),
         "empty": (None if entries else {
             "title": "No run is recorded yet",
             "what": ("A run is one execution of a workflow; this selector lists "

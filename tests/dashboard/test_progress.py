@@ -101,11 +101,11 @@ def test_summary_tolerates_an_empty_snapshot():
 
 def test_provenance_is_plain_words_without_paths_or_internal_reasoning():
     line = progress.provenance_line(PROGRESS, NOW)
-    # Freshness moved to the banner: the line no longer claims an age.
-    assert "Updated" not in line and "307 frames read" in line
-    assert "20260810_054941__3184133.jpg" in line
-    assert "No per-frame timestamps" in line
-    for banned in ("G:/secret", "raw.jsonl", "rate basis", "mtime", "null"):
+    # Freshness moved to the banner and the missing-reason clauses to the facts:
+    # this line says only what was read.
+    assert line == "307 frames read · Latest frame 20260810_054941__3184133.jpg"
+    for banned in ("G:/secret", "raw.jsonl", "rate basis", "mtime", "null",
+                   "No per-frame timestamps"):
         assert banned not in line, banned
 
 
@@ -146,8 +146,10 @@ def test_overall_bar_shows_in_flight_when_reported_and_eta_when_known():
 def test_overall_bar_omits_the_chart_without_a_plan():
     assert progress.overall_chart({"done": 3})["placeholder"] == "Not enough data yet"
     view = progress.build_progress_view([], {"done": 0})
-    assert [c["id"] for c in view["charts"]] == ["overall", "errors", "latency"]
+    assert [c["id"] for c in view["charts"]] == ["overall"]
     assert view["charts"][0]["placeholder"] == "Not enough data yet"
+    # An empty latency frame is not a chart: one text line says the same.
+    assert "Latency p50 / p95" in view["latency_note"]
 
 
 # --- question 4: errors over frames ----------------------------------------
@@ -187,10 +189,11 @@ def test_row_error_and_quarantine_helpers_match_the_snapshot_totals():
 
 # --- question 5: latency ----------------------------------------------------
 
-def test_latency_is_a_placeholder_without_recorded_latencies():
-    chart = progress.latency_chart(annotation_rows())
-    assert chart["placeholder"] == "Not enough data yet"
-    assert "Latency p50 / p95" in chart["note"]
+def test_latency_has_no_chart_without_recorded_latencies():
+    assert progress.latency_chart(annotation_rows()) is None
+    view = progress.build_progress_view(annotation_rows(), PROGRESS, NOW)
+    assert "latency" not in [chart["id"] for chart in view["charts"]]
+    assert "Latency p50 / p95" in view["latency_note"]
 
 
 def test_latency_is_cumulative_and_merges_identical_percentiles():
@@ -325,11 +328,19 @@ def test_labels_are_plain_words():
 
 # --- composed payloads -----------------------------------------------------
 
-def test_progress_view_has_summary_provenance_and_three_live_charts():
+def test_progress_view_has_summary_provenance_and_one_live_chart():
     view = progress.build_progress_view(annotation_rows(), PROGRESS, NOW)
-    assert set(view) == {"summary", "freshness", "provenance", "charts"}
-    assert [c["id"] for c in view["charts"]] == ["overall", "errors", "latency"]
+    assert set(view) == {"summary", "freshness", "provenance", "charts",
+                         "latency_note"}
+    assert [c["id"] for c in view["charts"]] == ["overall"]
     no_banned(view)
+
+
+def test_progress_view_draws_latency_once_it_is_recorded():
+    rows = annotation_rows(count=3, latencies=(1.0, 2.0, 9.0))
+    view = progress.build_progress_view(rows, PROGRESS, NOW)
+    assert [c["id"] for c in view["charts"]] == ["overall", "latency"]
+    assert "latency_note" not in view
 
 
 def test_curve_view_always_has_the_two_quality_slots_and_no_banned_strings():
@@ -347,9 +358,10 @@ def test_freshness_is_a_stale_banner_for_old_data():
         {"done": 307, "last_write": "2026-11-17T18:56:21+00:00", "stalled": True},
         "2026-12-11T00:00:00+00:00")
     assert banner["state"] == "stale" and banner["badge"] == "STALE"
-    assert banner["headline"] == "STALE - last data 23 d ago"
+    assert banner["headline"] == "STALE - Annotation run · last data 23 d ago"
     assert banner["when"] == "Last write 2026-11-17 18:56 UTC"
-    assert "not live progress" in banner["detail"]
+    assert "annotation numbers below" in banner["detail"]
+    assert banner["run"]["label"] == "Annotation run"
     no_banned(banner)
 
 
@@ -762,3 +774,175 @@ def test_attempts_reusing_a_run_id_stay_apart():
     assert first["id"] != second["id"]
     assert first["id"].endswith("attempt-a")
     assert second["id"].endswith("attempt-b")
+
+
+# --- grouped runs: one dropdown per experiment ------------------------------
+
+def group_entry(label, data_ts, word="Complete", active=False, family=None, **extra):
+    entry = {
+        "id": f"classifier:excavator:{label}",
+        "name": f"Classifier comparison run · excavator · {label}",
+        "source": "Classifier progress file",
+        "family": family or {"id": "classifier:excavator",
+                             "kind": "Classifier comparison",
+                             "subject": "Excavator"},
+        "attempt_label": label,
+        "status": {"word": word, "tone": "ok"},
+        "active": active,
+        "data_ts": data_ts,
+        "age_text": "1 h ago",
+        "started_text": "Started 12 Dec 2026 18:26 UTC",
+        "duration_text": "Took 58 s",
+    }
+    entry.update(extra)
+    return entry
+
+
+def test_groups_nest_attempts_newest_first_in_one_family():
+    groups = progress.build_run_groups([
+        group_entry("excavator-20261212-gate-v1-muja-g2-r10", "2026-12-12T18:09:35Z",
+                    word="Released"),
+        group_entry("excavator-20261212-gate-v1-muja-g2-r11", "2026-12-12T18:26:25Z",
+                    word="Running", active=True),
+        group_entry("excavator-20261211-gate-v1-muja-g2-r9", "2026-12-11T08:13:48Z"),
+    ])
+    assert len(groups) == 1
+    group = groups[0]
+    assert [row["short"] for row in group["attempts"]] == ["r11", "r10", "r9"]
+    assert group["active"] is True and group["open"] is True
+    assert group["title"].startswith("Classifier comparison · Excavator · 12 Dec")
+    assert group["summary_text"] == "1 running now · 3 attempts"
+
+
+def test_groups_keep_families_apart_and_list_the_newest_family_first():
+    annotation = {"id": "annotation", "name": "Annotation run",
+                  "family": {"id": "annotation:telehandler", "kind": "Annotation",
+                             "subject": "Telehandler"},
+                  "attempt_label": "annotation log",
+                  "status": {"word": "Stalled", "tone": "warning"},
+                  "active": False, "data_ts": "2026-11-17T18:56:21Z",
+                  "started_text": "Start not recorded",
+                  "duration_text": "Duration not recorded"}
+    groups = progress.build_run_groups([
+        annotation,
+        group_entry("excavator-20261212-gate-v1-muja-g2-r11",
+                    "2026-12-12T18:26:25Z"),
+    ])
+    assert [group["id"] for group in groups] == ["classifier:excavator",
+                                                 "annotation:telehandler"]
+    assert groups[1]["title"] == "Annotation · Telehandler · 17 Nov 2026"
+
+
+def test_groups_never_invent_attempts():
+    assert progress.build_run_groups([]) == []
+    groups = progress.build_run_groups([group_entry("run-r1", "2026-12-12T18:26:25Z")])
+    assert len(groups) == 1 and len(groups[0]["attempts"]) == 1
+
+
+def test_attempt_short_label_reads_the_attempt_id():
+    assert progress.attempt_short_label("excavator-20261212-gate-v1-muja-g2-r11") == "r11"
+    assert progress.attempt_short_label("excavator-20261211-gate-v1-muja-g1") == "gate-v1-muja-g1"
+    assert progress.attempt_short_label("54b105cd-14f245") == "54b105cd-14f245"
+    assert progress.attempt_short_label(None) == "attempt"
+    # A colliding rN is widened to its batch name.
+    assert progress.attempt_short_label(
+        "excavator-20261211-gate-v1-muja-g1-r2", unique=True) == "gate-v1-muja-g1-r2"
+
+
+def test_group_rows_disambiguate_repeated_r_numbers():
+    groups = progress.build_run_groups([
+        group_entry("excavator-20261212-gate-v1-muja-g2-r2", "2026-12-12T06:00:00Z"),
+        group_entry("excavator-20261211-gate-v1-muja-g1-r2", "2026-12-11T06:00:00Z"),
+    ])
+    assert [row["short"] for row in groups[0]["attempts"]] == [
+        "gate-v1-muja-g2-r2", "gate-v1-muja-g1-r2"]
+    assert groups[0]["summary_text"] == "no attempt running · 2 attempts"
+
+
+def test_group_summary_count_is_singular_for_one_attempt():
+    groups = progress.build_run_groups([group_entry("run-r1", "2026-12-12T06:00:00Z")])
+    assert groups[0]["summary_text"] == "no attempt running · 1 attempt"
+
+
+def test_duration_text_names_running_took_elapsed_or_absence():
+    assert progress.duration_text(3725, active=True) == "Running 1 h 02 min"
+    assert progress.duration_text(58, finished=True) == "Took 58 s"
+    assert progress.duration_text(3725) == "Elapsed 1 h 02 min"
+    assert progress.duration_text(None) == "Duration not recorded"
+
+
+def test_started_text_names_the_sampler_only_when_it_is_the_fallback():
+    moment = datetime(2026, 12, 12, 18, 26, tzinfo=timezone.utc)
+    assert progress.started_text(moment) == "Started 12 Dec 2026 18:26 UTC"
+    assert progress.started_text(moment, "sampler") == (
+        "Started 12 Dec 2026 18:26 UTC · from the sampler")
+    assert progress.started_text(None) == "Start not recorded"
+
+
+def test_attempt_row_keeps_the_bar_only_for_the_active_attempt():
+    active = progress.attempt_row(group_entry(
+        "run-r1", "2026-12-12T18:26:25Z", active=True, bar={"percent": 50}))
+    ended = progress.attempt_row(group_entry(
+        "run-r2", "2026-12-12T17:26:25Z", bar={"percent": 100}))
+    assert active["bar"] == {"percent": 50}
+    assert "bar" not in ended
+
+
+def test_attempt_state_unverified_release_is_not_called_stopped():
+    state_now = progress.attempt_state(
+        run_attempt(sampler=None, release={"verified": False,
+                                           "sampler_stopped": False}))
+    assert state_now["word"] == "Unverified"
+    assert state_now["short"] == "no verified release proof"
+    assert state_now["active"] is False
+
+
+def test_attempt_state_released_names_the_recorded_exit_reason():
+    state_now = progress.attempt_state(
+        run_attempt(sampler=None, release={"exit_reason": "failed"}))
+    assert state_now["word"] == "Released"
+    assert state_now["short"] == "ended without a progress file (exit reason failed)"
+
+
+def test_attempt_state_keeps_released_when_the_sampler_stopped():
+    # verified: false alone is a GPU-release check, not an ambiguous run state.
+    state_now = progress.attempt_state(run_attempt(
+        sampler=None,
+        release={"sampler_stopped": True, "verified": False,
+                 "exit_reason": "failed"}))
+    assert state_now["word"] == "Released"
+
+
+def test_annotation_entry_carries_the_errors_chart_as_its_detail():
+    entry = progress.annotation_run_entry(PROGRESS, now_ts=NOW,
+                                           rows=annotation_rows())
+    assert [chart["id"] for chart in entry["charts"]] == ["errors"]
+    sparse = progress.annotation_run_entry(PROGRESS, now_ts=NOW,
+                                            rows=annotation_rows(count=1))
+    assert "charts" not in sparse
+    # The KPI row already prints these numbers; the entry does not repeat them.
+    assert "metrics" not in entry
+
+
+def test_annotation_entry_names_the_dataset_it_reads():
+    row = dict(PROGRESS, source="G:/repo/reports/annotation/telehandler/raw_propose_full.jsonl")
+    entry = progress.annotation_run_entry(row, now_ts=NOW)
+    assert entry["family"] == {"id": "annotation:telehandler", "kind": "Annotation",
+                               "subject": "Telehandler"}
+
+
+def test_reference_curves_state_their_runs_and_age_never_live():
+    recorded = {"crop-verification/telehandler": "2026-11-08T16:45:14+00:00",
+                "crop-verification/mixer": "2026-11-11T14:32:47+00:00"}
+    view = progress.build_curve_view(CURVES, [], now_ts=NOW, recorded=recorded)
+    reference = view["reference"]
+    assert reference["stale"] is True
+    assert reference["badge"] == "REFERENCE"
+    assert "Telehandler recorded 8 Nov 2026 (32 d ago)" in reference["text"]
+    assert "Mixer recorded 11 Nov 2026 (29 d ago)" in reference["text"]
+    assert "not live progress" in reference["text"]
+    for chart in view["charts"]:
+        assert chart["reference"]["stale"] is True
+        assert "not live progress" in chart["reference"]["text"]
+    # Without recorded times nothing is claimed about age.
+    assert "reference" not in progress.build_curve_view(CURVES, [])

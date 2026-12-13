@@ -198,6 +198,11 @@ def test_progress_runs_endpoint_lists_runs_and_selects_one():
         "GPUs in use", "VRAM used", "RAM used"]
     assert data["summary"]["text"] == "No run is active now"
     assert "one annotation job at a time" in data["summary"]["note"]
+    # The run list is grouped per experiment; the annotation log is one attempt.
+    assert [group["id"] for group in data["groups"]] == ["annotation:log"]
+    attempt = data["groups"][0]["attempts"][0]
+    assert attempt["id"] == "annotation" and attempt["selected"] is True
+    assert attempt["started_text"] == "Start not recorded"
     text = json.dumps(data)
     for banned in ("null", "not_measured", "NaN", "undefined"):
         assert banned not in text, banned
@@ -219,6 +224,12 @@ def test_progress_runs_endpoint_classifier_entries_are_selectable(monkeypatch):
         "classifier:excavator"]
     assert chosen["summary"]["active_count"] == 1
     assert chosen["now"]["state"] == "active"
+    # One dropdown per experiment, the active attempt's group open.
+    assert [group["id"] for group in chosen["groups"]] == [
+        "classifier:excavator", "annotation:log"]
+    assert chosen["groups"][0]["open"] is True
+    assert chosen["groups"][0]["attempts"][0]["id"] == "classifier:excavator"
+    assert chosen["groups"][0]["attempts"][0]["active"] is True
     card = chosen["now"]["cards"][0]
     assert card["bar"]["percent"] == 50  # (1 seed * 8 + 4) / (3 * 8)
     assert "siglip2_b16" in card["model_text"]
@@ -243,6 +254,13 @@ def test_progress_curves_endpoint_returns_two_quality_charts_and_catalog():
     assert data["charts"][0]["refs"] == [
         {"value": 0.01, "label": "1% false-accept limit"}]
     assert data["charts"][1]["refs"] == []
+    # The curves are reference data: their section and every chart name the
+    # runs they came from and their age (never presented as live).
+    assert "Telehandler recorded" in data["reference"]["text"]
+    assert "not live progress" in data["reference"]["text"]
+    assert isinstance(data["reference"]["stale"], bool)
+    assert all(chart["reference"]["badge"] == "REFERENCE"
+               for chart in data["charts"])
     drill = data["drilldown"]
     assert drill["cap"] == 12 and len(drill["entries"]) > drill["cap"]
     assert set(drill["filters"]) == {"metric", "arm", "column"}
@@ -1079,8 +1097,10 @@ def test_progress_runs_endpoint_carries_the_live_now_block(monkeypatch):
     assert data["now"]["state"] == "active"
     card = data["now"]["cards"][0]
     for key in ("entry_id", "task_text", "model_text", "status", "bar",
-                "elapsed_text", "eta_text", "done_text"):
+                "elapsed_text", "eta_text"):
         assert card.get(key), key
+    # The done text is the bar's own text; the card does not repeat it.
+    assert "done_text" not in card and card["bar"]["text"]
     assert card["bar"]["percent"] == 42  # (1 seed * 8 + 2) / (3 * 8)
     text = json.dumps(data)
     for banned in ("not_measured", "NaN", "undefined"):
