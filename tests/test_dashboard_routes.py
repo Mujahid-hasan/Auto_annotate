@@ -56,11 +56,43 @@ def test_nav_payload_is_the_manifest_in_order():
     assert [p["route"] for p in nav["pages"] if p["nav"]] == [
         p["route"] for p in routes.NAV_PAGES]
     # A group is one contiguous block: its pages never interleave with another.
+    # Ungrouped pages (Overview) render above the groups, so they are skipped.
     seen = []
     for page in nav["pages"]:
+        if not page["group"]:
+            continue
         if not seen or seen[-1] != page["group"]:
             seen.append(page["group"])
     assert seen == nav["groups"]
+
+
+def test_nav_is_five_groups_with_overview_first_and_ungrouped():
+    # Design 3.2: Overview is the first row and in no group, then Work,
+    # Experiment, Results, Monitor and Compute - the order the user arrives in.
+    nav = routes.nav_payload()
+    assert nav["groups"] == ["Work", "Experiment", "Results", "Monitor", "Compute"]
+    first = next(page for page in nav["pages"] if page["nav"])
+    assert first["route"] == "/" and first["group"] == ""
+    # 15 rows before, 14 after: Classifier Analysis is a detail page now.
+    assert len(routes.NAV_PAGES) == 14
+    rail_routes = [page["route"] for page in routes.NAV_PAGES]
+    assert "/classifier/analysis" not in rail_routes
+    assert "/classifier/analysis" in routes.PAGE_FILES
+    # No two rows share a label.
+    labels = [page["title"] for page in routes.NAV_PAGES]
+    assert len(labels) == len(set(labels))
+
+
+def test_nav_rows_carry_the_design_names():
+    titles = {page["route"]: page["title"] for page in routes.NAV_PAGES}
+    groups = {page["route"]: page["group"] for page in routes.NAV_PAGES}
+    assert titles["/annotation"] == "Annotation"
+    assert titles["/inference"] == "Inference"
+    assert titles["/experiment/single"] == "Pipeline trace"
+    assert groups["/logs"] == "Monitor"
+    assert groups["/controls"] == "Work"
+    assert groups["/crop-verification"] == "Work"
+    assert "System" not in routes.groups() and "Workflows" not in routes.groups()
 
 
 def test_nav_titles_carry_no_sequence_numbers():

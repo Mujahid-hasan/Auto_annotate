@@ -54,10 +54,38 @@ def test_nav_is_rendered_from_the_manifest_not_hardcoded():
     assert '<span class="n">' not in JS
 
 
-def test_collapse_is_at_the_top_and_persisted():
-    assert 'id="collapse-top"' in JS
+def test_collapse_is_at_the_top_of_the_rail_and_persisted():
+    # The top bar is gone: the collapse toggle is the first thing in the rail,
+    # above the brand, and the theme toggle sits at the bottom.
+    assert 'id="collapse-toggle"' in JS
     assert "ls-collapsed" in JS
-    assert JS.index("shell-top") < JS.index('<aside class="rail">')
+    rail = JS.split('<aside class="rail">', 1)[1].split("</aside>", 1)[0]
+    assert rail.index('id="collapse-toggle"') < rail.index('<div class="brand">')
+    assert rail.index('<nav id="nav"') < rail.index('id="theme-toggle"')
+    assert "shell-top" not in JS and "shell-top" not in CSS
+
+
+def test_narrow_viewport_starts_with_the_rail_collapsed():
+    # Design 4.0: below 900 px the page content is the first screen.
+    init = JS.split("function initCollapse", 1)[1].split("function themeGlyph", 1)[0]
+    assert 'matchMedia("(max-width: 900px)")' in init
+    assert "collapsed = true" in init
+
+
+def test_page_head_has_a_breadcrumb_slot_for_detail_pages():
+    head = JS.split('<header class="page-head">', 1)[1].split("</header>", 1)[0]
+    assert 'id="breadcrumb"' in head
+    assert 'aria-label="Breadcrumb"' in head
+    assert "setBreadcrumb" in JS and "setBreadcrumb" in JS.split("window.Dash = {", 1)[1]
+    assert ".breadcrumb {" in CSS and ".breadcrumb-sep" in CSS
+
+
+def test_nav_renders_the_ungrouped_overview_row_before_the_groups():
+    nav = JS.split("function navHtml", 1)[1].split("function loadNav", 1)[0]
+    ungrouped = nav.index("page.group")
+    grouped = nav.index("for (const group of NAV.groups)")
+    assert ungrouped < grouped
+    assert "NAV.pages" in nav and "navRow" in nav
 
 
 def test_theme_is_an_icon_and_writes_only_two_storage_keys():
@@ -89,21 +117,22 @@ def test_full_widget_lives_only_on_the_compute_page():
 def test_collapse_uses_explicit_grid_columns_for_both_cells():
     rail = CSS.split("\n.rail {", 1)[1].split("}", 1)[0]
     canvas = CSS.split("\n.canvas {", 1)[1].split("}", 1)[0]
-    assert "grid-column: 1" in rail and "grid-row: 3" in rail
-    assert "grid-column: 2" in canvas and "grid-row: 3" in canvas
-    assert ".shell.is-collapsed .rail { display: none; }" in CSS
+    assert "grid-column: 1" in rail and "grid-row: 2" in rail
+    assert "grid-column: 2" in canvas and "grid-row: 2" in canvas
+    assert ".shell.is-collapsed .rail > :not(.rail-top) { display: none; }" in CSS
 
 
-def test_collapse_never_uses_a_zero_width_column():
-    assert ".shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }" in CSS
-    assert ".shell.is-collapsed .canvas { grid-column: 1; grid-row: 3; }" in CSS
+def test_collapse_keeps_a_strip_with_the_expand_control():
+    # Design 4.0: collapsed keeps « replaced by » visible in a 40 px strip.
+    assert ".shell.is-collapsed { grid-template-columns: 40px minmax(0, 1fr); }" in CSS
+    assert ".shell.is-collapsed .canvas { grid-column: 2; }" in CSS
     assert "grid-template-columns: 0 minmax(0, 1fr)" not in CSS
     assert ".page-head { grid-column: 1 / -1; grid-row: 1;" in CSS
 
 
 def test_narrow_layout_stacks_strip_navigation_and_content():
     media = CSS.split("@media (max-width: 900px)", 1)[1]
-    assert ".canvas { grid-column: 1; grid-row: 4;" in media
+    assert ".canvas { grid-column: 1; grid-row: 3;" in media
     assert "#page { grid-column: 1; grid-row: 2; }" in media
 
 
@@ -335,9 +364,9 @@ def test_hover_changes_surface_neutrally_not_with_the_accent_hue():
 
 
 def test_shell_css_has_structural_rules():
-    for selector in (".shell", ".rail", ".shell-top", ".gpu-strip", ".compute-host",
-                     ".vram-bar", ".gpu-badge", ".compute-chart", ".state-token",
-                     ".job-stats", ".run-list", ".settings-results",
+    for selector in (".shell", ".rail", ".rail-top", ".breadcrumb", ".gpu-strip",
+                     ".compute-host", ".vram-bar", ".gpu-badge", ".compute-chart",
+                     ".state-token", ".job-stats", ".run-list", ".settings-results",
                      "prefers-reduced-motion", "max-width: 900px"):
         assert selector in CSS
 

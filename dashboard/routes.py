@@ -10,6 +10,12 @@ carry ``data-page`` as a mount hint. Adding, renaming or moving a page is one
 edit here plus its page file - the navigation, the routes and the tests all
 follow.
 
+Groups are ordered by first appearance and named by the job the user arrives
+with: ``Work`` (do something), ``Experiment`` (run and read an experiment),
+``Results`` (model quality and exports), ``Monitor`` (what is happening) and
+``Compute`` (hardware). A page with ``group: ""`` renders above the groups, in
+manifest order - Overview, the arrival page, is the only one.
+
 Optional keys:
 
 * ``page_dir`` - the directory under ``dashboard/`` that holds the page file
@@ -20,15 +26,22 @@ Optional keys:
 """
 
 PAGES = (
-    {"route": "/crop-verification", "title": "Crop Verification",
-     "group": "Workflows", "page": "crop-verification",
-     "page_file": "crop-verification.html"},
-    {"route": "/annotation", "title": "Full-image Annotation",
-     "group": "Workflows", "page": "annotation",
+    # Overview is the arrival page: the first row of the rail, in no group.
+    {"route": "/", "title": "Overview",
+     "group": "", "page": "overview",
+     "page_file": "index.html"},
+    {"route": "/annotation", "title": "Annotation",
+     "group": "Work", "page": "annotation",
      "page_file": "annotation.html"},
-    {"route": "/inference", "title": "Single-image Inference",
-     "group": "Workflows", "page": "inference",
+    {"route": "/crop-verification", "title": "Crop Verification",
+     "group": "Work", "page": "crop-verification",
+     "page_file": "crop-verification.html"},
+    {"route": "/inference", "title": "Inference",
+     "group": "Work", "page": "inference",
      "page_file": "inference.html"},
+    {"route": "/controls", "title": "Controls",
+     "group": "Work", "page": "controls",
+     "page_file": "controls.html"},
     {"route": "/experiment", "title": "Experiments",
      "group": "Experiment", "page": "experiment",
      "page_file": "experiment.html", "page_dir": "experiment_pages"},
@@ -36,7 +49,7 @@ PAGES = (
      "group": "Experiment", "page": "experiment-compare",
      "page_file": "experiment_compare.html", "page_dir": "experiment_pages"},
     # One image through the whole stage pipeline, and the viewer for its trace.
-    {"route": "/experiment/single", "title": "Single image",
+    {"route": "/experiment/single", "title": "Pipeline trace",
      "group": "Experiment", "page": "single",
      "page_file": "single.html", "page_dir": "experiment_pages"},
     # One run's detail page needs a run id, so it is routed but not in the nav:
@@ -48,30 +61,27 @@ PAGES = (
     {"route": "/classifier/results", "title": "Classifier Results",
      "group": "Results", "page": "results",
      "page_file": "classifier/results.html"},
+    # A model's detail page: reached from a row in Classifier Results, so the
+    # route stays but the rail does not list it.
     {"route": "/classifier/analysis", "title": "Classifier Analysis",
      "group": "Results", "page": "analysis",
-     "page_file": "classifier/analysis.html"},
+     "page_file": "classifier/analysis.html",
+     "nav": False},
     {"route": "/export", "title": "Export",
      "group": "Results", "page": "export",
      "page_file": "export.html"},
-    {"route": "/", "title": "Overview",
-     "group": "Monitor", "page": "overview",
-     "page_file": "index.html"},
-    {"route": "/runs", "title": "Runs",
-     "group": "Monitor", "page": "runs",
-     "page_file": "runs.html"},
     {"route": "/progress", "title": "Progress",
      "group": "Monitor", "page": "progress",
      "page_file": "progress.html"},
+    {"route": "/runs", "title": "Runs",
+     "group": "Monitor", "page": "runs",
+     "page_file": "runs.html"},
+    {"route": "/logs", "title": "Logs",
+     "group": "Monitor", "page": "logs",
+     "page_file": "logs.html"},
     {"route": "/compute", "title": "Compute",
      "group": "Compute", "page": "compute",
      "page_file": "compute.html"},
-    {"route": "/logs", "title": "Logs",
-     "group": "System", "page": "logs",
-     "page_file": "logs.html"},
-    {"route": "/controls", "title": "Controls",
-     "group": "System", "page": "controls",
-     "page_file": "controls.html"},
 )
 
 # route -> static file, kept for app.py's serving loop and the existing imports.
@@ -92,10 +102,14 @@ def page_path(page: dict):
 
 
 def groups():
-    """Navigation group names in manifest order (first appearance wins)."""
+    """Navigation group names in manifest order (first appearance wins).
+
+    Ungrouped pages (``group: ""``) render above the groups, so they add no
+    group name here.
+    """
     ordered = []
     for page in NAV_PAGES:
-        if page["group"] not in ordered:
+        if page["group"] and page["group"] not in ordered:
             ordered.append(page["group"])
     return ordered
 

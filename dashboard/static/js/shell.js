@@ -41,7 +41,14 @@
   }
 
   let collapsed = false;
-  function initCollapse() { collapsed = readStorage("ls-collapsed") === "1"; }
+  function initCollapse() {
+    collapsed = readStorage("ls-collapsed") === "1";
+    // Below 900 px the rail starts collapsed so the page content is the first
+    // screen; this is a viewport default, not a stored preference.
+    if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+      collapsed = true;
+    }
+  }
   function themeGlyph() {
     return document.documentElement.dataset.theme === "dark" ? "☀" : "☾";
   }
@@ -64,19 +71,49 @@
     return page ? page.title : (document.body.dataset.page || "");
   }
 
+  // The page head's breadcrumb slot: detail pages call Dash.setBreadcrumb
+  // ([{label, href}, ..., {label}]) with the existing query state; a page in
+  // the rail leaves it empty and hidden.
+  function setBreadcrumb(items) {
+    const el = document.getElementById("breadcrumb");
+    if (!el) return;
+    const list = (items || []).filter((item) => item && item.label);
+    if (!list.length) {
+      el.hidden = true;
+      el.innerHTML = "";
+      return;
+    }
+    el.innerHTML = list.map((item, index) => {
+      const sep = index
+        ? '<span class="breadcrumb-sep" aria-hidden="true">/</span>' : "";
+      const label = escapeHtml(item.label);
+      const crumb = item.href
+        ? `<a href="${escapeHtml(item.href)}">${label}</a>`
+        : `<span aria-current="page">${label}</span>`;
+      return sep + crumb;
+    }).join("");
+    el.hidden = false;
+  }
+
+  function navRow(page, route) {
+    const active = page.route === route ? ' aria-current="page"' : "";
+    return `<a class="nav-row" href="${escapeHtml(page.route)}"${active}>` +
+      `${escapeHtml(page.title)}</a>`;
+  }
+
   function navHtml(route) {
     let html = "";
+    // Ungrouped pages (Overview) come first, above the group labels. Detail
+    // pages ride the payload for their titles; only opt-in pages are listed.
+    for (const page of NAV.pages) {
+      if (page.nav === false || page.group) continue;
+      html += navRow(page, route);
+    }
     for (const group of NAV.groups) {
-      // Detail pages ride the payload for their titles; only opt-in pages
-      // are listed in the rail.
       const pages = NAV.pages.filter((p) => p.group === group && p.nav !== false);
       if (!pages.length) continue;
       html += `<div class="nav-group">${escapeHtml(group)}</div>`;
-      for (const page of pages) {
-        const active = page.route === route ? ' aria-current="page"' : "";
-        html += `<a class="nav-row" href="${escapeHtml(page.route)}"${active}>` +
-          `${escapeHtml(page.title)}</a>`;
-      }
+      for (const page of pages) html += navRow(page, route);
     }
     return html;
   }
@@ -93,33 +130,41 @@
     });
   }
 
+  function toggleTitle(button, expanded) {
+    button.title = expanded ? "Collapse navigation" : "Expand navigation";
+  }
+
   function mount() {
     const page = document.body.dataset.page || "overview";
     const root = document.getElementById("shell");
     root.classList.add("shell");
     if (collapsed) root.classList.add("is-collapsed");
     root.innerHTML =
-      `<div class="shell-top">` +
-      `<button id="collapse-top" class="collapse-top" type="button" ` +
-      `aria-expanded="${collapsed ? "false" : "true"}" aria-label="Collapse or expand navigation">` +
-      `${collapsed ? "»" : "«"}</button>` +
-      `<button id="theme-toggle" class="theme-icon" type="button" ` +
-      `aria-label="Toggle light or dark theme">${themeGlyph()}</button></div>` +
       `<section id="gpu-strip" class="gpu-strip" aria-label="GPU status"></section>` +
-      `<aside class="rail"><div class="brand">AUTO-ANNOTATE</div>` +
-      `<nav id="nav" aria-label="Pages"></nav></aside>` +
+      `<aside class="rail">` +
+      `<div class="rail-top"><button id="collapse-toggle" class="collapse-toggle" type="button" ` +
+      `aria-expanded="${collapsed ? "false" : "true"}" aria-label="Collapse or expand navigation" ` +
+      `title="${collapsed ? "Expand navigation" : "Collapse navigation"}">` +
+      `${collapsed ? "»" : "«"}</button></div>` +
+      `<div class="brand">AUTO-ANNOTATE</div>` +
+      `<nav id="nav" aria-label="Pages"></nav>` +
+      `<div class="rail-bottom"><button id="theme-toggle" class="theme-icon" type="button" ` +
+      `aria-label="Toggle light or dark theme" title="Toggle light or dark theme">` +
+      `${themeGlyph()}</button></div></aside>` +
       `<div class="canvas"><header class="page-head"><div class="head-title">` +
+      `<nav id="breadcrumb" class="breadcrumb" aria-label="Breadcrumb" hidden></nav>` +
       `<h1>${escapeHtml(titleFor(currentRoute()) || page)}</h1></div></header>` +
       `<main id="page"></main></div>`;
     const panels = document.getElementById("page-panels");
     if (panels) document.getElementById("page").appendChild(panels);
     setStripMode();
 
-    document.getElementById("collapse-top").addEventListener("click", (event) => {
+    document.getElementById("collapse-toggle").addEventListener("click", (event) => {
       const next = !root.classList.contains("is-collapsed");
       root.classList.toggle("is-collapsed", next);
       event.currentTarget.setAttribute("aria-expanded", next ? "false" : "true");
       event.currentTarget.textContent = next ? "»" : "«";
+      toggleTitle(event.currentTarget, !next);
       writeStorage("ls-collapsed", next ? "1" : "0");
     });
     document.getElementById("theme-toggle").addEventListener("click", (event) => {
@@ -173,7 +218,7 @@
     onSnapshot(renderStatus);
   }
 
-  window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot };
+  window.Dash = { escapeHtml, numOrNull, chip, getJson, onSnapshot, setBreadcrumb };
   window.Dash.onSnapshot = onSnapshot; // contract asserts the literal Dash.onSnapshot
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", boot);
