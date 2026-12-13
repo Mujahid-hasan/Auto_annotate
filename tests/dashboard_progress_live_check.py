@@ -73,8 +73,6 @@ def settle(page):
     page.wait_for_selector("#progress-now .now-card", timeout=30000)
     page.wait_for_selector("#progress-runs .run-group", state="attached", timeout=30000)
     page.wait_for_selector("#progress-runs .run-choice", state="attached", timeout=30000)
-    page.wait_for_selector("#progress-reference-charts .progress-chart",
-                           state="attached", timeout=30000)
     page.wait_for_timeout(600)
 
 
@@ -175,17 +173,10 @@ MEASURE_JS = """
       kpis: count("#progress-summary .progress-kpi"),
       latencyNote: (document.querySelector("#progress-latency-note") || {}).innerText || "",
       latencyHidden: (document.querySelector("#progress-latency-note") || {}).hidden,
+      hasReference: !!document.querySelector("#progress-reference"),
+      hasAllMetrics: !!document.querySelector("#progress-all"),
       top: document.querySelector("#progress-annotation")
         ? document.querySelector("#progress-annotation").getBoundingClientRect().top + window.scrollY : null,
-    },
-    reference: {
-      title: (document.querySelector("#progress-reference-title") || {}).innerText || "",
-      charts: [...document.querySelectorAll("#progress-reference-charts .progress-chart")].map((c) => ({
-        id: c.getAttribute("data-chart-id"),
-        scope: ((c.querySelector(".chart-scope") || {}).innerText || "").trim(),
-        stale: c.querySelector(".chart-scope")
-          ? c.querySelector(".chart-scope").getAttribute("data-stale") : null,
-      })),
     },
     nowBottom: (() => {
       const el = document.querySelector("#progress-now");
@@ -345,7 +336,8 @@ def assert_runs(data, where):
 
 
 REQUESTED_KEYS = ["Elapsed runtime", "Estimated finish", "Throughput", "Epoch",
-                  "GPUs in use", "VRAM used", "RAM used"]
+                  "Time per epoch", "Last update", "GPUs in use", "VRAM used",
+                  "RAM used"]
 
 
 def assert_recorded_facts(page, data, where):
@@ -402,23 +394,89 @@ def assert_annotation_block(data, where):
         assert needle in text, (needle, text)
     # Stale content never appears above the live running block.
     assert annotation["top"] > data["nowBottom"], (annotation["top"], data["nowBottom"])
+    # Model-quality curves moved to Results: nothing curve-shaped here.
+    assert not annotation["hasReference"] and not annotation["hasAllMetrics"], annotation
+    assert not [cid for cid in annotation["charts"] if str(cid).startswith("false-")], \
+        annotation["charts"]
     print(f"[{where}] annotation block OK: named stale banner, {annotation['kpis']} KPIs, "
-          f"no empty latency frame, below live content")
+          f"no empty latency frame, no curve charts, below live content")
 
 
-def assert_reference(data, where):
-    """The threshold charts are tied to their runs and age, never live."""
-    reference = data["reference"]
-    assert reference["charts"], reference
-    assert "REFERENCE" in reference["title"], reference["title"]
-    assert "recorded" in reference["title"], reference["title"]
-    for chart in reference["charts"]:
-        assert chart["stale"] == "true", chart
-        assert "REFERENCE" in chart["scope"], chart
-        assert "not live" in chart["scope"], chart
-        assert "d ago" in chart["scope"], chart
-    print(f"[{where}] reference OK: {len(reference['charts'])} charts scoped to their "
-          f"runs and age")
+RESULTS_JS = """
+() => {
+  const doc = document.documentElement;
+  const text = document.body.innerText || "";
+  const nullWords = (text.match(/(?:^|[^\\w-])null(?:$|[^\\w-])/gi) || []).length;
+  return {
+    scrollWidth: doc.scrollWidth,
+    clientWidth: doc.clientWidth,
+    overflow: doc.scrollWidth > doc.clientWidth + 1,
+    banned: {
+      null: nullWords,
+      not_measured: text.includes("not_measured"),
+      NaN: text.includes("NaN"),
+      undefined: text.includes("undefined"),
+    },
+    title: (document.querySelector("#results-curves .block-title") || {}).innerText || "",
+    charts: [...document.querySelectorAll("#results-curves .progress-chart")].map((c) => ({
+      id: c.getAttribute("data-chart-id"),
+      scope: ((c.querySelector(".chart-scope") || {}).innerText || "").trim(),
+      stale: c.querySelector(".chart-scope")
+        ? c.querySelector(".chart-scope").getAttribute("data-stale") : null,
+    })),
+    filters: ["metric", "arm", "column"]
+      .filter((name) => document.querySelector(`#curve-filter-${name}`)).length,
+    shown: document.querySelectorAll("#curve-all-charts .progress-chart").length,
+  };
+}
+"""
+
+
+def check_results_surface(browser, label, results):
+    """The threshold curves and their drill-down now live on Classifier Results."""
+    context, page = new_page(browser, 1905, 945)
+    try:
+        page.goto(BASE + "/classifier/results", wait_until="domcontentloaded")
+        page.wait_for_selector("#results-curves .progress-chart", state="attached",
+                               timeout=60000)
+        data = page.evaluate(RESULTS_JS)
+        data["contrast"] = page.evaluate(CONTRAST_JS, [".chart-scope", ".block-title"])
+        shot = OUT / label / f"{label}-results-curves-desktop.png"
+        shot.parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(shot), full_page=True)
+        data.update({"state": "results-curves", "viewport": "desktop",
+                     "screenshot": str(shot)})
+        results.append(data)
+        where = f"{label}/results-curves"
+        assert not data["overflow"], (data["scrollWidth"], data["clientWidth"])
+        for key, value in data["banned"].items():
+            assert not value, (key, value)
+        for selector, value in data["contrast"].items():
+            if value and value["ratio"] is not None:
+                assert value["ratio"] >= 4.5, (selector, value)
+        assert "REFERENCE" in data["title"], data["title"]
+        assert "recorded" in data["title"], data["title"]
+        assert len(data["charts"]) == 2, data["charts"]
+        for chart in data["charts"]:
+            assert chart["stale"] == "true", chart
+            assert "REFERENCE" in chart["scope"], chart
+            assert "not live" in chart["scope"], chart
+            assert "d ago" in chart["scope"], chart
+        assert data["filters"] == 3, data
+        # Nothing is drawn until a filter is picked; then the shared renderer draws.
+        assert data["shown"] == 0, data
+        page.evaluate("() => { const d = document.getElementById('curve-all');"
+                      " if (d) d.open = true; }")
+        page.select_option("#curve-filter-metric", "false_accept")
+        page.wait_for_selector("#curve-all-charts .progress-chart", state="attached",
+                               timeout=30000)
+        drawn = page.evaluate(
+            "() => document.querySelectorAll('#curve-all-charts .progress-chart').length")
+        assert drawn >= 1, drawn
+        print(f"[{where}] results OK: {len(data['charts'])} scoped threshold charts, "
+              f"3 filters, drill-down draws {drawn} on demand")
+    finally:
+        context.close()
 
 
 def capture_real(browser, label, expect, results, theme="light"):
@@ -444,7 +502,6 @@ def capture_real(browser, label, expect, results, theme="light"):
             assert_hero(data, where)
             assert_runs(data, where)
             assert_annotation_block(data, where)
-            assert_reference(data, where)
             click_run(page, RECORDED_RUN)
             assert_recorded_facts(page, measure(page), f"{where}/recorded")
             # The in-flight attempt changes over time; the page marks it (only
@@ -567,6 +624,7 @@ def main():
             capture_real(browser, args.label, args.expect_live_progress, results,
                          args.theme)
             if args.expect_live_progress:
+                check_results_surface(browser, args.label, results)
                 check_controlled(browser, args.label, results)
             path = OUT / args.label / f"{args.label}-measurements.json"
             path.parent.mkdir(parents=True, exist_ok=True)

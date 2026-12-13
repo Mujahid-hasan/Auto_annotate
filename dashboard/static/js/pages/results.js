@@ -6,11 +6,18 @@
 (function () {
   "use strict";
   const { escapeHtml: esc, getJson } = window.Dash;
+  const { renderChart, bindTips } = window.DashCharts;
   const RANKING_PATH = "/api/classifier/ranking"; // page-owned endpoint literal
+  // The verification threshold curves are model quality, so they live here
+  // (not on Progress). The endpoint keeps its historical path.
+  const CURVES_PATH = "/api/progress/curves";
   const ANALYSIS_HREF = "/classifier/analysis";
   const panel = document.getElementById("results-panel");
 
   let view = null;
+  let curves = null;
+  let curveFilters = { metric: "all", arm: "all", column: "all" };
+  let curveShown = 12;
   let sort = { key: "ap", dir: "desc" };
   let query = "";
   let chartAll = false;
@@ -193,6 +200,76 @@
       `<p class="chart-note">${esc(view.failed_note)}</p><ul>${rows}</ul></section>`;
   }
 
+  // --- verification threshold curves (moved from Progress) ------------------
+  //
+  // These are model-quality charts: the score threshold under a false-accept
+  // budget is a model decision, and Progress keeps progress only. The payload
+  // is server-built (dashboard/progress.py build_curve_view) and each chart
+  // states the runs it came from and their age - never presented as live.
+
+  function curveFilterSelect(name, label) {
+    const options = (curves.drilldown.filters || {})[name] || [];
+    const choices = [`<option value="all"${curveFilters[name] === "all" ? " selected" : ""}>All ${esc(label.toLowerCase())}s</option>`]
+      .concat(options.map((option) =>
+        `<option value="${esc(option.value)}"` +
+        `${curveFilters[name] === option.value ? " selected" : ""}>` +
+        `${esc(option.label)}</option>`));
+    return `<label>${esc(label)} <select id="curve-filter-${esc(name)}">` +
+      choices.join("") + `</select></label>`;
+  }
+
+  function curvesHtml() {
+    if (!curves) return "";
+    const ref = curves.reference;
+    const head = ref
+      ? `<span class="scope-badge">${esc(ref.badge)}</span> ${esc(ref.title)} ` +
+        `<span class="block-age">· ${esc(ref.age_text || "age not recorded")}</span>` +
+        `<span class="block-caption">${esc(ref.text)}</span>`
+      : "Verification threshold curves";
+    const picked = curveFilters.metric !== "all" || curveFilters.arm !== "all" ||
+      curveFilters.column !== "all";
+    return `<section class="results-curves" id="results-curves">` +
+      `<h2 class="block-title">${head}</h2>` +
+      `<div class="progress-charts">${(curves.charts || []).map(renderChart).join("")}</div>` +
+      `<details class="progress-all" id="curve-all"><summary>All curve metrics</summary>` +
+      `<div class="progress-filters">` +
+      curveFilterSelect("metric", "Metric") +
+      curveFilterSelect("arm", "Arm") +
+      curveFilterSelect("column", "Column") + `</div>` +
+      `<p class="progress-all-hint"${picked ? " hidden" : ""}>` +
+      `Pick a metric, arm or column to draw its chart.</p>` +
+      `<div id="curve-all-charts" class="progress-all-charts"></div>` +
+      `<button id="curve-show-more" type="button" hidden>Show more</button>` +
+      `</details></section>`;
+  }
+
+  function paintCurveDrilldown() {
+    const host = document.getElementById("curve-all-charts");
+    const hint = document.querySelector("#curve-all .progress-all-hint");
+    const more = document.getElementById("curve-show-more");
+    if (!host || !curves) return;
+    const picked = curveFilters.metric !== "all" || curveFilters.arm !== "all" ||
+      curveFilters.column !== "all";
+    if (!picked) {
+      host.innerHTML = "";
+      if (hint) hint.hidden = false;
+      if (more) more.hidden = true;
+      return;
+    }
+    if (hint) hint.hidden = true;
+    const matching = (curves.drilldown.entries || []).filter((entry) =>
+      (curveFilters.metric === "all" || entry.metric === curveFilters.metric) &&
+      (curveFilters.arm === "all" || entry.arm === curveFilters.arm) &&
+      (curveFilters.column === "all" || entry.column === curveFilters.column));
+    host.innerHTML = matching.slice(0, curveShown)
+      .map((entry) => renderChart(entry.chart)).join("");
+    bindTips(host);
+    if (more) {
+      more.hidden = matching.length <= curveShown;
+      more.textContent = `Show more (${matching.length - curveShown} left)`;
+    }
+  }
+
   // --- settings -------------------------------------------------------------
 
   function settingsHtml() {
@@ -258,10 +335,11 @@
       metricsTableHtml() +
       failedHtml() +
       '<div id="rank-secondary">' + secondary + "</div>" +
-      inflight + settingsHtml() +
+      inflight + settingsHtml() + curvesHtml() +
       `<p class="page-note">${esc(view.note)}</p>` +
       `<p class="page-links"><a href="${esc(ANALYSIS_HREF)}">Open the analysis view →</a></p>`;
     bind();
+    paintCurveDrilldown();
     applyFilter();
     const drawer = document.getElementById("settings-drawer");
     if (drawer && settingsWasOpen) drawer.open = true;
@@ -315,6 +393,23 @@
         paint();
       });
     });
+    for (const name of ["metric", "arm", "column"]) {
+      const select = document.getElementById(`curve-filter-${name}`);
+      if (select) {
+        select.addEventListener("change", () => {
+          curveFilters[name] = select.value;
+          curveShown = 12;
+          paintCurveDrilldown();
+        });
+      }
+    }
+    const more = document.getElementById("curve-show-more");
+    if (more) {
+      more.addEventListener("click", () => {
+        curveShown += 12;
+        paintCurveDrilldown();
+      });
+    }
   }
 
   panel.addEventListener("click", (event) => {
@@ -323,7 +418,8 @@
 
   function load() {
     loadingState();
-    getJson(RANKING_PATH).then((payload) => {
+    Promise.all([getJson(RANKING_PATH), getJson(CURVES_PATH)]).then(([payload, curveView]) => {
+      curves = curveView && curveView.drilldown ? curveView : curves;
       if (!payload) { errorState(); return; }
       view = payload;
       for (const column of view.columns || []) {

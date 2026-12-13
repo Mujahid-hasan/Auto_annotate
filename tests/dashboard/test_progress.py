@@ -359,7 +359,8 @@ def test_freshness_is_a_stale_banner_for_old_data():
         "2026-12-11T00:00:00+00:00")
     assert banner["state"] == "stale" and banner["badge"] == "STALE"
     assert banner["headline"] == "STALE - Annotation run · last data 23 d ago"
-    assert banner["when"] == "Last write 2026-11-17 18:56 UTC"
+    assert banner["when"] == ("Last write 2026-11-18 00:56 UTC+6 "
+                               "(2026-11-17 18:56 UTC)")
     assert "annotation numbers below" in banner["detail"]
     assert banner["run"]["label"] == "Annotation run"
     no_banned(banner)
@@ -432,7 +433,7 @@ def test_mib_text_never_prints_zero_gib_for_a_real_mib():
 # --- operational facts ------------------------------------------------------
 
 REQUESTED_FACTS = ["Elapsed runtime", "Estimated finish", "Throughput", "Epoch",
-                   "GPUs in use", "VRAM used", "RAM used"]
+                   "Last update", "GPUs in use", "VRAM used", "RAM used"]
 
 
 def test_annotation_facts_cover_every_requested_fact_with_a_reason():
@@ -521,7 +522,7 @@ def test_runs_view_lists_the_annotation_and_classifier_runs():
     ids = [entry["id"] for entry in view["entries"]]
     assert ids == ["annotation", "classifier:excavator"]
     assert [entry["selected"] for entry in view["entries"]] == [True, False]
-    assert view["entries"][0]["name"] == "Annotation run · last data 17 Nov 2026"
+    assert view["entries"][0]["name"] == "Annotation run · last data 18 Nov 2026"
     assert view["entries"][1]["name"] == (
         "Classifier comparison run · excavator · 27 Nov 2026")
     assert view["summary"]["text"] == "No run is active now"
@@ -611,7 +612,8 @@ def test_classifier_eta_prefers_a_recorded_number_then_the_measured_rate():
     assert progress.classifier_eta(
         dict(LIVE_PROGRESS, eta_s=300), LIVE_NOW) == {"seconds": 300}
     # 12 of 24 steps in 10 h 10 min -> the same span remains.
-    assert progress.classifier_eta(LIVE_PROGRESS, LIVE_NOW) == {"seconds": 36600.0}
+    assert progress.classifier_eta(LIVE_PROGRESS, LIVE_NOW) == {
+        "seconds": 36600.0, "estimated": True}
     stale = dict(LIVE_PROGRESS, updated_at="2026-12-11T16:10:00Z")
     assert "stale" in progress.classifier_eta(stale, LIVE_NOW)["reason"]
     assert progress.classifier_eta(
@@ -791,7 +793,7 @@ def group_entry(label, data_ts, word="Complete", active=False, family=None, **ex
         "active": active,
         "data_ts": data_ts,
         "age_text": "1 h ago",
-        "started_text": "Started 12 Dec 2026 18:26 UTC",
+        "started_text": "Started 13 Dec 2026 00:26 UTC+6",
         "duration_text": "Took 58 s",
     }
     entry.update(extra)
@@ -810,7 +812,7 @@ def test_groups_nest_attempts_newest_first_in_one_family():
     group = groups[0]
     assert [row["short"] for row in group["attempts"]] == ["r11", "r10", "r9"]
     assert group["active"] is True and group["open"] is True
-    assert group["title"].startswith("Classifier comparison · Excavator · 12 Dec")
+    assert group["title"].startswith("Classifier comparison · Excavator · 13 Dec")
     assert group["summary_text"] == "1 running now · 3 attempts"
 
 
@@ -830,7 +832,7 @@ def test_groups_keep_families_apart_and_list_the_newest_family_first():
     ])
     assert [group["id"] for group in groups] == ["classifier:excavator",
                                                  "annotation:telehandler"]
-    assert groups[1]["title"] == "Annotation · Telehandler · 17 Nov 2026"
+    assert groups[1]["title"] == "Annotation · Telehandler · 18 Nov 2026"
 
 
 def test_groups_never_invent_attempts():
@@ -873,9 +875,9 @@ def test_duration_text_names_running_took_elapsed_or_absence():
 
 def test_started_text_names_the_sampler_only_when_it_is_the_fallback():
     moment = datetime(2026, 12, 12, 18, 26, tzinfo=timezone.utc)
-    assert progress.started_text(moment) == "Started 12 Dec 2026 18:26 UTC"
+    assert progress.started_text(moment) == "Started 13 Dec 2026 00:26 UTC+6"
     assert progress.started_text(moment, "sampler") == (
-        "Started 12 Dec 2026 18:26 UTC · from the sampler")
+        "Started 13 Dec 2026 00:26 UTC+6 · from the sampler")
     assert progress.started_text(None) == "Start not recorded"
 
 
@@ -946,3 +948,61 @@ def test_reference_curves_state_their_runs_and_age_never_live():
         assert "not live progress" in chart["reference"]["text"]
     # Without recorded times nothing is claimed about age.
     assert "reference" not in progress.build_curve_view(CURVES, [])
+
+
+# --- complete metrics for every run that publishes counters -----------------
+
+def test_dates_are_printed_in_the_owners_local_zone():
+    # 12 Dec 18:26 UTC is already 13 Dec for a UTC+6 clock.
+    moment = datetime(2026, 12, 12, 18, 26, tzinfo=timezone.utc)
+    assert progress.run_datetime_text(moment) == "13 Dec 2026 00:26 UTC+6"
+    assert progress.run_date_text(moment) == "13 Dec 2026"
+    assert progress.local_label("2026-11-17T18:56:21+00:00") == "2026-11-18 00:56 UTC+6"
+    assert progress.local_zone_label() == "UTC+6"
+    # No moment, no invented date.
+    assert progress.local_moment(None) is None
+
+
+def test_time_per_epoch_averages_elapsed_over_done_steps():
+    data = {"current_epoch": 4, "epochs_total": 8,
+            "seeds_completed": 1, "seeds_total": 3}
+    assert progress.classifier_time_per_step(data, 1200) == 100.0
+    assert progress.classifier_time_per_step(data, None) is None
+    assert progress.classifier_time_per_step({}, 1200) is None
+
+
+def test_classifier_facts_add_time_per_epoch_and_last_update():
+    data = {"started_at": "2026-11-27T06:56:14Z",
+            "updated_at": "2026-11-27T07:02:17Z",
+            "current_epoch": 8, "epochs_total": 8,
+            "seeds_completed": 3, "seeds_total": 3}
+    by_key = {fact["key"]: fact for fact in progress.classifier_facts(
+        data, "2026-11-27T08:00:00Z")}
+    assert by_key["Time per epoch"]["value"] == "about 15 s per epoch step"
+    assert by_key["Last update"]["value"] == "58 min ago"
+
+
+def test_estimated_finish_is_labelled_an_estimate_from_the_average_rate():
+    data = dict(LIVE_PROGRESS, started_at="2026-12-12T06:00:00Z",
+                updated_at="2026-12-12T16:10:00Z")
+    by_key = {fact["key"]: fact for fact in progress.classifier_facts(
+        data, LIVE_NOW)}
+    assert by_key["Estimated finish"]["value"] == (
+        "in 10 h 10 min (estimate from the average rate)")
+    # A recorded ETA is not called an estimate.
+    recorded = dict(data, eta_s=300)
+    by_key = {fact["key"]: fact for fact in progress.classifier_facts(
+        recorded, LIVE_NOW)}
+    assert by_key["Estimated finish"]["value"] == "in 5 min"
+
+
+def test_entry_counters_text_summarises_epochs_and_seeds():
+    entry = progress.classifier_run_entry(
+        run_attempt(progress=dict(LIVE_PROGRESS, current_epoch=4, epochs_total=8,
+                                  seeds_completed=1, seeds_total=3)), LIVE_NOW)
+    assert entry["counters_text"] == "4 of 8 epochs · 1 of 3 seeds"
+    row = progress.attempt_row(entry)
+    assert row["counters_text"] == entry["counters_text"]
+    # A run with no published counters says nothing rather than zero.
+    bare = progress.classifier_run_entry(run_attempt(), LIVE_NOW)
+    assert bare.get("counters_text") is None

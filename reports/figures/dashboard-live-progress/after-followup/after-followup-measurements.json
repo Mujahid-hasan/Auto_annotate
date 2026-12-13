@@ -1,0 +1,867 @@
+[
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 2171,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "now": {
+   "headline": "1 RUN IS RUNNING NOW",
+   "question": "What is running right now, and how far along is it?",
+   "cards": 1,
+   "active": 1,
+   "cardTexts": [
+    "RUNNING\nExcavator crop classifier comparison\n7 h ago\n\nProgress not published yet\n\nElapsed 7 h 06 min since the sampler started\nETA not computable - no recorded work counters yet\n\nThe sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.\n\nClassifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "statuses": [
+    "RUNNING"
+   ],
+   "tasks": [
+    "Excavator crop classifier comparison"
+   ],
+   "metas": [
+    [
+     "Elapsed 7 h 06 min since the sampler started",
+     "ETA not computable - no recorded work counters yet"
+    ]
+   ],
+   "bars": [
+    {
+     "indeterminate": "true",
+     "now": null,
+     "label": "Progress not published yet",
+     "fill": ""
+    }
+   ]
+  },
+  "runs": {
+   "choices": 16,
+   "pressed": [
+    "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "withBar": 1,
+   "summary": "1 RUN IS ACTIVE NOW",
+   "statuses": [
+    "Unverified",
+    "Running",
+    "Released",
+    "Released",
+    "Complete",
+    "Complete",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Unverified",
+    "Unverified",
+    "Complete",
+    "Stalled"
+   ],
+   "groups": 2,
+   "groupTitles": [
+    "Classifier comparison \u00b7 Excavator \u00b7 13 Dec 2026",
+    "Annotation \u00b7 Telehandler \u00b7 18 Nov 2026"
+   ],
+   "openGroups": [
+    "classifier:excavator"
+   ],
+   "attempts": [
+    {
+     "id": "classifier:excavator:excavator-20261213-gate-v1-muja-g1-baseline",
+     "short": "gate-v1-muja-g1-baseline",
+     "state": "Unverified",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "no verified release proof"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11",
+     "short": "r11",
+     "state": "Running",
+     "times": "Started 13 Dec 2026 00:26 UTC+6 \u00b7 from the sampler \u00b7 Running 7 h 06 min",
+     "evidence": "in flight - no release proof"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r10",
+     "short": "r10",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r9",
+     "short": "r9",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r8",
+     "short": "r8",
+     "state": "Complete",
+     "times": "Started 12 Dec 2026 02:27 UTC+6 \u00b7 Took 58 s",
+     "evidence": ""
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r7",
+     "short": "r7",
+     "state": "Complete",
+     "times": "Started 11 Dec 2026 20:44 UTC+6 \u00b7 Took 58 s",
+     "evidence": ""
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r6",
+     "short": "r6",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r5",
+     "short": "r5",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r4",
+     "short": "r4",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r3",
+     "short": "r3",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r2",
+     "short": "gate-v1-muja-g2-r2",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r1",
+     "short": "r1",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g1-r2",
+     "short": "gate-v1-muja-g1-r2",
+     "state": "Unverified",
+     "times": "Started 11 Dec 2026 07:11 UTC+6 \u00b7 from the sampler \u00b7 Duration not recorded",
+     "evidence": "no verified release proof"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g1",
+     "short": "gate-v1-muja-g1",
+     "state": "Unverified",
+     "times": "Started 11 Dec 2026 06:52 UTC+6 \u00b7 from the sampler \u00b7 Duration not recorded",
+     "evidence": "no verified release proof"
+    },
+    {
+     "id": "classifier:excavator:54b105cd-14f245",
+     "short": "54b105cd-14f245",
+     "state": "Complete",
+     "times": "Started 27 Nov 2026 12:56 UTC+6 \u00b7 Took 6 min 03 s",
+     "evidence": ""
+    },
+    {
+     "id": "annotation",
+     "short": "annotation log",
+     "state": "Stalled",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": ""
+    }
+   ],
+   "activeAttempt": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11"
+  },
+  "facts": {
+   "title": "Run facts \u00b7 Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026",
+   "caption": "Classifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11 \u00b7 Running \u00b7 last data 7 h ago \u00b7 Started 13 Dec 2026",
+   "keys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "TIME PER EPOCH",
+    "LAST UPDATE",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "values": [
+    "7 h 06 min",
+    "No ETA - no recorded work counters yet.",
+    "No recorded work count to derive a rate.",
+    "No progress file is published yet.",
+    "No progress file is published yet.",
+    "No progress file is published yet.",
+    "not recorded",
+    "No progress file is published yet.",
+    "No progress file is published yet."
+   ],
+   "missing": 8,
+   "bar": {
+    "indeterminate": "true",
+    "now": null,
+    "label": "Progress not published yet",
+    "fill": ""
+   },
+   "meta": [
+    "Model not recorded yet",
+    "Elapsed 7 h 06 min since the sampler started",
+    "ETA not computable - no recorded work counters yet"
+   ],
+   "detail": "The sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.",
+   "charts": []
+  },
+  "banner": {
+   "state": "stale",
+   "text": "STALE\n\nSTALE - Annotation run \u00b7 Telehandler \u00b7 last data 25 d ago\n\nLast write 2026-11-18 00:56 UTC+6 (2026-11-17 18:56 UTC)\n\nNothing has arrived since. The annotation numbers below are the last recorded values, not live progress."
+  },
+  "annotation": {
+   "charts": [
+    "overall"
+   ],
+   "kpis": 5,
+   "latencyNote": "Latency p50 / p95: not recorded - the annotation log has no per-frame timestamps yet.",
+   "latencyHidden": false,
+   "hasReference": false,
+   "hasAllMetrics": false,
+   "top": 1737.15625
+  },
+  "nowBottom": 406.0625,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".now-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "17px",
+    "text": "Excavator crop classifier comparison"
+   },
+   ".now-meta span": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Elapsed 7 h 06 min since the sampler started"
+   },
+   ".live-bar-text": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Progress not published yet"
+   },
+   ".progress-fact .v": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "7 h 06 min"
+   },
+   ".run-attempt-times": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Start not recorded \u00b7 Duration not recorded"
+   },
+   ".run-group-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Classifier comparison \u00b7 Excavator \u00b7 13 Dec 2026"
+   },
+   ".chart-scope": null
+  },
+  "state": "real",
+  "viewport": "desktop",
+  "width": 1905,
+  "height": 945,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-live-progress\\after-followup\\after-followup-progress-desktop.png"
+ },
+ {
+  "scrollWidth": 760,
+  "clientWidth": 760,
+  "overflow": false,
+  "bodyHeight": 3216,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "now": {
+   "headline": "1 RUN IS RUNNING NOW",
+   "question": "What is running right now, and how far along is it?",
+   "cards": 1,
+   "active": 1,
+   "cardTexts": [
+    "RUNNING\nExcavator crop classifier comparison\n7 h ago\n\nProgress not published yet\n\nElapsed 7 h 06 min since the sampler started\nETA not computable - no recorded work counters yet\n\nThe sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.\n\nClassifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "statuses": [
+    "RUNNING"
+   ],
+   "tasks": [
+    "Excavator crop classifier comparison"
+   ],
+   "metas": [
+    [
+     "Elapsed 7 h 06 min since the sampler started",
+     "ETA not computable - no recorded work counters yet"
+    ]
+   ],
+   "bars": [
+    {
+     "indeterminate": "true",
+     "now": null,
+     "label": "Progress not published yet",
+     "fill": ""
+    }
+   ]
+  },
+  "runs": {
+   "choices": 16,
+   "pressed": [
+    "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11"
+   ],
+   "withBar": 1,
+   "summary": "1 RUN IS ACTIVE NOW",
+   "statuses": [
+    "Unverified",
+    "Running",
+    "Released",
+    "Released",
+    "Complete",
+    "Complete",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Released",
+    "Unverified",
+    "Unverified",
+    "Complete",
+    "Stalled"
+   ],
+   "groups": 2,
+   "groupTitles": [
+    "Classifier comparison \u00b7 Excavator \u00b7 13 Dec 2026",
+    "Annotation \u00b7 Telehandler \u00b7 18 Nov 2026"
+   ],
+   "openGroups": [
+    "classifier:excavator"
+   ],
+   "attempts": [
+    {
+     "id": "classifier:excavator:excavator-20261213-gate-v1-muja-g1-baseline",
+     "short": "gate-v1-muja-g1-baseline",
+     "state": "Unverified",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "no verified release proof"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11",
+     "short": "r11",
+     "state": "Running",
+     "times": "Started 13 Dec 2026 00:26 UTC+6 \u00b7 from the sampler \u00b7 Running 7 h 06 min",
+     "evidence": "in flight - no release proof"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r10",
+     "short": "r10",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r9",
+     "short": "r9",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r8",
+     "short": "r8",
+     "state": "Complete",
+     "times": "Started 12 Dec 2026 02:27 UTC+6 \u00b7 Took 58 s",
+     "evidence": ""
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r7",
+     "short": "r7",
+     "state": "Complete",
+     "times": "Started 11 Dec 2026 20:44 UTC+6 \u00b7 Took 58 s",
+     "evidence": ""
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r6",
+     "short": "r6",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r5",
+     "short": "r5",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r4",
+     "short": "r4",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r3",
+     "short": "r3",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r2",
+     "short": "gate-v1-muja-g2-r2",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g2-r1",
+     "short": "r1",
+     "state": "Released",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "ended without a progress file (exit reason failed)"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g1-r2",
+     "short": "gate-v1-muja-g1-r2",
+     "state": "Unverified",
+     "times": "Started 11 Dec 2026 07:11 UTC+6 \u00b7 from the sampler \u00b7 Duration not recorded",
+     "evidence": "no verified release proof"
+    },
+    {
+     "id": "classifier:excavator:excavator-20261211-gate-v1-muja-g1",
+     "short": "gate-v1-muja-g1",
+     "state": "Unverified",
+     "times": "Started 11 Dec 2026 06:52 UTC+6 \u00b7 from the sampler \u00b7 Duration not recorded",
+     "evidence": "no verified release proof"
+    },
+    {
+     "id": "classifier:excavator:54b105cd-14f245",
+     "short": "54b105cd-14f245",
+     "state": "Complete",
+     "times": "Started 27 Nov 2026 12:56 UTC+6 \u00b7 Took 6 min 03 s",
+     "evidence": ""
+    },
+    {
+     "id": "annotation",
+     "short": "annotation log",
+     "state": "Stalled",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": ""
+    }
+   ],
+   "activeAttempt": "classifier:excavator:excavator-20261212-gate-v1-muja-g2-r11"
+  },
+  "facts": {
+   "title": "Run facts \u00b7 Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026",
+   "caption": "Classifier progress file \u00b7 excavator-20261212-gate-v1-muja-g2-r11 \u00b7 Running \u00b7 last data 7 h ago \u00b7 Started 13 Dec 2026",
+   "keys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "TIME PER EPOCH",
+    "LAST UPDATE",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "values": [
+    "7 h 06 min",
+    "No ETA - no recorded work counters yet.",
+    "No recorded work count to derive a rate.",
+    "No progress file is published yet.",
+    "No progress file is published yet.",
+    "No progress file is published yet.",
+    "not recorded",
+    "No progress file is published yet.",
+    "No progress file is published yet."
+   ],
+   "missing": 8,
+   "bar": {
+    "indeterminate": "true",
+    "now": null,
+    "label": "Progress not published yet",
+    "fill": ""
+   },
+   "meta": [
+    "Model not recorded yet",
+    "Elapsed 7 h 06 min since the sampler started",
+    "ETA not computable - no recorded work counters yet"
+   ],
+   "detail": "The sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.",
+   "charts": []
+  },
+  "banner": {
+   "state": "stale",
+   "text": "STALE\n\nSTALE - Annotation run \u00b7 Telehandler \u00b7 last data 25 d ago\n\nLast write 2026-11-18 00:56 UTC+6 (2026-11-17 18:56 UTC)\n\nNothing has arrived since. The annotation numbers below are the last recorded values, not live progress."
+  },
+  "annotation": {
+   "charts": [
+    "overall"
+   ],
+   "kpis": 5,
+   "latencyNote": "Latency p50 / p95: not recorded - the annotation log has no per-frame timestamps yet.",
+   "latencyHidden": false,
+   "hasReference": false,
+   "hasAllMetrics": false,
+   "top": 2778.328125
+  },
+  "nowBottom": 1187.953125,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".now-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "17px",
+    "text": "Excavator crop classifier comparison"
+   },
+   ".now-meta span": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Elapsed 7 h 06 min since the sampler started"
+   },
+   ".live-bar-text": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Progress not published yet"
+   },
+   ".progress-fact .v": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "7 h 06 min"
+   },
+   ".run-attempt-times": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Start not recorded \u00b7 Duration not recorded"
+   },
+   ".run-group-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Classifier comparison \u00b7 Excavator \u00b7 13 Dec 2026"
+   },
+   ".chart-scope": null
+  },
+  "state": "real",
+  "viewport": "narrow",
+  "width": 760,
+  "height": 900,
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-live-progress\\after-followup\\after-followup-progress-narrow.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "title": "REFERENCE Crop verification curves \u00b7 31 d ago\nTelehandler recorded 8 Nov 2026 (34 d ago) \u00b7 Mixer recorded 11 Nov 2026 (31 d ago) - reference data from completed runs, not live progress.",
+  "charts": [
+   {
+    "id": "false-accept",
+    "scope": "REFERENCE 31 d ago \u00b7 not live progress",
+    "stale": "true"
+   },
+   {
+    "id": "false-reject",
+    "scope": "REFERENCE 31 d ago \u00b7 not live progress",
+    "stale": "true"
+   }
+  ],
+  "filters": 3,
+  "shown": 0,
+  "contrast": {
+   ".chart-scope": {
+    "ratio": 4.59,
+    "color": "rgb(180, 83, 9)",
+    "fontSize": "11px",
+    "text": "REFERENCE 31 d ago \u00b7 not live progress"
+   },
+   ".block-title": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "14px",
+    "text": "REFERENCE Crop verification curves \u00b7 31 d ago\nTelehandler re"
+   }
+  },
+  "state": "results-curves",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-live-progress\\after-followup\\after-followup-results-curves-desktop.png"
+ },
+ {
+  "scrollWidth": 1905,
+  "clientWidth": 1905,
+  "overflow": false,
+  "bodyHeight": 1693,
+  "banned": {
+   "null": 0,
+   "not_measured": false,
+   "NaN": false,
+   "undefined": false
+  },
+  "now": {
+   "headline": "2 RUNS ARE RUNNING NOW",
+   "question": "What is running right now, and how far along is it?",
+   "cards": 2,
+   "active": 2,
+   "cardTexts": [
+    "RUNNING\nExcavator crop classifier comparison\njust now\n\n50% \u00b7 12 of 24 epoch steps \u00b7 seed 1 of 3 \u00b7 epoch 4 of 8\n\nModel siglip2_b16 \u00b7 seed 7 \u00b7 stage training\nElapsed 3 h since start\nETA 3 h (estimate)\n\nClassifier progress file \u00b7 r-fresh",
+    "RUNNING\nExcavator crop classifier comparison\njust now\n\nProgress not published yet\n\nElapsed < 1 s since the sampler started\nETA not computable - no recorded work counters yet\n\nThe sampler is recorded and no release proof exists; the harness publishes progress when it fetches artifacts.\n\nClassifier progress file \u00b7 r-inflight"
+   ],
+   "statuses": [
+    "RUNNING",
+    "RUNNING"
+   ],
+   "tasks": [
+    "Excavator crop classifier comparison",
+    "Excavator crop classifier comparison"
+   ],
+   "metas": [
+    [
+     "Model siglip2_b16 \u00b7 seed 7 \u00b7 stage training",
+     "Elapsed 3 h since start",
+     "ETA 3 h (estimate)"
+    ],
+    [
+     "Elapsed < 1 s since the sampler started",
+     "ETA not computable - no recorded work counters yet"
+    ]
+   ],
+   "bars": [
+    {
+     "indeterminate": "false",
+     "now": "50",
+     "label": "12 of 24 epoch steps",
+     "fill": "50%"
+    },
+    {
+     "indeterminate": "true",
+     "now": null,
+     "label": "Progress not published yet",
+     "fill": ""
+    }
+   ]
+  },
+  "runs": {
+   "choices": 4,
+   "pressed": [
+    "classifier:excavator:r-fresh"
+   ],
+   "withBar": 2,
+   "summary": "2 RUNS ARE ACTIVE AT THE SAME TIME",
+   "statuses": [
+    "Running",
+    "Unknown",
+    "Running",
+    "Stalled"
+   ],
+   "groups": 2,
+   "groupTitles": [
+    "Classifier comparison \u00b7 Excavator \u00b7 13 Dec 2026",
+    "Annotation \u00b7 Telehandler \u00b7 18 Nov 2026"
+   ],
+   "openGroups": [
+    "classifier:excavator"
+   ],
+   "attempts": [
+    {
+     "id": "classifier:excavator:r-fresh",
+     "short": "r-fresh",
+     "state": "Running",
+     "times": "Started 13 Dec 2026 04:33 UTC+6 \u00b7 Running 3 h",
+     "evidence": ""
+    },
+    {
+     "id": "classifier:excavator:r-half",
+     "short": "r-half",
+     "state": "Unknown",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": "progress file unreadable"
+    },
+    {
+     "id": "classifier:excavator:r-inflight",
+     "short": "r-inflight",
+     "state": "Running",
+     "times": "Started 13 Dec 2026 07:33 UTC+6 \u00b7 from the sampler \u00b7 Running < 1 s",
+     "evidence": "in flight - no release proof"
+    },
+    {
+     "id": "annotation",
+     "short": "annotation log",
+     "state": "Stalled",
+     "times": "Start not recorded \u00b7 Duration not recorded",
+     "evidence": ""
+    }
+   ],
+   "activeAttempt": "classifier:excavator:r-fresh"
+  },
+  "facts": {
+   "title": "Run facts \u00b7 Classifier comparison run \u00b7 excavator \u00b7 13 Dec 2026",
+   "caption": "Classifier progress file \u00b7 r-fresh \u00b7 Running \u00b7 last data just now \u00b7 Started 13 Dec 2026 \u00b7 updated just now",
+   "keys": [
+    "ELAPSED RUNTIME",
+    "ESTIMATED FINISH",
+    "THROUGHPUT",
+    "EPOCH",
+    "TIME PER EPOCH",
+    "LAST UPDATE",
+    "GPUS IN USE",
+    "VRAM USED",
+    "RAM USED"
+   ],
+   "values": [
+    "3 h",
+    "in 3 h (estimate from the average rate)",
+    "294 img/s (recorded)",
+    "4 of 8",
+    "about 15 min per epoch step",
+    "just now",
+    "not recorded",
+    "The progress file records no VRAM for the current model.",
+    "The progress file records no RAM sample."
+   ],
+   "missing": 3,
+   "bar": {
+    "indeterminate": "false",
+    "now": "50",
+    "label": "12 of 24 epoch steps",
+    "fill": "50%"
+   },
+   "meta": [
+    "Model siglip2_b16 \u00b7 seed 7 \u00b7 stage training",
+    "Elapsed 3 h since start",
+    "ETA 3 h (estimate)"
+   ],
+   "detail": "",
+   "charts": []
+  },
+  "banner": {
+   "state": "stale",
+   "text": "STALE\n\nSTALE - Annotation run \u00b7 Telehandler \u00b7 last data 25 d ago\n\nLast write 2026-11-18 00:56 UTC+6 (2026-11-17 18:56 UTC)\n\nNothing has arrived since. The annotation numbers below are the last recorded values, not live progress."
+  },
+  "annotation": {
+   "charts": [
+    "overall"
+   ],
+   "kpis": 5,
+   "latencyNote": "Latency p50 / p95: not recorded - the annotation log has no per-frame timestamps yet.",
+   "latencyHidden": false,
+   "hasReference": false,
+   "hasAllMetrics": false,
+   "top": 1258.75
+  },
+  "nowBottom": 555.375,
+  "contrast": {
+   "h1": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "36px",
+    "text": "Progress"
+   },
+   ".nav-row": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Crop Verification"
+   },
+   ".now-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "17px",
+    "text": "Excavator crop classifier comparison"
+   },
+   ".now-meta span": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Model siglip2_b16 \u00b7 seed 7 \u00b7 stage training"
+   },
+   ".live-bar-text": {
+    "ratio": 7.58,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "50% \u00b7 12 of 24 epoch steps \u00b7 seed 1 of 3 \u00b7 epoch 4 of 8"
+   },
+   ".progress-fact .v": {
+    "ratio": 16.34,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "3 h"
+   },
+   ".run-attempt-times": {
+    "ratio": 6.44,
+    "color": "rgb(71, 85, 105)",
+    "fontSize": "11px",
+    "text": "Started 13 Dec 2026 04:33 UTC+6 \u00b7 Running 3 h"
+   },
+   ".run-group-title": {
+    "ratio": 17.85,
+    "color": "rgb(15, 23, 42)",
+    "fontSize": "13px",
+    "text": "Classifier comparison \u00b7 Excavator \u00b7 13 Dec 2026"
+   },
+   ".chart-scope": null
+  },
+  "state": "controlled-concurrent",
+  "viewport": "desktop",
+  "screenshot": "G:\\Project\\Insite\\Auto_annotate\\reports\\figures\\dashboard-live-progress\\after-followup\\after-followup-state-concurrent-desktop.png"
+ }
+]

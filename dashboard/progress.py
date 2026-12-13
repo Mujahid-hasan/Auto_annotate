@@ -21,10 +21,16 @@ from __future__ import annotations
 
 import math
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from dashboard import config, format as fmt, gpu_strip, operators, runs
 from dashboard.charts import progress_segments
+
+# The owner's clock: Bangladesh, UTC+6, no DST. Every absolute time this page
+# prints is converted to it and labelled with the zone; stored/log times stay
+# UTC and relative ages ("25 d ago") are zone-free.
+LOCAL_UTC_OFFSET_HOURS = 6
 
 # The column the report carries forward (twins-allowed matches Phase 2;
 # strict is documented as the pessimistic check). Other columns stay in the
@@ -741,8 +747,10 @@ def freshness_view(progress, now_ts=None, stall_seconds=None):
                   "detail": ("The log records no last-write time, so these "
                              "annotation numbers cannot be called live.")}
     banner["run"] = {"label": label}
+    local_when = local_label(last)
     if when:
-        banner["when"] = f"Last write {when}"
+        banner["when"] = (f"Last write {local_when} ({when})" if local_when
+                          else f"Last write {when}")
     return banner
 
 
@@ -912,6 +920,9 @@ def annotation_facts(progress, hardware=None, now_ts=None):
         "Epoch",
         reason=("Not applicable - annotation is not epoch-based; the "
                 "classifier comparison run below records epochs.")))
+    facts.append(_fact(
+        "Last update", fmt.fmt_age(progress.get("last_write"), now_ts),
+        reason="The annotation log records no timestamp."))
     facts.extend(_gpu_fact_rows(hardware))
     return facts
 
@@ -944,8 +955,12 @@ def classifier_facts(entry_progress, now_ts=None, hardware=None, elapsed=None):
                    reason="The progress file records no start or update time.")]
     eta = classifier_eta(data, now_ts=now_ts)
     eta_text = fmt.fmt_eta(eta.get("seconds")) if eta.get("seconds") is not None else None
+    eta_value = None
+    if eta_text:
+        eta_value = (f"in {eta_text}" + (" (estimate from the average rate)"
+                                         if eta.get("estimated") else ""))
     facts.append(_fact(
-        "Estimated finish", (f"in {eta_text}" if eta_text else None),
+        "Estimated finish", eta_value,
         reason=("The progress file records no numeric ETA."
                 if eta.get("reason") is None else
                 f"No ETA - {eta['reason']}.")))
@@ -959,6 +974,15 @@ def classifier_facts(entry_progress, now_ts=None, hardware=None, elapsed=None):
         (f"{fmt.fmt_count(epoch)} of {fmt.fmt_count(epochs)}"
          if epoch is not None and epochs is not None else None),
         reason=unpublished or "The progress file records no epoch."))
+    per_step = classifier_time_per_step(data, elapsed)
+    facts.append(_fact(
+        "Time per epoch",
+        (f"about {runs.duration_label(per_step)} per epoch step"
+         if per_step is not None else None),
+        reason=unpublished or "No recorded epoch steps and elapsed time to average."))
+    facts.append(_fact(
+        "Last update", fmt.fmt_age(updated, now_ts),
+        reason=unpublished or "The progress file records no update time."))
     device = data.get("cuda_cudnn_versions")
     device_text = None
     if isinstance(device, dict):
@@ -1044,6 +1068,19 @@ def classifier_steps(data):
     return None, None
 
 
+def classifier_time_per_step(data, elapsed_s=None):
+    """Average seconds per epoch step, or None when it cannot be averaged.
+
+    Elapsed time divided by completed epoch steps: a measured average, not a
+    per-epoch timestamp (the progress file records none).
+    """
+    done, _total = classifier_steps(data)
+    elapsed = _num(elapsed_s)
+    if not done or elapsed is None or elapsed <= 0:
+        return None
+    return round(elapsed / done, 1)
+
+
 def _span(start, end):
     first, last = fmt.parse_ts(start), fmt.parse_ts(end)
     if first is None or last is None or last < first:
@@ -1091,8 +1128,9 @@ def classifier_eta(data, now_ts=None, stall_seconds=None, started_fallback=None)
     """``{"seconds": n}`` or ``{"reason": sentence}`` - never a guessed number.
 
     A recorded numeric ETA wins; otherwise the measured rate (done / elapsed)
-    projects the remaining epoch steps. Nothing is projected from stale data: a
-    last update older than the stall threshold is named as the reason instead.
+    projects the remaining epoch steps and the result is marked
+    ``estimated``. Nothing is projected from stale data: a last update older
+    than the stall threshold is named as the reason instead.
     """
     data = data or {}
     status = str(data.get("status") or "")
@@ -1118,7 +1156,7 @@ def classifier_eta(data, now_ts=None, stall_seconds=None, started_fallback=None)
     span = _span(started, updated)
     if not span or span <= 0 or not done:
         return {"reason": "no recorded start and update time to measure a rate"}
-    return {"seconds": round(span * (total - done) / done, 1)}
+    return {"seconds": round(span * (total - done) / done, 1), "estimated": True}
 
 
 def classifier_throughput(data, elapsed_s=None):
@@ -1330,7 +1368,8 @@ def annotation_run_entry(progress, hardware=None, now_ts=None, rows=None):
     subject = _log_subject(progress)
     entry = {
         "id": "annotation",
-        "name": runs.run_name_for("Annotation", last=progress.get("last_write")),
+        "name": runs.run_name_for("Annotation",
+                                  last=local_moment(progress.get("last_write"))),
         "source": "Live annotation log",
         "source_tone": "accent",
         "family": {"id": f"annotation:{subject or 'log'}",
@@ -1350,6 +1389,7 @@ def annotation_run_entry(progress, hardware=None, now_ts=None, rows=None):
                         if fmt.parse_ts(progress.get("last_write"))
                         else "No timestamp recorded"),
         "progress": block,
+        "counters_text": block["text"] if block else None,
         "bar": (progress_bar(progress.get("done"), progress.get("planned"),
                              block["text"], tone="accent")
                 if block and block.get("pct") is not None else None),
@@ -1454,6 +1494,15 @@ def classifier_run_entry(item, now_ts=None):
         detail_parts.append(f"seed {fmt.fmt_count(seed)} of {fmt.fmt_count(seeds)}")
     if epoch is not None and epochs is not None:
         detail_parts.append(f"epoch {fmt.fmt_count(epoch)} of {fmt.fmt_count(epochs)}")
+    epoch_block = _progress_block(data.get("current_epoch"), data.get("epochs_total"),
+                                  "epochs")
+    seeds_text = (f"{fmt.fmt_count(data.get('seeds_completed'))} of "
+                  f"{fmt.fmt_count(data.get('seeds_total'))} seeds"
+                  if _num(data.get("seeds_completed")) is not None
+                  and _num(data.get("seeds_total")) is not None else None)
+    # The row's compact counters: what the run has finished so far.
+    counters_text = " · ".join(
+        text for text in ((epoch_block or {}).get("text"), seeds_text) if text) or None
     bar = None
     if done is not None and total:
         bar = progress_bar(done, total, f"{fmt.fmt_count(done)} of "
@@ -1487,7 +1536,8 @@ def classifier_run_entry(item, now_ts=None):
     return {
         "id": entry_id,
         "run_id": run_id,
-        "name": runs.run_name_for("Classifier comparison", started=started,
+        "name": runs.run_name_for("Classifier comparison",
+                                  started=local_moment(started),
                                   version=version, subject=subject),
         "source": ("Classifier progress file"
                    + (f" · {run_id}" if run_id else "")),
@@ -1506,6 +1556,7 @@ def classifier_run_entry(item, now_ts=None):
         "started_text": started_text(started, started_basis),
         "duration_text": duration_text(elapsed, active=state["active"],
                                        finished=state["word"] == "Complete"),
+        "counters_text": counters_text,
         "task_text": (f"{source_label(subject)} crop classifier comparison"
                       if subject else "Crop classifier comparison"),
         "model_text": " · ".join(model_parts) or "Model not recorded yet",
@@ -1516,7 +1567,9 @@ def classifier_run_entry(item, now_ts=None):
                          + (f" {elapsed_basis}" if elapsed_basis.startswith("since") else "")
                          if elapsed is not None else
                          "Elapsed not recorded - no start time"),
-        "eta_text": (f"ETA {fmt.fmt_eta(eta['seconds'])}" if eta.get("seconds") is not None
+        "eta_text": (f"ETA {fmt.fmt_eta(eta['seconds'])}"
+                     + (" (estimate)" if eta.get("estimated") else "")
+                     if eta.get("seconds") is not None
                      else f"ETA not computable - {eta.get('reason') or 'no recorded rate'}"),
         "window": ({"start": data.get("started_at") or sampler_ts,
                     "end": data.get("updated_at") or data.get("last_update_at") or sampler_ts}
@@ -1524,30 +1577,63 @@ def classifier_run_entry(item, now_ts=None):
                    and (data.get("updated_at") or data.get("last_update_at") or sampler_ts)
                    else None),
         "window_text": " · ".join(window_parts) or "No timestamp recorded",
-        "progress": _progress_block(data.get("current_epoch"),
-                                    data.get("epochs_total"), "epochs"),
-        "seeds_text": (f"{fmt.fmt_count(data.get('seeds_completed'))} of "
-                       f"{fmt.fmt_count(data.get('seeds_total'))} seeds"
-                       if _num(data.get("seeds_completed")) is not None
-                       and _num(data.get("seeds_total")) is not None else None),
+        "progress": epoch_block,
+        "seeds_text": seeds_text,
         "metrics": metric_rows,
         "facts": classifier_facts(data, now_ts, hardware=hardware, elapsed=elapsed),
         "facts_label": "Recorded for this run",
     }
 
 
+def local_zone(offset_hours=None):
+    """The owner's display zone (UTC+6 by default) as a fixed offset."""
+    hours = LOCAL_UTC_OFFSET_HOURS if offset_hours is None else offset_hours
+    return timezone(timedelta(hours=hours))
+
+
+def local_zone_label(offset_hours=None):
+    """``UTC+6`` - printed wherever an absolute local time is."""
+    hours = LOCAL_UTC_OFFSET_HOURS if offset_hours is None else offset_hours
+    sign = "+" if hours >= 0 else "-"
+    value = abs(hours)
+    text = f"{value:g}"
+    return f"UTC{sign}{text}"
+
+
+def local_moment(moment, offset_hours=None):
+    """A datetime (or stored timestamp) in the owner's zone, or None."""
+    if moment is None:
+        return None
+    if not isinstance(moment, datetime):
+        moment = fmt.parse_ts(moment)
+        if moment is None:
+            return None
+    return moment.astimezone(local_zone(offset_hours))
+
+
+def local_label(timestamp, offset_hours=None):
+    """``2026-11-18 00:56 UTC+6`` - the local absolute time of a stored stamp."""
+    moment = local_moment(timestamp, offset_hours)
+    if moment is None:
+        return None
+    return f"{moment:%Y-%m-%d %H:%M} {local_zone_label(offset_hours)}"
+
+
 def run_date_text(moment):
-    """A datetime -> ``27 Nov 2026`` (deterministic, no locale)."""
+    """A datetime -> ``13 Dec 2026`` in the owner's local time (no locale)."""
+    moment = local_moment(moment)
     if moment is None:
         return "an unknown date"
     return f"{moment.day} {runs.MONTHS[moment.month - 1]} {moment.year}"
 
 
 def run_datetime_text(moment):
-    """A datetime -> ``12 Dec 2026 18:26 UTC`` (deterministic, no locale)."""
+    """A datetime -> ``13 Dec 2026 00:26 UTC+6`` (deterministic, no locale)."""
+    moment = local_moment(moment)
     if moment is None:
         return None
-    return f"{run_date_text(moment)} {moment:%H:%M} UTC"
+    return (f"{moment.day} {runs.MONTHS[moment.month - 1]} {moment.year} "
+            f"{moment:%H:%M} {local_zone_label()}")
 
 
 def started_text(moment, basis=None):
@@ -1607,6 +1693,8 @@ def attempt_row(entry):
         row["age_text"] = entry["age_text"]
     if entry.get("state_short"):
         row["evidence_text"] = entry["state_short"]
+    if entry.get("counters_text"):
+        row["counters_text"] = entry["counters_text"]
     if row["active"] and entry.get("bar"):
         row["bar"] = entry["bar"]
     return row

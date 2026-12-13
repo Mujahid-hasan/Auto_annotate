@@ -1,139 +1,19 @@
-// dashboard/static/js/pages/progress.js — renders the server-built Progress view.
+// dashboard/static/js/pages/progress.js - renders the server-built Progress view.
 // The live block answers "what is running now"; the grouped run list is one
-// dropdown per experiment with its attempts nested; the annotation block and
-// the reference curves are explicitly old data, never mixed into live content.
-// The stale banner, the groups, the facts and every tooltip string are built in
-// dashboard/progress.py: this renderer maps payload to DOM and prints strings,
-// it formats nothing.
+// dropdown per experiment with its attempts nested; the annotation block is
+// explicitly old data, named and below live content. Progress keeps progress:
+// the threshold / quality curves are model quality and live on the Classifier
+// Results surface. Every string is built in dashboard/progress.py: this
+// renderer maps payload to DOM and prints strings, it formats nothing.
 (function () {
   "use strict";
   const { escapeHtml: esc, getJson, onSnapshot } = window.Dash;
+  const { renderChart, bindTips } = window.DashCharts;
   const PROGRESS = "/api/progress";
-  const CURVES = "/api/progress/curves";
   const RUNS = "/api/progress/runs";
 
-  const SVG_W = 720;
-  const SVG_H = 260;
-  const PAD = { left: 58, right: 18, top: 14, bottom: 44 };
   let live = null;
-  let curves = null;
   let detail = null;
-  let shown = 12;
-
-  function scale(value, min, max, start, end) {
-    if (!(max > min)) return start;
-    return start + ((value - min) / (max - min)) * (end - start);
-  }
-
-  function legend(chart) {
-    if (!chart.legend || chart.legend.length < 1) return "";
-    return `<div class="chart-legend">` + chart.legend.map((item) =>
-      `<span data-tone="${esc(item.tone || "accent")}"><i aria-hidden="true"></i>${esc(item.label)}</span>`
-    ).join("") + `</div>`;
-  }
-
-  function lineChart(chart) {
-    const innerW = SVG_W - PAD.left - PAD.right;
-    const innerH = SVG_H - PAD.top - PAD.bottom;
-    const x0 = PAD.left;
-    const y0 = PAD.top + innerH;
-    const sx = (v) => scale(v, chart.x.min, chart.x.max, x0, x0 + innerW);
-    const sy = (v) => scale(v, chart.y.min, chart.y.max, y0, PAD.top);
-    let svg = `<svg class="progress-svg" viewBox="0 0 ${SVG_W} ${SVG_H}" role="img" ` +
-      `aria-label="${esc(chart.question)}">`;
-    chart.y.ticks.forEach((tick) => {
-      const y = sy(tick.value);
-      svg += `<line class="chart-grid" x1="${x0}" y1="${y}" x2="${x0 + innerW}" y2="${y}"></line>` +
-        `<text class="chart-axis" x="${x0 - 8}" y="${y + 4}" text-anchor="end">${esc(tick.label)}</text>`;
-    });
-    chart.x.ticks.forEach((tick) => {
-      svg += `<text class="chart-axis" x="${sx(tick.value)}" y="${y0 + 16}" text-anchor="middle">` +
-        `${esc(tick.label)}</text>`;
-    });
-    svg += `<text class="chart-axis axis-name" x="${x0 + innerW / 2}" y="${SVG_H - 8}" ` +
-      `text-anchor="middle">${esc(chart.x.label)}</text>`;
-    svg += `<text class="chart-axis axis-name" transform="translate(14 ${PAD.top + innerH / 2}) rotate(-90)" ` +
-      `text-anchor="middle">${esc(chart.y.label)}</text>`;
-    chart.series.forEach((series) => {
-      if (!series.band || series.band.length < 2) return;
-      const upper = series.band.map((b) => `${sx(b.x)},${sy(b.hi)}`);
-      const lower = series.band.slice().reverse().map((b) => `${sx(b.x)},${sy(b.lo)}`);
-      svg += `<polygon class="chart-band" data-tone="${esc(series.tone)}" ` +
-        `points="${upper.concat(lower).join(" ")}"></polygon>`;
-    });
-    (chart.refs || []).forEach((ref) => {
-      const y = sy(ref.value);
-      svg += `<line class="chart-ref" x1="${x0}" y1="${y}" x2="${x0 + innerW}" y2="${y}"></line>` +
-        `<text class="chart-ref-label" x="${x0 + innerW}" y="${y - 4}" text-anchor="end">${esc(ref.label)}</text>`;
-    });
-    chart.series.forEach((series) => {
-      const points = series.points.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ");
-      svg += `<polyline class="chart-line" data-tone="${esc(series.tone)}" points="${points}"></polyline>`;
-      series.points.forEach((p) => {
-        svg += `<circle class="chart-point" data-tone="${esc(series.tone)}" ` +
-          `cx="${sx(p.x)}" cy="${sy(p.y)}" r="4" data-tip="${esc(p.tip)}">` +
-          `<title>${esc(p.tip)}</title></circle>`;
-      });
-    });
-    return svg + `</svg>`;
-  }
-
-  function barChart(chart) {
-    const segments = chart.segments.map((segment) =>
-      `<span class="progress-bar-seg" data-tone="${esc(segment.tone)}" ` +
-      `style="width:${esc(segment.percent)}%" data-tip="${esc(segment.tip)}" ` +
-      `title="${esc(segment.tip)}"></span>`).join("");
-    const labels = chart.segments.map((segment) =>
-      `<span class="progress-bar-label"><b class="num">${esc(segment.percent)}%</b> ` +
-      `${esc(segment.label)}</span>`).join("");
-    return `<div class="progress-bar" role="img" aria-label="${esc(chart.caption)}">` +
-      `${segments}</div><div class="progress-bar-labels">${labels}</div>`;
-  }
-
-  // A reference chart states where it came from and how old it is; without
-  // this line an old curve reads as live next to live progress.
-  function referenceScope(chart) {
-    if (!chart.reference) return "";
-    return `<p class="chart-scope" data-stale="${chart.reference.stale ? "true" : "false"}">` +
-      `<span class="scope-badge">${esc(chart.reference.badge)}</span> ` +
-      `${esc(chart.reference.text)}</p>`;
-  }
-
-  function renderChart(chart) {
-    if (!chart) return "";
-    const id = esc(chart.id);
-    if (chart.placeholder) {
-      return `<article class="progress-chart" data-chart-id="${id}">` +
-        `<h3 class="chart-question">${esc(chart.question)}</h3>` +
-        (chart.caption ? `<p class="chart-caption">${esc(chart.caption)}</p>` : "") +
-        referenceScope(chart) +
-        `<p class="chart-empty">${esc(chart.placeholder)}</p>` +
-        (chart.note ? `<p class="chart-note">${esc(chart.note)}</p>` : "") +
-        `</article>`;
-    }
-    const body = chart.kind === "bar" ? barChart(chart) : lineChart(chart);
-    return `<article class="progress-chart" data-chart-id="${id}">` +
-      `<h3 class="chart-question">${esc(chart.question)}</h3>` +
-      (chart.caption ? `<p class="chart-caption">${esc(chart.caption)}</p>` : "") +
-      referenceScope(chart) + body + legend(chart) +
-      (chart.note ? `<p class="chart-note">${esc(chart.note)}</p>` : "") +
-      `<div class="chart-tip" hidden></div></article>`;
-  }
-
-  function bindTips(root) {
-    root.querySelectorAll("[data-tip]").forEach((el) => {
-      el.addEventListener("mouseenter", () => {
-        const tip = el.closest(".progress-chart").querySelector(".chart-tip");
-        if (!tip) return;
-        tip.textContent = el.getAttribute("data-tip");
-        tip.hidden = false;
-      });
-      el.addEventListener("mouseleave", () => {
-        const tip = el.closest(".progress-chart").querySelector(".chart-tip");
-        if (tip) tip.hidden = true;
-      });
-    });
-  }
 
   // --- progress bars: server-built payload, printed unchanged ---------------
 
@@ -229,24 +109,6 @@
     }
   }
 
-  // --- reference curves: tied to their runs and age, never live ------------
-
-  function paintReference() {
-    const host = document.getElementById("progress-reference-charts");
-    const title = document.getElementById("progress-reference-title");
-    if (!host || !curves) return;
-    const ref = curves.reference;
-    if (title) {
-      title.innerHTML = ref
-        ? `<span class="scope-badge">${esc(ref.badge)}</span> ` +
-          `${esc(ref.title)} <span class="block-age">· ${esc(ref.age_text || "age not recorded")}</span>` +
-          `<span class="block-caption">${esc(ref.text)}</span>`
-        : "Crop verification curves";
-    }
-    host.innerHTML = (curves.charts || []).map(renderChart).join("");
-    bindTips(host);
-  }
-
   // --- run selector + facts -------------------------------------------------
 
   function selectedEntry() {
@@ -304,6 +166,8 @@
       `<span class="run-attempt-id">${esc(attempt.short)}</span>` +
       `<span class="run-status" data-tone="${esc(state.tone || "neutral")}">` +
       `${esc(state.word || "")}</span>` +
+      (attempt.counters_text
+        ? `<span class="run-attempt-counters num">${esc(attempt.counters_text)}</span>` : "") +
       `<span class="run-attempt-times">${esc(attempt.started_text)} · ` +
       `${esc(attempt.duration_text)}</span>` +
       (attempt.age_text
@@ -376,47 +240,6 @@
     });
   }
 
-  // --- drill-down -----------------------------------------------------------
-
-  const ALL_LABELS = { metric: "All metrics", arm: "All arms", column: "All columns" };
-
-  function fillFilters(filters) {
-    for (const name of ["metric", "arm", "column"]) {
-      const select = document.getElementById(`filter-${name}`);
-      if (!select) continue;
-      const options = [`<option value="all">${ALL_LABELS[name]}</option>`].concat(
-        ((filters || {})[name] || []).map((option) =>
-          `<option value="${esc(option.value)}">${esc(option.label)}</option>`));
-      select.innerHTML = options.join("");
-    }
-  }
-
-  function renderDrilldown() {
-    const host = document.getElementById("progress-all-charts");
-    const hint = document.querySelector(".progress-all-hint");
-    const more = document.getElementById("progress-show-more");
-    if (!host || !curves) return;
-    const metric = document.getElementById("filter-metric").value;
-    const arm = document.getElementById("filter-arm").value;
-    const column = document.getElementById("filter-column").value;
-    const picked = metric !== "all" || arm !== "all" || column !== "all";
-    if (!picked) {
-      host.innerHTML = "";
-      hint.hidden = false;
-      more.hidden = true;
-      return;
-    }
-    hint.hidden = true;
-    const matching = curves.drilldown.entries.filter((entry) =>
-      (metric === "all" || entry.metric === metric) &&
-      (arm === "all" || entry.arm === arm) &&
-      (column === "all" || entry.column === column));
-    host.innerHTML = matching.slice(0, shown).map((entry) => renderChart(entry.chart)).join("");
-    bindTips(host);
-    more.hidden = matching.length <= shown;
-    more.textContent = `Show more (${matching.length - shown} left)`;
-  }
-
   function mount() {
     document.getElementById("progress-panel").innerHTML =
       `<section id="progress-now" class="progress-now"></section>` +
@@ -428,29 +251,7 @@
       `<p id="progress-provenance" class="progress-provenance"></p>` +
       `<section id="progress-charts" class="progress-charts"></section>` +
       `<p id="progress-latency-note" class="latency-note" hidden></p>` +
-      `</section>` +
-      `<section id="progress-reference" class="progress-reference">` +
-      `<h2 id="progress-reference-title" class="block-title"></h2>` +
-      `<div id="progress-reference-charts" class="progress-charts"></div>` +
-      `</section>` +
-      `<details id="progress-all" class="progress-all"><summary>All metrics</summary>` +
-      `<div class="progress-filters">` +
-      `<label>Metric <select id="filter-metric"></select></label>` +
-      `<label>Arm <select id="filter-arm"></select></label>` +
-      `<label>Column <select id="filter-column"></select></label></div>` +
-      `<p class="progress-all-hint">Pick a metric, arm or column to draw its chart.</p>` +
-      `<div id="progress-all-charts" class="progress-all-charts"></div>` +
-      `<button id="progress-show-more" type="button" hidden>Show more</button></details>`;
-    for (const name of ["metric", "arm", "column"]) {
-      document.getElementById(`filter-${name}`).addEventListener("change", () => {
-        shown = 12;
-        renderDrilldown();
-      });
-    }
-    document.getElementById("progress-show-more").addEventListener("click", () => {
-      shown += 12;
-      renderDrilldown();
-    });
+      `</section>`;
     document.getElementById("progress-runs").addEventListener("click", (event) => {
       const button = event.target.closest("[data-run]");
       if (button) openRun(button.getAttribute("data-run"), true);
@@ -465,15 +266,11 @@
   }
 
   function load() {
-    Promise.all([getJson(PROGRESS), getJson(CURVES)]).then(([progress, curveView]) => {
+    getJson(PROGRESS).then((progress) => {
       live = progress && progress.view ? progress.view : live;
-      curves = curveView && curveView.drilldown ? curveView : curves;
       if (!live) { showError(); return; }
       if (!document.getElementById("progress-summary")) mount();
       paintAnnotation();
-      paintReference();
-      fillFilters(curves ? curves.drilldown.filters : null);
-      renderDrilldown();
       loadDetail(new URLSearchParams(location.search).get("run"));
     });
   }

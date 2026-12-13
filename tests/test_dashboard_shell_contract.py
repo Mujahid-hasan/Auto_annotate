@@ -357,8 +357,9 @@ def test_page_routes_refuse_client_filename_override(override):
 def test_progress_page_owns_only_progress_endpoints():
     js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
     assert '"/api/progress"' in js
-    assert '"/api/progress/curves"' in js
     assert '"/api/progress/runs"' in js
+    # The verification threshold curves are model quality: they live on Results.
+    assert '"/api/progress/curves"' not in js
     for path in ("/api/metrics", "/api/curve", "/api/charts"):
         assert f'"{path}"' not in js, path
     assert "/api/logs" not in js and "/api/classifier" not in js
@@ -376,25 +377,44 @@ def test_progress_page_renders_the_server_view_and_formats_nothing():
     for marker in ("toFixed", "Intl.NumberFormat", "NumberFormat(", "Math.round",
                    "parseFloat", "%'"):
         assert marker not in js, marker
-    # The old five-chart merge is gone: live charts, grouped attempts and
-    # reference curves each render their own server-built payload.
+    # The old five-chart merge is gone: live charts and grouped attempts each
+    # render their own server-built payload.
     assert "defaultCharts" not in js
     assert "detail.groups" in js and "group.attempts" in js
     assert "attempt.duration_text" in js and "attempt.started_text" in js
-    assert "chart.reference" in js and "live.latency_note" in js
-    for marker in ("chart-axis", "chart-band", "series.band", "chart-ref",
-                   "data-tip", "chart-question"):
-        assert marker in js, marker
+    assert "live.latency_note" in js
 
 
-def test_progress_drilldown_is_on_demand_capped_and_filtered():
+def test_progress_keeps_only_progress_charts():
     js = (STATIC / "js" / "pages" / "progress.js").read_text(encoding="utf-8")
-    for marker in ("progress-all", "filter-metric", "filter-arm", "filter-column",
-                   "progress-show-more", "slice(0, shown)", "shown = 12",
-                   "shown += 12"):
+    # The shared chart renderer is used, not re-implemented here.
+    assert "window.DashCharts" in js and "renderChart" in js
+    assert "function lineChart" not in js and "function barChart" not in js
+    # No threshold/quality curve section and no curve drill-down on Progress.
+    assert "progress-reference" not in js and "progress-all-charts" not in js
+    assert "curves.charts" not in js and "curve-filter" not in js
+
+
+def test_results_surface_owns_the_threshold_curves_and_drilldown():
+    js = (STATIC / "js" / "pages" / "results.js").read_text(encoding="utf-8")
+    assert '"/api/progress/curves"' in js
+    for marker in ("curve-filter-", 'curveFilterSelect("metric"',
+                   'curveFilterSelect("arm"', 'curveFilterSelect("column"',
+                   "curve-show-more", "slice(0, curveShown)", "curveShown = 12",
+                   "curveShown += 12", "curves.reference", "renderChart"):
         assert marker in js, marker
-    # Nothing is drawn until a filter is picked.
-    assert "hint.hidden = false" in js and "host.innerHTML = \"\"" in js
+    assert "hint.hidden = false" in js and 'host.innerHTML = ""' in js
+
+
+def test_the_chart_renderer_is_shared_by_progress_and_results():
+    chart_js = (STATIC / "js" / "chart.js").read_text(encoding="utf-8")
+    assert "window.DashCharts" in chart_js
+    for marker in ("function lineChart", "function barChart", "function renderChart",
+                   "function bindTips", "chart-band", "chart-ref", "data-tip"):
+        assert marker in chart_js, marker
+    for page in ("progress.html", "classifier/results.html"):
+        html = (STATIC / page).read_text(encoding="utf-8")
+        assert '/static/js/chart.js' in html, page
 
 
 def test_logs_page_filters_and_owns_its_endpoints():

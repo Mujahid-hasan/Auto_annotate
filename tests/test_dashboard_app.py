@@ -195,7 +195,7 @@ def test_progress_runs_endpoint_lists_runs_and_selects_one():
     assert data["entries"][0]["selected"] is True
     assert [fact["key"] for fact in data["entries"][0]["facts"]] == [
         "Elapsed runtime", "Estimated finish", "Throughput", "Epoch",
-        "GPUs in use", "VRAM used", "RAM used"]
+        "Last update", "GPUs in use", "VRAM used", "RAM used"]
     assert data["summary"]["text"] == "No run is active now"
     assert "one annotation job at a time" in data["summary"]["note"]
     # The run list is grouped per experiment; the annotation log is one attempt.

@@ -167,14 +167,14 @@ content.
 | # | Element | User question | Why it exists | Decision it changes | Verdict | Destination / replacement |
 |---|---|---|---|---|---|---|
 | E1 | Overall bar (annotation) | how far | the annotation run's one-shape state answer | resume or not | keep | stays in the named annotation block |
-| E2 | False-accept chart | how often are bad crops accepted | the costly failure direction; sets the score threshold under a false-accept budget | threshold choice | keep | scoped: caption names the runs and the age, with a REFERENCE badge - never live |
-| E3 | False-reject chart | how often are good crops rejected | the other failure direction; shows the trade-off | threshold choice | keep | same scoping as E2 |
+| E2 | False-accept chart | how often are bad crops accepted | the costly failure direction; sets the score threshold under a false-accept budget | threshold choice | keep, **moved to Classifier Results** | the owner's rule is "Progress keeps only progress elements": this is model quality, and Results is its surface. The shared chart renderer is reused (`/static/js/chart.js`), the drill-down moved with it, and its caption still names the runs and their age |
+| E3 | False-reject chart | how often are good crops rejected | the other failure direction; shows the trade-off | threshold choice | keep, **moved to Classifier Results** | same as E2 |
 | E4 | Errors chart (cumulative) | are errors piling up | the KPI already counts them (75), and after the run the slope changes no decision | none after the fact | demote | the annotation run's detail section (C9), with the KPI carrying the count |
 | E5 | Latency panel (empty dashed frame "Not enough data yet") | is it slowing down | an empty frame with axes-less grid is noise | none until data exists | remove (chart) | one text line: `Latency p50 / p95: not recorded - the annotation log has no per-frame timestamps.` The chart returns automatically when latency is recorded |
-| E6 | Chart captions | what am I looking at | scope and units | interpretation | keep | reference charts gain the run name + recorded date + age |
+| E6 | Chart captions | what am I looking at | scope and units | interpretation | keep | reference charts on Results keep the run name + recorded date + age |
 | E7 | Chart legends | which line is which | maps tones to arms | interpretation | keep | - |
 | E8 | Chart tooltips | exact value | per-point number behind the line | diagnosis | keep | - |
-| E9 | "All metrics" drill-down + filters + hint + show more | why, for another metric | the full catalog on demand; the UX review agreed to cut the wall, not the information | deep diagnosis | keep | - |
+| E9 | "All metrics" drill-down + filters + hint + show more | why, for another metric | the full catalog on demand; the UX review agreed to cut the wall, not the information | deep diagnosis | keep, **moved to Classifier Results** | it is the drill-down of the threshold curves (E2/E3), so it lives with them; Progress keeps no curve element |
 
 ### Region F - what the page does not show (judged absent, not removed)
 
@@ -202,14 +202,16 @@ decision. The honest information is one sentence. The moment the log carries
 latencies the same builder returns the real chart, so nothing is lost by not
 reserving an empty frame.
 
-**Threshold charts (E2/E3) - keep, scoped.** These are the only charts on the
-page that support a decision that will be made again: choosing the score
-threshold under a false-accept budget (the 1% reference line is the backend's
-own dial). They are also the oldest data on the page (curve files written
-8-11 Nov). Presenting them unlabelled next to live progress was the actual
-complaint. Each chart now carries, in its own caption, the runs that produced
-it and how old they are, plus a REFERENCE badge; the section heading repeats
-it. They are never mixed into the live/annotation chart blocks.
+**Threshold charts (E2/E3) - moved to Results.** These are the only charts that
+support a decision that will be made again: choosing the score threshold under
+a false-accept budget (the 1% reference line is the backend's own dial). The
+owner challenged keeping them on Progress: a threshold is model quality, not
+progress, and the dashboard already has the Results / Classifier Analysis
+surfaces. So they now render on Classifier Results, with the same server-built
+payload and the same chart renderer (extracted to `static/js/chart.js` and
+shared), still carrying the runs that produced them and their age. Progress
+keeps only progress elements. The argument above is kept because it explains
+why the charts exist at all - it no longer argues for their place on Progress.
 
 **Stale KPI row and banner (B1-B9) - keep, named, below live.** The KPI row is
 the last recorded summary of the annotation run: frames, cost, errors,
@@ -235,21 +237,72 @@ bar in the list.
 
 ---
 
-## 4. Implementation map
+## 4. Metric coverage: every counter a run publishes
+
+The owner's words: the page was "less than bare minimum". Each metric below is
+either a recorded value or an explicit reason; none is a zero standing in for
+an unknown. All of it is rendered for the selected run in its facts panel (and
+the counters also on its attempt row).
+
+| Metric | Source file / field | When shown | Fallback text |
+|---|---|---|---|
+| Attempt id | `runs/<name>` archive directory; trailing `-rN` shortened | every attempt row | `attempt` |
+| Attempt state | progress.json `status`; `sampler.pid`; `release_proof.json` | every attempt row | `Unknown` with its reason |
+| Attempt start | progress.json `started_at`, else sampler mtime | every attempt row | `Start not recorded` |
+| Attempt duration | start→update span (finished) or start→now (running) | every attempt row | `Duration not recorded` |
+| Attempt counters | `current_epoch`/`epochs_total`, `seeds_completed`/`seeds_total` (annotation: done/planned) | when recorded | absent - never a zero |
+| Progress bar | epoch steps from seeds × epochs | counters exist; indeterminate while active without them | `Progress not published yet` |
+| Elapsed runtime | `started_at`→`updated_at` (now for an active run); sampler time as a named fallback | both ends exist | `The progress file records no start or update time.` |
+| Estimated finish (recorded) | progress.json `eta_s` / `eta` | a numeric ETA is recorded | - |
+| Estimated finish (average-rate estimate) | `(total - done) × span / done` from the counters and the measured span | no numeric ETA, but done > 0 and a span exists; labelled `(estimate from the average rate)` | `No ETA - <reason>.` |
+| Time per epoch | elapsed ÷ epoch steps | done > 0 and elapsed > 0 | `No recorded epoch steps and elapsed time to average.` |
+| Throughput | `current_metrics.throughput_img_s`, else seeds/elapsed, else steps/elapsed | any is recorded | `No recorded work count to derive a rate.` |
+| Epoch | `current_epoch` of `epochs_total` | both recorded | `No progress file is published yet.` |
+| Last update (staleness) | `updated_at`/`last_update_at` vs now; annotation `last_write` | recorded | `The progress file records no update time.` |
+| GPUs in use | the run's `hardware.jsonl` gpus[]; else `cuda_cudnn_versions` | hardware samples exist | the device line, or `not recorded` |
+| VRAM used | hardware `mem_used_mib`/`mem_total_mib`; else `current_metrics.peak_VRAM_alloc_MiB` | recorded | a named reason |
+| RAM used | hardware `ram_used_mib`/`ram_total_mib` | recorded | a named reason |
+| Annotation KPIs | annotation rows: frames, tokens, errors, quarantine, tiles | always, in the named stale block | the KPI is omitted when unknown |
+| Latency | annotation rows `latency_s` / `seconds` | chart only with >= 2 samples | one text line instead of an empty chart |
+
+Staleness uses the backend's own rule (`config.STALL_SECONDS`) everywhere, so
+the state word, the banner and the ETA refusal cannot disagree.
+
+## 5. Dates and the display zone
+
+- Stored and logged timestamps stay **UTC** (files, APIs, logs); the page never
+  rewrites data.
+- Every absolute time printed on Progress is converted to **UTC+6**, the
+  owner's clock (Bangladesh, no DST), and labelled `UTC+6`. Relative ages
+  (`25 d ago`) are zone-free and unchanged. The offset is
+  `progress.LOCAL_UTC_OFFSET_HOURS = 6`.
+- Group titles use the local calendar date of the newest attempt: an attempt
+  recorded at `2026-12-12 18:26 UTC` is titled **13 Dec 2026**, because that is
+  already the next day for the owner. Attempt start lines read
+  `Started 13 Dec 2026 00:26 UTC+6 · from the sampler`.
+- The stale banner's one cross-reference line prints both zones on purpose:
+  `Last write 2026-11-18 00:56 UTC+6 (2026-11-17 18:56 UTC)` - it exists to be
+  matched against logs stored in UTC.
+- Run names on this page are built from the same local date, so the group
+  title and the facts title of one run never disagree.
+
+## 6. Implementation map
 
 | Layer | File |
 |---|---|
-| Grouping, attempt rows, naming, durations, provenance, chart scoping | `dashboard/progress.py` (pure) |
+| Grouping, attempt rows, naming, durations, local-time labels, metric facts, curve provenance | `dashboard/progress.py` (pure) |
 | Curve file recorded times | `dashboard/app.py` (`/api/progress/curves`) |
 | Annotation rows for the detail errors chart | `dashboard/app.py` (`/api/progress/runs`) |
-| Renderer (thin) | `dashboard/static/js/pages/progress.js` |
+| Shared SVG chart renderer (Progress + Results) | `dashboard/static/js/chart.js` |
+| Progress renderer (thin) | `dashboard/static/js/pages/progress.js` |
+| Results renderer: threshold curves + drill-down (thin) | `dashboard/static/js/pages/results.js` |
 | Styles | `dashboard/static/css/shell.css` |
 | Unit tests | `tests/dashboard/test_progress.py` |
 | API contract | `tests/test_dashboard_app.py` |
 | UI contract | `tests/test_dashboard_shell_contract.py` |
-| Real browser | `tests/dashboard_progress_live_check.py` |
+| Real browser (Progress + the Results curves) | `tests/dashboard_progress_live_check.py` |
 
-## 5. Evidence
+## 7. Evidence
 
 ### Files touched
 
@@ -264,13 +317,13 @@ Modified:
   recorded time; `/api/progress/runs` passes the annotation rows for the
   detail errors chart.
 - `dashboard/static/js/pages/progress.js` - renders the groups, attempt rows,
-  named annotation block, reference section and detail charts; prints server
-  strings unchanged.
+  named annotation block and detail charts; prints server strings unchanged.
+  (After the owner follow-up it draws no curve charts: those moved to Results.)
 - `dashboard/static/css/shell.css` - layout for the groups, attempt rows,
   reference scope and latency line only (no shell/token restyle).
 - `tests/dashboard/test_progress.py` - grouping, ordering, disambiguation,
   durations, start text, unverified release, annotation detail chart, dataset
-  naming, reference provenance (74 tests in the file).
+  naming, reference provenance, local time and the complete metric facts.
 - `tests/test_dashboard_app.py` - `/api/progress/runs` carries the groups;
   `/api/progress/curves` carries the reference provenance; the hero no longer
   repeats the done text.
@@ -384,7 +437,7 @@ overflow at either width.
       are argued in §3.
 - [x] Pure logic in Python, fully unit-tested; the renderer only maps payload
       to DOM.
-- [x] Both pytest gates green (1178 / 706 passed).
+- [x] Both pytest gates green (1178 / 706 passed at this round's end).
 - [x] Both viewports: `scrollWidth === clientWidth`, zero banned strings,
       contrast >= 4.5 (4.59 light, 7.36 dark).
 - [x] The :8124 instance runs the final build and answers (200).
@@ -395,10 +448,136 @@ overflow at either width.
   `Classifier comparison · Excavator` group. If the owner reads a gate batch
   as its own experiment, the family key can gain the batch without touching
   the attempt rows.
-- **UTC dates.** The group title says 12 Dec (UTC); the owner wrote 13 Dec
-  because their clock is UTC+6. The dashboard prints UTC everywhere else, so
-  this page does too.
 - **r10/r9 say Released with "exit reason failed", not Failed.** The release
   proof records a process exit, not a progress file's failed status; the page
   shows the word it can prove and the recorded reason beside it.
+- **Dates are UTC+6 now** (the owner's follow-up), see §5 - no longer open.
+
+---
+
+## 8. Follow-up round: curves to Results, complete metrics, local dates
+
+Owner follow-up, same day. Four demands: move the threshold charts to the
+Results surface, make Progress complete for every run that publishes counters,
+print dates in the owner's zone, and re-run the evidence.
+
+### What moved where
+
+- **False-accept / false-reject threshold charts + their drill-down** moved
+  from Progress to **Classifier Results** (`/classifier/results`). The chart
+  renderer was extracted from `progress.js` into a shared
+  `dashboard/static/js/chart.js` (`window.DashCharts`) loaded by both pages -
+  the analysis is not deleted, and there is one implementation, not two. The
+  endpoint keeps its historical path (`/api/progress/curves`); the Results page
+  owns it now. Progress renders no curve element at all.
+- **Errors chart** stays in the annotation run's detail; **latency** stays a
+  text line until latencies are recorded.
+- **Metric facts** gained `Time per epoch` and `Last update`, and the
+  average-rate ETA is now labelled `(estimate from the average rate)`.
+- **Dates** are printed in UTC+6 and labelled, per §5.
+
+### Files in this round
+
+Modified:
+
+- `dashboard/progress.py` - local-time helpers and labels, `classifier_time_per_step`,
+  the estimate flag on `classifier_eta`, the two new facts, counters text on
+  entries and attempt rows, local dates in names and group titles.
+- `dashboard/app.py` - unchanged in this round (the curves endpoint already
+  carries recorded times from the previous round).
+- `dashboard/static/js/pages/progress.js` - uses the shared chart module; the
+  curve section and drill-down are gone.
+- `dashboard/static/js/pages/results.js` - fetches the curves and renders the
+  threshold charts + drill-down on the Results surface.
+- `dashboard/static/progress.html`, `dashboard/static/classifier/results.html` -
+  load the shared chart module.
+- `tests/dashboard/test_progress.py`, `tests/test_dashboard_app.py`,
+  `tests/test_dashboard_shell_contract.py`,
+  `tests/dashboard_progress_live_check.py` - local dates, the new metrics,
+  the estimate label, the Results ownership of the curves, and the browser
+  assertions for both surfaces.
+
+New:
+
+- `dashboard/static/js/chart.js` - the one SVG chart renderer.
+- `reports/figures/dashboard-live-progress/after-followup/` - screenshots and
+  measurements (light); `after-followup-dark/` was verified (contrast 8.22
+  Progress / 4.59 Results) and is not committed, following slices 3-7.
+
+### Test output (verbatim)
+
+```
+python -m pytest tests -k dashboard -q
+1185 passed, 1 skipped, 1254 deselected, 1 warning in 17.31s
+
+python -m pytest tests/dashboard -q
+711 passed, 1 skipped, 1 warning in 13.70s
+```
+
+### Real-browser check (verbatim, light theme)
+
+```
+python tests/dashboard_progress_live_check.py --label after-followup --expect-live-progress --base http://127.0.0.1:8124
+[after-followup/desktop] real overflow=False w=1905/1905 h=2171 banned={'null': 0, 'not_measured': False, 'NaN': False, 'undefined': False}
+[after-followup/desktop/real] hero OK: '1 RUN IS RUNNING NOW', statuses ['RUNNING'], bars [('true', None)]
+[after-followup/desktop/real] runs OK: 2 groups, 16 attempts, 1 with bars, summary '1 RUN IS ACTIVE NOW'
+[after-followup/desktop/real] annotation block OK: named stale banner, 5 KPIs, no empty latency frame, no curve charts, below live content
+[after-followup/desktop/real/recorded] recorded run OK: 100% bar, GPU/VRAM/RAM/throughput facts real
+[after-followup/desktop/real/active] active run OK: indeterminate bar, elapsed, named missing facts
+[after-followup/desktop/real/annotation] annotation OK: 45% bar, stale banner named, errors chart in detail
+[after-followup/narrow] real overflow=False w=760/760 h=3216 banned={'null': 0, 'not_measured': False, 'NaN': False, 'undefined': False}
+[after-followup/narrow/real] hero OK: '1 RUN IS RUNNING NOW', statuses ['RUNNING'], bars [('true', None)]
+[after-followup/narrow/real] runs OK: 2 groups, 16 attempts, 1 with bars, summary '1 RUN IS ACTIVE NOW'
+[after-followup/narrow/real] annotation block OK: named stale banner, 5 KPIs, no empty latency frame, no curve charts, below live content
+[after-followup/narrow/real/recorded] recorded run OK: 100% bar, GPU/VRAM/RAM/throughput facts real
+[after-followup/narrow/real/active] active run OK: indeterminate bar, elapsed, named missing facts
+[after-followup/narrow/real/annotation] annotation OK: 45% bar, stale banner named, errors chart in detail
+[after-followup/results-curves] results OK: 2 scoped threshold charts, 3 filters, drill-down draws 12 on demand
+[after-followup/controlled] controlled OK: 2 active runs, 50% determinate + indeterminate, malformed file -> Unknown with its reason
+```
+
+The dark run (`--theme dark --label after-followup-dark`) passed every
+assertion as well.
+
+### Before / after measurements (real state, light theme)
+
+| Measure | Before (after-audit) | After (after-followup) |
+|---|---|---|
+| Progress `scrollWidth / clientWidth` @1905 | 1905 / 1905 | 1905 / 1905 |
+| Progress `scrollWidth / clientWidth` @760 | 760 / 760 | 760 / 760 |
+| Progress page height @1905 / @760 | 2,592 / 4,035 | **2,171 / 3,216** |
+| Curve charts on Progress | 2 | **0** |
+| Curve drill-down on Progress | 1 | **0** |
+| Curve charts + drill-down on Results | 0 | **2 + 1** |
+| Classifier facts rows (r8) | 7 | **9** (added time per epoch, last update) |
+| Group title date | `12 Dec 2026` (UTC) | **`13 Dec 2026`** (UTC+6) |
+| Progress minimum contrast | 4.59 | **7.58** (light) / **8.22** (dark) |
+| Results curves minimum contrast | - | **4.59** |
+
+The Progress page shrinks because the curve charts and their drill-down moved;
+Results grows by that section.
+
+### Screenshots
+
+- `reports/figures/dashboard-live-progress/after-followup/after-followup-progress-{desktop,narrow}.png`
+- `.../after-followup-results-curves.png`, `.../after-followup-results-curves-drilldown.png`
+- `.../after-followup-progress-facts.png`, `.../after-followup-state-concurrent-desktop.png`
+- `after-followup-measurements.json`
+- The "before" of this round is the previous round's
+  `after-audit/after-audit-progress-{desktop,narrow}.png`.
+- Dark verification (not committed): `after-followup-dark/`.
+
+### Acceptance checklist (follow-up)
+
+- [x] Threshold charts moved off Progress and reused on Classifier Results;
+      the shared renderer is one file used by both pages; nothing deleted.
+- [x] Progress shows no curve element (asserted in the browser check).
+- [x] Every run that publishes counters shows epoch/total, time per epoch,
+      throughput, ETA when computable, elapsed and staleness; the average-rate
+      ETA is labelled as an estimate.
+- [x] Dates print in UTC+6 (the owner's zone), labelled; the group title for the
+      12 Dec 18:26 UTC attempt reads 13 Dec.
+- [x] Both gates green (1185 / 711), both viewports and both themes pass the
+      browser check, no overflow, no banned strings, contrast >= 4.5.
+- [x] :8124 runs the final build and answers.
 
