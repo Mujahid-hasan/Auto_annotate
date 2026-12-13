@@ -422,9 +422,15 @@ RESULTS_JS = """
       undefined: text.includes("undefined"),
     },
     title: (document.querySelector("#results-curves .block-title") || {}).innerText || "",
+    // The section is collapsed by default; the provenance line lives inside it,
+    // so its text is read with textContent (innerText is empty while closed).
+    curvesOpen: (document.getElementById("results-curves") || {}).open,
+    caption: ((document.querySelector("#results-curves .block-caption") || {})
+      .textContent || "").trim(),
     charts: [...document.querySelectorAll("#results-curves .progress-chart")].map((c) => ({
       id: c.getAttribute("data-chart-id"),
-      scope: ((c.querySelector(".chart-scope") || {}).innerText || "").trim(),
+      // textContent: the section is collapsed by default, so innerText is empty.
+      scope: ((c.querySelector(".chart-scope") || {}).textContent || "").trim(),
       stale: c.querySelector(".chart-scope")
         ? c.querySelector(".chart-scope").getAttribute("data-stale") : null,
     })),
@@ -445,6 +451,13 @@ def check_results_surface(browser, label, results):
                                timeout=60000)
         data = page.evaluate(RESULTS_JS)
         data["contrast"] = page.evaluate(CONTRAST_JS, [".chart-scope", ".block-title"])
+        # The measured state is the default: the section is collapsed and its
+        # summary states the reference, the chart count and the age.
+        assert data["curvesOpen"] is False, data["curvesOpen"]
+        # Open it for the screenshot and the drill-down that follow; the
+        # provenance line inside still records where the curves came from.
+        page.evaluate("() => { const d = document.getElementById('results-curves');"
+                      " if (d) d.open = true; }")
         shot = OUT / label / f"{label}-results-curves-desktop.png"
         shot.parent.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(shot), full_page=True)
@@ -459,7 +472,9 @@ def check_results_surface(browser, label, results):
             if value and value["ratio"] is not None:
                 assert value["ratio"] >= 4.5, (selector, value)
         assert "REFERENCE" in data["title"], data["title"]
-        assert "recorded" in data["title"], data["title"]
+        assert "(2)" in data["title"], data["title"]
+        assert "d ago" in data["title"], data["title"]
+        assert "recorded" in data["caption"], data["caption"]
         assert len(data["charts"]) == 2, data["charts"]
         for chart in data["charts"]:
             assert chart["stale"] == "true", chart
