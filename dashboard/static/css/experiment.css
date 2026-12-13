@@ -41,8 +41,8 @@
 .exp-card .spark { width: 100%; height: 26px; display: block; }
 .exp-card .spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 
-/* P1 experiment groups: one row per experiment, runs nested under it. */
-.exp-actions { display: flex; gap: 14px; margin: 0 0 12px; }
+/* P1 experiment tree: experiment -> arm tabs -> version sub-tabs -> run row. */
+.experiment-status-line { margin: 0 0 10px; font-size: 11px; color: var(--dim); }
 .experiment-group { border: 1px solid var(--edge); background: var(--surface);
   margin-bottom: 8px; }
 .experiment-summary { display: flex; flex-wrap: wrap; gap: 6px 14px;
@@ -50,15 +50,21 @@
 .experiment-summary::before { content: "▸"; color: var(--dim); }
 .experiment-group[open] > .experiment-summary::before { content: "▾"; }
 .experiment-name { font-weight: 600; font-size: 14px; }
-.experiment-current { border: 1px solid var(--accent); color: var(--accent);
-  font-size: 10px; padding: 0 4px; text-transform: uppercase;
+.experiment-date, .experiment-meta, .experiment-latest { font-size: 11px; }
+.experiment-warning { border: 1px solid var(--amber); color: var(--amber);
+  font-size: 11px; padding: 0 4px; text-transform: uppercase;
   letter-spacing: .06em; }
-.experiment-stages { font-size: 11px; }
-.experiment-meta { font-size: 11px; }
 .experiment-body { border-top: 1px solid var(--edge); padding: 10px; }
-.experiment-narrative .stage-cards { margin-bottom: 12px; }
-.experiment-runs-title { margin: 12px 0 4px; font-size: 11px;
-  text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.arm-tabs, .version-tabs { display: flex; flex-wrap: wrap; gap: 4px;
+  margin: 0 0 8px; }
+.version-tabs { margin-top: -4px; }
+.arm-tab, .version-tab { background: var(--surface); color: var(--dim);
+  border: 1px solid var(--edge); padding: 3px 8px; font: inherit;
+  font-size: 11px; cursor: pointer; }
+.arm-tab:hover, .version-tab:hover { background: var(--raised); }
+.arm-tab[aria-selected="true"], .version-tab[aria-selected="true"] {
+  color: var(--text); border-color: var(--text); background: var(--raised); }
+.tab-count { opacity: .7; }
 .experiment-runs { list-style: none; margin: 0; padding: 0; }
 .experiment-run { display: flex; flex-wrap: wrap; gap: 4px 12px;
   align-items: center; padding: 5px 0; border-top: 1px solid var(--edge);
@@ -66,14 +72,12 @@
 .run-link { color: var(--accent); font-weight: 600; text-decoration: none; }
 .run-link:hover { text-decoration: underline; }
 .run-time { color: var(--dim); }
-
-/* Experiment narrative: the newest run's scored result, then the stages. */
-.experiment-result { border: 1px solid var(--edge); background: var(--surface);
-  padding: 6px 8px; margin: 0 0 10px; }
-.experiment-result h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase;
-  letter-spacing: .08em; color: var(--dim); }
-.experiment-result[data-recorded="false"] { border-left: 3px solid var(--amber); }
-.experiment-result-lines { margin: 0; padding-left: 16px; font-size: 12px; }
+.version-open { margin-left: auto; }
+.unassigned { margin-top: 14px; border-top: 1px solid var(--edge);
+  padding-top: 8px; font-size: 11px; }
+.unassigned p { margin: 0 0 6px; }
+.unassigned code { font-family: var(--font-data); }
+.unassigned-runs { list-style: none; margin: 0; padding: 0; }
 
 /* P2 stages: one card per recorded stage, described and grounded. */
 .exp-section { margin-bottom: 22px; }

@@ -356,8 +356,10 @@ def test_runs_rows_carry_display_strings(run):
     assert display["progress_pct"] == "100.0%"
     # The finished run's elapsed is the summary wall time: 456.7 s.
     assert display["elapsed"] == "00:07:36"
-    # GPU time is a different number (summary gpu_s_total = 123.4 s).
-    assert display["gpu_time"] == "00:02:03"
+    # GPU time is not printed on the row (it was always 00:00:00); the raw
+    # gpu_s_total stays in the payload.
+    assert "gpu_time" not in display
+    assert row["gpu_s_total"] == 123.4
     assert display["eta"] == "—"
     assert display["stage"] == "—"
     assert display["exit_code"] == "0"
@@ -391,7 +393,7 @@ def test_negative_summary_values_do_not_500_the_run_list(make_run):
 
     assert response.status_code == 200
     [row] = response.json()
-    assert row["display"]["gpu_time"] == "—"
+    assert "gpu_time" not in row["display"]
     assert row["display"]["elapsed"] == "—"
     assert row["gpu_s_total"] == -1  # the raw value is unchanged
 
@@ -1035,7 +1037,7 @@ def test_definitions_have_no_request_input(tmp_path, monkeypatch):
 
 # --- Experiment grouping and the viewer match -------------------------------
 
-def test_experiments_group_runs_by_arm_and_split(make_run):
+def test_experiments_without_a_registry_keep_the_legacy_arm_split_groups(make_run):
     make_run(run_id="20261209T140322Z__A3__pilot__aa11bb")
     make_run(run_id="20261210T100000Z__A3__pilot__bb22cc",
              meta={"started_at": "2026-12-10T10:00:00Z"})
@@ -1044,48 +1046,77 @@ def test_experiments_group_runs_by_arm_and_split(make_run):
     make_run(run_id="20261209T160000Z__A3__sealed__dd44ee",
              meta={"split": "sealed", "started_at": "2026-12-09T16:00:00Z"})
 
-    groups = client.get("/api/experiment/experiments").json()
+    tree = client.get("/api/experiment/experiments").json()
 
-    assert [group["key"] for group in groups] == [
+    assert [entry["experiment_id"] for entry in tree["experiments"]] == [
         "a3-pilot", "a3-sealed", "a1-pilot"]
-    assert [group["run_count"] for group in groups] == [2, 1, 1]
-    assert [group["current"] for group in groups] == [True, False, False]
-    assert groups[0]["label"] == "A3 · pilot"
-    assert [run["run_id"] for run in groups[0]["runs"]] == [
-        "20261210T100000Z__A3__pilot__bb22cc",
-        "20261209T140322Z__A3__pilot__aa11bb"]
-    # The stage chain comes from the runs' recorded summaries.
-    assert groups[0]["stage_summary"] == "tile → detect → fuse"
-    # Every run and the group print the same local-time label.
+    assert [entry["run_count"] for entry in tree["experiments"]] == [2, 1, 1]
+    assert tree["experiments"][0]["label"] == "A3 · pilot"
+    assert tree["unassigned"] == {"run_count": 0, "runs": []}
+    arm = tree["experiments"][0]["arms"][0]
+    assert arm["arm"] == "A3"
+    assert arm["show_versions"] is True
+    # Versions are chronological, oldest first, whatever the store order.
+    assert [version["run_id"] for version in arm["versions"]] == [
+        "20261209T140322Z__A3__pilot__aa11bb",
+        "20261210T100000Z__A3__pilot__bb22cc"]
+    assert [version["label"] for version in arm["versions"]] == [
+        "A3 v1", "A3 v2"]
+    # The same local-time label a run row prints.
     from dashboard import experiment_view
-    assert groups[0]["latest_time"] == experiment_view.time_label(
-        "2026-12-10T10:00:00Z")
-    assert groups[0]["runs"][0]["display"]["started_at"] == \
-        groups[0]["latest_time"]
-    assert "not recorded" not in groups[0]["latest_time"]
+    assert tree["experiments"][0]["latest_time"] == \
+        experiment_view.time_label("2026-12-10T10:00:00Z")
+    assert arm["versions"][0]["started_label"] == \
+        experiment_view.time_label("2026-12-09T14:03:22Z")
+    assert "not recorded" not in tree["experiments"][0]["latest_time"]
 
 
-def test_experiment_detail_stages_come_from_the_newest_run(make_run):
-    make_run(run_id="20261209T140322Z__A3__pilot__aa11bb")
-    body = client.get("/api/experiment/experiments/a3-pilot").json()
-    assert body["key"] == "a3-pilot"
-    assert body["purpose"].startswith("This experiment ")
-    assert [row["name"] for row in body["stages"]] == ["tile", "detect", "fuse"]
-    assert body["missing_text"].startswith("Not recorded in this run:")
-    assert body["narrative_run"]["run_id"] == \
-        "20261209T140322Z__A3__pilot__aa11bb"
-    verify = next(row for row in body["stages"] if row["name"] == "detect")
-    assert any("Time:" in setting for setting in verify["settings"])
-    # The newest run's actual scored result leads the narrative.
-    assert body["result"]["recorded"] is True
-    assert body["result"]["lines"][0].startswith("Micro-F1")
-    assert body["result"]["note"] == ""
+def test_experiments_use_the_registry_when_it_exists(make_run, monkeypatch):
+    first = make_run(run_id="20261209T140322Z__A3__pilot__aa11bb")
+    second = make_run(run_id="20261210T100000Z__A3__pilot__bb22cc",
+                      meta={"started_at": "2026-12-10T10:00:00Z"})
+    other = make_run(run_id="20261209T150000Z__A1__pilot__cc33dd",
+                     meta={"arm": "A1", "started_at": "2026-12-09T15:00:00Z"})
+    stray = make_run(run_id="20261211T090000Z__A2__pilot__ee55ff",
+                     meta={"arm": "A2", "started_at": "2026-12-11T09:00:00Z"})
+    records = [
+        SimpleNamespace(experiment_id="exp-20261210-1", label="Experiment 1",
+                        date="2026-12-10", split="pilot",
+                        legacy_runs=[first.run_dir.name, second.run_dir.name]),
+        SimpleNamespace(experiment_id="exp-20261209-1", label="Experiment 2",
+                        date="2026-12-09", split="pilot",
+                        legacy_runs=[other.run_dir.name]),
+    ]
+    monkeypatch.setattr(experiment_api.experiment_store, "list_experiments",
+                        lambda root: records, raising=False)
+
+    tree = client.get("/api/experiment/experiments").json()
+
+    assert [entry["label"] for entry in tree["experiments"]] == [
+        "Experiment 1", "Experiment 2"]
+    assert [entry["run_count"] for entry in tree["experiments"]] == [2, 1]
+    assert tree["experiments"][0]["date_label"] == "10 Dec 2026"
+    assert tree["experiments"][0]["arms"][0]["show_versions"] is True
+    assert tree["experiments"][1]["arms"][0]["show_versions"] is False
+    # A run no record names is not silently merged into one of them.
+    assert tree["unassigned"]["run_count"] == 1
+    assert tree["unassigned"]["runs"][0]["run_id"] == stray.run_dir.name
 
 
-def test_experiment_detail_unknown_and_bad_keys(run):
-    assert client.get("/api/experiment/experiments/a9-nope").status_code == 404
-    assert client.get("/api/experiment/experiments/A3_PILOT").status_code == 400
-    assert client.get("/api/experiment/experiments/..%2Fetc").status_code == 400
+def test_the_experiment_narrative_endpoint_is_removed(run):
+    """The list payload is the tree; the per-experiment narrative is gone."""
+    assert client.get("/api/experiment/experiments/a3-pilot").status_code == 404
+
+
+def test_run_detail_carries_the_experiment_breadcrumb(run):
+    block = client.get(f"/api/experiment/runs/{RUN_ID}").json()["experiment"]
+    assert block["experiment_id"] == "a3-pilot"
+    assert block["arm"] == "A3"
+    assert block["version"] == 1
+    assert block["version_label"] == "A3"
+    assert block["show_versions"] is False
+    assert block["run_count"] == 1
+    assert block["prev_run_id"] is None and block["next_run_id"] is None
 
 
 def test_run_detail_carries_the_staged_narrative(run):

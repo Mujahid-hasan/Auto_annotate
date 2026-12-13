@@ -352,14 +352,23 @@ def _run_row(info: experiment_store.RunInfo) -> dict:
     """One run as the list endpoints print it: raw values + display strings.
 
     ``stages`` is the recorded stage names (the summary's ``stage_ms`` keys),
-    which the experiment grouping unions into the experiment's stage chain.
+    which the run page's stage narrative uses. ``experiment_id`` is the
+    schema-2 ``run.json`` pointer to the experiment record (None on a legacy
+    run) and ``scored`` says whether ``results.json`` exists - the tree needs
+    both without a second read.
     """
     summary = _read_json(info.run_dir / experiment_store.SUMMARY_FILE)
     summary = summary if isinstance(summary, dict) else None
+    meta = _read_json(info.run_dir / experiment_store.RUN_FILE)
+    meta = meta if isinstance(meta, dict) else {}
     stage_ms = summary.get("stage_ms") if summary else None
     gpu_s = _finite(summary.get("gpu_s_total")) if summary else None
+    experiment_id = meta.get("experiment_id")
     return {
         "run_id": info.run_id,
+        "experiment_id": (experiment_id
+                          if isinstance(experiment_id, str) and experiment_id
+                          else None),
         "arm": info.arm,
         "split": info.split,
         "status": info.status,
@@ -370,11 +379,12 @@ def _run_row(info: experiment_store.RunInfo) -> dict:
         "stage": info.stage,
         "started_at": info.started_at,
         "exit_code": info.exit_code,
+        "scored": (info.run_dir / "results.json").is_file(),
         # GPU seconds come from the summary; elapsed_s above is wall time.
         "gpu_s_total": gpu_s,
         "stages": experiment_view.ordered_stages(
             list(stage_ms) if isinstance(stage_ms, dict) else []),
-        "display": {**_run_display(info), "gpu_time": _duration(gpu_s),
+        "display": {**_run_display(info),
                     "started_at": experiment_view.time_label(info.started_at)},
     }
 
@@ -701,55 +711,38 @@ def api_runs() -> list[dict]:
     return [_run_row(info) for info in experiment_store.list_runs(OUT_ROOT)]
 
 
-@router.get("/api/experiment/experiments")
-def api_experiments() -> list[dict]:
-    """Runs grouped into EXPERIMENTS: one row per arm·split, runs nested.
+def _experiment_records() -> list:
+    """The identity registry's records, or none before the registry lands.
 
-    The list is what the owner reads first: an experiment, its recorded stage
-    chain, how many runs it has, and when it last ran (local time). The group
-    holding the newest run is marked ``current`` - the only "current" the
-    recorded data can prove.
+    ``experiment_store.list_experiments`` is the registry reader (one record
+    per experiment file); without it the tree keeps the legacy arm·split
+    grouping, so this module works on both sides of that change.
     """
+    reader = getattr(experiment_store, "list_experiments", None)
+    if reader is None:
+        return []
+    try:
+        return reader(OUT_ROOT) or []
+    except OSError:
+        logger.warning("experiment registry could not be read", exc_info=True)
+        return []
+
+
+def _experiment_tree() -> dict:
+    """The tree over every run, from the registry records when present."""
     rows = [_run_row(info) for info in experiment_store.list_runs(OUT_ROOT)]
-    return experiment_view.group_runs(rows)
+    return experiment_view.build_experiment_tree(_experiment_records(), rows)
 
 
-@router.get("/api/experiment/experiments/{key:path}")
-def api_experiment(key: str) -> dict:
-    """One experiment's staged narrative, from its newest run.
+@router.get("/api/experiment/experiments")
+def api_experiments() -> dict:
+    """The experiment TREE: experiments -> arms -> versions, plus unassigned.
 
-    ``key`` is only ever a lookup key into the grouped list computed from real
-    run directories (arm·split), never a path fragment. The narrative
-    describes the newest run because that is the experiment's latest state;
-    every older run is listed and opens its own detail.
+    Each experiment is one dated batch (the explicit registry record, or the
+    legacy arm·split group when no record exists), each arm holds its runs as
+    chronological versions, and a version is the row that opens the run page.
     """
-    if not re.fullmatch(r"[0-9a-z\-]+", key):
-        raise HTTPException(
-            status_code=400,
-            detail=f"experiment key: expected lowercase letters, digits and "
-                   f"dashes, got {key!r}")
-    infos = experiment_store.list_runs(OUT_ROOT)
-    groups = experiment_view.group_runs([_run_row(info) for info in infos])
-    group = next((entry for entry in groups if entry["key"] == key), None)
-    if group is None:
-        raise HTTPException(status_code=404, detail=f"unknown experiment {key!r}")
-    newest_id = group["runs"][0]["run_id"]
-    newest = next(info for info in infos if info.run_id == newest_id)
-    stages = _stage_view_for_run(newest)
-    # The actual result of the experiment's newest run, when it was scored:
-    # the narrative leads with it instead of only describing stages.
-    results = _read_json(newest.run_dir / "results.json")
-    return {
-        **group,
-        "purpose": stages["purpose"],
-        "stages": stages["stages"],
-        "missing": stages["missing"],
-        "missing_text": stages["missing_text"],
-        "result": experiment_view.scored_result(results),
-        "narrative_run": {"run_id": newest_id,
-                          "time": experiment_view.time_label(
-                              newest.started_at)},
-    }
+    return _experiment_tree()
 
 
 def _gallery_for_run(meta: dict) -> dict:
@@ -1103,6 +1096,11 @@ def api_run(run_id: str) -> dict:
     last_prediction = experiment_store.last_jsonl_row(
         run_dir / "predictions.jsonl")
     stages = _stage_view_for_run(info)
+    # Where this run sits in the experiment tree: the breadcrumb and the
+    # previous/next run links inside its arm. Additive; the page reads it when
+    # it implements the breadcrumb.
+    experiment = experiment_view.experiment_block(info.run_id,
+                                                  _experiment_tree())
     return {
         "run_id": info.run_id,
         "arm": info.arm,
@@ -1115,6 +1113,7 @@ def api_run(run_id: str) -> dict:
         "eta_s": info.eta_s,
         "stage": info.stage,
         "exit_code": info.exit_code,
+        "experiment": experiment,
         "run": meta,
         "last_stats": last_stats,
         "last_prediction": last_prediction,

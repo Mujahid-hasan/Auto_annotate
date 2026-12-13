@@ -1,15 +1,17 @@
 """Pure experiment identity, time labels and stage narrative for the dashboard.
 
-The experiment pages show EXPERIMENTS (an arm on a dataset split), not a flat
-run log, and each experiment explains the stages it has been through. This
-module owns that logic so the renderer stays thin (the
-``dashboard/runs.py`` / ``experiment_api.py`` split):
+The experiment pages show a TREE - an experiment contains arms, an arm contains
+versions (one per run), and a version opens the run page - and each run
+explains the stages it has been through. This module owns that logic so the
+renderer stays thin (the ``dashboard/runs.py`` / ``experiment_api.py`` split):
 
-* :func:`experiment_key` / :func:`group_runs` - the experiment identity and the
-  grouped list. The identity is derived from real ``run.json`` fields
-  (``arm`` + ``split``), never invented; a missing field becomes "unknown".
-* :func:`time_label` - the local start time printed beside every run name
-  (``started_at`` is stored in UTC; the owner reads the page on this host).
+* :func:`build_experiment_tree` - the list page's tree. The explicit registry
+  record is the identity when it exists; without one, the legacy
+  :func:`group_runs` grouping (an arm on a dataset split) is kept, so the page
+  works before and after the identity registry lands.
+* :func:`time_label` / :func:`date_label` - the local labels printed beside a
+  run and an experiment (``started_at`` is stored in UTC; the owner reads the
+  page on this host).
 * :func:`build_stage_view` - the staged narrative: pipeline order, one plain
   sentence per stage, the settings actually recorded in the run artifacts, a
   small preview where data exists, and the definitions quoted from the docs.
@@ -21,6 +23,7 @@ every rule is unit-tested directly. Missing data is always a sentence
 from __future__ import annotations
 
 import math
+import re
 from datetime import datetime, timezone
 
 from dashboard.format import parse_ts
@@ -131,6 +134,41 @@ def time_label(started_at: object, tz=None) -> str:
             f"{hour}:{local.minute:02d} {meridiem}")
 
 
+def date_label(value: object, tz=None) -> str:
+    """A date as the page prints it (``12 Dec 2026``), or an honest sentence.
+
+    ``YYYY-MM-DD`` (the registry record's local date) is read literally; any
+    other timestamp is converted to the reader's local date first, the same
+    conversion :func:`time_label` uses.
+    """
+    text = _text(value)
+    if not text:
+        return "date not recorded"
+    day = None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        try:
+            day = datetime.strptime(text, "%Y-%m-%d")
+        except ValueError:
+            day = None
+    if day is None:
+        moment = parse_ts(value)
+        if moment is not None:
+            day = (moment.astimezone(tz) if tz is not None
+                   else moment.astimezone())
+    if day is None:
+        return "date not recorded"
+    return f"{day.day} {_MONTHS[day.month - 1]} {day.year}"
+
+
+def _local_date(started_at: object, tz=None) -> str:
+    """The reader's local date of a timestamp (``YYYY-MM-DD``, or "")."""
+    moment = parse_ts(started_at)
+    if moment is None:
+        return ""
+    local = moment.astimezone(tz) if tz is not None else moment.astimezone()
+    return f"{local.year:04d}-{local.month:02d}-{local.day:02d}"
+
+
 def _moment_key(started_at: object) -> datetime:
     """Sort key for a timestamp; a missing one sorts last, never first."""
     return parse_ts(started_at) or datetime.min.replace(tzinfo=timezone.utc)
@@ -196,6 +234,219 @@ def group_runs(runs: list[dict]) -> list[dict]:
         group["stages"] = ordered_stages(group["stages"])
         group["stage_summary"] = stage_chain(group["stages"])
     return ordered
+
+
+# --- The experiment tree ----------------------------------------------------
+# The list page shows a tree: an experiment contains arms, an arm contains
+# versions (one run each, oldest first), a version opens the run page. The
+# registry record (one JSON file per experiment, written by the launcher) is
+# the identity when it exists; without it the legacy arm·split grouping above
+# is the fallback, so the page works before and after the registry lands.
+
+def _field(record: object, name: str, default=None):
+    """One record field from either a mapping or a record object."""
+    if isinstance(record, dict):
+        return record.get(name, default)
+    return getattr(record, name, default)
+
+
+def _record_entry(record: object) -> dict:
+    """One registry record normalized; a record without an id is dropped."""
+    legacy = _field(record, "legacy_runs")
+    experiment_id = _text(_field(record, "experiment_id"))
+    return {
+        "experiment_id": experiment_id,
+        "label": _text(_field(record, "label")) or experiment_id,
+        "date": _text(_field(record, "date")),
+        "split": _text(_field(record, "split")),
+        "legacy_runs": [run_id for run_id in legacy or []
+                        if isinstance(run_id, str) and run_id]
+        if isinstance(legacy, (list, tuple)) else [],
+    }
+
+
+def _arm_key(arm: str) -> tuple:
+    """Natural arm order: A2 before A10, unknown names after the numbered."""
+    parts = re.split(r"(\d+)", arm or "")
+    return tuple((0, int(part), "") if part.isdigit() else (1, 0, part.upper())
+                 for part in parts if part)
+
+
+def _version_key(row: dict) -> tuple:
+    """Oldest first; a run without a timestamp sorts last, never first."""
+    moment = parse_ts(row.get("started_at"))
+    return (moment is None,
+            moment or datetime.min.replace(tzinfo=timezone.utc),
+            _text(row.get("run_id")))
+
+
+def _split_text(runs: list[dict]) -> str:
+    """The distinct splits of a run set: ``pilot`` or ``pilot + sealed``."""
+    names: list[str] = []
+    for row in runs:
+        split = _text(row.get("split"))
+        if split and split not in names:
+            names.append(split)
+    return " + ".join(names)
+
+
+def _arm_entry(arm: str, runs: list[dict]) -> dict:
+    """One arm of an experiment: its runs as versions, oldest first.
+
+    ``version`` is the chronological index and ``label`` the display name:
+    ``A4 v2`` only when the arm ran more than once, else plain ``A4`` - the
+    sub-tabs appear only when there is something to switch between.
+    """
+    ordered = sorted(runs, key=_version_key)
+    show_versions = len(ordered) > 1
+    versions = []
+    for index, row in enumerate(ordered):
+        display = (row.get("display")
+                   if isinstance(row.get("display"), dict) else {})
+        version = index + 1
+        versions.append({
+            "run_id": _text(row.get("run_id")),
+            "version": version,
+            "label": f"{arm} v{version}" if show_versions else arm,
+            "status": _text(row.get("status")),
+            "started_label": (_text(display.get("started_at"))
+                              or time_label(row.get("started_at"))),
+            "frames": _text(display.get("frames")),
+            "wall": _text(display.get("elapsed")),
+            "exit_code": _text(display.get("exit_code")),
+            "scored": bool(row.get("scored")),
+        })
+    return {"arm": arm, "run_count": len(ordered),
+            "show_versions": show_versions, "versions": versions}
+
+
+def _experiment_entry(*, experiment_id: str, label: str, date: str,
+                      split: str, record_missing: bool,
+                      runs: list[dict]) -> dict:
+    """One experiment with its arms, every printed value preformatted."""
+    arms: dict[str, list[dict]] = {}
+    for row in runs:
+        arms.setdefault(_text(row.get("arm")) or "unknown", []).append(row)
+    arm_entries = [_arm_entry(arm, rows) for arm, rows
+                   in sorted(arms.items(), key=lambda item: _arm_key(item[0]))]
+    latest = max(runs, key=_version_key) if runs else None
+    final_date = date or _local_date((latest or {}).get("started_at"))
+    return {
+        "experiment_id": experiment_id,
+        "label": label or experiment_id,
+        "date": final_date,
+        "date_label": date_label(final_date),
+        "split": split or _split_text(runs),
+        "arm_count": len(arm_entries),
+        "run_count": len(runs),
+        "latest_status": _text((latest or {}).get("status")),
+        "latest_time": (time_label((latest or {}).get("started_at"))
+                        if latest else ""),
+        "record_missing": bool(record_missing),
+        "arms": arm_entries,
+    }
+
+
+def _legacy_tree(rows: list[dict]) -> dict:
+    """The pre-registry fallback: one experiment per arm·split group."""
+    experiments = []
+    for group in group_runs(rows):
+        newest = group["runs"][0]
+        experiments.append(_experiment_entry(
+            experiment_id=group["key"], label=group["label"],
+            date=_local_date(newest.get("started_at")), split=group["split"],
+            record_missing=False, runs=group["runs"]))
+    return {"experiments": experiments,
+            "unassigned": {"run_count": 0, "runs": []}}
+
+
+def build_experiment_tree(records, runs) -> dict:
+    """The list page's tree: experiments -> arms -> versions, plus unassigned.
+
+    ``records`` are the registry's explicit experiment records (mappings or
+    objects with ``experiment_id``, ``label``, ``date``, ``split`` and
+    ``legacy_runs``); ``runs`` are the API's run rows. A run joins an
+    experiment by its own ``experiment_id`` (schema-2 ``run.json``) or by a
+    record's ``legacy_runs`` list. A run naming an experiment with no record is
+    grouped under that id with ``record_missing`` - never merged elsewhere -
+    and a run with no id at all lands in ``unassigned``. With no records the
+    legacy arm·split grouping is returned instead.
+    """
+    rows = [row for row in runs or [] if isinstance(row, dict)]
+    entries = [entry for entry in
+               (_record_entry(record) for record in records or [])
+               if entry["experiment_id"]]
+    if not entries:
+        return _legacy_tree(rows)
+
+    by_id = {entry["experiment_id"]: entry for entry in entries}
+    legacy_index: dict[str, str] = {}
+    # A run named by two records keeps the lexicographically first record.
+    for entry in sorted(entries, key=lambda item: item["experiment_id"]):
+        for run_id in entry["legacy_runs"]:
+            legacy_index.setdefault(run_id, entry["experiment_id"])
+
+    grouped: dict[str, list[dict]] = {
+        experiment_id: [] for experiment_id in by_id}
+    record_missing: dict[str, list[dict]] = {}
+    unassigned: list[dict] = []
+    for row in rows:
+        run_id = _text(row.get("run_id"))
+        experiment_id = _text(row.get("experiment_id")) or legacy_index.get(
+            run_id, "")
+        if not experiment_id:
+            unassigned.append(row)
+        elif experiment_id in grouped:
+            grouped[experiment_id].append(row)
+        else:
+            record_missing.setdefault(experiment_id, []).append(row)
+
+    experiments = [
+        _experiment_entry(experiment_id=entry["experiment_id"],
+                          label=entry["label"], date=entry["date"],
+                          split=entry["split"], record_missing=False,
+                          runs=grouped[entry["experiment_id"]])
+        for entry in entries]
+    experiments.extend(
+        _experiment_entry(experiment_id=experiment_id, label=experiment_id,
+                          date="", split="", record_missing=True, runs=rows_)
+        for experiment_id, rows_ in record_missing.items())
+    # Date descending, then id ascending (two stable sorts keep it explicit).
+    experiments.sort(key=lambda entry: entry["experiment_id"])
+    experiments.sort(key=lambda entry: entry["date"], reverse=True)
+    return {"experiments": experiments,
+            "unassigned": {"run_count": len(unassigned), "runs": unassigned}}
+
+
+def experiment_block(run_id: str, tree: dict) -> dict | None:
+    """Where one run sits in the tree, for the run page's breadcrumb.
+
+    Returns the arm and version of the run with its neighbours inside that
+    arm (``prev_run_id`` / ``next_run_id``), or None when the run is not in
+    the tree (unassigned).
+    """
+    for experiment in (tree or {}).get("experiments") or []:
+        for arm in experiment.get("arms") or []:
+            versions = arm.get("versions") or []
+            ids = [version.get("run_id") for version in versions]
+            if run_id not in ids:
+                continue
+            index = ids.index(run_id)
+            version = versions[index]
+            return {
+                "experiment_id": experiment.get("experiment_id"),
+                "label": experiment.get("label"),
+                "date_label": experiment.get("date_label"),
+                "arm": arm.get("arm"),
+                "version": version.get("version"),
+                "version_label": version.get("label"),
+                "show_versions": bool(arm.get("show_versions")),
+                "run_count": arm.get("run_count"),
+                "prev_run_id": ids[index - 1] if index > 0 else None,
+                "next_run_id": (ids[index + 1]
+                                if index + 1 < len(ids) else None),
+            }
+    return None
 
 
 def ordered_stages(names) -> list[str]:

@@ -36,7 +36,7 @@ def test_the_shell_does_not_hardcode_the_navigation():
 
 # --- P1: experiments, not runs ----------------------------------------------
 
-def test_the_list_reads_experiments_and_nests_runs():
+def test_the_list_reads_the_experiment_tree():
     assert '"/api/experiment/experiments"' in LIST_JS
     assert "experiment-group" in LIST_JS
     assert "experiment-run" in LIST_JS
@@ -44,7 +44,11 @@ def test_the_list_reads_experiments_and_nests_runs():
     # The owner's item 1: every run shows its name AND its time.
     assert "Ex.shortRunId(run.run_id)" in LIST_JS
     assert "d.started_at" in LIST_JS
-    assert "group.latest_time" in LIST_JS
+    assert "experiment.latest_time" in LIST_JS
+    # Experiment -> arm tabs -> version sub-tabs, only when there is a choice.
+    assert "arm-tabs" in LIST_JS
+    assert "version-tabs" in LIST_JS
+    assert "show_versions" in LIST_JS
     # The old flat table and its duplicate filters are gone.
     assert "runs-table" not in LIST_JS
     assert "arm-filter" not in LIST_JS
@@ -52,7 +56,8 @@ def test_the_list_reads_experiments_and_nests_runs():
 
 
 def test_the_list_is_url_addressable():
-    assert 'URLSearchParams(location.search).get("experiment")' in LIST_JS
+    assert "new URLSearchParams(location.search)" in LIST_JS
+    assert 'params.get("experiment")' in LIST_JS
     assert "history.replaceState" in LIST_JS
     assert 'searchParams.set("experiment"' in LIST_JS
 
@@ -151,10 +156,12 @@ def test_per_image_stats_are_rendered_from_the_server():
     assert ".exp-frame-stats" in CSS
 
 
-def test_the_experiment_narrative_leads_with_the_scored_result():
-    assert "payload.result" in LIST_JS
-    assert "experiment-result" in LIST_JS
-    assert "result.recorded" in LIST_JS
+def test_the_list_has_no_stage_narrative():
+    # The per-experiment narrative endpoint is removed: stages and the scored
+    # result live on the run page, so the list never fetches or prints them.
+    assert "EXPERIMENTS_PATH +" not in LIST_JS
+    assert "stageCardsHtml" not in LIST_JS
+    assert "payload.result" not in LIST_JS
 
 
 def test_the_recorded_panel_is_collapsed_by_default():
