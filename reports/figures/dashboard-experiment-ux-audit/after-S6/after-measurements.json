@@ -1,0 +1,52 @@
+{
+ "route": "/experiment/run",
+ "run": "20261211T183722Z__A4__pilot__5e6358",
+ "stage_selected": "verify",
+ "log_open": true,
+ "budgets": {
+  "desktop": {
+   "chars": 2085,
+   "details": 14,
+   "buttons": 29,
+   "inputs": 13,
+   "selects": 2,
+   "hardwareCards": 0,
+   "gpuCharts": 0,
+   "stageCards": 0,
+   "stageTabs": 9,
+   "stageCount": "7 of 9 stages recorded",
+   "purpose": "Verify: Asks the VLM the per-class feature questions for each box and computes a keep or drop verdict from the answers.",
+   "output": "VERIFY OUTPUT\nTime in this run: 49.2 s\nLast frame: 16 in \u2192 15 out \u00b7 accepted 0, ambiguous 0, no_spec 0, rejected 1, skipped 15, verify_error 0 \u00b7 887 ms\n33 boxes on this frame \u00b7 30 kept \u00b7 3 dropped",
+   "logHeader": "2 events \u00b7 0 warnings \u00b7 0 errors \u00b7 last 01:16:51",
+   "logRows": 2,
+   "logStageOptions": [
+    "All"
+   ],
+   "followVisible": false,
+   "overflow": false,
+   "height": 1900
+  },
+  "narrow": {
+   "chars": 2085,
+   "details": 14,
+   "buttons": 29,
+   "inputs": 13,
+   "selects": 2,
+   "hardwareCards": 0,
+   "gpuCharts": 0,
+   "stageCards": 0,
+   "stageTabs": 9,
+   "stageCount": "7 of 9 stages recorded",
+   "purpose": "Verify: Asks the VLM the per-class feature questions for each box and computes a keep or drop verdict from the answers.",
+   "output": "VERIFY OUTPUT\nTime in this run: 49.2 s\nLast frame: 16 in \u2192 15 out \u00b7 accepted 0, ambiguous 0, no_spec 0, rejected 1, skipped 15, verify_error 0 \u00b7 887 ms\n33 boxes on this frame \u00b7 30 kept \u00b7 3 dropped",
+   "logHeader": "2 events \u00b7 0 warnings \u00b7 0 errors \u00b7 last 01:16:51",
+   "logRows": 2,
+   "logStageOptions": [
+    "All"
+   ],
+   "followVisible": false,
+   "overflow": false,
+   "height": 2474
+  }
+ }
+}

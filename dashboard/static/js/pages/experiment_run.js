@@ -40,6 +40,7 @@
     sseRetryTimer: null,
     sseFailed: false,
     level: "",
+    stage: "",
     // One explicit owner for the GPU card: the stats display while the SSE
     // stream delivers rows, the live probe while polling. Two writers with an
     // implicit priority is exactly how the card used to freeze.
@@ -92,9 +93,15 @@
     if (el) el.style.width = value;
   }
 
+  // A recorded timestamp in the reader's local time, HH:MM:SS. The store
+  // writes UTC ISO strings; the page shows the clock the owner reads.
   function clock(ts) {
     if (!ts) return DASH;
-    return String(ts).slice(11, 19) || DASH;
+    const moment = new Date(ts);
+    if (isNaN(moment.getTime())) return DASH;
+    const pad = (value) => String(value).padStart(2, "0");
+    return pad(moment.getHours()) + ":" + pad(moment.getMinutes()) + ":" +
+      pad(moment.getSeconds());
   }
 
   // The shared surface: the state and helpers the render modules read, and the

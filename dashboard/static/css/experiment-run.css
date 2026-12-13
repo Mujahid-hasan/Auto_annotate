@@ -177,30 +177,41 @@
 .stage-strip button:hover { background: var(--raised); }
 .stage-strip button[aria-selected="true"] { color: var(--text);
   border-color: var(--text); background: var(--raised); }
-.stage-strip-state { font-size: 11px; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--dim); }
-.stage-strip button[data-state="recorded"] .stage-strip-state { color: var(--emerald); }
-.stage-strip button[data-state="not recorded"] .stage-strip-state { color: var(--amber); }
+/* A stage with no record stays listed - its absence is a fact - but muted,
+   with a hollow marker instead of the filled one. */
+.stage-strip button[data-state="not recorded"] { color: var(--dim);
+  border-style: dashed; background: transparent; }
+.stage-marker { font-size: 9px; line-height: 1; color: var(--emerald); }
+.stage-strip button[data-state="not recorded"] .stage-marker { color: var(--dim); }
+.stage-strip-count { margin: 0 0 4px; font-size: 11px; color: var(--dim); }
 .stage-purpose-line { margin: 0 0 4px; font-size: 12px; }
 .stage-output { border-left: 2px solid var(--edge); padding: 2px 0 2px 8px;
   margin: 0 0 10px; font-size: 11px; }
 .stage-output[data-state="recorded"] { border-left-color: var(--emerald); }
 .stage-output[data-state="not recorded"] { border-left-color: var(--amber); }
 .stage-output h4 { margin: 0 0 3px; font-size: 11px; text-transform: uppercase;
-  letter-spacing: .08em; color: var(--dim); display: flex; gap: 8px;
-  align-items: baseline; }
-.stage-output-state { font-size: 11px; letter-spacing: .06em; color: var(--dim); }
-.stage-output-state[data-state="recorded"] { color: var(--emerald); }
-.stage-output-state[data-state="not recorded"] { color: var(--amber); }
+  letter-spacing: .08em; color: var(--dim); }
 .stage-output-lines { margin: 0 0 3px; padding-left: 16px; }
 .stage-output-none, .stage-output-note { margin: 0; color: var(--dim); }
 .exp-totals { margin: 0 0 10px; }
 .exp-tables { display: grid; gap: 10px; align-items: start;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .exp-tables table.data th { border-top-width: 1px; }
-/* P2 log */
+/* P2 log: the structured events view, its filters and the raw artifacts. */
+.log-header { margin: 0 0 8px; font-size: 11px; color: var(--dim); }
 .exp-log-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--edge); }
-.exp-log-wrap table.data th { position: sticky; top: 0; background: var(--surface); }
+.exp-log-wrap table.data th { position: sticky; top: 0; z-index: 1;
+  background: var(--surface); }
+#log-table td { vertical-align: top; }
+#log-follow-label[hidden] { display: none; }
+.log-level { text-transform: uppercase; letter-spacing: .06em; font-size: 11px;
+  color: var(--dim); white-space: nowrap; }
+.log-level[data-level="warning"] { color: var(--amber); }
+.log-level[data-level="error"] { color: var(--rose); }
+.log-stage { color: var(--dim); white-space: nowrap; }
+.log-message summary { cursor: pointer; }
+.log-message pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-data); font-size: 11px; max-height: 220px; overflow: auto; }
 /* Frame viewer: the image is panned/zoomed inside a clipped viewport. The
    image and the SVG overlay share the transformed frame element, so they can
    never drift apart. */

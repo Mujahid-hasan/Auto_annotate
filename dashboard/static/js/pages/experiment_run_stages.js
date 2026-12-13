@@ -1,11 +1,13 @@
 // dashboard/static/js/pages/experiment_run_stages.js - the stage strip above
-// the image and the staged narrative below it. Registered on
+// the image and the stage reference below it. Registered on
 // window.ExperimentRun by experiment_run.js.
 //
-// The staged narrative is built by dashboard/experiment_view.py; this maps it
-// to cards (the shared renderer) and keeps the purpose line. The strip is in
-// pipeline order with the purpose of each stage and the output it really
-// recorded for the selected frame.
+// The strip is the run's pipeline in order: every stage stays listed (a stage
+// with no record is a fact, not a gap), one line says how many recorded, the
+// purpose line describes the active stage and the output panel prints what it
+// really recorded for the selected frame. The reference holds the unique
+// content of the old stage cards - the documented definitions, the checker
+// questions and the not-recorded chips - collapsed.
 (function () {
   "use strict";
   const ER = window.ExperimentRun;
@@ -14,8 +16,8 @@
 
   function mount() {
     // The stage descriptions and numbers live in the strip above the image;
-    // what is unique to the old cards - the documented definitions and the
-    // checker questions - is one collapsed reference.
+    // what is unique to the old cards - the documented definitions, the
+    // checker questions and the absent stages - is one collapsed reference.
     return '<section class="exp-section" id="stages">' +
       '<details class="exp-stage-reference" id="stage-reference">' +
       '<summary>Stage reference</summary>' +
@@ -53,11 +55,17 @@
     const host = document.getElementById("stage-reference-body");
     if (!host) return;
     const stages = S.detail.stages || { stages: [], missing: [], missing_text: "" };
+    const missing = stages.missing || [];
     const html = (stages.stages || []).filter((stage) => stage.definition)
       .map(definitionHtml).join("") +
-      (stages.missing_text
-        ? '<p class="stage-missing" id="stage-missing-text">' +
-          esc(stages.missing_text) + "</p>" : "");
+      (missing.length
+        ? '<ul class="stage-missing-list" id="stage-missing"' +
+          (stages.missing_text
+            ? ' aria-label="' + esc(stages.missing_text) + '"' : "") + ">" +
+          missing.map((row) =>
+            '<li class="stage-missing-chip" data-state="not recorded">' +
+            esc(row.title) + " · not recorded</li>").join("") + "</ul>"
+        : "");
     if (host.innerHTML === html) return;
     // The live detail refreshes every 2 s: keep the definition rows the owner
     // opened instead of collapsing them on every repaint.
@@ -79,12 +87,31 @@
       (S.stageTabs.stages || [])[0] || null;
   }
 
+  function updateStageCount(stages) {
+    let line = document.getElementById("stage-strip-count");
+    if (!line) {
+      const strip = document.getElementById("stage-strip");
+      if (!strip) return;
+      line = document.createElement("p");
+      line.id = "stage-strip-count";
+      line.className = "stage-strip-count";
+      strip.insertAdjacentElement("afterend", line);
+    }
+    if (!stages || !stages.length) {
+      line.textContent = "";
+      return;
+    }
+    const recorded = stages.filter((stage) => stage.state === "recorded").length;
+    line.textContent = recorded + " of " + stages.length + " stages recorded";
+  }
+
   function renderStageStrip() {
     const host = document.getElementById("stage-strip");
     if (!host) return;
     const stages = S.stageTabs ? S.stageTabs.stages || [] : [];
     if (!stages.length) {
       host.innerHTML = "";
+      updateStageCount(null);
       renderStageOutput();
       return;
     }
@@ -92,12 +119,13 @@
       '<button type="button" role="tab" data-stage="' + esc(stage.name) +
       '" data-state="' + esc(stage.state) + '" aria-selected="' +
       (stage.name === S.activeStage ? "true" : "false") + '">' +
-      esc(stage.title) +
-      '<span class="stage-strip-state">' + esc(stage.state_label) +
-      "</span></button>").join("");
+      '<span class="stage-marker" aria-hidden="true">' +
+      (stage.state === "recorded" ? "●" : "○") + "</span>" +
+      esc(stage.title) + "</button>").join("");
     host.querySelectorAll("button").forEach((button) => {
       button.addEventListener("click", () => selectStage(button.dataset.stage));
     });
+    updateStageCount(stages);
     renderStageOutput();
   }
 
@@ -110,19 +138,18 @@
     const host = document.getElementById("stage-output");
     if (!host) return;
     if (!stage) {
+      host.removeAttribute("data-state");
       host.innerHTML = '<p class="stage-output-none">No stage output was ' +
         "recorded for this run.</p>";
       return;
     }
     host.dataset.state = stage.state;
-    host.innerHTML =
-      '<h4>Recorded output <span class="stage-output-state" data-state="' +
-      esc(stage.state) + '">' + esc(stage.state_label) + "</span></h4>" +
+    host.innerHTML = "<h4>" + esc(stage.title) + " output</h4>" +
       ((stage.lines || []).length
         ? '<ul class="stage-output-lines">' + stage.lines.map((line) =>
           "<li>" + esc(line) + "</li>").join("") + "</ul>"
-        : '<p class="stage-output-none">No output was recorded for this ' +
-          "stage.</p>");
+        : '<p class="stage-output-none">' +
+          "No output was recorded for this stage in this run.</p>");
   }
 
   function selectStage(name) {
