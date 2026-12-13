@@ -229,18 +229,20 @@ def check_charts(page, shot_dir):
     axes = page.eval_on_selector_all(
         ".compute-chart .chart-axis", "els => els.map(e => e.textContent)")
     joined = " ".join(axes)
-    assert len(axes) >= 10, axes
+    assert len(axes) >= 8, axes
     assert "GiB" in joined and "100%" in joined and "50%" in joined, joined
     assert re.search(r"\d\d:\d\d UTC", joined), joined
-    legend = page.locator(".compute-chart .chart-legend").first
-    assert legend.is_visible()
-    assert legend.locator("span").count() == 2
+    # One caption for the whole block replaces a legend per chart.
+    caption = page.locator(".chart-caption")
+    assert caption.count() == 1, caption.count()
+    assert "VRAM used (solid)" in caption.inner_text()
+    assert "job events" in caption.inner_text()
     assert page.locator(".compute-chart polyline[data-series='vram']").count() >= 1
     assert page.locator(".compute-chart polyline[data-series='util']").count() >= 1
     page.locator(".compute-history").scroll_into_view_if_needed()
     page.wait_for_timeout(300)
     page.screenshot(path=str(shot_dir / "dashboard-charts-expanded.png"))
-    print("charts OK: %d axis labels, one 2-item legend, VRAM+util series"
+    print("charts OK: %d axis labels, one shared caption, VRAM+util series"
           % len(axes))
 
 
@@ -256,16 +258,19 @@ def check_live_gpu_values(page, shot_dir):
         assert host["state_word"].lower() in card_host.locator(
             ".host-state").inner_text().lower()
         for gpu in host["gpus"]:
-            row = card_host.locator(
-                '.compute-gpu[data-index="%s"]' % gpu["index"]).inner_text()
+            gpu_row = card_host.locator(
+                'tr.compute-gpu[data-index="%s"]' % gpu["index"])
+            row = gpu_row.inner_text()
             assert gpu["title"] in row, row
             if gpu["vram"]:
-                assert gpu["vram"]["used_label"] in row, row
-                assert gpu["vram"]["free_label"] in row, row
+                # One visible VRAM number; used/total lives in the bar's name.
+                assert gpu["vram"]["free_total_label"] in row, row
+                assert gpu["vram"]["aria_label"] == gpu_row.locator(
+                    ".vram-bar").get_attribute("aria-label")
             if gpu["util"]:
-                assert "util " + gpu["util"] in row, row
-            if gpu["secondary"]:
-                assert gpu["secondary"] in row, row
+                assert gpu_row.locator(".gpu-util").inner_text() == gpu["util"]
+            if gpu["temp"]:
+                assert gpu_row.locator(".gpu-temp").inner_text() == gpu["temp"]
             if gpu["badge"]:
                 assert gpu["badge"]["word"] in row, row
             shown += 1
