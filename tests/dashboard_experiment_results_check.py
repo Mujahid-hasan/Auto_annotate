@@ -280,10 +280,10 @@ MEASURE_JS = """
       NaN: text.includes("NaN"),
       undefined: text.includes("undefined"),
     },
-    galleryItems: count("#frame-gallery .exp-gallery-item"),
-    galleryImages: count("#frame-gallery img"),
-    gallerySelected: count("#frame-gallery .exp-gallery-item.is-selected"),
-    galleryNote: inner("#frame-gallery-note"),
+    galleryItems: count("#frame-filmstrip .exp-filmstrip-item"),
+    galleryImages: count("#frame-filmstrip img"),
+    gallerySelected: count("#frame-filmstrip .exp-filmstrip-item.is-selected"),
+    galleryNote: inner("#frame-filmstrip-note"),
     stageTabs: count("#stage-strip button"),
     stageNames: [...document.querySelectorAll("#stage-strip button")]
       .map((el) => el.dataset.stage),
@@ -321,7 +321,7 @@ MEASURE_JS = """
       const el = document.getElementById("preview-image");
       return el ? {width: el.naturalWidth, height: el.naturalHeight} : null;
     })(),
-    galleryNatural: [...document.querySelectorAll("#frame-gallery img")]
+    galleryNatural: [...document.querySelectorAll("#frame-filmstrip img")]
       .map((el) => el.naturalWidth),
     visibleByCategory: (() => {
       const out = {};
@@ -451,11 +451,12 @@ def capture_real(browser, label, base, expect_results):
 
     with urllib.request.urlopen(base + "/api/experiment/experiments",
                                 timeout=10) as response:
-        groups = json.load(response)
-    if not groups:
+        tree = json.load(response)
+    experiments = tree.get("experiments") or []
+    if not experiments:
         print("[%s] real: no experiment on this server - skipped" % label)
         return []
-    run_id = groups[0]["runs"][0]["run_id"]
+    run_id = experiments[0]["arms"][0]["versions"][-1]["run_id"]
     with urllib.request.urlopen(base + "/api/experiment/runs/" + run_id,
                                 timeout=30) as response:
         run_detail = json.load(response)
@@ -574,51 +575,40 @@ def check_fixture_states(browser, label, base):
     for viewport, (width, height) in VIEWPORTS.items():
         context, page = new_page(browser, width, height)
         try:
-            # --- P1: the scored result leads the experiment narrative -------
-            page.goto(base + "/experiment?experiment=a4-pilot",
-                      wait_until="domcontentloaded")
-            page.wait_for_selector(".experiment-narrative .stage-card")
-            result = page.locator("#narrative-result")
-            expect(result).to_have_attribute("data-recorded", "true")
-            expect(result).to_contain_text("Micro-F1 75%")
-            expect(result).to_contain_text("Mean IoU 65%")
-            # A stage with no record is a labelled chip, not a silent gap.
-            expect(page.locator(".stage-missing-chip").first).to_be_visible()
-            expect(page.locator(".stage-missing-chip").first).to_contain_text(
-                "not recorded")
-
             page.goto(base + "/experiment/run?run=" + RUN,
                       wait_until="domcontentloaded")
             settle_run(page)
 
-            # --- Gallery: ten frames, one selected, a click selects another --
-            expect(page.locator("#frame-gallery .exp-gallery-item")).to_have_count(10)
-            expect(page.locator("#frame-gallery img")).to_have_count(10)
-            expect(page.locator("#frame-gallery .exp-gallery-item.is-selected")
+            # --- Filmstrip: ten frames, one selected, a click selects another --
+            # The filmstrip is the only frame selector (the old select is gone).
+            expect(page.locator("#frame-filmstrip .exp-filmstrip-item")
+                   ).to_have_count(10)
+            expect(page.locator("#frame-filmstrip img")).to_have_count(10)
+            expect(page.locator("#frame-filmstrip .exp-filmstrip-item.is-selected")
                    ).to_have_count(1)
             assert page.eval_on_selector(
-                "#frame-gallery .exp-gallery-item.is-selected",
+                "#frame-filmstrip .exp-filmstrip-item.is-selected",
                 "el => el.dataset.frame") == FRAME
-            page.locator("#frame-gallery .exp-gallery-item").nth(3).click()
+            page.locator("#frame-filmstrip .exp-filmstrip-item").nth(3).click()
             page.wait_for_function(
-                "() => document.getElementById('frame-select').value === "
-                "document.querySelectorAll('#frame-gallery .exp-gallery-item')[3]"
-                ".dataset.frame")
-            assert page.eval_on_selector("#frame-select", "el => el.value") == FRAMES[3]
+                "() => document.querySelector("
+                "'#frame-filmstrip .exp-filmstrip-item.is-selected').dataset.frame "
+                "=== document.querySelectorAll("
+                "'#frame-filmstrip .exp-filmstrip-item')[3].dataset.frame")
             assert FRAMES[3] in page.eval_on_selector(
                 "#preview-image", "el => el.getAttribute('src')")
             assert page.eval_on_selector(
-                "#frame-gallery .exp-gallery-item.is-selected",
+                "#frame-filmstrip .exp-filmstrip-item.is-selected",
                 "el => el.dataset.frame") == FRAMES[3]
             # Back to the frame with recorded sidecars.
-            page.locator("#frame-gallery .exp-gallery-item").first.click()
+            page.locator("#frame-filmstrip .exp-filmstrip-item").first.click()
             page.wait_for_function(
                 "() => document.getElementById('frame-summary').textContent.length > 0")
-            # The gallery stays on small thumbnails (max=320): never full size.
+            # The filmstrip stays on small thumbnails (max=320): never full size.
             page.evaluate("window.scrollTo(0, 0)")
             page.wait_for_timeout(300)
             gallery_widths = page.eval_on_selector_all(
-                "#frame-gallery img", "els => els.map((el) => el.naturalWidth)")
+                "#frame-filmstrip img", "els => els.map((el) => el.naturalWidth)")
             loaded_widths = [value for value in gallery_widths if value]
             assert loaded_widths and max(loaded_widths) <= 320, gallery_widths
 
@@ -797,7 +787,7 @@ def check_fixture_states(browser, label, base):
                 assert page.locator(selector).count() == before, name
 
             # --- A frame with no boxes: the same tick boxes, all disabled ----
-            page.locator("#frame-gallery .exp-gallery-item").nth(1).click()
+            page.locator("#frame-filmstrip .exp-filmstrip-item").nth(1).click()
             page.wait_for_function(
                 "() => (document.getElementById('frame-summary').textContent"
                 " || '').includes('you proposed 0')")
@@ -807,7 +797,7 @@ def check_fixture_states(browser, label, base):
                 "unjudged", "kept", "dropped"], empty_rows
             assert all(row["disabled"] and row["count"] == "0"
                        for row in empty_rows), empty_rows
-            page.locator("#frame-gallery .exp-gallery-item").first.click()
+            page.locator("#frame-filmstrip .exp-filmstrip-item").first.click()
             page.wait_for_function(
                 "() => (document.getElementById('frame-summary').textContent"
                 " || '').includes('you proposed 4')")

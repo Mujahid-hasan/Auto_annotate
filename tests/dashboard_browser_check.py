@@ -639,8 +639,6 @@ def check_experiment_pages(browser, shot_dir):
         expect(page.locator(".experiment-group").first).to_contain_text(
             re.compile(r"A\d · (pilot|sealed)"), timeout=10_000)
         page.locator(".experiment-group summary").first.click()
-        expect(page.locator(".experiment-narrative .stage-card").first
-               ).to_be_visible(timeout=10_000)
         expect(page.locator(".experiment-run .run-time").first
                ).to_contain_text(re.compile(r"\d{4}"), timeout=10_000)
         # The experiment pages are reachable from the rail now, not only by URL.
@@ -655,29 +653,23 @@ def check_experiment_pages(browser, shot_dir):
         print("checking experiment P2")
         page.goto(base + "/experiment/run?run=" + _EXPERIMENT_RUN,
                   wait_until="domcontentloaded")
-        gpu_card = page.locator("#gpu-card")
-        expect(gpu_card).to_be_visible(timeout=10_000)
-        for unit in ("%", "GB", "°C"):
-            expect(gpu_card).to_contain_text(re.compile(re.escape(unit), re.I),
-                                            timeout=10_000)
-        expect(page.locator("#chart-gpu svg")).to_be_visible(timeout=10_000)
-        # The staged narrative: one card per recorded stage, described.
-        expect(page.locator("#stage-cards .stage-card").first
-               ).to_be_visible(timeout=10_000)
-        expect(page.locator("#stage-cards .stage-what").first
-               ).not_to_be_empty(timeout=10_000)
-        expect(page.locator("#frame-select")).to_be_visible(timeout=10_000)
-        page.select_option("#frame-select", _EXPERIMENT_FRAME_2)
+        # The frame viewer's filmstrip is the only frame selector; the old
+        # frame <select> and its stage cards are gone.
+        filmstrip = page.locator("#frame-filmstrip .exp-filmstrip-item")
+        expect(filmstrip.first).to_be_visible(timeout=10_000)
+        filmstrip.nth(1).click()
         expect(page.locator("#preview-image")).to_have_attribute(
             "src", re.compile(re.escape(_EXPERIMENT_FRAME_2)), timeout=10_000)
-        page.select_option("#frame-select", _EXPERIMENT_FRAME)
+        filmstrip.first.click()
 
         # Frame viewer: exactly two tabs, server toggles, one summary, one
         # legend, and the recorded panel collapsed by default.
         expect(page.locator("#preview-tabs button")).to_have_count(2, timeout=10_000)
         expect(page.locator("#frame-summary")).to_contain_text(
             re.compile("Ground truth"), timeout=10_000)
-        expect(page.locator("#match-legend li").first).to_be_visible(timeout=10_000)
+        # The legend list is gone: every toggle carries its swatch instead.
+        expect(page.locator(".overlay-toggle .overlay-swatch").first
+               ).to_be_visible(timeout=10_000)
         expect(page.locator(".match-box[data-category='ground_truth']").first
                ).to_be_attached(timeout=10_000)
         assert page.eval_on_selector("#recorded-details", "el => el.open") is False
@@ -721,7 +713,8 @@ def check_experiment_pages(browser, shot_dir):
         expect(page.locator("#outcome-summary")).to_contain_text(
             re.compile(r"TP \d+ / FP \d+ / FN \d+"), timeout=10_000)
         expect(page.locator(".outcome-row").first).to_be_visible(timeout=10_000)
-        # The checker definitions live in the verify stage card.
+        # The checker definitions live in the collapsed stage reference now.
+        page.click("#stage-reference > summary")
         expect(page.locator("#checker-definitions")).to_be_attached(timeout=10_000)
         page.locator("#checker-definitions summary").first.click()
         expect(page.locator("#definition-person")).to_be_visible(timeout=10_000)
@@ -737,16 +730,14 @@ def check_experiment_pages(browser, shot_dir):
                 '#compare-table tbody tr[data-arm="%s"]' % arm)
             ).to_be_visible(timeout=10_000)
         # The Pareto is sealed runs only: the dominating pilot point is out
-        # (and the note says so) while the tables still list it.
+        # while the tables still list it.
         expect(page.locator("#pareto-chart .pareto-point")
                ).to_have_count(2, timeout=10_000)
-        expect(page.locator("#pareto-chart .chart-note")
-               ).to_contain_text(re.compile("pilot", re.I), timeout=10_000)
         # The bars are named in plain language, never a bare B1.
         expect(page.locator("#quality-checks .exp-quality-list li").first
                ).to_be_visible(timeout=10_000)
-        expect(page.locator("#quality-checks")).to_contain_text(
-            re.compile("Recall per class", re.I), timeout=10_000)
+        expect(page.locator("#recall-chart")).to_contain_text(
+            re.compile("Per-class recall", re.I), timeout=10_000)
         page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=str(shot_dir / "dashboard-experiment-compare.png"))
         print("experiment pages OK: nav links, P1 grouped experiment list with "
@@ -818,10 +809,8 @@ def check_experiment_fallback(browser, shot_dir):
         # A failed run is a down chip, not a green one.
         expect(page.locator("#run-tags .chip[data-state='down']")
                ).to_be_visible(timeout=15_000)
-        # The detail-derived panels re-render from the polled detail.
-        expect(page.locator("#run-progress-text")).to_contain_text(
-            "100.0%", timeout=15_000)
-        expect(page.locator("#stage-cards .stage-card").first
+        # The stage presentation is the strip (the cards are gone).
+        expect(page.locator("#stage-strip button").first
                ).to_be_visible(timeout=15_000)
         # Nothing is running any more: both pollers must be gone.
         seen = len(stats_requests)

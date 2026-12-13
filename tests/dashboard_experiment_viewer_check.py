@@ -279,7 +279,7 @@ MEASURE_JS = """
     runs: count(".experiment-run"),
     runTimes: [...document.querySelectorAll(".experiment-run .run-time")]
       .map((el) => el.textContent.trim()),
-    stages: count(".stage-card"),
+    stages: count("#stage-strip button"),
     stageWhat: [...document.querySelectorAll(".stage-what")]
       .map((el) => el.textContent.trim()),
     tabs: [...document.querySelectorAll("#preview-tabs button")]
@@ -377,20 +377,20 @@ def capture_real(browser, label, base, expect_viewer):
 
     with urllib.request.urlopen(base + "/api/experiment/experiments",
                                 timeout=10) as response:
-        groups = json.load(response)
-    if not groups:
+        tree = json.load(response)
+    experiments = tree.get("experiments") or []
+    if not experiments:
         print("[%s] real: no experiment on this server - skipped" % label)
         return []
-    run_id = groups[0]["runs"][0]["run_id"]
+    run_id = experiments[0]["arms"][0]["versions"][-1]["run_id"]
     results = []
     for viewport, (width, height) in VIEWPORTS.items():
         context, page = new_page(browser, width, height)
         try:
-            page.goto(base + "/experiment?experiment=" + groups[0]["key"],
+            page.goto(base + "/experiment?experiment="
+                      + experiments[0]["experiment_id"],
                       wait_until="domcontentloaded")
             page.wait_for_selector(".experiment-group[open]")
-            page.wait_for_selector(".experiment-narrative .stage-card",
-                                   timeout=60000)
             page.wait_for_timeout(300)
             listing = measure(page)
             listing.update({"state": "real-list", "viewport": viewport,
@@ -427,13 +427,14 @@ def capture_real(browser, label, base, expect_viewer):
                 assert_common(listing, f"{label}/real-list/{viewport}")
                 assert listing["experimentGroups"] >= 1
                 assert listing["runs"] >= 1
-                assert listing["stages"] >= 1
+                # The list has no stage presentation: stages live on the run.
+                assert listing["stages"] == 0
                 assert all(time for time in listing["runTimes"])
                 assert listing["experimentNav"] == 1
                 assert_common(detail, f"{label}/real-run/{viewport}")
                 assert [tab.lower() for tab in detail["tabs"]] == [
                     "ground truth", "experiment result"]
-                assert detail["legend"] >= 7
+                assert len(detail["toggles"]) >= 7
                 assert detail["recordedOpen"] is False
         finally:
             context.close()
@@ -464,48 +465,31 @@ def check_fixture_states(browser, label, base):
             page.goto(base + "/experiment", wait_until="domcontentloaded")
             page.wait_for_selector(".experiment-group")
             expect(page.locator(".experiment-group")).to_have_count(2)
-            expect(page.locator(".experiment-group[data-key='a3-pilot']")
+            expect(page.locator(".experiment-group[data-id='a3-pilot']")
                    ).to_have_count(1)
-            expect(page.locator(".experiment-group[data-key='a5-pilot']")
+            expect(page.locator(".experiment-group[data-id='a5-pilot']")
                    ).to_have_count(1)
             # Newest experiment first; the A3 experiment nests two runs.
             names = page.locator(".experiment-name").all_inner_texts()
             assert names == ["A3 · pilot", "A5 · pilot"], names
-            a3 = page.locator(".experiment-group[data-key='a3-pilot']")
-            assert a3.locator(".experiment-run").count() == 2
+            a3 = page.locator(".experiment-group[data-id='a3-pilot']")
+            # One version row at a time: the two runs of A3 are version
+            # sub-tabs, the newest selected by default.
+            assert a3.locator(".experiment-run").count() == 1
+            expect(a3.locator(".version-tab")).to_have_count(2)
             times = a3.locator(".experiment-run .run-time").evaluate_all(
                 "els => els.map((el) => el.textContent.trim())")
-            assert times == [time_label("2026-12-10T12:08:37Z"),
-                             time_label("2026-12-10T10:00:00Z")], times
+            assert times == [time_label("2026-12-10T12:08:37Z")], times
             # URL-addressable selection: opening writes ?experiment=<key>.
-            a3.locator("summary").click()
+            if not a3.evaluate("el => el.open"):
+                a3.locator("summary").click()
             page.wait_for_function(
                 "() => location.search === '?experiment=a3-pilot'")
-            expect(a3.locator(".experiment-narrative .stage-card").first
-                   ).to_be_visible()
             # The selection is URL-addressable: reloading the URL reopens it.
             page.goto(base + "/experiment?experiment=a3-pilot",
                       wait_until="domcontentloaded")
-            page.wait_for_selector(
-                ".experiment-group[data-key='a3-pilot'][open] .stage-card")
-            assert page.locator(
-                ".experiment-group[data-key='a3-pilot'][open]").count() == 1
-            # Drill-down: the staged narrative describes the experiment.
-            stage_names = a3.locator(".stage-card").evaluate_all(
-                "els => els.map((el) => el.dataset.stage)")
-            assert stage_names[:3] == ["tile", "detect", "nms"], stage_names
-            assert "verify" in stage_names
-            whats = a3.locator(".stage-what").all_inner_texts()
-            assert all(text.strip() for text in whats)
-            # The tile plan is previewed from the real windows.
-            expect(a3.locator(".stage-tile-preview rect")).to_have_count(2)
-            expect(a3.locator("#sidecar-tiling, .stage-card[data-stage='tile']")
-                   ).to_have_count(1)
-            # The verify definition carries the checker's own question.
-            a3.locator("#checker-definitions > summary").click()
-            expect(a3.locator("#definition-person")).to_be_visible()
-            expect(a3.locator("#definition-person")).to_contain_text(
-                "human_feature_visible")
+            page.wait_for_selector("details.experiment-group[open]")
+            assert page.locator("details.experiment-group[open]").count() == 1
             p1 = measure(page)
             p1.update({"state": "fixture-list", "viewport": viewport,
                        "screenshot": shot(page, label,
@@ -528,15 +512,17 @@ def check_fixture_states(browser, label, base):
             expect(page.locator(".tile-window")).to_have_count(0)
             expect(page.locator("#frame-summary")).to_contain_text(
                 "Ground truth: 4 objects")
-            expect(page.locator("#match-legend li")).to_have_count(10)
-            # One legend: colour = outcome, style = source/decision.
-            legend = page.locator("#match-legend").inner_text()
-            assert "Accurate" in legend and "Ground truth" in legend
-            assert "Verify dropped" in legend
-            # The recorded panel is collapsed on load.
+            # One legend vocabulary, merged into the toggles: colour =
+            # outcome, style = source/decision, each toggle with its swatch.
+            expect(page.locator(".overlay-toggle .overlay-swatch").first
+                   ).to_be_visible()
+            toggle_text = " ".join(page.locator(".overlay-toggle").all_inner_texts())
+            for piece in ("Accurate", "Ground truth", "Verify dropped"):
+                assert piece in toggle_text, (piece, toggle_text)
+            # The recorded panel is collapsed on load and paints on first open.
             assert page.eval_on_selector("#recorded-details", "el => el.open") is False
-            expect(page.locator("#recorded-details .sidecar-row")).to_have_count(2)
             page.click("#recorded-summary")
+            expect(page.locator("#recorded-details .sidecar-row")).to_have_count(2)
             expect(page.locator("#outcome-summary")).to_be_visible()
             expect(page.locator(".outcome-row")).to_have_count(5)
 
@@ -641,7 +627,9 @@ def check_fixture_states(browser, label, base):
                 path=str(OUT / label / f"{label}-state-boxes-{viewport}.png"))
 
             # --- Frame switch: per-frame states -----------------------------
-            page.select_option("#frame-select", FRAME_B)
+            # The filmstrip is the only frame selector (the old select is gone).
+            page.locator('#frame-filmstrip .exp-filmstrip-item[data-frame="%s"]'
+                         % FRAME_B).click()
             page.wait_for_function(
                 "() => document.getElementById('frame-summary').textContent.length > 0")
             expect(page.locator("#sidecar-verify .sidecar-note")).to_contain_text(
@@ -653,14 +641,18 @@ def check_fixture_states(browser, label, base):
             page.goto(base + "/experiment/run?run=" + RUN_C,
                       wait_until="domcontentloaded")
             settle_run(page)
+            # The recorded panel paints on first open.
+            page.click("#recorded-summary")
             expect(page.locator("#sidecar-tiling .sidecar-note")).to_contain_text(
                 "not recorded")
             expect(page.locator("#sidecar-verify .sidecar-note")).to_contain_text(
                 "not recorded")
             expect(page.locator("#stage-missing")).to_contain_text("not recorded")
-            expect(page.locator("#stage-missing-text")).to_contain_text(
-                "Not recorded")
-            expect(page.locator("#stage-cards .stage-card")).to_have_count(1)
+            expect(page.locator("#stage-missing")).to_have_attribute(
+                "aria-label", re.compile("Not recorded"))
+            # The one stage presentation is the strip (the cards are gone).
+            expect(page.locator("#stage-strip button[data-state='not recorded']")
+                   .first).to_be_visible()
 
             data = measure(page)
             data.update({"state": "fixture-run", "viewport": viewport,

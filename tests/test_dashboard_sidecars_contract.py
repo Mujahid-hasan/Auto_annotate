@@ -97,7 +97,7 @@ def test_overlay_svg_is_drawn_in_the_frame_coordinate_space():
 def test_styles_are_scoped_to_the_experiment_stylesheet():
     for selector in (".exp-overlay", ".match-box", ".exp-preview-frame",
                      ".sidecar-row", ".sidecar-notes", ".exp-tabs",
-                     ".overlay-toggle", ".stage-card", ".experiment-group",
+                     ".overlay-toggle", ".stage-missing-chip", ".experiment-group",
                      ".exp-recorded"):
         assert selector in CSS, selector
         assert selector not in SHELL_CSS, selector
