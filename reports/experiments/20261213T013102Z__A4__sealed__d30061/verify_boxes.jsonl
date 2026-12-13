@@ -1,0 +1,305 @@
+{"box_xyxy": [3927.56, 3155.83, 4016.85, 3345.33], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "score_gate", "reply": "", "score": 0.8103}
+{"box_xyxy": [11654.43, 2961.46, 11690.81, 3054.86], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "score_gate", "reply": "", "score": 0.6384}
+{"box_xyxy": [10782.29, 3158.24, 10841.02, 3301.08], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "score_gate", "reply": "", "score": 0.6068}
+{"box_xyxy": [9802.38, 3368.05, 9890.99, 3519.93], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "score_gate", "reply": "", "score": 0.5405}
+{"box_xyxy": [11656.91, 2961.51, 11680.0, 3032.71], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "score_gate", "reply": "", "score": 0.5287}
+{"box_xyxy": [5621.0, 2880.0, 5666.01, 2964.99], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4559}
+{"box_xyxy": [4905.41, 2502.3, 4926.12, 2559.71], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4316}
+{"box_xyxy": [13722.86, 3215.95, 13760.89, 3262.21], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4138}
+{"box_xyxy": [3864.51, 2668.46, 3895.18, 2727.32], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3467}
+{"box_xyxy": [4223.28, 2539.11, 4242.5, 2592.82], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2849}
+{"box_xyxy": [4221.59, 2538.84, 4243.01, 2560.0], "class": "person", "decision": "kept", "frame": "20260907_010840__3391786.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2743}
+{"box_xyxy": [11760.75, 2965.01, 12010.38, 3109.88], "class": "telehandler", "decision": "dropped", "frame": "20260907_010840__3391786.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": false, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"bucket\", \"wide_bucket_at_front\": true}", "score": 0.4628}
+{"box_xyxy": [4451.87, 2481.32, 4524.0, 2570.68], "class": "telehandler", "decision": "dropped", "frame": "20260907_010840__3391786.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": false, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"not visible\", \"wide_bucket_at_front\": false}", "score": 0.4371}
+{"box_xyxy": [4451.5599999999995, 2483.04, 4480.0, 2570.1], "class": "telehandler", "decision": "dropped", "frame": "20260907_010840__3391786.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": true, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"bucket\", \"wide_bucket_at_front\": true}", "score": 0.2952}
+{"box_xyxy": [1851.94, 510.26, 2001.72, 575.12], "class": "telehandler", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7228}
+{"box_xyxy": [2400.0, 670.85, 2629.53, 827.81], "class": "telehandler", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7119}
+{"box_xyxy": [5142.01, 866.54, 5171.82, 958.25], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.8294}
+{"box_xyxy": [5187.12, 857.02, 5223.76, 906.72], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.794}
+{"box_xyxy": [4854.89, 461.78, 4891.67, 498.43], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7729}
+{"box_xyxy": [4541.67, 414.94, 4559.79, 474.68], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7715}
+{"box_xyxy": [5233.9, 567.16, 5263.81, 603.82], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7505}
+{"box_xyxy": [3528.29, 457.68, 3550.21, 503.15], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7376}
+{"box_xyxy": [4825.77, 422.27, 4843.68, 481.2], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.7216}
+{"box_xyxy": [3803.56, 1968.0, 3923.77, 2154.74], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.6438}
+{"box_xyxy": [5483.88, 797.1600000000001, 5511.06, 856.0], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.6086}
+{"box_xyxy": [3566.99, 466.22, 3587.22, 501.04], "class": "person", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4904}
+{"box_xyxy": [5280.04, 778.37, 5623.08, 1077.98], "class": "mixer", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.9151}
+{"box_xyxy": [5205.54, 770.7, 5440.0, 1048.79], "class": "mixer", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.8791}
+{"box_xyxy": [5280.0, 960.17, 5626.53, 1076.43], "class": "mixer", "decision": "kept", "frame": "20260223_031020__2157022.jpg", "reason": "score_gate", "reply": "", "score": 0.8733}
+{"box_xyxy": [1596.15, 1130.21, 1935.88, 1540.2], "class": "mixer", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.9436}
+{"box_xyxy": [4372.24, 478.64, 4602.18, 640.0], "class": "mixer", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.8995}
+{"box_xyxy": [3961.21, 794.9300000000001, 3993.95, 895.87], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.7702}
+{"box_xyxy": [3048.17, 696.79, 3082.38, 796.77], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.7041}
+{"box_xyxy": [3360.11, 846.39, 3383.96, 950.13], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.7041}
+{"box_xyxy": [3733.34, 630.96, 3776.23, 729.51], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.6898}
+{"box_xyxy": [2930.24, 480.0, 2956.39, 531.37], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.5729}
+{"box_xyxy": [5001.55, 414.98, 5020.23, 465.9], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.5437}
+{"box_xyxy": [3010.04, 664.3199999999999, 3049.09, 727.39], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "score_gate", "reply": "", "score": 0.5304}
+{"box_xyxy": [3960.46, 770.37, 3995.62, 822.06], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4951}
+{"box_xyxy": [2832.95, 480.14, 2863.14, 531.6], "class": "person", "decision": "kept", "frame": "20260206_003354__2082748.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3486}
+{"box_xyxy": [5156.07, 623.78, 5178.29, 693.72], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.7647}
+{"box_xyxy": [4967.11, 484.3, 4988.11, 538.54], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.7044}
+{"box_xyxy": [2576.12, 339.92, 2606.8, 395.68], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.6285}
+{"box_xyxy": [3960.32, 1259.19, 4008.12, 1347.04], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.591}
+{"box_xyxy": [4269.15, 535.72, 4296.67, 579.97], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.5806}
+{"box_xyxy": [5158.63, 623.43, 5178.52, 640.0], "class": "person", "decision": "dropped", "frame": "20260224_054725__2162277.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4949}
+{"box_xyxy": [3392.77, 586.91, 3421.46, 639.34], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4775}
+{"box_xyxy": [4883.18, 480.0, 4904.62, 504.69], "class": "person", "decision": "dropped", "frame": "20260224_054725__2162277.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4568}
+{"box_xyxy": [4978.99, 472.69, 4995.61, 501.75], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4238}
+{"box_xyxy": [4447.77, 508.93, 4472.7, 582.27], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3449}
+{"box_xyxy": [4114.48, 167.11, 4135.53, 203.04], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3448}
+{"box_xyxy": [3294.81, 1038.56, 3358.62, 1119.9299999999998], "class": "person", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3347}
+{"box_xyxy": [6240.01, 886.54, 6371.26, 1021.76], "class": "telehandler", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.8558}
+{"box_xyxy": [6240.0, 960.01, 6371.57, 1022.19], "class": "telehandler", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "yes", "reply": "{\"arm_attached_to_vehicle\": true, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": true, \"telescopic_arm\": true, \"tip\": \"forks\", \"wide_bucket_at_front\": false}", "score": 0.4043}
+{"box_xyxy": [1958.23, 1077.75, 2333.92, 1505.8200000000002], "class": "mixer", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.9433}
+{"box_xyxy": [1960.26, 1076.27, 2080.0, 1423.78], "class": "mixer", "decision": "kept", "frame": "20260224_054725__2162277.jpg", "reason": "score_gate", "reply": "", "score": 0.5143}
+{"box_xyxy": [480.0, 1250.58, 884.55, 1600.0], "class": "mixer", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.9528}
+{"box_xyxy": [2140.42, 523.91, 2269.99, 695.16], "class": "mixer", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.9139}
+{"box_xyxy": [480.0, 1440.13, 898.69, 1625.22], "class": "mixer", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.9023}
+{"box_xyxy": [355.52, 1267.54, 640.0, 1600.0], "class": "mixer", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.8463}
+{"box_xyxy": [4164.68, 476.39, 4188.0, 540.74], "class": "person", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.7877}
+{"box_xyxy": [2880.28, 270.15, 2897.87, 306.82], "class": "person", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.5695}
+{"box_xyxy": [4289.93, 503.47, 4311.27, 574.73], "class": "person", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.5597}
+{"box_xyxy": [3410.08, 240.25, 3436.76, 293.85], "class": "person", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4135}
+{"box_xyxy": [2880.0, 303.52, 2899.95, 337.24], "class": "person", "decision": "dropped", "frame": "20260309_050322__2260015.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.3781}
+{"box_xyxy": [3478.89, 229.04, 3518.04, 262.01], "class": "person", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.327}
+{"box_xyxy": [1440.0, 1280.41, 1663.1100000000001, 1544.46], "class": "telehandler", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.8967}
+{"box_xyxy": [1298.35, 1440.0, 1599.53, 1590.12], "class": "telehandler", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.8288}
+{"box_xyxy": [1296.02, 1282.68, 1600.0, 1598.96], "class": "telehandler", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.8099}
+{"box_xyxy": [1440.13, 1440.0, 1682.07, 1543.88], "class": "telehandler", "decision": "kept", "frame": "20260309_050322__2260015.jpg", "reason": "score_gate", "reply": "", "score": 0.736}
+{"box_xyxy": [2375.37, 305.78, 2400.0299999999997, 340.25], "class": "person", "decision": "kept", "frame": "20260319_031855__2332916.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2872}
+{"box_xyxy": [480.0, 1472.34, 849.15, 1779.23], "class": "mixer", "decision": "kept", "frame": "20260319_031855__2332916.jpg", "reason": "score_gate", "reply": "", "score": 0.9522}
+{"box_xyxy": [3941.95, 1920.29, 4480.0, 2185.1], "class": "mixer", "decision": "kept", "frame": "20260319_031855__2332916.jpg", "reason": "score_gate", "reply": "", "score": 0.9256}
+{"box_xyxy": [288.76, 1482.48, 640.0, 1778.44], "class": "mixer", "decision": "kept", "frame": "20260319_031855__2332916.jpg", "reason": "score_gate", "reply": "", "score": 0.9106}
+{"box_xyxy": [4320.0, 1576.58, 4869.32, 2080.0], "class": "mixer", "decision": "kept", "frame": "20260319_031855__2332916.jpg", "reason": "score_gate", "reply": "", "score": 0.7749}
+{"box_xyxy": [5280.0, 1440.0, 5518.07, 1761.07], "class": "mixer", "decision": "kept", "frame": "20260319_031855__2332916.jpg", "reason": "score_gate", "reply": "", "score": 0.5564}
+{"box_xyxy": [4320.0, 1920.0, 4743.46, 2128.63], "class": "telehandler", "decision": "dropped", "frame": "20260319_031855__2332916.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": false, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"not visible\", \"wide_bucket_at_front\": false}", "score": 0.4749}
+{"box_xyxy": [13762.16, 3200.23, 13792.79, 3302.61], "class": "person", "decision": "kept", "frame": "20260907_010940__3391798.jpg", "reason": "score_gate", "reply": "", "score": 0.7424}
+{"box_xyxy": [4120.0, 2880.0, 4167.28, 2975.32], "class": "person", "decision": "kept", "frame": "20260907_010940__3391798.jpg", "reason": "score_gate", "reply": "", "score": 0.5876}
+{"box_xyxy": [2905.94, 2543.82, 2928.16, 2560.0], "class": "person", "decision": "kept", "frame": "20260907_010940__3391798.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4299}
+{"box_xyxy": [4111.17, 2880.01, 4132.24, 2918.2], "class": "person", "decision": "kept", "frame": "20260907_010940__3391798.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3687}
+{"box_xyxy": [4531.27, 2569.79, 4670.33, 2774.2799999999997], "class": "mixer", "decision": "kept", "frame": "20260907_010940__3391798.jpg", "reason": "score_gate", "reply": "", "score": 0.705}
+{"box_xyxy": [11761.79, 2961.93, 12011.4, 3106.52], "class": "telehandler", "decision": "kept", "frame": "20260907_010940__3391798.jpg", "reason": "score_gate", "reply": "", "score": 0.7427}
+{"box_xyxy": [2329.71, 328.22, 2417.42, 399.65], "class": "telehandler", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "score_gate", "reply": "", "score": 0.8025}
+{"box_xyxy": [2880.2, 437.85, 2914.31, 504.55], "class": "person", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3466}
+{"box_xyxy": [2882.01, 480.09, 2913.52, 525.36], "class": "person", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3448}
+{"box_xyxy": [2880.0, 315.73, 2890.49, 370.69], "class": "person", "decision": "dropped", "frame": "20260317_052129__2325020.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.2865}
+{"box_xyxy": [2862.16, 314.7, 2890.67, 371.37], "class": "person", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2735}
+{"box_xyxy": [3237.9700000000003, 397.67, 3265.42, 484.96], "class": "person", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2649}
+{"box_xyxy": [513.6, 1442.48, 975.48, 1778.22], "class": "mixer", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "score_gate", "reply": "", "score": 0.9542}
+{"box_xyxy": [514.0, 1430.77, 920.25, 1600.0], "class": "mixer", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "score_gate", "reply": "", "score": 0.9038}
+{"box_xyxy": [515.9, 1441.26, 640.0, 1688.97], "class": "mixer", "decision": "kept", "frame": "20260317_052129__2325020.jpg", "reason": "yes", "reply": "{\"chassis_visible\": true, \"drum_visible\": true, \"pump_boom_visible\": false, \"tipping_body_visible\": false}", "score": 0.3076}
+{"box_xyxy": [4536.09, 2499.08, 4733.85, 2596.11], "class": "telehandler", "decision": "kept", "frame": "20260907_013741__3392131.jpg", "reason": "score_gate", "reply": "", "score": 0.7671}
+{"box_xyxy": [11776.7, 2953.9, 12016.38, 3097.26], "class": "telehandler", "decision": "kept", "frame": "20260907_013741__3392131.jpg", "reason": "score_gate", "reply": "", "score": 0.7275}
+{"box_xyxy": [8779.21, 2963.25, 9013.98, 3040.0], "class": "telehandler", "decision": "dropped", "frame": "20260907_013741__3392131.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": false, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"not visible\", \"wide_bucket_at_front\": false}", "score": 0.3486}
+{"box_xyxy": [12000.0, 2968.53, 12016.02, 3094.59], "class": "telehandler", "decision": "dropped", "frame": "20260907_013741__3392131.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": true, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"bucket\", \"wide_bucket_at_front\": false}", "score": 0.3267}
+{"box_xyxy": [3526.42, 2665.76, 3552.57, 2709.93], "class": "person", "decision": "kept", "frame": "20260907_013741__3392131.jpg", "reason": "score_gate", "reply": "", "score": 0.531}
+{"box_xyxy": [9056.35, 3474.69, 9127.89, 3703.69], "class": "person", "decision": "kept", "frame": "20260907_013741__3392131.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3951}
+{"box_xyxy": [4490.41, 2483.65, 4776.53, 2620.4], "class": "mixer", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "score_gate", "reply": "", "score": 0.789}
+{"box_xyxy": [4320.0, 2557.94, 4336.18, 2629.27], "class": "person", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3487}
+{"box_xyxy": [4262.4, 2549.18, 4280.73, 2609.32], "class": "person", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2746}
+{"box_xyxy": [4728.29, 2567.25, 4755.87, 2649.11], "class": "person", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2633}
+{"box_xyxy": [4619.42, 2587.91, 4646.26, 2662.79], "class": "person", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2531}
+{"box_xyxy": [11758.65, 2969.29, 12010.64, 3113.49], "class": "telehandler", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "score_gate", "reply": "", "score": 0.8285}
+{"box_xyxy": [11750.94, 2968.5, 12010.36, 3040.0], "class": "telehandler", "decision": "kept", "frame": "20260907_011641__3391882.jpg", "reason": "score_gate", "reply": "", "score": 0.7304}
+{"box_xyxy": [4417.69, 390.23, 4445.6, 463.46], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8856}
+{"box_xyxy": [4448.79, 435.2, 4486.69, 521.53], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8838}
+{"box_xyxy": [5746.5, 986.81, 5789.97, 1036.94], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8785}
+{"box_xyxy": [5939.56, 559.85, 5965.75, 614.83], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8781}
+{"box_xyxy": [5794.0599999999995, 981.74, 5836.9, 1058.37], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8732}
+{"box_xyxy": [5918.13, 1274.3600000000001, 5974.08, 1382.4], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8731}
+{"box_xyxy": [5186.86, 606.37, 5229.12, 698.04], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8728}
+{"box_xyxy": [1032.14, 1551.81, 1105.8, 1688.57], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8716}
+{"box_xyxy": [5152.23, 699.39, 5196.9, 797.56], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8713}
+{"box_xyxy": [2111.4, 823.35, 2148.78, 913.77], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8694}
+{"box_xyxy": [5525.97, 723.27, 5575.59, 770.9100000000001], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8662}
+{"box_xyxy": [5764.98, 515.17, 5788.0, 558.97], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8655}
+{"box_xyxy": [5732.51, 457.14, 5753.33, 504.39], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8555}
+{"box_xyxy": [5752.27, 447.33, 5776.3, 494.84], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8397}
+{"box_xyxy": [5797.98, 481.15, 5817.87, 521.27], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8384}
+{"box_xyxy": [6398.88, 661.11, 6419.96, 710.37], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8368}
+{"box_xyxy": [6064.47, 658.36, 6088.34, 691.56], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8338}
+{"box_xyxy": [5820.0599999999995, 480.91, 5838.82, 525.75], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8307}
+{"box_xyxy": [1095.34, 1579.1, 1159.99, 1705.68], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8197}
+{"box_xyxy": [5947.09, 466.8, 5965.97, 510.48], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8194}
+{"box_xyxy": [5928.05, 462.1, 5943.54, 500.92], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8161}
+{"box_xyxy": [4843.56, 434.94, 4873.04, 463.72], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8154}
+{"box_xyxy": [5186.72, 606.68, 5227.51, 640.0], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.8063}
+{"box_xyxy": [5728.81, 504.76, 5742.23, 535.48], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7861}
+{"box_xyxy": [5702.02, 447.98, 5718.08, 487.72], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7855}
+{"box_xyxy": [5694.16, 480.03, 5711.72, 513.26], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7838}
+{"box_xyxy": [6039.88, 651.87, 6064.53, 682.89], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7729}
+{"box_xyxy": [6037.27, 613.41, 6057.8, 654.62], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.748}
+{"box_xyxy": [5708.94, 514.42, 5728.06, 546.25], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.734}
+{"box_xyxy": [1094.22, 1579.38, 1119.97, 1683.27], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7297}
+{"box_xyxy": [5972.35, 553.29, 5991.08, 605.62], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7101}
+{"box_xyxy": [1032.6, 1552.22, 1097.52, 1600.0], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.7022}
+{"box_xyxy": [5927.72, 480.0, 5941.77, 500.94], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.6557}
+{"box_xyxy": [5751.09, 480.0, 5775.9, 494.22], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.6409}
+{"box_xyxy": [5980.32, 556.1, 5999.08, 604.6800000000001], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.6373}
+{"box_xyxy": [1107.8899999999999, 1558.17, 1162.21, 1600.0], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.6303}
+{"box_xyxy": [5732.55, 480.0, 5754.29, 503.89], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.5935}
+{"box_xyxy": [291.22, 1690.93, 331.07, 1778.79], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "score_gate", "reply": "", "score": 0.5728}
+{"box_xyxy": [1093.69, 1581.56, 1120.0, 1599.99], "class": "person", "decision": "kept", "frame": "20260603_064324__2917602.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3736}
+{"box_xyxy": [4905.72, 521.12, 4934.49, 612.64], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8903}
+{"box_xyxy": [4111.53, 392.57, 4147.06, 476.9], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8834}
+{"box_xyxy": [5995.23, 1113.84, 6031.5, 1202.13], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8825}
+{"box_xyxy": [4712.82, 390.37, 4741.03, 460.78], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8804}
+{"box_xyxy": [5902.61, 528.98, 5929.3, 580.39], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8671}
+{"box_xyxy": [6007.95, 593.37, 6035.09, 649.19], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.866}
+{"box_xyxy": [5793.88, 498.33, 5818.98, 546.44], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8646}
+{"box_xyxy": [4995.01, 533.61, 5024.35, 615.69], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8622}
+{"box_xyxy": [4623.37, 414.99, 4658.6, 467.71], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8583}
+{"box_xyxy": [1011.18, 1574.04, 1079.94, 1698.79], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8583}
+{"box_xyxy": [5859.92, 946.96, 5884.96, 1020.04], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8531}
+{"box_xyxy": [4571.82, 394.48, 4606.2, 463.82], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8443}
+{"box_xyxy": [6305.04, 669.0, 6332.87, 713.22], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8424}
+{"box_xyxy": [5899.13, 483.09, 5920.03, 524.0], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8406}
+{"box_xyxy": [5382.21, 572.89, 5428.95, 612.73], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8375}
+{"box_xyxy": [5931.57, 1057.93, 5962.28, 1103.73], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8294}
+{"box_xyxy": [6041.72, 653.33, 6069.96, 683.56], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8231}
+{"box_xyxy": [4652.03, 416.92, 4679.58, 467.97], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8222}
+{"box_xyxy": [3515.83, 246.5, 3549.35, 291.82], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8019}
+{"box_xyxy": [5955.71, 594.41, 5982.13, 622.8199999999999], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.8019}
+{"box_xyxy": [5644.16, 473.34, 5667.39, 527.67], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7959}
+{"box_xyxy": [6014.8, 570.9, 6038.28, 602.09], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7883}
+{"box_xyxy": [6448.55, 680.12, 6470.12, 726.3], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7845}
+{"box_xyxy": [3460.9, 236.54, 3480.35, 299.45], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7831}
+{"box_xyxy": [6150.81, 593.61, 6164.6, 625.6], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7395}
+{"box_xyxy": [6134.36, 592.57, 6151.31, 627.33], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7361}
+{"box_xyxy": [6127.26, 585.66, 6143.67, 616.49], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.7122}
+{"box_xyxy": [6164.9, 601.31, 6180.21, 634.54], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.666}
+{"box_xyxy": [5521.19, 471.71, 5542.46, 515.45], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.6626}
+{"box_xyxy": [6102.24, 581.37, 6116.98, 617.26], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.5486}
+{"box_xyxy": [6110.29, 585.1, 6123.12, 617.0], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "score_gate", "reply": "", "score": 0.5005}
+{"box_xyxy": [1011.24, 1575.56, 1073.12, 1600.0], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4813}
+{"box_xyxy": [7359.34, 1099.3600000000001, 7380.93, 1119.9], "class": "person", "decision": "dropped", "frame": "20260603_071055__2917767.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4015}
+{"box_xyxy": [6461.68, 690.33, 6475.6, 726.74], "class": "person", "decision": "kept", "frame": "20260603_071055__2917767.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2765}
+{"box_xyxy": [2299.6, 1205.28, 2363.81, 1336.58], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8938}
+{"box_xyxy": [5343.74, 515.6, 5375.22, 579.56], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8777}
+{"box_xyxy": [5847.21, 570.01, 5874.18, 626.75], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8658}
+{"box_xyxy": [5019.13, 392.23, 5047.12, 454.75], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8565}
+{"box_xyxy": [2640.43, 658.95, 2664.0299999999997, 719.8199999999999], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8504}
+{"box_xyxy": [5320.38, 504.88, 5351.81, 555.49], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8426}
+{"box_xyxy": [5327.82, 315.99, 5341.16, 349.69], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8395}
+{"box_xyxy": [6035.85, 825.0, 6054.74, 856.98], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8299}
+{"box_xyxy": [6107.99, 633.29, 6130.02, 688.1], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.8194}
+{"box_xyxy": [5875.11, 474.93, 5896.17, 517.32], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7853}
+{"box_xyxy": [3362.07, 215.93, 3389.95, 282.26], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7848}
+{"box_xyxy": [6095.2, 653.52, 6113.15, 688.71], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7845}
+{"box_xyxy": [6489.19, 745.56, 6509.91, 768.05], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7653}
+{"box_xyxy": [5985.77, 471.01, 6001.37, 504.06], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7633}
+{"box_xyxy": [5995.62, 574.61, 6018.54, 606.05], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7575}
+{"box_xyxy": [5942.02, 494.98, 5963.09, 543.46], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7359}
+{"box_xyxy": [5893.81, 472.92, 5908.76, 504.14], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.7127}
+{"box_xyxy": [6312.15, 583.12, 6326.95, 607.65], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.6766}
+{"box_xyxy": [3252.33, 242.69, 3282.38, 279.94], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.6453}
+{"box_xyxy": [6160.84, 598.63, 6183.28, 621.69], "class": "person", "decision": "kept", "frame": "20260608_001021__2937183.jpg", "reason": "score_gate", "reply": "", "score": 0.5442}
+{"box_xyxy": [5280.0, 291.21, 5288.22, 337.23], "class": "person", "decision": "dropped", "frame": "20260608_001021__2937183.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4075}
+{"box_xyxy": [5891.29, 480.0, 5909.1, 515.52], "class": "person", "decision": "dropped", "frame": "20260608_001021__2937183.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.3209}
+{"box_xyxy": [6068.77, 619.89, 6085.31, 639.94], "class": "person", "decision": "dropped", "frame": "20260608_001021__2937183.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.2797}
+{"box_xyxy": [1829.38, 1476.46, 1897.62, 1613.9], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8932}
+{"box_xyxy": [5726.07, 436.38, 5750.31, 482.45], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8713}
+{"box_xyxy": [6040.23, 508.02, 6063.22, 555.83], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8555}
+{"box_xyxy": [5407.97, 529.91, 5439.04, 564.62], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8541}
+{"box_xyxy": [5795.82, 566.26, 5822.17, 594.32], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8514}
+{"box_xyxy": [4924.01, 298.5, 4945.23, 350.52], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8443}
+{"box_xyxy": [5880.73, 560.9300000000001, 5911.01, 612.15], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8439}
+{"box_xyxy": [6016.19, 510.5, 6040.41, 549.59], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8411}
+{"box_xyxy": [2245.41, 847.88, 2288.89, 938.52], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8312}
+{"box_xyxy": [5886.41, 477.76, 5913.2, 520.15], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8276}
+{"box_xyxy": [5886.68, 685.61, 5928.31, 723.71], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8255}
+{"box_xyxy": [6658.16, 807.06, 6683.23, 829.98], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8203}
+{"box_xyxy": [6248.92, 591.92, 6269.65, 633.1], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8155}
+{"box_xyxy": [5289.03, 524.7, 5325.92, 558.23], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.8092}
+{"box_xyxy": [2415.11, 755.01, 2438.88, 834.95], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.807}
+{"box_xyxy": [6716.82, 993.55, 6743.12, 1042.51], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.805}
+{"box_xyxy": [5775.05, 480.1, 5796.48, 515.02], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.7919}
+{"box_xyxy": [6706.61, 984.47, 6731.3, 1030.78], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.7641}
+{"box_xyxy": [2240.98, 833.75, 2266.2, 867.45], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.7199}
+{"box_xyxy": [6583.15, 755.25, 6604.2, 779.44], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.7197}
+{"box_xyxy": [4919.04, 415.31, 4941.37, 455.09], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.6652}
+{"box_xyxy": [6720.04, 983.59, 6731.59, 1040.39], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.653}
+{"box_xyxy": [2253.54, 1530.62, 2327.55, 1599.51], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.5715}
+{"box_xyxy": [5767.99, 510.68, 5790.22, 548.26], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.5641}
+{"box_xyxy": [5392.74, 537.02, 5412.85, 578.16], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.5483}
+{"box_xyxy": [5696.11, 382.67, 5714.59, 424.38], "class": "person", "decision": "kept", "frame": "20260608_082202__2940126.jpg", "reason": "score_gate", "reply": "", "score": 0.539}
+{"box_xyxy": [5097.57, 480.0, 5128.3, 495.63], "class": "person", "decision": "dropped", "frame": "20260608_082202__2940126.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4347}
+{"box_xyxy": [2957.74, 539.56, 2983.61, 595.42], "class": "person", "decision": "kept", "frame": "20260611_091132__2953365.jpg", "reason": "score_gate", "reply": "", "score": 0.8645}
+{"box_xyxy": [6613.95, 771.55, 6631.4, 814.5], "class": "person", "decision": "kept", "frame": "20260611_091132__2953365.jpg", "reason": "score_gate", "reply": "", "score": 0.8241}
+{"box_xyxy": [5913.84, 500.92, 5930.53, 534.52], "class": "person", "decision": "kept", "frame": "20260611_091132__2953365.jpg", "reason": "score_gate", "reply": "", "score": 0.747}
+{"box_xyxy": [6049.97, 541.74, 6069.59, 586.19], "class": "person", "decision": "kept", "frame": "20260611_091132__2953365.jpg", "reason": "score_gate", "reply": "", "score": 0.6707}
+{"box_xyxy": [13352.2, 2037.67, 13419.34, 2163.66], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.8887}
+{"box_xyxy": [2817.57, 2727.4700000000003, 2924.06, 2977.75], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.8744}
+{"box_xyxy": [13274.76, 1907.13, 13316.09, 1992.98], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.8453}
+{"box_xyxy": [2880.06, 2713.75, 2923.31, 2967.71], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.8307}
+{"box_xyxy": [2164.11, 3015.38, 2301.55, 3220.68], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.8103}
+{"box_xyxy": [2809.27, 2660.39, 2892.92, 2783.37], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.7639}
+{"box_xyxy": [2823.7200000000003, 2880.0, 2923.24, 2975.98], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.6991}
+{"box_xyxy": [13376.69, 2038.56, 13421.71, 2080.0], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "score_gate", "reply": "", "score": 0.5649}
+{"box_xyxy": [1652.29, 2998.22, 1749.44, 3181.7], "class": "person", "decision": "dropped", "frame": "20260625_093146__3006885.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4188}
+{"box_xyxy": [2880.02, 2880.0, 2925.79, 2965.61], "class": "person", "decision": "kept", "frame": "20260625_093146__3006885.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.3568}
+{"box_xyxy": [11042.2, 3154.0299999999997, 11157.55, 3230.05], "class": "person", "decision": "dropped", "frame": "20260625_093146__3006885.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": true}", "score": 0.2737}
+{"box_xyxy": [10560.0, 512.94, 10567.71, 568.22], "class": "person", "decision": "dropped", "frame": "20260625_093146__3006885.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.2663}
+{"box_xyxy": [4783.03, 1497.84, 4959.99, 1882.76], "class": "telehandler", "decision": "dropped", "frame": "20260625_093146__3006885.jpg", "reason": "clear_negative", "reply": "{\"arm_attached_to_vehicle\": true, \"chassis_visible\": true, \"front_mast\": false, \"pivot_low_at_rear\": false, \"telescopic_arm\": false, \"tip\": \"bucket\", \"wide_bucket_at_front\": false}", "score": 0.2681}
+{"box_xyxy": [11302.79, 1951.33, 11388.34, 2079.94], "class": "person", "decision": "kept", "frame": "20260715_095043__3106005.jpg", "reason": "score_gate", "reply": "", "score": 0.7292}
+{"box_xyxy": [5340.08, 1117.87, 5380.66, 1217.52], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8916}
+{"box_xyxy": [4702.42, 354.09, 4727.08, 421.2], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8908}
+{"box_xyxy": [4630.23, 363.97, 4660.26, 406.3], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8708}
+{"box_xyxy": [5874.98, 544.26, 5905.35, 607.01], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8707}
+{"box_xyxy": [4885.5, 375.47, 4914.01, 442.38], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8645}
+{"box_xyxy": [6565.19, 729.31, 6590.6, 782.96], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8619}
+{"box_xyxy": [5931.63, 504.81, 5952.58, 553.09], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8594}
+{"box_xyxy": [5435.0, 1097.99, 5471.59, 1192.95], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.852}
+{"box_xyxy": [5034.56, 267.72, 5050.81, 312.18], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8509}
+{"box_xyxy": [5008.37, 264.75, 5024.66, 309.13], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8507}
+{"box_xyxy": [4870.07, 236.57, 4884.43, 264.71], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8365}
+{"box_xyxy": [5375.99, 1077.6, 5420.55, 1160.37], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8326}
+{"box_xyxy": [5406.09, 1071.15, 5444.25, 1156.59], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8234}
+{"box_xyxy": [6519.91, 708.9, 6544.17, 759.3199999999999], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8166}
+{"box_xyxy": [6539.23, 716.24, 6563.88, 765.1600000000001], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8088}
+{"box_xyxy": [5332.07, 896.98, 5374.67, 971.95], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.8027}
+{"box_xyxy": [5376.83, 1077.77, 5420.21, 1119.88], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.7983}
+{"box_xyxy": [5415.72, 1072.62, 5444.7, 1119.6399999999999], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.7908}
+{"box_xyxy": [4794.68, 240.94, 4808.32, 259.92], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.7843}
+{"box_xyxy": [5529.39, 455.09, 5549.43, 500.85], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.7716}
+{"box_xyxy": [5535.9, 429.88, 5554.39, 460.13], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.67}
+{"box_xyxy": [2152.5, 598.58, 2162.74, 637.43], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.6462}
+{"box_xyxy": [5431.95, 1098.4099999999999, 5472.32, 1120.0], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.6391}
+{"box_xyxy": [1624.9, 365.02, 1637.65, 391.31], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "score_gate", "reply": "", "score": 0.6187}
+{"box_xyxy": [5526.48, 480.0, 5550.6, 502.23], "class": "person", "decision": "kept", "frame": "20260612_025551__2955429.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.4037}
+{"box_xyxy": [2375.45, 227.76, 2410.5299999999997, 303.09], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8795}
+{"box_xyxy": [1809.74, 684.12, 1847.57, 780.61], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8764}
+{"box_xyxy": [8412.6, 271.91, 8442.92, 344.3], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8737}
+{"box_xyxy": [9714.07, 343.23, 9740.06, 400.59], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8695}
+{"box_xyxy": [7773.45, 140.47, 7792.32, 199.97], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.851}
+{"box_xyxy": [8374.32, 266.13, 8396.01, 331.66], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8464}
+{"box_xyxy": [9835.06, 686.46, 9867.27, 737.01], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8439}
+{"box_xyxy": [703.01, 2473.52, 813.24, 2560.0], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.8016}
+{"box_xyxy": [9836.33, 421.67, 9854.08, 451.11], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.7943}
+{"box_xyxy": [8197.95, 182.6, 8219.14, 223.36], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.7814}
+{"box_xyxy": [9825.12, 730.97, 9850.03, 769.1600000000001], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.7632}
+{"box_xyxy": [10667.26, 679.45, 10692.34, 708.78], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.711}
+{"box_xyxy": [2400.0, 219.27, 2410.18, 298.0], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "score_gate", "reply": "", "score": 0.5059}
+{"box_xyxy": [9748.05, 401.48, 9760.0, 438.84], "class": "person", "decision": "dropped", "frame": "20260622_232402__3000207.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.3711}
+{"box_xyxy": [8413.46, 265.58, 8434.04, 314.91], "class": "person", "decision": "kept", "frame": "20260622_232402__3000207.jpg", "reason": "yes", "reply": "{\"human_feature_visible\": true, \"vest_only\": false}", "score": 0.2826}
+{"box_xyxy": [9789.92, 727.6, 9827.68, 797.03], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8865}
+{"box_xyxy": [3417.25, 662.63, 3476.79, 819.37], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8844}
+{"box_xyxy": [2045.37, 874.77, 2100.81, 995.83], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8771}
+{"box_xyxy": [8298.29, 299.59, 8326.43, 375.99], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8716}
+{"box_xyxy": [9765.69, 877.45, 9808.45, 946.72], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.871}
+{"box_xyxy": [9818.07, 799.73, 9858.57, 856.71], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8661}
+{"box_xyxy": [1367.76, 632.8199999999999, 1399.57, 717.38], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8605}
+{"box_xyxy": [8451.15, 275.87, 8474.55, 341.88], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8522}
+{"box_xyxy": [8055.98, 223.3, 8081.41, 285.63], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8481}
+{"box_xyxy": [8657.74, 202.0, 8676.49, 245.44], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8412}
+{"box_xyxy": [9389.36, 1000.31, 9434.87, 1059.1], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8409}
+{"box_xyxy": [8470.32, 280.94, 8496.82, 344.05], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.8323}
+{"box_xyxy": [8640.4, 214.47, 8660.5, 263.69], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.7841}
+{"box_xyxy": [1418.6399999999999, 589.31, 1443.98, 664.1], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.7781}
+{"box_xyxy": [9738.05, 366.57, 9762.22, 399.79], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.7378}
+{"box_xyxy": [2048.63, 960.01, 2101.18, 994.63], "class": "person", "decision": "kept", "frame": "20260623_000502__3000450.jpg", "reason": "score_gate", "reply": "", "score": 0.6492}
+{"box_xyxy": [8303.32, 81.03, 8315.94, 120.18], "class": "person", "decision": "dropped", "frame": "20260623_000502__3000450.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.4822}
+{"box_xyxy": [8373.76, 236.7, 8388.24, 290.12], "class": "person", "decision": "dropped", "frame": "20260623_000502__3000450.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.472}
+{"box_xyxy": [9120.0, 277.62, 9132.97, 341.49], "class": "person", "decision": "dropped", "frame": "20260623_000502__3000450.jpg", "reason": "clear_negative", "reply": "{\"human_feature_visible\": false, \"vest_only\": false}", "score": 0.3572}

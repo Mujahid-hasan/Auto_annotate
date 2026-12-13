@@ -1,0 +1,16 @@
+[
+  {
+    "label": "A4",
+    "run_id": "20261213T013102Z__A4__sealed__d30061",
+    "arm_config": "G:\\Project\\Insite\\Auto_annotate\\configs\\experiments\\a4_find_all.json",
+    "config_sha256": "36a6971d9b00cf08fce6ec391f11316405959c8d4bad50f071c120172468983a",
+    "predictions_sha256": "3fdb71fad2672afcdb5009672258037108a7a2ea16183dfba39845c460306138"
+  },
+  {
+    "label": "A4+merge",
+    "run_id": "20261213T024950Z__A4__sealed__merge",
+    "arm_config": "G:\\Project\\Insite\\Auto_annotate\\configs\\experiments\\a4_find_all_merge.json",
+    "config_sha256": "5806bc62a377d8cfe1e0bf6a643e592c22ef78ea14aaa4759f84accbcf36821a",
+    "predictions_sha256": "c81f200573a1e32085d9fad97da470937bca4fb31a133981de7f9a603437b93b"
+  }
+]

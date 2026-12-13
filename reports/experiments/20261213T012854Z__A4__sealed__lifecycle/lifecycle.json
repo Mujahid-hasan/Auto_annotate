@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-13T04:11:40+00:00",
+  "managed": true,
+  "out_dir": "G:\\Project\\Insite\\Auto_annotate\\reports\\experiments\\20261213T012854Z__A4__sealed__lifecycle",
+  "gpu": {
+    "agent": "http://192.168.55.23:9014/status",
+    "ours": [
+      1,
+      2,
+      3
+    ],
+    "idle_max_mib": 1024,
+    "before": {
+      "checked_at": "2026-12-13T01:28:58.813396+00:00",
+      "hostname": "megabeast",
+      "gpus": [
+        {
+          "index": 0,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 340,
+          "total_mib": 20475
+        },
+        {
+          "index": 1,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 4,
+          "total_mib": 20475
+        },
+        {
+          "index": 2,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 5,
+          "total_mib": 20475
+        },
+        {
+          "index": 3,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 736,
+          "total_mib": 20475
+        },
+        {
+          "index": 4,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 3930,
+          "total_mib": 20475
+        },
+        {
+          "index": 5,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 280,
+          "total_mib": 20475
+        }
+      ],
+      "busy": [],
+      "missing": [],
+      "free_gpus": [
+        1,
+        2,
+        3
+      ],
+      "free": true,
+      "detail": "GPU 1: 4 MiB \u00b7 GPU 2: 5 MiB \u00b7 GPU 3: 736 MiB"
+    },
+    "after": {
+      "checked_at": "2026-12-13T04:11:44.670661+00:00",
+      "hostname": "megabeast",
+      "gpus": [
+        {
+          "index": 0,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 340,
+          "total_mib": 20475
+        },
+        {
+          "index": 1,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 4,
+          "total_mib": 20475
+        },
+        {
+          "index": 2,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 5,
+          "total_mib": 20475
+        },
+        {
+          "index": 3,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 736,
+          "total_mib": 20475
+        },
+        {
+          "index": 4,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 3930,
+          "total_mib": 20475
+        },
+        {
+          "index": 5,
+          "name": "NVIDIA RTX 4000 Ada Generation",
+          "used_mib": 280,
+          "total_mib": 20475
+        }
+      ],
+      "busy": [],
+      "missing": [],
+      "free_gpus": [
+        1,
+        2,
+        3
+      ],
+      "free": true,
+      "detail": "GPU 1: 4 MiB \u00b7 GPU 2: 5 MiB \u00b7 GPU 3: 736 MiB"
+    }
+  },
+  "services": [
+    {
+      "name": "sam3",
+      "label": "SAM3",
+      "start": "started",
+      "ready_s": 0.4,
+      "stop": "stopped",
+      "stop_s": 9.539
+    },
+    {
+      "name": "detector",
+      "label": "Detector",
+      "start": "started",
+      "ready_s": 0.8,
+      "stop": "stopped",
+      "stop_s": 9.539
+    },
+    {
+      "name": "vlm",
+      "label": "VLM",
+      "start": "started",
+      "ready_s": 112.9,
+      "stop": "stopped",
+      "stop_s": 9.539
+    }
+  ],
+  "ssh_connections": 2,
+  "timings": {
+    "guard_s": 8.876,
+    "start_s": 118.114,
+    "pipeline_s": 9498.119,
+    "stop_s": 9.539,
+    "release_s": 130.44,
+    "total_s": 9766.194
+  },
+  "pipeline": {
+    "status": "ok",
+    "exit_code": 0,
+    "error": null
+  },
+  "release": {
+    "verified": true,
+    "detail": "GPU 1: 4 MiB \u00b7 GPU 2: 5 MiB \u00b7 GPU 3: 736 MiB",
+    "checked_at": "2026-12-13T04:11:44.239078+00:00",
+    "expected_busy": []
+  },
+  "sam3_generation": {
+    "focus": "bobcat",
+    "version": "ours_v1",
+    "opened": true,
+    "open_status": 200,
+    "n_images": 32,
+    "current": 22,
+    "names": [
+      "2025-12-11T04-33-57Z_1642301.jpeg",
+      "20260205_235023__2082487.jpg",
+      "20260206_003354__2082748.jpg",
+      "20260212_051300__2110305.jpg",
+      "20260223_031020__2157022.jpg",
+      "20260224_054725__2162277.jpg",
+      "20260309_050322__2260015.jpg",
+      "20260317_052129__2325020.jpg",
+      "20260319_031855__2332916.jpg",
+      "20260603_064324__2917602.jpg",
+      "20260603_071055__2917767.jpg",
+      "20260608_001021__2937183.jpg",
+      "20260608_050611__2938953.jpg",
+      "20260608_082202__2940126.jpg",
+      "20260609_041332__2942952.jpg",
+      "20260611_091132__2953365.jpg",
+      "20260612_025551__2955429.jpg",
+      "20260616_225828__2975505.jpg",
+      "20260622_232402__3000207.jpg",
+      "20260623_000502__3000450.jpg",
+      "20260623_020133__3001143.jpg",
+      "20260625_093146__3006885.jpg",
+      "20260626_001712__3007383.jpg",
+      "20260715_095043__3106005.jpg",
+      "20260907_010840__3391786.jpg",
+      "20260907_010940__3391798.jpg",
+      "20260907_011040__3391810.jpg",
+      "20260907_011641__3391882.jpg",
+      "20260907_013741__3392131.jpg",
+      "20260907_015342__3392320.jpg",
+      "20260205_001024__2078298.jpg",
+      "20260205_043124__2079859.jpg"
+    ],
+    "image_name": null,
+    "holds_image": null
+  },
+  "rollback": false,
+  "error": null
+}
