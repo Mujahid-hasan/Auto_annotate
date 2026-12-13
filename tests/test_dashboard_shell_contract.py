@@ -8,7 +8,12 @@ from dashboard.routes import PAGE_FILES
 
 STATIC = config.DASHBOARD_DIR / "static"
 JS = (STATIC / "js" / "shell.js").read_text(encoding="utf-8")
-CSS = (STATIC / "css" / "shell.css").read_text(encoding="utf-8")
+# The shell stylesheet was split by page in slice S0; the contract reads them
+# all in load order, shell first.
+CSS = "\n".join((STATIC / "css" / name).read_text(encoding="utf-8")
+                for name in ("shell.css", "overview.css", "runs.css", "progress.css",
+                             "compute.css", "logs.css", "controls.css", "forms.css",
+                             "classifier.css", "export.css"))
 OPERATOR_JS = (STATIC / "js" / "operator.js").read_text(encoding="utf-8")
 COMPUTE_JS = (STATIC / "js" / "pages" / "compute.js").read_text(encoding="utf-8")
 COMPUTE_PY = (config.DASHBOARD_DIR / "compute.py").read_text(encoding="utf-8")
@@ -248,7 +253,10 @@ def test_vram_alloc_and_reserved_have_lengths_and_a_hatched_reference():
     # results.py, unit-tested); the renderer only applies the percentages and
     # the hatched reserved reference stays a style.
     analysis_js = (STATIC / "js" / "pages" / "analysis.js").read_text(encoding="utf-8")
-    results_py = (config.DASHBOARD_DIR / "results.py").read_text(encoding="utf-8")
+    # The Results views were split by page in slice S0; the geometry lives in
+    # one of the results modules, the renderer only applies it.
+    results_py = "\n".join(path.read_text(encoding="utf-8")
+                           for path in sorted(config.DASHBOARD_DIR.glob("results*.py")))
     assert "vram-track" in analysis_js and "vram-alloc" in analysis_js
     assert "vram-reserved" in analysis_js
     assert "bar.alloc_pct" in analysis_js and "bar.reserved_pct" in analysis_js

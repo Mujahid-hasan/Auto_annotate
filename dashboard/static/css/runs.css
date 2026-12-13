@@ -1,0 +1,95 @@
+/* dashboard/static/css/runs.css - the Runs list and the run report. */
+/* Runs: history list -> run report. Every word and number is built by
+   dashboard/runs.py; these rules only give the rows hierarchy. */
+.runs-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end;
+  border-top: 2px solid var(--text); padding-top: 12px; }
+.runs-filters label { color: var(--dim); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .08em; }
+.runs-filters select, .runs-filters input { display: block; margin-top: 4px;
+  background: var(--raised); color: var(--text); border: 1px solid var(--edge);
+  padding: 5px 6px; font: inherit; min-width: 150px; }
+.runs-range { color: var(--dim); margin: 10px 0 12px; }
+.runs-table-wrap { overflow-x: auto; }
+.runs-table { width: 100%; border-collapse: collapse; }
+.runs-table th { text-align: left; color: var(--dim); font-weight: 400;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .1em;
+  border-top: 2px solid var(--text); border-bottom: 1px solid var(--edge);
+  padding: 8px; white-space: nowrap; }
+.runs-row td { border-bottom: 1px solid var(--edge); padding: 9px 8px;
+  vertical-align: top; }
+.run-id { font: 600 13px var(--font-data); font-variant-numeric: tabular-nums;
+  color: var(--text); text-decoration: none; white-space: nowrap; }
+.run-id:hover { background: var(--raised); }
+.run-workflow .workflow-word { display: block; }
+.run-workflow .run-action, .run-time .run-when, .run-time .run-started {
+  display: block; color: var(--dim); font-size: 11px; }
+.run-time .run-duration { display: block; margin-top: 2px; }
+.run-numbers { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.run-number .k { display: block; color: var(--dim); font-size: 10px;
+  text-transform: uppercase; letter-spacing: .1em; }
+.run-number .v { font-size: 14px; }
+.artifact-count { display: block; }
+.artifact-kinds { display: block; color: var(--dim); font-size: 11px; }
+.runs-legend { color: var(--dim); font-size: 11px; margin-top: 14px; }
+.runs-empty h2 { font-size: 18px; margin: 0 0 8px; }
+.runs-empty p { margin: 0 0 8px; max-width: 78ch; }
+.runs-empty .empty-actions { display: flex; gap: 18px; flex-wrap: wrap; }
+.runs-empty .empty-actions a { color: var(--accent); }
+.runs-error p { margin: 0 0 10px; }
+/* Run report: identity first, then inputs, metrics, charts, artifacts, log. */
+.run-back { display: flex; justify-content: space-between; align-items: center;
+  margin: 0 0 12px; }
+.run-back a { color: var(--accent); text-decoration: none; }
+.run-title .run-id { font-size: 22px; }
+.run-title .run-workflow { font: 600 14px var(--font-display); }
+.run-title .run-action { color: var(--dim); }
+.run-block { border-top: 2px solid var(--text); padding-top: 10px; margin-top: 22px; }
+.run-block > h3 { font-size: 12px; font-weight: 600; letter-spacing: .12em;
+  text-transform: uppercase; margin: 0 0 10px; color: var(--dim); }
+.run-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 18px; }
+.run-input .v { overflow-wrap: anywhere; }
+.run-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 18px; }
+.run-metric { border-bottom: 1px solid var(--edge); padding-bottom: 6px; }
+.run-metric .v { display: block; font-size: 22px; line-height: 1.2; }
+.run-delta { display: inline-block; font-size: 11px; color: var(--dim); }
+.run-delta[data-direction="longer"], .run-delta[data-direction="lower"],
+.run-delta[data-direction="fewer"] { color: var(--emerald); }
+.run-delta[data-direction="shorter"], .run-delta[data-direction="higher"],
+.run-delta[data-direction="more"] { color: var(--amber); }
+.run-chart { border-top: 1px solid var(--edge); padding-top: 8px; min-width: 0; }
+.run-chart .chart-caption { color: var(--dim); margin: 0 0 8px; }
+.run-svg { width: 100%; height: auto; display: block; }
+.run-svg .chart-line { fill: none; stroke-width: 1.5; }
+.run-svg [data-tone="accent"] { stroke: var(--accent); }
+.run-svg .chart-point[data-tone="accent"] { fill: var(--accent); }
+.run-svg [data-tone="violet"] { stroke: var(--violet); }
+.run-svg .chart-point[data-tone="violet"] { fill: var(--violet); }
+.run-timeline { position: relative; margin: 30px 8px 34px; }
+.run-timeline-track { position: absolute; left: 0; right: 0; top: 8px; height: 2px;
+  background: var(--edge); }
+.run-mark { position: absolute; top: 0; transform: translateX(-50%); width: 0; }
+.run-mark-dot { display: block; width: 10px; height: 10px; border-radius: 50%;
+  margin-left: -5px; background: var(--dim); border: 1px solid var(--surface); }
+.run-mark[data-tone="ok"] .run-mark-dot { background: var(--emerald); }
+.run-mark[data-tone="warning"] .run-mark-dot { background: var(--amber); }
+.run-mark[data-tone="error"] .run-mark-dot { background: var(--rose); }
+.run-mark-label { position: absolute; top: 14px; white-space: nowrap;
+  font-size: 10px; color: var(--text); }
+.run-mark-time { position: absolute; top: 27px; white-space: nowrap; font-size: 10px;
+  color: var(--dim); }
+.run-mark[data-lane="1"] .run-mark-label { top: -16px; }
+.run-mark[data-lane="1"] .run-mark-time { top: -29px; }
+.run-timeline-ends { display: flex; justify-content: space-between; color: var(--dim);
+  font-size: 11px; margin-top: -6px; }
+.run-artifact-table a { color: var(--text); }
+.run-log-row { border-bottom: 1px solid var(--edge); padding: 6px 0; }
+.run-log-row > summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline;
+  flex-wrap: wrap; }
+.run-log-note { color: var(--dim); }
+.run-log-note a { color: var(--accent); }
+.run-export-state:not(:empty) { margin-top: 10px; border-left: 4px solid var(--edge);
+  padding: 6px 10px; background: var(--raised); }
+.run-export-state code { overflow-wrap: anywhere; }
+.run-name { font: 600 14px var(--font-display); }
