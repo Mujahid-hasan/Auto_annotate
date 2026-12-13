@@ -414,7 +414,7 @@ def test_negative_stats_values_do_not_break_the_stream(run):
     assert last["display"]["elapsed"] == "—"
 
 
-def test_run_detail_returns_run_json_last_stats_and_summary(run):
+def test_run_detail_returns_run_json_summary_and_gated_live_fields(run):
     response = client.get(f"/api/experiment/runs/{RUN_ID}")
     assert response.status_code == 200
     body = response.json()
@@ -422,18 +422,73 @@ def test_run_detail_returns_run_json_last_stats_and_summary(run):
     assert body["status"] == "done"
     assert body["run"]["run_id"] == RUN_ID
     assert body["run"]["arm"] == "A3"
-    assert body["last_stats"]["seq"] == 3
     assert body["summary"]["exit_status"] == "ok"
+    # A finished run carries no machine telemetry: the sample, the hardware
+    # probe and the live header fields are gone (design 5.4).
+    assert body["last_stats"] is None
+    assert body["display"]["hardware"] is None
+    for key in ("eta", "stage", "progress_pct"):
+        assert key not in body["display"], key
 
 
-def test_run_detail_display_has_units_for_every_hardware_card(run):
-    """P2 cards print API strings: % for util/cpu, GB for VRAM/RAM, °C for temp."""
+def test_run_detail_keeps_live_fields_while_running(make_run):
+    make_run(summary=False)
+    body = client.get(f"/api/experiment/runs/{RUN_ID}").json()
+    assert body["status"] == "running"
+    assert body["last_stats"]["seq"] == 3
+    display = body["display"]
+    assert display["hardware"]["gpu"]["util"] == "87.0%"
+    assert display["eta"] == "00:35:00"
+    assert display["stage"] == "verify"
+    assert display["progress_pct"] == "100.0%"
+
+
+def test_run_detail_started_at_is_the_local_label(run):
+    from dashboard import experiment_view
+
     display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
-    assert display["config_sha"] == "a" * 8
-    assert display["git_sha"] == "b" * 8
-    assert display["started_at"] == "2026-12-09T14:03:22Z"
-    assert display["frames"] == "2/2"
-    assert display["elapsed"] == "00:07:36"
+    assert display["started_at"] == experiment_view.time_label(
+        "2026-12-09T14:03:22Z")
+    assert display["started_at"] != "2026-12-09T14:03:22Z"
+
+
+def test_run_detail_carries_the_scored_line_and_details(run):
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
+    scored = display["scored"]
+    assert scored["recorded"] is True
+    assert scored["line"] == "Micro-F1 84.0% · mIoU 71.0% · tightness 1.02"
+    assert any(line.startswith("Micro-F1") for line in scored["lines"])
+    assert any(line.startswith("Person:") for line in scored["lines"])
+
+
+def test_run_detail_without_results_is_not_scored(make_run):
+    make_run(summary=False)
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
+    assert display["scored"]["recorded"] is False
+    assert display["scored"]["line"] == "Not scored yet"
+    assert display["scored"]["lines"] == []
+
+
+def test_run_detail_carries_the_last_error_event(run):
+    _append(run.run_dir / "events.jsonl",
+            json.dumps(_event(2, level="warning", message="a warning")) + "\n",
+            json.dumps(_event(3, level="error", stage="verify",
+                              message="vlm request failed\ntraceback here")) + "\n",
+            json.dumps(_event(4, message="recovered")) + "\n")
+    body = client.get(f"/api/experiment/runs/{RUN_ID}").json()
+    assert body["last_error"]["message"] == "vlm request failed\ntraceback here"
+    assert body["last_error"]["stage"] == "verify"
+    assert body["last_error"]["ts"] == "2026-12-09T14:03:22Z"
+
+
+def test_run_detail_without_errors_has_no_last_error(run):
+    assert client.get(f"/api/experiment/runs/{RUN_ID}").json()["last_error"] is None
+
+
+def test_run_detail_display_has_units_for_every_hardware_card(make_run):
+    """P2 cards print API strings: % for util/cpu, GB for VRAM/RAM, °C for temp."""
+    make_run(summary=False)
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
     hardware = display["hardware"]
     assert hardware["gpu"]["util"] == "87.0%"
     assert hardware["gpu"]["temp"] == "71 °C"
@@ -444,6 +499,16 @@ def test_run_detail_display_has_units_for_every_hardware_card(run):
     assert hardware["gpu"]["vram_fill"] == "62.0%"
     assert hardware["ram"]["text"] == "17.8 GB / 32.0 GB"
     assert hardware["cpu"]["text"] == "35.2%"
+
+
+def test_run_detail_display_summarises_the_finished_run(run):
+    display = client.get(f"/api/experiment/runs/{RUN_ID}").json()["display"]
+    assert display["config_sha"] == "a" * 8
+    assert display["git_sha"] == "b" * 8
+    assert display["frames"] == "2/2"
+    assert display["elapsed"] == "00:07:36"
+    assert display["exit_code"] == "0"
+    assert display["score_counts"]["text"] == "TP 8 · FP 1 · FN 2"
     assert display["summary"]["gpu_time"] == "00:02:03"
     assert display["summary"]["wall_time"] == "00:07:36"
     assert display["summary"]["peak_vram"] == "14.9 GB"
@@ -460,7 +525,22 @@ def test_run_detail_display_has_units_for_every_hardware_card(run):
         {"class": "person", "candidates": "14", "accepted": "8"}]
 
 
-def test_run_detail_display_probe_failure_is_unavailable_not_500(run, monkeypatch):
+def test_run_detail_summary_omits_unmeasured_totals(make_run):
+    """A zero GPU time or peak VRAM is not a measurement: print nothing."""
+    fixture = make_run()
+    (fixture.run_dir / "summary.json").write_text(json.dumps(_summary(
+        gpu_s_total=0.0, peak_vram_mb=0.0)), encoding="utf-8")
+    summary = client.get(
+        f"/api/experiment/runs/{RUN_ID}").json()["display"]["summary"]
+    assert summary["gpu_time"] == ""
+    assert summary["peak_vram"] == ""
+    assert summary["wall_time"] == "00:07:36"
+
+
+def test_run_detail_display_probe_failure_is_unavailable_not_500(make_run,
+                                                               monkeypatch):
+    make_run(summary=False)
+
     class Broken:
         def snapshot(self):
             raise RuntimeError("no psutil")
@@ -471,8 +551,10 @@ def test_run_detail_display_probe_failure_is_unavailable_not_500(run, monkeypatc
     assert response.json()["display"]["hardware"]["gpu"] is None
 
 
-def test_run_detail_reads_only_a_bounded_stats_tail(run, monkeypatch):
+def test_run_detail_reads_only_a_bounded_stats_tail(make_run, monkeypatch):
     """The detail's last row comes from the store's bounded tail read."""
+    make_run(summary=False)
+
     def forbidden(*args, **kwargs):
         raise AssertionError("detail must not re-read the whole stats file")
 

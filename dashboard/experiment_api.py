@@ -224,6 +224,12 @@ def _pct(fraction: object) -> str:
     return fmt.fmt_pct(value) if value is not None else DASH
 
 
+def _fraction(value: object) -> float | None:
+    """A share in [0, 1] (a percentage field is not one), or None."""
+    number = _non_negative(value)
+    return number if number is not None and number <= 1 else None
+
+
 def _temp(celsius: object) -> str:
     """Temperatures keep their sign: below zero Celsius is a real reading."""
     value = _finite(celsius)
@@ -458,7 +464,13 @@ def _stats_display(row: dict | None) -> dict | None:
 
 
 def _summary_display(summary: dict) -> dict:
-    """The final totals and per-stage averages."""
+    """The final totals and per-stage averages.
+
+    A machine total is printed only when it was recorded and is positive: a
+    fake ``00:00:00`` GPU time or ``0.0 B`` peak VRAM is not a measurement
+    (design 3.4). Wall time is the run's own elapsed time and follows the same
+    rule.
+    """
     stage_ms = summary.get("stage_ms")
     stage_ms = stage_ms if isinstance(stage_ms, dict) else {}
     frames = _finite(summary.get("frames_done"))
@@ -475,10 +487,13 @@ def _summary_display(summary: dict) -> dict:
         })
     per_class = summary.get("per_class")
     per_class = per_class if isinstance(per_class, dict) else {}
+    gpu_s = _non_negative(summary.get("gpu_s_total"))
+    peak_vram = _non_negative(summary.get("peak_vram_mb"))
+    wall_s = _non_negative(summary.get("wall_s_total"))
     return {
-        "gpu_time": _duration(summary.get("gpu_s_total")),
-        "wall_time": _duration(summary.get("wall_s_total")),
-        "peak_vram": _memory(summary.get("peak_vram_mb")),
+        "gpu_time": _duration(gpu_s) if gpu_s else "",
+        "wall_time": _duration(wall_s) if wall_s else "",
+        "peak_vram": _memory(peak_vram) if peak_vram else "",
         "stages": stages,
         "per_class": [
             {"class": name,
@@ -487,6 +502,50 @@ def _summary_display(summary: dict) -> dict:
             for name, metrics in per_class.items() if isinstance(metrics, dict)
         ],
     }
+
+
+def _scored_display(results: object) -> dict:
+    """The header's scored line and the Run totals detail lines.
+
+    ``line`` is the compact one-liner (Micro-F1, mIoU, tightness median) the
+    header prints; ``lines`` is the full ``experiment_view.scored_result``
+    list (precision/recall, per class) for the collapsed details. A run with
+    no results.json says so once instead of printing a placeholder.
+    """
+    detail = experiment_view.scored_result(results)
+    if not isinstance(results, dict):
+        return {"recorded": False, "line": "Not scored yet",
+                "lines": [], "note": detail["note"]}
+    parts = []
+    micro = results.get("micro")
+    micro = micro if isinstance(micro, dict) else {}
+    f1 = _fraction(micro.get("f1"))
+    if f1 is not None:
+        parts.append("Micro-F1 " + _pct(f1))
+    mean_iou = _fraction(results.get("mean_iou"))
+    if mean_iou is not None:
+        parts.append("mIoU " + _pct(mean_iou))
+    tightness = results.get("tightness")
+    tightness = tightness if isinstance(tightness, dict) else {}
+    median = _finite(tightness.get("median"))
+    if median is not None:
+        parts.append(f"tightness {median:.2f}")
+    return {"recorded": detail["recorded"],
+            "line": " · ".join(parts) or detail["note"],
+            "lines": detail["lines"], "note": detail["note"]}
+
+
+def _last_error(run_dir: Path) -> dict | None:
+    """The run's last error event (the failure line's source), or None."""
+    for row in reversed(experiment_store.JsonlTailer(run_dir / "events.jsonl").read()):
+        if row.get("level") != "error":
+            continue
+        return {
+            "message": row.get("message") if isinstance(row.get("message"), str) else "",
+            "ts": row.get("ts") if isinstance(row.get("ts"), str) else "",
+            "stage": row.get("stage") if isinstance(row.get("stage"), str) else "",
+        }
+    return None
 
 
 def _score_counts_display(results: object) -> dict:
@@ -1079,12 +1138,19 @@ def api_definitions() -> dict:
 # after every more-specific /runs/... route so it never shadows them.
 @router.get("/api/experiment/runs/{run_id:path}")
 def api_run(run_id: str) -> dict:
-    """One run: run.json, the last stats row and the summary when finished."""
+    """One run: run.json, the last stats row and the summary when finished.
+
+    Machine telemetry is gated on a live run (design 5.4): ``last_stats`` and
+    ``display.hardware`` are null, and the live header fields (eta, stage,
+    progress) are absent, once the run is finished - a finished run shows its
+    outcome, never a stale sample.
+    """
     run_dir = _run_dir(run_id)
     info = experiment_store.read_run(run_dir)
     if info is None:
         raise HTTPException(
             status_code=404, detail=f"unknown run {run_id!r}")
+    running = info.status == experiment_store.STATUS_RUNNING
     meta = _run_meta(run_dir)
     summary = _read_json(run_dir / "summary.json")
     summary = summary if isinstance(summary, dict) else None
@@ -1092,15 +1158,29 @@ def api_run(run_id: str) -> dict:
     results = results if isinstance(results, dict) else None
     # Bounded tail reads: the detail needs one row of each stream, not the
     # whole file. The predictions row carries the last frame's stage counts.
-    last_stats = experiment_store.last_stats_row(run_dir)
+    last_stats = experiment_store.last_stats_row(run_dir) if running else None
     last_prediction = experiment_store.last_jsonl_row(
         run_dir / "predictions.jsonl")
     stages = _stage_view_for_run(info)
     # Where this run sits in the experiment tree: the breadcrumb and the
-    # previous/next run links inside its arm. Additive; the page reads it when
-    # it implements the breadcrumb.
+    # previous/next run links inside its arm.
     experiment = experiment_view.experiment_block(info.run_id,
                                                   _experiment_tree())
+    display = {
+        "config_sha": _short_sha(meta.get("config_sha256")),
+        "git_sha": _short_sha(meta.get("git_sha")),
+        "started_at": experiment_view.time_label(info.started_at),
+        **_run_display(info),
+        # The probe is not even sampled for a finished run.
+        "hardware": _hardware_display(_probe_snapshot()) if running else None,
+        "last_prediction": _prediction_display(last_prediction),
+        "summary": _summary_display(summary) if summary else None,
+        "score_counts": _score_counts_display(results),
+        "scored": _scored_display(results),
+    }
+    if not running:
+        for key in ("eta", "stage", "progress_pct"):
+            display.pop(key, None)
     return {
         "run_id": info.run_id,
         "arm": info.arm,
@@ -1114,6 +1194,7 @@ def api_run(run_id: str) -> dict:
         "stage": info.stage,
         "exit_code": info.exit_code,
         "experiment": experiment,
+        "last_error": _last_error(run_dir),
         "run": meta,
         "last_stats": last_stats,
         "last_prediction": last_prediction,
@@ -1121,16 +1202,7 @@ def api_run(run_id: str) -> dict:
         "results": results,
         "stages": stages,
         "gallery": _gallery_for_run(meta),
-        "display": {
-            "config_sha": _short_sha(meta.get("config_sha256")),
-            "git_sha": _short_sha(meta.get("git_sha")),
-            "started_at": info.started_at or DASH,
-            **_run_display(info),
-            "hardware": _hardware_display(_probe_snapshot()),
-            "last_prediction": _prediction_display(last_prediction),
-            "summary": _summary_display(summary) if summary else None,
-            "score_counts": _score_counts_display(results),
-        },
+        "display": display,
     }
 
 

@@ -11,26 +11,53 @@
   const ER = window.ExperimentRun;
   const S = ER.state;
   const { escapeHtml: esc } = window.Dash;
-  const Ex = window.Experiment;
 
   function mount() {
-    return '<section class="exp-section" id="stages"><h3>Stages</h3>' +
-      '<p class="exp-purpose" id="stage-purpose">The stages this run has been ' +
-      'through, in pipeline order: what each one does, the numbers it recorded ' +
-      'and the definitions the docs give.</p>' +
-      '<div id="stage-cards"></div></section>';
+    // The stage descriptions and numbers live in the strip above the image;
+    // what is unique to the old cards - the documented definitions and the
+    // checker questions - is one collapsed reference.
+    return '<section class="exp-section" id="stages">' +
+      '<details class="exp-stage-reference" id="stage-reference">' +
+      '<summary>Stage reference</summary>' +
+      '<div id="stage-reference-body"></div></details></section>';
   }
 
-  // --- Stage cards -----------------------------------------------------------
+  // --- Stage reference -------------------------------------------------------
+
+  function definitionHtml(stage) {
+    const definition = stage.definition;
+    return '<section class="stage-reference-entry" data-stage="' +
+      esc(stage.name) + '"><h4>' + esc(stage.title) + "</h4>" +
+      '<details class="stage-definition"' +
+      (definition.classes ? ' id="checker-definitions"' : "") + ">" +
+      "<summary>" + esc(definition.title || "Definition") +
+      (definition.source
+        ? ' <span class="muted">(' + esc(definition.source) + ")</span>" : "") +
+      "</summary>" +
+      (definition.text ? "<p>" + esc(definition.text) + "</p>" : "") +
+      (definition.classes || []).map((entry) =>
+        '<section class="stage-definition-class" id="definition-' +
+        esc(entry.class) + '"><h5>' + esc(entry.label) +
+        ' <span class="muted">(' + esc(entry.class) + ")</span></h5>" +
+        '<p class="muted">' + esc(entry.file) + "</p>" +
+        (entry.lines || []).map((line) => "<p>" + esc(line) + "</p>").join("") +
+        (entry.sharpened
+          ? "<details><summary>Full discriminator text</summary><pre>" +
+            esc(entry.sharpened) + "</pre></details>" : "") +
+        (entry.note ? '<p class="muted">' + esc(entry.note) + "</p>" : "") +
+        "</section>").join("") +
+      "</details></section>";
+  }
 
   function renderStages() {
-    const host = document.getElementById("stage-cards");
+    const host = document.getElementById("stage-reference-body");
     if (!host) return;
-    const stages = S.detail.stages || { stages: [], missing: [], purpose: "" };
-    const purpose = document.getElementById("stage-purpose");
-    if (purpose && stages.purpose) purpose.textContent = stages.purpose;
-    const html = Ex.stageCardsHtml(stages.stages, stages.missing_text,
-      stages.missing);
+    const stages = S.detail.stages || { stages: [], missing: [], missing_text: "" };
+    const html = (stages.stages || []).filter((stage) => stage.definition)
+      .map(definitionHtml).join("") +
+      (stages.missing_text
+        ? '<p class="stage-missing" id="stage-missing-text">' +
+          esc(stages.missing_text) + "</p>" : "");
     if (host.innerHTML === html) return;
     // The live detail refreshes every 2 s: keep the definition rows the owner
     // opened instead of collapsing them on every repaint.
@@ -95,8 +122,7 @@
         ? '<ul class="stage-output-lines">' + stage.lines.map((line) =>
           "<li>" + esc(line) + "</li>").join("") + "</ul>"
         : '<p class="stage-output-none">No output was recorded for this ' +
-          "stage.</p>") +
-      '<p class="stage-output-note">' + esc(stage.note) + "</p>";
+          "stage.</p>");
   }
 
   function selectStage(name) {

@@ -3,6 +3,35 @@
    strip and the log. Loaded by experiment_run.html after experiment.css;
    colours come from tokens.css. */
 
+/* Run header: breadcrumb, title, one identity line, the score and run steps. */
+.run-head { border-top: 2px solid var(--text); border-bottom: 1px solid var(--edge);
+  padding: 10px 0 12px; margin-bottom: 16px; }
+.run-breadcrumb { font-size: 11px; color: var(--dim); margin-bottom: 6px; }
+.run-breadcrumb a { color: var(--accent); text-decoration: none; }
+.run-breadcrumb a:hover { text-decoration: underline; }
+.run-crumb-sep { color: var(--dim); }
+.run-head-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.run-head-line h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.exp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.run-subtitle { margin: 6px 0 0; font-size: 11px; color: var(--dim);
+  overflow-wrap: anywhere; }
+.run-score { margin: 4px 0 0; font-size: 12px; }
+.run-failure { margin: 6px 0 0; padding: 4px 8px; border-left: 3px solid var(--rose);
+  color: var(--rose); font-size: 12px; }
+.run-step-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px;
+  font-size: 11px; }
+.run-step { color: var(--accent); text-decoration: none; }
+.run-step:hover { text-decoration: underline; }
+/* Run totals */
+.exp-scored { border: 1px solid var(--edge); margin-top: 8px;
+  background: var(--surface); }
+.exp-scored > summary { cursor: pointer; padding: 4px 6px; font-size: 11px; }
+.scored-lines { margin: 0; padding: 4px 8px 6px 24px; font-size: 11px; }
+/* Stage reference: the definitions, collapsed. */
+.exp-stage-reference { border: 1px solid var(--edge); background: var(--surface); }
+.exp-stage-reference > summary { cursor: pointer; padding: 6px 8px; font-size: 12px; }
+.stage-reference-entry { padding: 0 10px 8px; }
+.stage-reference-entry h4 { margin: 8px 0 4px; font-size: 12px; }
 /* P2 header */
 .exp-header { border-top: 2px solid var(--text); border-bottom: 1px solid var(--edge);
   padding: 10px 0 12px; margin-bottom: 16px; }
@@ -275,3 +304,5 @@
 @media (max-width: 900px) {
   .exp-hw-grid { grid-template-columns: 1fr; }
 }
+
+.exp-frame-hint { margin: 0 0 8px; font-size: 11px; color: var(--dim); }

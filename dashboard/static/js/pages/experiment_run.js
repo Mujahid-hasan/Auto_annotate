@@ -181,11 +181,14 @@
 
   function syncTimers() {
     const visible = !document.hidden;
-    const running = !S.detail || S.detail.status === "running";
+    // Nothing is live before the run detail says it is: a finished run never
+    // polls the machine or the run again.
+    const running = Boolean(S.detail) && S.detail.status === "running";
 
     const wantLive = visible && running;
     if (wantLive && !S.liveTimer) {
       S.liveTimer = window.setInterval(refreshLive, LIVE_MS);
+      refreshLive();
     } else if (!wantLive && S.liveTimer) {
       window.clearInterval(S.liveTimer);
       S.liveTimer = null;
@@ -284,7 +287,6 @@
       return;
     }
     load();
-    refreshLive();
     syncTimers();
     document.addEventListener("visibilitychange", syncTimers);
     window.addEventListener("beforeunload", () => {

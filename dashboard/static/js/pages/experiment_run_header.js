@@ -35,29 +35,32 @@
   // --- Mounts ----------------------------------------------------------------
 
   function mountHeader() {
-    return '<div class="exp-header" id="run-header"><div class="exp-title">' +
-      '<h2 id="run-title">' + esc(ER.runId) + "</h2>" +
+    return '<header class="run-head" id="run-header">' +
+      '<nav class="run-breadcrumb" id="run-breadcrumb" aria-label="Breadcrumb"></nav>' +
+      '<div class="run-head-line"><h2 id="run-title"></h2>' +
       '<div class="exp-tags" id="run-tags"></div></div>' +
-      '<div class="exp-header-stats" id="run-header-stats"></div>' +
-      '<div class="exp-progress"><div class="bar-track">' +
+      '<p class="run-subtitle num" id="run-subtitle"></p>' +
+      '<p class="run-score" id="run-score"></p>' +
+      '<p class="run-failure" id="run-failure" role="alert" hidden></p>' +
+      '<div class="run-step-links" id="run-step-links"></div>' +
+      '<div class="exp-progress" id="run-progress"><div class="bar-track">' +
       '<div class="bar-fill" id="run-progress-fill"></div></div>' +
       '<span class="muted num" id="run-progress-text"></span></div>' +
-      '<div class="exp-last-sample muted num" id="last-sample"></div></div>';
+      '<div class="exp-last-sample muted num" id="last-sample"></div></header>';
   }
 
   function mountTotals() {
-    return '<section class="exp-section" id="metrics"><h3>Metrics and charts</h3>' +
-      '<p class="exp-purpose">Live hardware, throughput and scored quality for ' +
-      'this run.</p>' +
+    return '<section class="exp-section" id="metrics"><h3>Run totals</h3>' +
+      '<div id="run-machine">' +
       '<div class="exp-hw-grid" id="hardware-cards">' +
       hwCard("gpu", "GPU") + hwCard("ram", "RAM") +
       hwCard("cpu", "CPU") + "</div>" +
-      '<div class="exp-charts">' +
+      '<div class="exp-charts" id="run-charts">' +
       chartFigure("chart-gpu", "GPU utilisation and VRAM",
         "util % (left, solid) · VRAM (right, dashed)") +
       chartFigure("chart-temp", "GPU temperature", "°C") +
       chartFigure("chart-throughput", "Throughput", "frames/min") +
-      "</div><div id=\"metrics-tables\"></div></section>";
+      "</div></div><div id=\"metrics-tables\"></div></section>";
   }
 
   // --- Header ----------------------------------------------------------------
@@ -67,30 +70,119 @@
     return (last && last.stage) || (S.detail.display && S.detail.display.stage) || DASH;
   }
 
+  function breadcrumbHtml(block) {
+    const parts = ['<a href="/experiment">Experiments</a>'];
+    if (block && block.experiment_id) {
+      const query = "?experiment=" + encodeURIComponent(block.experiment_id);
+      parts.push('<a href="/experiment' + query + '">' +
+        esc(block.label || block.experiment_id) + "</a>");
+      if (block.arm) {
+        parts.push('<a href="/experiment' + query + "&arm=" +
+          encodeURIComponent(block.arm) + '">' + esc(block.arm) + "</a>");
+      }
+      if (block.show_versions && block.version) {
+        parts.push('<span aria-current="page">v' + esc(String(block.version)) +
+          "</span>");
+      }
+    }
+    return parts.join('<span class="run-crumb-sep" aria-hidden="true"> / </span>');
+  }
+
+  function neighbourLabel(block, version) {
+    return block.show_versions ? block.arm + " v" + version : block.arm;
+  }
+
+  function stepLinksHtml(block) {
+    if (!block) return "";
+    const links = [];
+    if (block.prev_run_id) {
+      links.push('<a class="run-step" id="run-prev" href="/experiment/run?run=' +
+        encodeURIComponent(block.prev_run_id) + '">← ' +
+        esc(neighbourLabel(block, block.version - 1)) + "</a>");
+    }
+    if (block.next_run_id) {
+      links.push('<a class="run-step" id="run-next" href="/experiment/run?run=' +
+        encodeURIComponent(block.next_run_id) + '">' +
+        esc(neighbourLabel(block, block.version + 1)) + " →</a>");
+    }
+    return links.join("");
+  }
+
+  function subtitleText(detail, display) {
+    // Full id, local start, frames, wall time and exit code: the identity of
+    // the run in one line. A value that was not recorded is left out.
+    const parts = [detail.run_id || ER.runId];
+    if (display.started_at && display.started_at !== DASH) {
+      parts.push("started " + display.started_at);
+    }
+    if (display.frames) parts.push(display.frames + " frames");
+    if (display.elapsed && display.elapsed !== DASH) parts.push(display.elapsed);
+    if (display.exit_code && display.exit_code !== DASH) {
+      parts.push("exit " + display.exit_code);
+    }
+    return parts.join(" · ");
+  }
+
   function renderHeader() {
-    const display = S.detail.display || {};
-    const counts = display.score_counts || {};
-    document.getElementById("run-tags").innerHTML =
-      Ex.chip("arm " + (S.detail.arm || DASH), "verdict") +
-      Ex.chip(S.detail.split || DASH, "verdict") +
-      Ex.chip(S.detail.status, Ex.statusState(S.detail.status));
-    document.getElementById("run-header-stats").innerHTML = [
-      ["started", display.started_at],
-      ["wall time", display.elapsed],
-      ["ETA", display.eta],
-      ["frames", display.frames],
-      ["stage", currentStage()],
-      ["TP / FP / FN", counts.text],
-      ["exit", display.exit_code],
-      ["config", display.config_sha],
-      ["git", display.git_sha],
-    ].map(([label, value]) =>
-      '<div class="job-stat"><span class="k">' + esc(label) + "</span>" +
-      '<span class="v num">' + esc(value == null ? DASH : value) + "</span></div>"
-    ).join("") + '<a class="exp-link" href="/experiment">← All runs</a>';
-    setWidth("run-progress-fill", display.progress_pct || "0.0%");
-    setText("run-progress-text", (display.progress_pct || "0.0%") +
-      " · " + (display.frames || DASH) + " frames");
+    const detail = S.detail;
+    const display = detail.display || {};
+    const block = detail.experiment;
+    const running = detail.status === "running";
+
+    const crumb = document.getElementById("run-breadcrumb");
+    if (crumb) crumb.innerHTML = breadcrumbHtml(block);
+
+    const title = document.getElementById("run-title");
+    if (title) {
+      title.textContent =
+        (block && block.version_label ? block.version_label
+          : (detail.arm || "run")) + " · " +
+        Ex.shortRunId(detail.run_id || ER.runId);
+    }
+
+    const tags = document.getElementById("run-tags");
+    if (tags) {
+      // The title carries the arm inside an experiment; outside one (an
+      // unassigned run) the arm and split are the only identity there is.
+      tags.innerHTML = Ex.chip(detail.status, Ex.statusState(detail.status)) +
+        (block ? "" : Ex.chip("arm " + (detail.arm || DASH), "verdict") +
+          Ex.chip(detail.split || DASH, "verdict"));
+    }
+
+    setText("run-subtitle", subtitleText(detail, display));
+    setText("run-score", display.scored ? display.scored.line : "Not scored yet");
+
+    const steps = document.getElementById("run-step-links");
+    if (steps) steps.innerHTML = stepLinksHtml(block);
+
+    const failure = document.getElementById("run-failure");
+    if (failure) {
+      const error = detail.last_error;
+      const failed = detail.status === "failed" && error && error.message;
+      failure.hidden = !failed;
+      failure.textContent = failed
+        ? "Failed: " + String(error.message).split("\n")[0] : "";
+      // A failed run opens with its log open, so the cause is one glance away.
+      if (failed) {
+        const log = document.getElementById("log-details");
+        if (log) log.open = true;
+      }
+    }
+
+    if (running) {
+      setWidth("run-progress-fill", display.progress_pct || "0.0%");
+      setText("run-progress-text", (display.progress_pct || "0.0%") +
+        " · " + (display.frames || DASH) + " frames");
+      return;
+    }
+    // A finished run keeps no machine telemetry in the DOM: not greyed out,
+    // removed (design 3.4 / 5.4).
+    ["run-progress", "last-sample"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    const machine = document.getElementById("run-machine");
+    if (machine) machine.remove();
   }
 
   // --- Hardware cards --------------------------------------------------------
@@ -299,12 +391,11 @@
     return values;
   }
 
-  // --- Metrics tables --------------------------------------------------------
+  // --- Run totals ------------------------------------------------------------
 
   function classCountsTable(summary) {
-    if (!summary || !summary.per_class.length) {
-      return '<p class="muted">no per-class counts in this run yet</p>';
-    }
+    // An empty table with an excuse is noise: no rows, no table.
+    if (!summary || !summary.per_class.length) return "";
     return '<table class="data" id="class-counts"><thead><tr><th>Class</th>' +
       "<th>Candidates</th><th>Accepted</th></tr></thead><tbody>" +
       summary.per_class.map((row) =>
@@ -316,13 +407,29 @@
   function renderMetricsTables() {
     const host = document.getElementById("metrics-tables");
     if (!host) return;
-    const summary = S.detail.display && S.detail.display.summary;
-    const totals = summary
-      ? '<p class="exp-totals muted">GPU time ' + esc(summary.gpu_time) +
-        " · wall " + esc(summary.wall_time) + " · peak VRAM " +
-        esc(summary.peak_vram) + "</p>"
-      : "";
-    host.innerHTML = totals + classCountsTable(summary);
+    const display = S.detail.display || {};
+    const summary = display.summary;
+    const counts = display.score_counts || {};
+    const scored = display.scored;
+    // Outcome metrics only: a machine total appears when it was recorded and
+    // is positive (the API already dropped the fake zeros).
+    const totals = [];
+    if (summary && summary.wall_time) totals.push("Wall " + summary.wall_time);
+    if (summary && summary.gpu_time) totals.push("GPU time " + summary.gpu_time);
+    if (summary && summary.peak_vram) totals.push("Peak VRAM " + summary.peak_vram);
+    if (counts.text && counts.text !== DASH) totals.push(counts.text);
+    host.innerHTML =
+      (totals.length
+        ? '<p class="exp-totals num" id="run-totals">' +
+          esc(totals.join(" · ")) + "</p>"
+        : "") +
+      classCountsTable(summary) +
+      (scored && scored.recorded
+        ? '<details class="exp-scored" id="scored-details">' +
+          "<summary>Scored result</summary><ul class=\"scored-lines\">" +
+          scored.lines.map((line) => "<li>" + esc(line) + "</li>").join("") +
+          "</ul></details>"
+        : "");
   }
 
   ER.header = {
