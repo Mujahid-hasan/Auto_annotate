@@ -82,10 +82,12 @@ ACTION_META = {
 }
 
 GROUP_META = (
-    ("annotation", "Annotation", "The scheduled annotation workflow."),
-    ("gpu", "GPU", "The GPU box and its cards."),
-    ("gate", "Gate", "Human-in-the-loop gate answers (display only)."),
+    ("annotation", "Annotation"),
+    ("gpu", "GPU"),
+    ("gate", "Gate"),
 )
+
+DANGER_INTRO = "Stopping or releasing needs a preview and a confirm."
 
 
 def action_meta(action):
@@ -124,27 +126,25 @@ def action_groups(commands, display_only, classes=(), gates=()):
     actions = list(commands) + [a for a in display_only if a not in commands]
     views = [action_view(action, classes, gates) for action in actions]
     groups = []
-    for group_id, name, intro in GROUP_META:
+    for group_id, name in GROUP_META:
         members = [view for view in views
                    if action_meta(view["id"]).get("group") == group_id
                    and not view["danger"]]
         if members:
-            groups.append({"id": group_id, "name": name, "intro": intro,
+            groups.append({"id": group_id, "name": name, "intro": "",
                            "danger": False, "actions": members})
     danger = [view for view in views if view["danger"]]
     if danger:
         groups.append({
             "id": "danger", "name": "Danger zone", "danger": True,
-            "intro": ("These stop or release something. Each one needs a "
-                      "preview and an explicit confirm."),
+            "intro": DANGER_INTRO,
             "actions": danger,
         })
     other = [view for view in views
              if action_meta(view["id"]).get("group") == "other"]
     if other:
         groups.append({"id": "other", "name": "Other", "danger": False,
-                       "intro": "Actions the page has no description for.",
-                       "actions": other})
+                       "intro": "", "actions": other})
     return groups
 
 
@@ -234,7 +234,7 @@ def controls_page(runs_list, now, commands, display_only, classes=(), gates=()):
 
     now_dt = fmt.parse_ts(now) or datetime.now(timezone.utc)
     history = []
-    for run in (runs_list or [])[:6]:
+    for run in (runs_list or [])[:5]:
         row = run_row(run, now_dt)
         history.append({
             "id": row["id"], "href": row["href"],
@@ -245,33 +245,19 @@ def controls_page(runs_list, now, commands, display_only, classes=(), gates=()):
         })
     return {
         "state": "ready",
-        "title": "Actions",
-        "lead": ("Every action is allowlisted on the server. Preview first: the "
-                 "server shows exactly what will run and records its SHA-256; "
-                 "then confirm."),
         "groups": action_groups(commands, display_only, classes, gates),
-        "options_title": "Action settings",
         "preview_label": "Preview",
-        "confirm_label": "Confirm and run",
-        "run_label": "Run",
         "refresh_label": "Refresh",
-        "preview_title": "Preview",
+        "sha_rule": "The server re-checks the SHA-256 on confirm.",
+        "state_idle": "Idle",
+        "state_preview": "Ready",
+        "state_running": "Running",
+        "state_read_only": "Read-only",
         "checks_title": "Exact command and checks",
-        "state_idle": "No action selected",
-        "state_preview": "Preview ready - confirm to run",
-        "state_running": "Running...",
-        "state_read_only": "Read-only - runs once confirmed",
         "history": {
             "title": "Recent history",
             "rows": history,
             "link": {"label": "All runs", "href": "/runs"},
-            "note": ("The last executions from the audit log, derived by the "
-                     "Runs page; open a run for its report."),
-            "empty": {
-                "title": "No actions recorded yet",
-                "what": ("Every action you run here is recorded in the audit log "
-                         "and appears in this list."),
-                "why": "No executed action exists in the audit log.",
-            },
+            "empty": {"title": "No actions recorded yet."},
         },
     }

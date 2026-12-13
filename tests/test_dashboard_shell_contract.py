@@ -211,9 +211,12 @@ def test_gpu_charts_have_real_axes_timestamps_values_and_annotations():
     # dashboard/compute.py and unit-tested in tests/dashboard/test_compute.py;
     # the renderer only places what the server sent.
     for marker in ("chart-axis", "chart-annotation", "vram_points", "util_points",
-                   "left_axis", "right_axis", "x_labels", "chart.legend",
+                   "left_axis", "right_axis", "x_labels", "chart-label",
+                   "chart-caption", "history.charts",
                    'data-series="vram"', 'data-series="util"', "compute-svg"):
         assert marker in COMPUTE_JS, marker
+    # The GPU label is the heading; the question form was the page's worst copy.
+    assert "chart-question" not in COMPUTE_JS
     assert "left_axis" in COMPUTE_PY and "x_labels" in COMPUTE_PY
     assert "annotations" in COMPUTE_PY
     # No chart code and no shape vocabulary survive in the strip owner.
@@ -342,7 +345,8 @@ def test_overview_is_an_arrival_order_not_an_inventory():
     assert "attention-host" in OVERVIEW_JS and "job-host" in OVERVIEW_JS
     assert "runs-host" in OVERVIEW_JS
     assert "summary.overview" in OVERVIEW_JS
-    assert "Idle — no job running" in OVERVIEW_JS
+    assert "Nothing is running." in OVERVIEW_JS
+    assert "<h2>Running now</h2>" in OVERVIEW_JS
     assert '"null"' not in OVERVIEW_JS
     assert "slice(0, 3)" in OVERVIEW_JS
     assert "/api/operator/summary" in OVERVIEW_JS

@@ -121,7 +121,7 @@ def test_overview_is_decision_first_not_an_inventory():
     js = read("js/pages/overview.js")
     html = read("index.html")
     for marker in ("attention-host", "job-host", "runs-host",
-                   "Idle — no job running", "job.progress", "job.stats"):
+                   "Nothing is running.", "job.progress", "job.stats"):
         assert marker in js
     assert "summary.overview" in js
     assert '"null"' not in js

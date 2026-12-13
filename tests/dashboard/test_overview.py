@@ -11,12 +11,9 @@ NOW = "2026-12-10T08:00:00+00:00"
 
 # --- question 1: is anything on fire? ---------------------------------------
 
-def test_attention_all_clear_is_a_state_not_a_blank():
-    view = overview.attention_view(None)
-    assert view["tone"] == "ok"
-    assert view["text"] == "All clear"
-    assert "stalled" in view["detail"]
-    assert "action" not in view
+def test_attention_absent_is_nothing_not_an_all_clear_line():
+    assert overview.attention_view(None) is None
+    assert overview.attention_view({}) is None
 
 
 def test_attention_keeps_one_action_and_never_a_dead_anchor():
@@ -34,8 +31,6 @@ def test_attention_missing_fields_get_plain_fallbacks():
     view = overview.attention_view({"label": "Go"})
     assert view["text"] == "Something needs attention."
     assert view["action"] == {"label": "Go", "href": "/"}
-    # No attention at all is the all-clear state, even for a degenerate {}.
-    assert overview.attention_view({})["tone"] == "ok"
 
 
 # --- pure formatters --------------------------------------------------------
@@ -112,11 +107,11 @@ def test_job_running_with_partial_stats_omits_unknowns():
     assert "null" not in repr(view)
 
 
-def test_job_idle_keeps_the_known_state_line():
+def test_job_idle_is_one_line_and_ignores_the_server_wording():
     view = overview.job_view({"state": "idle",
                               "text": "Idle \u2014 no job running"}, NOW)
     assert view == {"state": "idle", "stalled": False,
-                    "headline": "Idle \u2014 no job running", "stats": []}
+                    "headline": "Nothing is running.", "stats": []}
 
 
 # --- question 3: what did the last runs do? --------------------------------

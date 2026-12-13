@@ -667,8 +667,28 @@ def test_controls_page_summarizes_history_and_links_the_reports():
 def test_controls_page_teaches_an_empty_history():
     view = results.controls_page([], NOW, COMMANDS, DISPLAY_ONLY)
     assert view["history"]["rows"] == []
-    assert view["history"]["empty"]["what"]
+    assert view["history"]["empty"] == {"title": "No actions recorded yet."}
+    assert "note" not in view["history"]
     assert_clean(view)
+
+
+def test_controls_groups_keep_one_intro_and_cap_history_at_five(monkeypatch):
+    groups = results.action_groups(COMMANDS, DISPLAY_ONLY)
+    intros = [group["intro"] for group in groups if group["intro"]]
+    assert len(intros) == 1 and "preview" in intros[0]
+    danger = next(group for group in groups if group["danger"])
+    assert danger["intro"] == intros[0]
+    assert all(not group["intro"] for group in groups if not group["danger"])
+
+    fake = [{"id": f"AN-{i}", "href": f"/runs?run=AN-{i}",
+             "action_label": "Started annotation", "workflow_label": "Annotation",
+             "status_label": "Succeeded", "status_tone": "ok",
+             "when_label": "1 h ago"} for i in range(7)]
+    monkeypatch.setattr(runs, "run_row", lambda run, now: run)
+    view = results.controls_page(fake, NOW, COMMANDS, DISPLAY_ONLY)
+    assert len(view["history"]["rows"]) == 5
+    # The page's own heading and lede are gone: the shell's h1 says Controls.
+    assert "title" not in view and "lead" not in view
 
 
 # --- extra per-model metrics ------------------------------------------------

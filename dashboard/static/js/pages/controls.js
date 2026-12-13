@@ -52,8 +52,9 @@
   // --- actions --------------------------------------------------------------
 
   function actionButton(action) {
+    const pressed = Boolean(selected && selected.id === action.id);
     return `<button type="button" class="action-button" data-action="${esc(action.id)}"` +
-      ` aria-pressed="${selected && selected.id === action.id}">` +
+      ` aria-pressed="${pressed}">` +
       `${esc(action.name)}</button>`;
   }
 
@@ -62,8 +63,9 @@
       `<section class="action-group"${group.danger ? ' data-danger-zone="true"' : ""} ` +
       `data-group="${esc(group.id)}">` +
       `<h3>${esc(group.name)}</h3>` +
-      `<p class="group-intro">${esc(group.intro)}</p>` +
+      (group.intro ? `<p class="group-intro">${esc(group.intro)}</p>` : "") +
       `<div class="action-buttons">${group.actions.map(actionButton).join("")}</div>` +
+      `<div class="group-settings" data-settings-for="${esc(group.id)}"></div>` +
       "</section>").join("");
   }
 
@@ -99,6 +101,7 @@
       (needs ? `<div class="action-options">${needs}</div>` : "") +
       '<div class="form-actions">' +
       `<button id="ctl-preview" type="button">${esc(readOnly ? view.refresh_label : view.preview_label)}</button>` +
+      `<span class="preview-rule">${esc(view.sha_rule || "")}</span>` +
       "</div>" +
       '<div id="ctl-preview-out" class="preview-out"></div></div>';
   }
@@ -207,8 +210,8 @@
       `<span class="muted num">${esc(row.id)}</span></li>`).join("");
     if (!rows) {
       const empty = history.empty || {};
-      return `<div class="page-state" data-state="empty"><h3>${esc(empty.title || "No actions yet")}</h3>` +
-        `<p>${esc(empty.what || "")}</p><p class="state-why">${esc(empty.why || "")}</p></div>`;
+      return '<p class="page-state" data-state="empty">' +
+        `${esc(empty.title || "No actions recorded yet.")}</p>`;
     }
     return `<ul class="run-list history-list">${rows}</ul>`;
   }
@@ -231,18 +234,15 @@
   function paint() {
     panel.classList.remove("pending");
     panel.innerHTML =
-      `<header class="page-heading"><h2>${esc(view.title || "Actions")}</h2>` +
-      `<p class="page-sub">${esc(view.lead)}</p></header>` +
       '<div class="controls-layout">' +
-      `<div class="controls-actions">${groupsHtml()}` +
-      '<div id="ctl-settings" class="ctl-settings"></div></div>' +
+      `<div class="controls-actions">${groupsHtml()}</div>` +
       '<div class="controls-side"><div class="controls-state"><span class="muted">State</span> ' +
       '<span id="ctl-state" class="run-status" data-tone="neutral">' +
       `${esc(view.state_idle)}</span></div>` +
       `<section class="ctl-history-block"><h3>${esc(view.history.title)}</h3>` +
       '<div id="ctl-history"></div>' +
-      `<p class="chart-note">${esc(view.history.note)} ` +
-      `<a href="${esc(view.history.link.href)}">${esc(view.history.link.label)} →</a></p>` +
+      `<p class="history-link"><a href="${esc(view.history.link.href)}">` +
+      `${esc(view.history.link.label)} →</a></p>` +
       "</section></div></div>";
     paintHistory();
     bind();
@@ -258,7 +258,14 @@
         panel.querySelectorAll(".action-button").forEach((other) => {
           other.setAttribute("aria-pressed", String(other === button));
         });
-        document.getElementById("ctl-settings").innerHTML = settingsHtml();
+        panel.querySelectorAll(".group-settings").forEach((host) => {
+          host.innerHTML = "";
+        });
+        const group = (view.groups || []).find((candidate) =>
+          candidate.actions.some((action) => selected && action.id === selected.id));
+        const host = group
+          ? panel.querySelector(`[data-settings-for="${group.id}"]`) : null;
+        if (host) host.innerHTML = settingsHtml();
         stateChip(view.state_idle, "neutral");
         const previewButton = document.getElementById("ctl-preview");
         if (previewButton) previewButton.addEventListener("click", previewAction);

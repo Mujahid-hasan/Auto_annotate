@@ -66,7 +66,7 @@ STATES = {
                 "detail": "",
                 "action": {"label": "Open Compute", "href": "/compute"}},
             "job": {"state": "idle", "stalled": False,
-                    "headline": "Idle \u2014 no job running",
+                    "headline": "Nothing is running.",
                     "progress": None, "stats": []},
             "runs": [],
         },
@@ -85,12 +85,9 @@ STATES = {
              "result": "failed", "href": "/controls"},
         ],
         "overview": {
-            "attention": {
-                "tone": "ok", "text": "All clear",
-                "detail": "No stalled job, stale GPU telemetry or occupied GPU selection.",
-                "action": None},
+            "attention": None,
             "job": {"state": "idle", "stalled": False,
-                    "headline": "Idle \u2014 no job running",
+                    "headline": "Nothing is running.",
                     "progress": None, "stats": []},
             "runs": [
                 {"when": "just now", "label": "Cancelled job",
@@ -114,10 +111,7 @@ STATES = {
         "attention": None,
         "recent_runs": [],
         "overview": {
-            "attention": {
-                "tone": "ok", "text": "All clear",
-                "detail": "No stalled job, stale GPU telemetry or occupied GPU selection.",
-                "action": None},
+            "attention": None,
             "job": {
                 "state": "running", "stalled": False,
                 "headline": "Annotating frames",
@@ -175,7 +169,7 @@ MEASURE_JS = """
       jobProgress: document.querySelectorAll("#job-host [role=progressbar]").length,
       runRows: document.querySelectorAll("#runs-host li").length,
       teachingEmptyStates: document.querySelectorAll(
-        "#job-host .empty-state, #runs-host .empty-state").length,
+        "#job-host .job-idle, #runs-host .empty-state").length,
       stopControls: document.querySelectorAll("#job-host #job-stop").length,
     },
     strip: region("#gpu-strip"),
@@ -244,10 +238,8 @@ def new_page(browser, width, height, theme="light"):
 
 
 def settle(page):
-    """Wait for the shell nav, the strip and the Overview fetch to render."""
-    page.wait_for_selector(".rail .nav-row", timeout=30000)
-    page.wait_for_selector("#gpu-strip .gpu-strip-host, #gpu-strip .gpu-strip-empty",
-                           timeout=30000)
+    """Wait for the shell, the strip and the Overview fetch to render."""
+    page.wait_for_selector(".rail", timeout=30000)
     page.wait_for_function(
         "() => { const el = document.getElementById('job-host');"
         " return el && el.innerText.trim().length > 0; }", timeout=30000)
@@ -268,14 +260,17 @@ def assert_slice2(data, where):
     for key, value in data["banned"].items():
         if value:
             problems.append("banned string %s=%r" % (key, value))
-    for name in ("attention", "job", "runs"):
+    for name in ("job", "runs"):
         region = data["regions"][name]
         if not region or not region["text"]:
             problems.append("region #%s-host is missing or empty" % name)
+    attention = data["regions"]["attention"]
+    if data["dom"]["attentionLines"] and (not attention or not attention["text"]):
+        problems.append("region #attention-host is empty but a line was expected")
     if data["computeWidget"]:
         problems.append("the full Compute widget is mounted on Overview")
-    if not data["strip"] or not data["stripComputeLink"]:
-        problems.append("GPU strip with its Compute link is missing")
+    # The GPU strip is a shell alert: it may be absent when no host is
+    # unreachable, so it is not gated here.
     for sel, value in data["contrast"].items():
         if value and value["ratio"] is not None and value["ratio"] < 4.5:
             problems.append("contrast %s = %s < 4.5" % (sel, value["ratio"]))
@@ -338,7 +333,7 @@ def capture_states(browser, label, results):
                     assert data["dom"]["teachingEmptyStates"] == 2, data["dom"]
                 if state_name == "all-well":
                     assert data["dom"]["runRows"] == 3, data["dom"]
-                    assert "All clear" in data["regions"]["attention"]["text"]
+                    assert data["dom"]["attentionLines"] == 0, data["dom"]
                 if state_name == "running":
                     assert data["dom"]["jobProgress"] == 1, data["dom"]
                     assert data["dom"]["jobStats"] >= 3, data["dom"]
@@ -408,10 +403,10 @@ def check_error_retry(browser):
         page.wait_for_selector("#overview-retry")
         assert "could not load" in page.inner_text("#job-host").lower()
         page.click("#overview-retry")
-        page.wait_for_selector("#attention-host .attention-line")
-        assert "All clear" in page.inner_text("#attention-host")
+        page.wait_for_selector("#job-host .job-idle")
+        assert "Nothing is running" in page.inner_text("#job-host")
         assert len(calls) >= 2
-        print("error/retry OK: failure state teaches, Retry recovers to All clear")
+        print("error/retry OK: failure state teaches, Retry recovers to the idle line")
     finally:
         context.close()
 

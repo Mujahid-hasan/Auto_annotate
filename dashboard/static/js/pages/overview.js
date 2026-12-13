@@ -1,9 +1,9 @@
 // dashboard/static/js/pages/overview.js — the arrival page.
-// Four questions, in order: is anything on fire, what is running, what did the
-// last runs do, which GPU can I take. The first three render the formatted
-// view from /api/operator/summary (dashboard/overview.py); the GPU answer is
-// the global strip in the shell, which this page never duplicates. The module
-// formats nothing itself, so it cannot invent a null value.
+// Three questions, in order: is anything on fire, what is running, what did the
+// last runs do. The page renders the formatted view from /api/operator/summary
+// (dashboard/overview.py); the GPU answer is the global strip in the shell,
+// which this page never duplicates. The module formats nothing itself, so it
+// cannot invent a null value.
 (function () {
   "use strict";
   const { escapeHtml: esc, getJson, onSnapshot } = window.Dash;
@@ -48,17 +48,13 @@
 
   function jobHtml(job) {
     if (!job || job.state !== "running") {
-      const headline = (job && job.headline) || "Idle — no job running";
-      return "<h2>Current job</h2>" +
-        `<p class="job-idle">${esc(headline)}</p>` +
-        '<p class="empty-state">A job appears here while the annotation runner ' +
-        "holds its lock or writes progress. Start annotation from Controls and " +
-        "its progress, throughput and ETA show up here.</p>" +
-        '<p><a class="overview-action" href="/controls">' +
-        "Open Controls to start a job →</a></p>";
+      const headline = (job && job.headline) || "Nothing is running.";
+      return "<h2>Running now</h2>" +
+        `<p class="job-idle">${esc(headline)} ` +
+        '<a class="overview-action" href="/controls">Start a job from Controls →</a></p>';
     }
     const stats = statsHtml(job.stats);
-    return "<h2>Current job</h2>" +
+    return "<h2>Running now</h2>" +
       '<div class="job-head"><span class="state-token" data-state="' +
       `${job.stalled ? "stalled" : "running"}">` +
       `<span class="shape" aria-hidden="true">${job.stalled ? "⊘" : "▲"}</span>` +
@@ -83,10 +79,8 @@
     }).join("");
     if (!rows) {
       return "<h2>Recent runs</h2>" +
-        '<p class="empty-state">No runs yet. A run is one workflow action — ' +
-        "start, stop, cancel, launch or release a GPU. Each one you run from " +
-        "Controls is listed here.</p>" +
-        '<p><a class="overview-action" href="/controls">Open Controls →</a></p>';
+        '<p class="empty-state">No runs yet. ' +
+        '<a class="overview-action" href="/controls">Open Controls →</a></p>';
     }
     return `<h2>Recent runs</h2><ul class="run-list">${rows}</ul>`;
   }

@@ -1,12 +1,10 @@
-"""The Overview arrival view: the four questions, formatted once on the server.
+"""The Overview arrival view: three blocks, formatted once on the server.
 
 Overview is the reference page of the operator console. It answers, in order:
 
-1. *Is anything on fire?*  -> ``attention``: always a state, never a blank.
+1. *Is anything on fire?*  -> ``attention``: one line + one action, or nothing.
 2. *What is running?*       -> ``job``: one block, known values only.
 3. *What did the last runs do?* -> ``runs``: at most three executed actions.
-4. *Which GPU can I take?*  -> the global GPU strip (slice 1); the page never
-   duplicates the widget or its data.
 
 This module is pure formatting over the existing snapshots (``state.active_job``,
 ``operators.attention_line``, ``operators.recent_runs``): no I/O. Values that are
@@ -20,9 +18,6 @@ import math
 from datetime import datetime, timezone
 
 from dashboard import format as fmt
-
-ALL_CLEAR = "All clear"
-ALL_CLEAR_DETAIL = ("No stalled job, stale GPU telemetry or occupied GPU selection.")
 
 RUN_LABELS = {
     "start_annotate": "Started annotation",
@@ -80,20 +75,20 @@ def run_outcome(result):
 
 
 def attention_view(attention):
-    """Question 1: always a state. Warning items keep the server's one action."""
-    if attention:
-        href = attention.get("action") or "/"
-        if str(href).startswith("#"):
-            # A dead in-page anchor is worse than a generic destination: the
-            # widget it named lives on Compute now.
-            href = "/compute"
-        return {
-            "tone": "warning",
-            "text": attention.get("text") or "Something needs attention.",
-            "action": {"label": attention.get("label") or "Open",
-                       "href": href},
-        }
-    return {"tone": "ok", "text": ALL_CLEAR, "detail": ALL_CLEAR_DETAIL}
+    """Question 1: one warning line with the server's one action, or nothing."""
+    if not attention:
+        return None
+    href = attention.get("action") or "/"
+    if str(href).startswith("#"):
+        # A dead in-page anchor is worse than a generic destination: the
+        # widget it named lives on Compute now.
+        href = "/compute"
+    return {
+        "tone": "warning",
+        "text": attention.get("text") or "Something needs attention.",
+        "action": {"label": attention.get("label") or "Open",
+                   "href": href},
+    }
 
 
 def _stat(key, value, tone=None):
@@ -110,8 +105,7 @@ def job_view(job, now_ts=None):
     job = job or {}
     if job.get("state") != "running":
         return {"state": "idle", "stalled": False,
-                "headline": job.get("text") or "Idle \u2014 no job running",
-                "stats": []}
+                "headline": "Nothing is running.", "stats": []}
 
     stats = job.get("stats") or {}
     done, planned = stats.get("frames_done"), stats.get("frames_planned")
