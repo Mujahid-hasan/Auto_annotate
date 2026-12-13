@@ -295,9 +295,8 @@
       esc(item.frame) + '" aria-pressed="' +
       (item.selected ? "true" : "false") + '" title="' + esc(item.frame) + '">' +
       (item.servable
-        ? '<img loading="lazy" alt="' + esc(item.label + ": " + item.frame) +
-          '" src="' + base + "/preview/" + encodeURIComponent(item.frame) +
-          '?plain=1&max=320">'
+        ? '<img loading="lazy" alt="" src="' + base + "/preview/" +
+          encodeURIComponent(item.frame) + '?plain=1&max=320">'
         : '<span class="exp-filmstrip-missing">image not servable</span>') +
       '<span class="exp-filmstrip-label">' + esc(item.label) + "</span>" +
       "</button>").join("") +

@@ -65,11 +65,6 @@
 
   // --- Header ----------------------------------------------------------------
 
-  function currentStage() {
-    const last = S.stats.length ? S.stats[S.stats.length - 1] : null;
-    return (last && last.stage) || (S.detail.display && S.detail.display.stage) || DASH;
-  }
-
   function breadcrumbHtml(block) {
     const parts = ['<a href="/experiment">Experiments</a>'];
     if (block && block.experiment_id) {
@@ -433,7 +428,7 @@
   }
 
   ER.header = {
-    mountHeader, mountTotals, currentStage, renderHeader, renderGpuCard,
+    mountHeader, mountTotals, renderHeader, renderGpuCard,
     renderProbe, renderLastSample, renderCardRanges, renderSparks,
     renderCharts, renderMetricsTables, hwCard, chartFigure,
   };
