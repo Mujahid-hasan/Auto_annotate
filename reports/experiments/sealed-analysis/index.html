@@ -177,7 +177,7 @@ consider a specialist model.</p>
 
 <section id="verify"><h2>3. Verify - the VLM gate</h2>
 <h3>What is used</h3>
-<p>Per class, a discriminator definition (yaml) and a VLM (gemma) that answers yes/no on a padded
+<p>Per class, a discriminator definition (yaml) and a VLM (Qwen3-VL) that answers yes/no on a padded
 crop (pad 0.5). Boxes above a protect score skip the VLM (score gate). Decisions: kept or dropped.
 In the sealed runs: <b>246 kept by score gate, 36 kept by VLM yes, 23 dropped as clear negatives</b>.</p>
 <h3>What it did</h3>
