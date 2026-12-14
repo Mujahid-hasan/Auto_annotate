@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whole-frame auto-annotation - sealed stage report</title>
+<style>
+:root { --bg:#ffffff; --fg:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+  --accent:#2563eb; --card:#f9fafb; --warn:#b45309; --ok:#15803d; --bad:#b91c1c; }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif;
+  color:var(--fg); background:var(--bg); }
+header { padding:36px 40px 20px; border-bottom:1px solid var(--line); }
+header h1 { margin:0 0 6px; font-size:26px; }
+header .sub { color:var(--muted); max-width:900px; }
+nav { padding:16px 40px; border-bottom:1px solid var(--line); position:sticky;
+  top:0; background:var(--bg); z-index:5; font-size:14px; }
+nav a { color:var(--accent); text-decoration:none; margin-right:16px;
+  white-space:nowrap; display:inline-block; padding:2px 0; }
+main { padding:8px 40px 80px; max-width:1180px; }
+section { margin-top:44px; }
+h2 { font-size:22px; border-bottom:2px solid var(--line); padding-bottom:6px; }
+h3 { font-size:17px; margin-top:26px; }
+table.data { border-collapse:collapse; margin:14px 0; font-size:14px;
+  width:100%; }
+table.data th, table.data td { border:1px solid var(--line); padding:6px 9px;
+  text-align:left; vertical-align:top; }
+table.data th { background:var(--card); font-weight:600; }
+table.data tr:nth-child(even) td { background:#fcfcfd; }
+.muted { color:var(--muted); }
+.callout { border-left:4px solid var(--accent); background:var(--card);
+  padding:10px 14px; margin:14px 0; border-radius:0 6px 6px 0; }
+.callout.warn { border-color:var(--warn); }
+.callout.ok { border-color:var(--ok); }
+.callout.bad { border-color:var(--bad); }
+ul { margin:8px 0; padding-left:22px; }
+li { margin:4px 0; }
+.gallery { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px,1fr));
+  gap:18px; margin:16px 0; }
+figure.view { margin:0; border:1px solid var(--line); border-radius:8px;
+  overflow:hidden; background:var(--card); }
+figure.view .canvas { position:relative; }
+figure.view img { display:block; width:100%; height:auto; }
+figure.view svg { position:absolute; inset:0; width:100%; height:100%; }
+figure.view .toggles { display:flex; flex-wrap:wrap; gap:6px 14px;
+  padding:8px 10px; font-size:12.5px; border-top:1px solid var(--line); }
+figure.view .toggle { display:flex; align-items:center; gap:5px;
+  cursor:pointer; user-select:none; }
+figure.view .swatch { width:11px; height:11px; border-radius:2px;
+  display:inline-block; }
+figure.view .count { color:var(--muted); }
+figure.view figcaption { padding:8px 10px; font-size:13px;
+  border-top:1px solid var(--line); }
+.kpi { display:flex; gap:18px; flex-wrap:wrap; margin:16px 0; }
+.kpi .box { border:1px solid var(--line); border-radius:8px; padding:10px 16px;
+  min-width:150px; background:var(--card); }
+.kpi .box b { display:block; font-size:22px; }
+.kpi .box span { color:var(--muted); font-size:13px; }
+details { margin:10px 0; }
+summary { cursor:pointer; font-weight:600; }
+code { background:var(--card); padding:1px 5px; border-radius:4px;
+  font-size:13px; }
+</style></head><body>
+<header>
+<h1>Whole-frame auto-annotation - sealed stage report</h1>
+<div class="sub">Every stage of the A4 pipeline, walked through with the sealed-run numbers,
+per-class detail and real frames whose bounding boxes you can toggle.
+Sealed runs: <code>20261213T013102Z__A4__sealed__d30061</code> (A4) and
+<code>20261213T024950Z__A4__sealed__merge</code> (A4+merge), 20 frames, single-shot,
+predictions sha256 <code>3fdb71fa...</code> / <code>c81f2005...</code>.
+Pilot diagnostics: four pilot frames run through the same stages with per-stage box dumps.</div>
+</header>
+<nav>
+<a href="#overview">Overview</a><a href="#tiling">1 Tiling</a><a href="#detect">2 Detect + NMS</a>
+<a href="#verify">3 Verify</a><a href="#findall">4 Find-all (SAM3)</a><a href="#merge">5 Merge</a>
+<a href="#final">6 Fuse + final</a><a href="#classes">Per-class deep dive</a><a href="#next">What to do next</a>
+</nav>
+<main>
+
+<section id="overview"><h2>Overview</h2>
+<p><b>What this is.</b> The whole-frame pipeline draws boxes on very large construction-site
+photos (about 15k x 5k px) and we measure it against the locked gold set: greedy one-to-one
+matching per class at IoU >= 0.5. The sealed split has 20 frames and 386 gold objects
+(person 356, telehandler 18, mixer 12). This page goes stage by stage and shows, for each one,
+what it does, what the data says it did, what else could be used and whether that would help.</p>
+<table class="data"><thead><tr><th>arm</th><th>micro P</th><th>micro R</th><th>micro F1 (95% CI)</th><th>mixer F1</th><th>person F1</th><th>telehandler F1</th></tr></thead><tbody><tr><td>A4</td><td>0.778</td><td>0.635</td><td>0.699 [0.59-0.78]</td><td>0.63</td><td>0.71</td><td>0.53</td></tr><tr><td>A4+merge</td><td>0.878</td><td>0.632</td><td>0.735 [0.62-0.83]</td><td>0.76</td><td>0.74</td><td>0.60</td></tr></tbody></table>
+<div class="kpi">
+<div class="box"><b>244</b><span>correct boxes (A4+merge)</span></div>
+<div class="box"><b>34</b><span>wrong boxes</span></div>
+<div class="box"><b>142</b><span>missed objects</span></div>
+<div class="box"><b>0.735</b><span>micro F1 (pilot best 0.816)</span></div>
+<div class="box"><b>238 s</b><span>wall time per frame (~79 min for 20)</span></div>
+</div>
+<p><b>Verdict:</b> no deployment - neither A4 nor A4+merge passes B1 (recall), B2 (precision),
+B3 (micro F1 >= 0.82) or B5 (tightness share >= 0.90). The bars were pre-registered; the
+decision docs are <code>reports/experiments/DECISION.md</code> and
+<code>DECISION-A4-merge.md</code>.</p>
+<div class="callout ">How to read the examples: every gallery card is a real frame region at native resolution. The colour chips under each image toggle layers on and off - hover any box in the caption to see which stage it belongs to. Gold = green.</div>
+</section>
+
+<section id="tiling"><h2>1. Tiling - how the big image is broken up</h2>
+<h3>What is used</h3>
+<p>The frame is cut into <b>640 x 640 px windows at native resolution</b>, stepping 480 px
+(25% overlap), row by row, clamped to the frame edges. 20 sealed frames were tiled;
+20260907_010840__3391786.jpg alone has 384 windows. The detector then sees each window 1:1 - nothing is
+ever downscaled, which is the whole point: a 15k-wide frame fed whole to a 640-input network
+would shrink 24x, but a 640 tile goes in untouched.</p>
+<figure class="view" data-view='{"scale": 0.09196006305832895, "offset": [0.0, 0.0], "view_size": [1400, 513], "layers": [{"name": "tile windows", "color": "#f59e0b", "boxes": [{"xyxy": [0, 0, 640, 640], "label": "tile"}, {"xyxy": [480, 0, 1120, 640], "label": "tile"}, {"xyxy": [960, 0, 1600, 640], "label": "tile"}, {"xyxy": [1440, 0, 2080, 640], "label": "tile"}, {"xyxy": [1920, 0, 2560, 640], "label": "tile"}, {"xyxy": [2400, 0, 3040, 640], "label": "tile"}, {"xyxy": [2880, 0, 3520, 640], "label": "tile"}, {"xyxy": [3360, 0, 4000, 640], "label": "tile"}, {"xyxy": [3840, 0, 4480, 640], "label": "tile"}, {"xyxy": [4320, 0, 4960, 640], "label": "tile"}, {"xyxy": [4800, 0, 5440, 640], "label": "tile"}, {"xyxy": [5280, 0, 5920, 640], "label": "tile"}, {"xyxy": [5760, 0, 6400, 640], "label": "tile"}, {"xyxy": [6240, 0, 6880, 640], "label": "tile"}, {"xyxy": [6720, 0, 7360, 640], "label": "tile"}, {"xyxy": [7200, 0, 7840, 640], "label": "tile"}, {"xyxy": [7680, 0, 8320, 640], "label": "tile"}, {"xyxy": [8160, 0, 8800, 640], "label": "tile"}, {"xyxy": [8640, 0, 9280, 640], "label": "tile"}, {"xyxy": [9120, 0, 9760, 640], "label": "tile"}, {"xyxy": [9600, 0, 10240, 640], "label": "tile"}, {"xyxy": [10080, 0, 10720, 640], "label": "tile"}, {"xyxy": [10560, 0, 11200, 640], "label": "tile"}, {"xyxy": [11040, 0, 11680, 640], "label": "tile"}, {"xyxy": [11520, 0, 12160, 640], "label": "tile"}, {"xyxy": [12000, 0, 12640, 640], "label": "tile"}, {"xyxy": [12480, 0, 13120, 640], "label": "tile"}, {"xyxy": [12960, 0, 13600, 640], "label": "tile"}, {"xyxy": [13440, 0, 14080, 640], "label": "tile"}, {"xyxy": [13920, 0, 14560, 640], "label": "tile"}, {"xyxy": [14400, 0, 15040, 640], "label": "tile"}, {"xyxy": [14880, 0, 15224, 640], "label": "tile"}, {"xyxy": [0, 480, 640, 1120], "label": "tile"}, {"xyxy": [480, 480, 1120, 1120], "label": "tile"}, {"xyxy": [960, 480, 1600, 1120], "label": "tile"}, {"xyxy": [1440, 480, 2080, 1120], "label": "tile"}, {"xyxy": [1920, 480, 2560, 1120], "label": "tile"}, {"xyxy": [2400, 480, 3040, 1120], "label": "tile"}, {"xyxy": [2880, 480, 3520, 1120], "label": "tile"}, {"xyxy": [3360, 480, 4000, 1120], "label": "tile"}, {"xyxy": [3840, 480, 4480, 1120], "label": "tile"}, {"xyxy": [4320, 480, 4960, 1120], "label": "tile"}, {"xyxy": [4800, 480, 5440, 1120], "label": "tile"}, {"xyxy": [5280, 480, 5920, 1120], "label": "tile"}, {"xyxy": [5760, 480, 6400, 1120], "label": "tile"}, {"xyxy": [6240, 480, 6880, 1120], "label": "tile"}, {"xyxy": [6720, 480, 7360, 1120], "label": "tile"}, {"xyxy": [7200, 480, 7840, 1120], "label": "tile"}, {"xyxy": [7680, 480, 8320, 1120], "label": "tile"}, {"xyxy": [8160, 480, 8800, 1120], "label": "tile"}, {"xyxy": [8640, 480, 9280, 1120], "label": "tile"}, {"xyxy": [9120, 480, 9760, 1120], "label": "tile"}, {"xyxy": [9600, 480, 10240, 1120], "label": "tile"}, {"xyxy": [10080, 480, 10720, 1120], "label": "tile"}, {"xyxy": [10560, 480, 11200, 1120], "label": "tile"}, {"xyxy": [11040, 480, 11680, 1120], "label": "tile"}, {"xyxy": [11520, 480, 12160, 1120], "label": "tile"}, {"xyxy": [12000, 480, 12640, 1120], "label": "tile"}, {"xyxy": [12480, 480, 13120, 1120], "label": "tile"}, {"xyxy": [12960, 480, 13600, 1120], "label": "tile"}, {"xyxy": [13440, 480, 14080, 1120], "label": "tile"}, {"xyxy": [13920, 480, 14560, 1120], "label": "tile"}, {"xyxy": [14400, 480, 15040, 1120], "label": "tile"}, {"xyxy": [14880, 480, 15224, 1120], "label": "tile"}, {"xyxy": [0, 960, 640, 1600], "label": "tile"}, {"xyxy": [480, 960, 1120, 1600], "label": "tile"}, {"xyxy": [960, 960, 1600, 1600], "label": "tile"}, {"xyxy": [1440, 960, 2080, 1600], "label": "tile"}, {"xyxy": [1920, 960, 2560, 1600], "label": "tile"}, {"xyxy": [2400, 960, 3040, 1600], "label": "tile"}, {"xyxy": [2880, 960, 3520, 1600], "label": "tile"}, {"xyxy": [3360, 960, 4000, 1600], "label": "tile"}, {"xyxy": [3840, 960, 4480, 1600], "label": "tile"}, {"xyxy": [4320, 960, 4960, 1600], "label": "tile"}, {"xyxy": [4800, 960, 5440, 1600], "label": "tile"}, {"xyxy": [5280, 960, 5920, 1600], "label": "tile"}, {"xyxy": [5760, 960, 6400, 1600], "label": "tile"}, {"xyxy": [6240, 960, 6880, 1600], "label": "tile"}, {"xyxy": [6720, 960, 7360, 1600], "label": "tile"}, {"xyxy": [7200, 960, 7840, 1600], "label": "tile"}, {"xyxy": [7680, 960, 8320, 1600], "label": "tile"}, {"xyxy": [8160, 960, 8800, 1600], "label": "tile"}, {"xyxy": [8640, 960, 9280, 1600], "label": "tile"}, {"xyxy": [9120, 960, 9760, 1600], "label": "tile"}, {"xyxy": [9600, 960, 10240, 1600], "label": "tile"}, {"xyxy": [10080, 960, 10720, 1600], "label": "tile"}, {"xyxy": [10560, 960, 11200, 1600], "label": "tile"}, {"xyxy": [11040, 960, 11680, 1600], "label": "tile"}, {"xyxy": [11520, 960, 12160, 1600], "label": "tile"}, {"xyxy": [12000, 960, 12640, 1600], "label": "tile"}, {"xyxy": [12480, 960, 13120, 1600], "label": "tile"}, {"xyxy": [12960, 960, 13600, 1600], "label": "tile"}, {"xyxy": [13440, 960, 14080, 1600], "label": "tile"}, {"xyxy": [13920, 960, 14560, 1600], "label": "tile"}, {"xyxy": [14400, 960, 15040, 1600], "label": "tile"}, {"xyxy": [14880, 960, 15224, 1600], "label": "tile"}, {"xyxy": [0, 1440, 640, 2080], "label": "tile"}, {"xyxy": [480, 1440, 1120, 2080], "label": "tile"}, {"xyxy": [960, 1440, 1600, 2080], "label": "tile"}, {"xyxy": [1440, 1440, 2080, 2080], "label": "tile"}, {"xyxy": [1920, 1440, 2560, 2080], "label": "tile"}, {"xyxy": [2400, 1440, 3040, 2080], "label": "tile"}, {"xyxy": [2880, 1440, 3520, 2080], "label": "tile"}, {"xyxy": [3360, 1440, 4000, 2080], "label": "tile"}, {"xyxy": [3840, 1440, 4480, 2080], "label": "tile"}, {"xyxy": [4320, 1440, 4960, 2080], "label": "tile"}, {"xyxy": [4800, 1440, 5440, 2080], "label": "tile"}, {"xyxy": [5280, 1440, 5920, 2080], "label": "tile"}, {"xyxy": [5760, 1440, 6400, 2080], "label": "tile"}, {"xyxy": [6240, 1440, 6880, 2080], "label": "tile"}, {"xyxy": [6720, 1440, 7360, 2080], "label": "tile"}, {"xyxy": [7200, 1440, 7840, 2080], "label": "tile"}, {"xyxy": [7680, 1440, 8320, 2080], "label": "tile"}, {"xyxy": [8160, 1440, 8800, 2080], "label": "tile"}, {"xyxy": [8640, 1440, 9280, 2080], "label": "tile"}, {"xyxy": [9120, 1440, 9760, 2080], "label": "tile"}, {"xyxy": [9600, 1440, 10240, 2080], "label": "tile"}, {"xyxy": [10080, 1440, 10720, 2080], "label": "tile"}, {"xyxy": [10560, 1440, 11200, 2080], "label": "tile"}, {"xyxy": [11040, 1440, 11680, 2080], "label": "tile"}, {"xyxy": [11520, 1440, 12160, 2080], "label": "tile"}, {"xyxy": [12000, 1440, 12640, 2080], "label": "tile"}, {"xyxy": [12480, 1440, 13120, 2080], "label": "tile"}, {"xyxy": [12960, 1440, 13600, 2080], "label": "tile"}, {"xyxy": [13440, 1440, 14080, 2080], "label": "tile"}, {"xyxy": [13920, 1440, 14560, 2080], "label": "tile"}, {"xyxy": [14400, 1440, 15040, 2080], "label": "tile"}, {"xyxy": [14880, 1440, 15224, 2080], "label": "tile"}, {"xyxy": [0, 1920, 640, 2560], "label": "tile"}, {"xyxy": [480, 1920, 1120, 2560], "label": "tile"}, {"xyxy": [960, 1920, 1600, 2560], "label": "tile"}, {"xyxy": [1440, 1920, 2080, 2560], "label": "tile"}, {"xyxy": [1920, 1920, 2560, 2560], "label": "tile"}, {"xyxy": [2400, 1920, 3040, 2560], "label": "tile"}, {"xyxy": [2880, 1920, 3520, 2560], "label": "tile"}, {"xyxy": [3360, 1920, 4000, 2560], "label": "tile"}, {"xyxy": [3840, 1920, 4480, 2560], "label": "tile"}, {"xyxy": [4320, 1920, 4960, 2560], "label": "tile"}, {"xyxy": [4800, 1920, 5440, 2560], "label": "tile"}, {"xyxy": [5280, 1920, 5920, 2560], "label": "tile"}, {"xyxy": [5760, 1920, 6400, 2560], "label": "tile"}, {"xyxy": [6240, 1920, 6880, 2560], "label": "tile"}, {"xyxy": [6720, 1920, 7360, 2560], "label": "tile"}, {"xyxy": [7200, 1920, 7840, 2560], "label": "tile"}, {"xyxy": [7680, 1920, 8320, 2560], "label": "tile"}, {"xyxy": [8160, 1920, 8800, 2560], "label": "tile"}, {"xyxy": [8640, 1920, 9280, 2560], "label": "tile"}, {"xyxy": [9120, 1920, 9760, 2560], "label": "tile"}, {"xyxy": [9600, 1920, 10240, 2560], "label": "tile"}, {"xyxy": [10080, 1920, 10720, 2560], "label": "tile"}, {"xyxy": [10560, 1920, 11200, 2560], "label": "tile"}, {"xyxy": [11040, 1920, 11680, 2560], "label": "tile"}, {"xyxy": [11520, 1920, 12160, 2560], "label": "tile"}, {"xyxy": [12000, 1920, 12640, 2560], "label": "tile"}, {"xyxy": [12480, 1920, 13120, 2560], "label": "tile"}, {"xyxy": [12960, 1920, 13600, 2560], "label": "tile"}, {"xyxy": [13440, 1920, 14080, 2560], "label": "tile"}, {"xyxy": [13920, 1920, 14560, 2560], "label": "tile"}, {"xyxy": [14400, 1920, 15040, 2560], "label": "tile"}, {"xyxy": [14880, 1920, 15224, 2560], "label": "tile"}, {"xyxy": [0, 2400, 640, 3040], "label": "tile"}, {"xyxy": [480, 2400, 1120, 3040], "label": "tile"}, {"xyxy": [960, 2400, 1600, 3040], "label": "tile"}, {"xyxy": [1440, 2400, 2080, 3040], "label": "tile"}, {"xyxy": [1920, 2400, 2560, 3040], "label": "tile"}, {"xyxy": [2400, 2400, 3040, 3040], "label": "tile"}, {"xyxy": [2880, 2400, 3520, 3040], "label": "tile"}, {"xyxy": [3360, 2400, 4000, 3040], "label": "tile"}, {"xyxy": [3840, 2400, 4480, 3040], "label": "tile"}, {"xyxy": [4320, 2400, 4960, 3040], "label": "tile"}, {"xyxy": [4800, 2400, 5440, 3040], "label": "tile"}, {"xyxy": [5280, 2400, 5920, 3040], "label": "tile"}, {"xyxy": [5760, 2400, 6400, 3040], "label": "tile"}, {"xyxy": [6240, 2400, 6880, 3040], "label": "tile"}, {"xyxy": [6720, 2400, 7360, 3040], "label": "tile"}, {"xyxy": [7200, 2400, 7840, 3040], "label": "tile"}, {"xyxy": [7680, 2400, 8320, 3040], "label": "tile"}, {"xyxy": [8160, 2400, 8800, 3040], "label": "tile"}, {"xyxy": [8640, 2400, 9280, 3040], "label": "tile"}, {"xyxy": [9120, 2400, 9760, 3040], "label": "tile"}, {"xyxy": [9600, 2400, 10240, 3040], "label": "tile"}, {"xyxy": [10080, 2400, 10720, 3040], "label": "tile"}, {"xyxy": [10560, 2400, 11200, 3040], "label": "tile"}, {"xyxy": [11040, 2400, 11680, 3040], "label": "tile"}, {"xyxy": [11520, 2400, 12160, 3040], "label": "tile"}, {"xyxy": [12000, 2400, 12640, 3040], "label": "tile"}, {"xyxy": [12480, 2400, 13120, 3040], "label": "tile"}, {"xyxy": [12960, 2400, 13600, 3040], "label": "tile"}, {"xyxy": [13440, 2400, 14080, 3040], "label": "tile"}, {"xyxy": [13920, 2400, 14560, 3040], "label": "tile"}, {"xyxy": [14400, 2400, 15040, 3040], "label": "tile"}, {"xyxy": [14880, 2400, 15224, 3040], "label": "tile"}, {"xyxy": [0, 2880, 640, 3520], "label": "tile"}, {"xyxy": [480, 2880, 1120, 3520], "label": "tile"}, {"xyxy": [960, 2880, 1600, 3520], "label": "tile"}, {"xyxy": [1440, 2880, 2080, 3520], "label": "tile"}, {"xyxy": [1920, 2880, 2560, 3520], "label": "tile"}, {"xyxy": [2400, 2880, 3040, 3520], "label": "tile"}, {"xyxy": [2880, 2880, 3520, 3520], "label": "tile"}, {"xyxy": [3360, 2880, 4000, 3520], "label": "tile"}, {"xyxy": [3840, 2880, 4480, 3520], "label": "tile"}, {"xyxy": [4320, 2880, 4960, 3520], "label": "tile"}, {"xyxy": [4800, 2880, 5440, 3520], "label": "tile"}, {"xyxy": [5280, 2880, 5920, 3520], "label": "tile"}, {"xyxy": [5760, 2880, 6400, 3520], "label": "tile"}, {"xyxy": [6240, 2880, 6880, 3520], "label": "tile"}, {"xyxy": [6720, 2880, 7360, 3520], "label": "tile"}, {"xyxy": [7200, 2880, 7840, 3520], "label": "tile"}, {"xyxy": [7680, 2880, 8320, 3520], "label": "tile"}, {"xyxy": [8160, 2880, 8800, 3520], "label": "tile"}, {"xyxy": [8640, 2880, 9280, 3520], "label": "tile"}, {"xyxy": [9120, 2880, 9760, 3520], "label": "tile"}, {"xyxy": [9600, 2880, 10240, 3520], "label": "tile"}, {"xyxy": [10080, 2880, 10720, 3520], "label": "tile"}, {"xyxy": [10560, 2880, 11200, 3520], "label": "tile"}, {"xyxy": [11040, 2880, 11680, 3520], "label": "tile"}, {"xyxy": [11520, 2880, 12160, 3520], "label": "tile"}, {"xyxy": [12000, 2880, 12640, 3520], "label": "tile"}, {"xyxy": [12480, 2880, 13120, 3520], "label": "tile"}, {"xyxy": [12960, 2880, 13600, 3520], "label": "tile"}, {"xyxy": [13440, 2880, 14080, 3520], "label": "tile"}, {"xyxy": [13920, 2880, 14560, 3520], "label": "tile"}, {"xyxy": [14400, 2880, 15040, 3520], "label": "tile"}, {"xyxy": [14880, 2880, 15224, 3520], "label": "tile"}, {"xyxy": [0, 3360, 640, 4000], "label": "tile"}, {"xyxy": [480, 3360, 1120, 4000], "label": "tile"}, {"xyxy": [960, 3360, 1600, 4000], "label": "tile"}, {"xyxy": [1440, 3360, 2080, 4000], "label": "tile"}, {"xyxy": [1920, 3360, 2560, 4000], "label": "tile"}, {"xyxy": [2400, 3360, 3040, 4000], "label": "tile"}, {"xyxy": [2880, 3360, 3520, 4000], "label": "tile"}, {"xyxy": [3360, 3360, 4000, 4000], "label": "tile"}, {"xyxy": [3840, 3360, 4480, 4000], "label": "tile"}, {"xyxy": [4320, 3360, 4960, 4000], "label": "tile"}, {"xyxy": [4800, 3360, 5440, 4000], "label": "tile"}, {"xyxy": [5280, 3360, 5920, 4000], "label": "tile"}, {"xyxy": [5760, 3360, 6400, 4000], "label": "tile"}, {"xyxy": [6240, 3360, 6880, 4000], "label": "tile"}, {"xyxy": [6720, 3360, 7360, 4000], "label": "tile"}, {"xyxy": [7200, 3360, 7840, 4000], "label": "tile"}, {"xyxy": [7680, 3360, 8320, 4000], "label": "tile"}, {"xyxy": [8160, 3360, 8800, 4000], "label": "tile"}, {"xyxy": [8640, 3360, 9280, 4000], "label": "tile"}, {"xyxy": [9120, 3360, 9760, 4000], "label": "tile"}, {"xyxy": [9600, 3360, 10240, 4000], "label": "tile"}, {"xyxy": [10080, 3360, 10720, 4000], "label": "tile"}, {"xyxy": [10560, 3360, 11200, 4000], "label": "tile"}, {"xyxy": [11040, 3360, 11680, 4000], "label": "tile"}, {"xyxy": [11520, 3360, 12160, 4000], "label": "tile"}, {"xyxy": [12000, 3360, 12640, 4000], "label": "tile"}, {"xyxy": [12480, 3360, 13120, 4000], "label": "tile"}, {"xyxy": [12960, 3360, 13600, 4000], "label": "tile"}, {"xyxy": [13440, 3360, 14080, 4000], "label": "tile"}, {"xyxy": [13920, 3360, 14560, 4000], "label": "tile"}, {"xyxy": [14400, 3360, 15040, 4000], "label": "tile"}, {"xyxy": [14880, 3360, 15224, 4000], "label": "tile"}, {"xyxy": [0, 3840, 640, 4480], "label": "tile"}, {"xyxy": [480, 3840, 1120, 4480], "label": "tile"}, {"xyxy": [960, 3840, 1600, 4480], "label": "tile"}, {"xyxy": [1440, 3840, 2080, 4480], "label": "tile"}, {"xyxy": [1920, 3840, 2560, 4480], "label": "tile"}, {"xyxy": [2400, 3840, 3040, 4480], "label": "tile"}, {"xyxy": [2880, 3840, 3520, 4480], "label": "tile"}, {"xyxy": [3360, 3840, 4000, 4480], "label": "tile"}, {"xyxy": [3840, 3840, 4480, 4480], "label": "tile"}, {"xyxy": [4320, 3840, 4960, 4480], "label": "tile"}, {"xyxy": [4800, 3840, 5440, 4480], "label": "tile"}, {"xyxy": [5280, 3840, 5920, 4480], "label": "tile"}, {"xyxy": [5760, 3840, 6400, 4480], "label": "tile"}, {"xyxy": [6240, 3840, 6880, 4480], "label": "tile"}, {"xyxy": [6720, 3840, 7360, 4480], "label": "tile"}, {"xyxy": [7200, 3840, 7840, 4480], "label": "tile"}, {"xyxy": [7680, 3840, 8320, 4480], "label": "tile"}, {"xyxy": [8160, 3840, 8800, 4480], "label": "tile"}, {"xyxy": [8640, 3840, 9280, 4480], "label": "tile"}, {"xyxy": [9120, 3840, 9760, 4480], "label": "tile"}, {"xyxy": [9600, 3840, 10240, 4480], "label": "tile"}, {"xyxy": [10080, 3840, 10720, 4480], "label": "tile"}, {"xyxy": [10560, 3840, 11200, 4480], "label": "tile"}, {"xyxy": [11040, 3840, 11680, 4480], "label": "tile"}, {"xyxy": [11520, 3840, 12160, 4480], "label": "tile"}, {"xyxy": [12000, 3840, 12640, 4480], "label": "tile"}, {"xyxy": [12480, 3840, 13120, 4480], "label": "tile"}, {"xyxy": [12960, 3840, 13600, 4480], "label": "tile"}, {"xyxy": [13440, 3840, 14080, 4480], "label": "tile"}, {"xyxy": [13920, 3840, 14560, 4480], "label": "tile"}, {"xyxy": [14400, 3840, 15040, 4480], "label": "tile"}, {"xyxy": [14880, 3840, 15224, 4480], "label": "tile"}, {"xyxy": [0, 4320, 640, 4960], "label": "tile"}, {"xyxy": [480, 4320, 1120, 4960], "label": "tile"}, {"xyxy": [960, 4320, 1600, 4960], "label": "tile"}, {"xyxy": [1440, 4320, 2080, 4960], "label": "tile"}, {"xyxy": [1920, 4320, 2560, 4960], "label": "tile"}, {"xyxy": [2400, 4320, 3040, 4960], "label": "tile"}, {"xyxy": [2880, 4320, 3520, 4960], "label": "tile"}, {"xyxy": [3360, 4320, 4000, 4960], "label": "tile"}, {"xyxy": [3840, 4320, 4480, 4960], "label": "tile"}, {"xyxy": [4320, 4320, 4960, 4960], "label": "tile"}, {"xyxy": [4800, 4320, 5440, 4960], "label": "tile"}, {"xyxy": [5280, 4320, 5920, 4960], "label": "tile"}, {"xyxy": [5760, 4320, 6400, 4960], "label": "tile"}, {"xyxy": [6240, 4320, 6880, 4960], "label": "tile"}, {"xyxy": [6720, 4320, 7360, 4960], "label": "tile"}, {"xyxy": [7200, 4320, 7840, 4960], "label": "tile"}, {"xyxy": [7680, 4320, 8320, 4960], "label": "tile"}, {"xyxy": [8160, 4320, 8800, 4960], "label": "tile"}, {"xyxy": [8640, 4320, 9280, 4960], "label": "tile"}, {"xyxy": [9120, 4320, 9760, 4960], "label": "tile"}, {"xyxy": [9600, 4320, 10240, 4960], "label": "tile"}, {"xyxy": [10080, 4320, 10720, 4960], "label": "tile"}, {"xyxy": [10560, 4320, 11200, 4960], "label": "tile"}, {"xyxy": [11040, 4320, 11680, 4960], "label": "tile"}, {"xyxy": [11520, 4320, 12160, 4960], "label": "tile"}, {"xyxy": [12000, 4320, 12640, 4960], "label": "tile"}, {"xyxy": [12480, 4320, 13120, 4960], "label": "tile"}, {"xyxy": [12960, 4320, 13600, 4960], "label": "tile"}, {"xyxy": [13440, 4320, 14080, 4960], "label": "tile"}, {"xyxy": [13920, 4320, 14560, 4960], "label": "tile"}, {"xyxy": [14400, 4320, 15040, 4960], "label": "tile"}, {"xyxy": [14880, 4320, 15224, 4960], "label": "tile"}, {"xyxy": [0, 4800, 640, 5440], "label": "tile"}, {"xyxy": [480, 4800, 1120, 5440], "label": "tile"}, {"xyxy": [960, 4800, 1600, 5440], "label": "tile"}, {"xyxy": [1440, 4800, 2080, 5440], "label": "tile"}, {"xyxy": [1920, 4800, 2560, 5440], "label": "tile"}, {"xyxy": [2400, 4800, 3040, 5440], "label": "tile"}, {"xyxy": [2880, 4800, 3520, 5440], "label": "tile"}, {"xyxy": [3360, 4800, 4000, 5440], "label": "tile"}, {"xyxy": [3840, 4800, 4480, 5440], "label": "tile"}, {"xyxy": [4320, 4800, 4960, 5440], "label": "tile"}, {"xyxy": [4800, 4800, 5440, 5440], "label": "tile"}, {"xyxy": [5280, 4800, 5920, 5440], "label": "tile"}, {"xyxy": [5760, 4800, 6400, 5440], "label": "tile"}, {"xyxy": [6240, 4800, 6880, 5440], "label": "tile"}, {"xyxy": [6720, 4800, 7360, 5440], "label": "tile"}, {"xyxy": [7200, 4800, 7840, 5440], "label": "tile"}, {"xyxy": [7680, 4800, 8320, 5440], "label": "tile"}, {"xyxy": [8160, 4800, 8800, 5440], "label": "tile"}, {"xyxy": [8640, 4800, 9280, 5440], "label": "tile"}, {"xyxy": [9120, 4800, 9760, 5440], "label": "tile"}, {"xyxy": [9600, 4800, 10240, 5440], "label": "tile"}, {"xyxy": [10080, 4800, 10720, 5440], "label": "tile"}, {"xyxy": [10560, 4800, 11200, 5440], "label": "tile"}, {"xyxy": [11040, 4800, 11680, 5440], "label": "tile"}, {"xyxy": [11520, 4800, 12160, 5440], "label": "tile"}, {"xyxy": [12000, 4800, 12640, 5440], "label": "tile"}, {"xyxy": [12480, 4800, 13120, 5440], "label": "tile"}, {"xyxy": [12960, 4800, 13600, 5440], "label": "tile"}, {"xyxy": [13440, 4800, 14080, 5440], "label": "tile"}, {"xyxy": [13920, 4800, 14560, 5440], "label": "tile"}, {"xyxy": [14400, 4800, 15040, 5440], "label": "tile"}, {"xyxy": [14880, 4800, 15224, 5440], "label": "tile"}, {"xyxy": [0, 5280, 640, 5583], "label": "tile"}, {"xyxy": [480, 5280, 1120, 5583], "label": "tile"}, {"xyxy": [960, 5280, 1600, 5583], "label": "tile"}, {"xyxy": [1440, 5280, 2080, 5583], "label": "tile"}, {"xyxy": [1920, 5280, 2560, 5583], "label": "tile"}, {"xyxy": [2400, 5280, 3040, 5583], "label": "tile"}, {"xyxy": [2880, 5280, 3520, 5583], "label": "tile"}, {"xyxy": [3360, 5280, 4000, 5583], "label": "tile"}, {"xyxy": [3840, 5280, 4480, 5583], "label": "tile"}, {"xyxy": [4320, 5280, 4960, 5583], "label": "tile"}, {"xyxy": [4800, 5280, 5440, 5583], "label": "tile"}, {"xyxy": [5280, 5280, 5920, 5583], "label": "tile"}, {"xyxy": [5760, 5280, 6400, 5583], "label": "tile"}, {"xyxy": [6240, 5280, 6880, 5583], "label": "tile"}, {"xyxy": [6720, 5280, 7360, 5583], "label": "tile"}, {"xyxy": [7200, 5280, 7840, 5583], "label": "tile"}, {"xyxy": [7680, 5280, 8320, 5583], "label": "tile"}, {"xyxy": [8160, 5280, 8800, 5583], "label": "tile"}, {"xyxy": [8640, 5280, 9280, 5583], "label": "tile"}, {"xyxy": [9120, 5280, 9760, 5583], "label": "tile"}, {"xyxy": [9600, 5280, 10240, 5583], "label": "tile"}, {"xyxy": [10080, 5280, 10720, 5583], "label": "tile"}, {"xyxy": [10560, 5280, 11200, 5583], "label": "tile"}, {"xyxy": [11040, 5280, 11680, 5583], "label": "tile"}, {"xyxy": [11520, 5280, 12160, 5583], "label": "tile"}, {"xyxy": [12000, 5280, 12640, 5583], "label": "tile"}, {"xyxy": [12480, 5280, 13120, 5583], "label": "tile"}, {"xyxy": [12960, 5280, 13600, 5583], "label": "tile"}, {"xyxy": [13440, 5280, 14080, 5583], "label": "tile"}, {"xyxy": [13920, 5280, 14560, 5583], "label": "tile"}, {"xyxy": [14400, 5280, 15040, 5583], "label": "tile"}, {"xyxy": [14880, 5280, 15224, 5583], "label": "tile"}]}]}'>
+<div class="canvas"><img src="images/20260907_010840__3391786__overview.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="tile windows" checked><span class="swatch" style="background:#f59e0b"></span>tile windows <span class="count">(384)</span></label></div>
+<figcaption><b>all 384 tile windows on 20260907_010840__3391786.jpg</b><br><span class="muted">20260907_010840__3391786.jpg - </span></figcaption>
+</figure>
+<figure class="view" data-view='{"scale": 0.5, "offset": [0.0, 0.0], "view_size": [1000, 750], "layers": [{"name": "tile windows", "color": "#f59e0b", "boxes": [{"xyxy": [0, 0, 640, 640], "label": "tile"}, {"xyxy": [480, 0, 1120, 640], "label": "tile"}, {"xyxy": [960, 0, 1600, 640], "label": "tile"}, {"xyxy": [1440, 0, 2080, 640], "label": "tile"}, {"xyxy": [1920, 0, 2560, 640], "label": "tile"}, {"xyxy": [0, 480, 640, 1120], "label": "tile"}, {"xyxy": [480, 480, 1120, 1120], "label": "tile"}, {"xyxy": [960, 480, 1600, 1120], "label": "tile"}, {"xyxy": [1440, 480, 2080, 1120], "label": "tile"}, {"xyxy": [1920, 480, 2560, 1120], "label": "tile"}, {"xyxy": [0, 960, 640, 1600], "label": "tile"}, {"xyxy": [480, 960, 1120, 1600], "label": "tile"}, {"xyxy": [960, 960, 1600, 1600], "label": "tile"}, {"xyxy": [1440, 960, 2080, 1600], "label": "tile"}, {"xyxy": [1920, 960, 2560, 1600], "label": "tile"}, {"xyxy": [0, 1440, 640, 2080], "label": "tile"}, {"xyxy": [480, 1440, 1120, 2080], "label": "tile"}, {"xyxy": [960, 1440, 1600, 2080], "label": "tile"}, {"xyxy": [1440, 1440, 2080, 2080], "label": "tile"}, {"xyxy": [1920, 1440, 2560, 2080], "label": "tile"}]}]}'>
+<div class="canvas"><img src="images/20260907_010840__3391786__crop_0_0_2000_1500.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="tile windows" checked><span class="swatch" style="background:#f59e0b"></span>tile windows <span class="count">(20)</span></label></div>
+<figcaption><b>top-left corner at native resolution - windows overlap by 25% (step 480 px)</b><br><span class="muted">20260907_010840__3391786.jpg - </span></figcaption>
+</figure>
+<h3>What it did</h3>
+<ul>
+<li>Every object is seen at its true pixel size, and objects near a window border appear in
+neighbouring windows too (that is what the 25% overlap buys).</li>
+<li>Cost scales with frame area / (480^2): 4224 windows across the 20 sealed frames
+- the detect stage is 82% of the runtime.</li>
+</ul>
+<h3>Alternatives and would they help</h3>
+<ul>
+<li><b>More overlap (0.5):</b> catches objects cut at window edges; ~1.8x tiles. Worth a small pilot,
+not a sealed run.</li>
+<li><b>Larger tile (1024):</b> fewer windows but each object is relatively smaller in the tile;
+likely worse for small persons.</li>
+<li><b>Upscale tiles 2x:</b> a 30-px person becomes 60 px for the detector. Half of the missed
+persons are small (&lt; 32^2 px); this is the direct lever for them. ~4x detect cost.</li>
+</ul>
+<p><b>My take:</b> tiling is doing exactly its job (no downscale, native detail). It cannot
+create detail that is not there - a 20-px person stays 20 px - so the remaining small-object
+problem is a resolution problem, and upscaling or a better small-object detector is where it
+gets fixed.</p>
+</section>
+
+<section id="detect"><h2>2. Detect + NMS - the proposal engine</h2>
+<h3>What is used</h3>
+<p>Per tile, one call to the detector service (a multi-detector ensemble, 11 classes mapped to
+our 3), a conf floor of <b>0.25</b> in the arm config, frame-coordinate mapping with clamping,
+then <b>class-wise NMS at IoU 0.5</b>. The boxes entering <b>verify</b> are exactly the survivors
+- the sealed runs do not save the pre-NMS boxes, so that is the earliest recorded point.</p>
+<h3>What it did (sealed, A4+merge)</h3>
+<table class="data"><thead><tr><th>class</th><th>gold objects</th><th>proposals reaching verify</th><th>kept by verify</th><th>of kept, correct (1-1)</th><th>dropped</th><th>of dropped, correct</th><th>gold covered</th><th>gold discarded</th><th>gold never proposed</th><th>of never, recovered later</th></tr></thead><tbody><tr><td>person</td><td>356</td><td>263</td><td>247</td><td>206</td><td>16</td><td>5</td><td>208</td><td>4</td><td>144</td><td>18</td></tr><tr><td>telehandler</td><td>18</td><td>21</td><td>14</td><td>9</td><td>7</td><td>2</td><td>9</td><td>2</td><td>7</td><td>0</td></tr><tr><td>mixer</td><td>12</td><td>21</td><td>21</td><td>9</td><td>0</td><td>0</td><td>9</td><td>0</td><td>3</td><td>2</td></tr></tbody></table>
+<ul>
+<li>305 proposals total for 386 gold objects; 224 were correct one-to-one after verify.</li>
+<li>Person: 263 proposals for 356 gold - the proposer finds fewer boxes than there are people,
+and 144 persons were never proposed at all.</li>
+<li>Mixer: 21 proposals for 12 gold, all kept, only 9 correct - mixers are over-proposed
+(duplicates and boxes on other objects), which is why mixer precision fails B2.</li>
+</ul>
+<div class="callout warn">The raw detector output and the NMS suppressions are not recorded in the sealed runs - the pilot trace below was run through run_single.py to fill that gap.</div>
+<h3>Pilot trace - every stage recorded</h3>
+<table class="data"><thead><tr><th>stage</th><th>class</th><th>in</th><th>correct in</th><th>out</th><th>correct out</th><th>removed</th><th>removed correct (dups included)</th><th>objects lost</th><th>added</th><th>correct added</th></tr></thead><tbody><tr><td>detect</td><td>person</td><td>94</td><td>53</td><td>94</td><td>53</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td>detect</td><td>telehandler</td><td>5</td><td>3</td><td>5</td><td>3</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td>detect</td><td>mixer</td><td>8</td><td>4</td><td>8</td><td>4</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr><tr><td>nms</td><td>person</td><td>94</td><td>53</td><td>67</td><td>53</td><td>27</td><td>17</td><td>0</td><td>-</td><td>-</td></tr><tr><td>nms</td><td>telehandler</td><td>5</td><td>3</td><td>4</td><td>3</td><td>1</td><td>1</td><td>0</td><td>-</td><td>-</td></tr><tr><td>nms</td><td>mixer</td><td>8</td><td>4</td><td>8</td><td>4</td><td>0</td><td>0</td><td>0</td><td>-</td><td>-</td></tr><tr><td>verify</td><td>person</td><td>67</td><td>53</td><td>59</td><td>49</td><td>8</td><td>4</td><td>4</td><td>-</td><td>-</td></tr><tr><td>verify</td><td>telehandler</td><td>4</td><td>3</td><td>3</td><td>3</td><td>1</td><td>0</td><td>0</td><td>-</td><td>-</td></tr><tr><td>verify</td><td>mixer</td><td>8</td><td>4</td><td>8</td><td>4</td><td>0</td><td>0</td><td>0</td><td>-</td><td>-</td></tr><tr><td>find_all</td><td>person</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>8</td><td>6</td></tr><tr><td>find_all</td><td>telehandler</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>0</td><td>0</td></tr><tr><td>find_all</td><td>mixer</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>0</td><td>0</td></tr><tr><td>merge</td><td>person</td><td>67</td><td>54</td><td>59</td><td>54</td><td>8</td><td>1</td><td>0</td><td>-</td><td>-</td></tr><tr><td>merge</td><td>telehandler</td><td>3</td><td>3</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td><td>-</td><td>-</td></tr><tr><td>merge</td><td>mixer</td><td>8</td><td>4</td><td>6</td><td>4</td><td>2</td><td>1</td><td>0</td><td>-</td><td>-</td></tr></tbody></table><p class="muted">Four pilot frames through every stage with run_single.py. find_all totals: 776 candidates, 749 below min_score, 19 duplicates, 8 added. "Correct" = greedy 1-1 at IoU 0.5 against the gold boxes of that frame.</p>
+<figure class="view" data-view='{"scale": 0.18491612732796195, "offset": [0.0, 0.0], "view_size": [1400, 484], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [1883.6, 1460.9, 1954.4, 1610.9], "label": "person"}, {"xyxy": [1907.0, 911.1, 1944.9, 1008.4], "label": "person"}, {"xyxy": [2755.7, 359.3, 2765.1, 385.3], "label": "person"}, {"xyxy": [2841.4, 403.8, 2850.8, 449.3], "label": "person"}, {"xyxy": [2925.4, 386.5, 2949.7, 442.3], "label": "person"}, {"xyxy": [2963.4, 383.1, 2978.6, 432.0], "label": "person"}, {"xyxy": [2800.5, 344.2, 2817.7, 375.5], "label": "person"}, {"xyxy": [3204.8, 369.0, 3223.3, 425.1], "label": "person"}, {"xyxy": [3879.7, 480.0, 3904.5, 553.0], "label": "person"}, {"xyxy": [3438.1, 730.2, 3496.3, 774.9], "label": "person"}, {"xyxy": [3616.7, 738.0, 3662.2, 833.1], "label": "person"}, {"xyxy": [3711.0, 721.0, 3754.6, 820.6], "label": "person"}, {"xyxy": [3747.4, 711.5, 3775.0, 805.1], "label": "person"}, {"xyxy": [3984.8, 688.1, 4020.4, 780.8], "label": "person"}, {"xyxy": [4019.3, 693.0, 4050.7, 793.3], "label": "person"}, {"xyxy": [4046.1, 656.2, 4078.0, 747.1], "label": "person"}, {"xyxy": [4132.9, 676.3, 4163.9, 769.8], "label": "person"}, {"xyxy": [4152.9, 694.9, 4176.8, 785.4], "label": "person"}, {"xyxy": [4010.2, 651.3, 4051.4, 725.2], "label": "person"}, {"xyxy": [3646.6, 615.7, 3669.4, 710.4], "label": "person"}, {"xyxy": [3687.2, 632.4, 3736.4, 725.2], "label": "person"}, {"xyxy": [3682.6, 612.7, 3709.5, 701.7], "label": "person"}, {"xyxy": [2962.0, 524.6, 2983.7, 591.7], "label": "person"}, {"xyxy": [4187.3, 233.7, 4208.2, 250.9], "label": "person"}, {"xyxy": [4208.8, 235.5, 4228.1, 259.0], "label": "person"}, {"xyxy": [4325.7, 449.0, 4348.9, 511.6], "label": "person"}, {"xyxy": [4463.2, 442.0, 4489.6, 501.3], "label": "person"}, {"xyxy": [4487.5, 443.7, 4505.3, 501.3], "label": "person"}, {"xyxy": [4983.6, 366.2, 5000.2, 390.5], "label": "person"}, {"xyxy": [6338.4, 734.6, 6355.8, 775.7], "label": "person"}, {"xyxy": [5326.9, 2336.8, 5425.7, 2500.1], "label": "person"}, {"xyxy": [5541.7, 2400.0, 5629.1, 2533.9], "label": "person"}, {"xyxy": [5241.9, 648.5, 5418.0, 767.2], "label": "telehandler"}, {"xyxy": [666.9, 1399.6, 1057.1, 1720.4], "label": "mixer"}]}, {"name": "detect raw", "color": "#3b82f6", "boxes": [{"xyxy": [2922.7, 384.37, 2947.77, 443.87], "label": "person"}, {"xyxy": [3203.69, 366.13, 3224.4, 427.64], "label": "person"}, {"xyxy": [2922.88, 384.09, 2947.94, 444.01], "label": "person"}, {"xyxy": [2960.84, 522.25, 2986.22, 591.72], "label": "person"}, {"xyxy": [2961.02, 380.03, 2976.57, 434.83], "label": "person"}, {"xyxy": [3879.99, 479.97, 3905.13, 550.71], "label": "person"}, {"xyxy": [3684.33, 609.87, 3714.35, 640.0], "label": "person"}, {"xyxy": [3646.62, 614.86, 3672.3, 640.0], "label": "person"}, {"xyxy": [3880.71, 479.55, 3905.01, 550.1], "label": "person"}, {"xyxy": [4466.77, 440.06, 4480.0, 502.85], "label": "person"}, {"xyxy": [4325.09, 448.03, 4350.51, 514.65], "label": "person"}, {"xyxy": [4185.29, 231.28, 4216.17, 254.32], "label": "person"}, {"xyxy": [4207.4, 239.33, 4228.66, 269.23], "label": "person"}, {"xyxy": [916.72, 699.39, 942.98, 743.1], "label": "person"}, {"xyxy": [1904.8899999999999, 908.63, 1944.76, 1008.69], "label": "person"}, {"xyxy": [2959.77, 522.68, 2987.02, 592.3199999999999], "label": "person"}, {"xyxy": [3450.83, 728.12, 3498.39, 785.27], "label": "person"}, {"xyxy": [2961.13, 522.91, 2986.56, 591.41], "label": "person"}, {"xyxy": [3712.13, 719.61, 3751.87, 817.9100000000001], "label": "person"}, {"xyxy": [3646.54, 613.7, 3672.16, 709.62], "label": "person"}, {"xyxy": [3450.78, 727.96, 3498.75, 785.31], "label": "person"}, {"xyxy": [3683.63, 609.1800000000001, 3704.64, 698.3199999999999], "label": "person"}, {"xyxy": [3751.19, 710.8, 3774.6, 803.53], "label": "person"}, {"xyxy": [3694.13, 628.97, 3734.59, 728.79], "label": "person"}, {"xyxy": [3880.07, 480.9, 3905.15, 550.56], "label": "person"}, {"xyxy": [3622.44, 734.77, 3666.25, 832.5899999999999], "label": "person"}, {"xyxy": [3984.27, 691.64, 4000.0, 770.6700000000001], "label": "person"}, {"xyxy": [4011.21, 647.16, 4050.31, 694.48], "label": "person"}, {"xyxy": [3987.78, 688.8199999999999, 4017.74, 779.9300000000001], "label": "person"}, {"xyxy": [4021.75, 690.65, 4051.73, 795.02], "label": "person"}, {"xyxy": [4051.57, 656.6800000000001, 4076.57, 749.21], "label": "person"}, {"xyxy": [4156.04, 695.09, 4178.25, 784.3199999999999], "label": "person"}, {"xyxy": [3880.88, 480.94, 3904.63, 550.23], "label": "person"}, {"xyxy": [4136.43, 673.21, 4161.46, 762.55], "label": "person"}, {"xyxy": [3935.37, 480.0, 3956.31, 522.16], "label": "person"}, {"xyxy": [6336.7, 731.87, 6358.59, 782.2], "label": "person"}, {"xyxy": [665.48, 1408.99, 1058.5700000000002, 1599.96], "label": "mixer"}, {"xyxy": [1884.92, 1461.69, 1958.49, 1600.0], "label": "person"}, {"xyxy": [667.39, 1440.23, 1060.02, 1735.8], "label": "mixer"}, {"xyxy": [1883.87, 1459.7, 1957.8, 1614.23], "label": "person"}, {"xyxy": [1920.0, 1457.27, 1956.49, 1620.82], "label": "person"}]}, {"name": "nms suppressed", "color": "#94a3b8", "boxes": [{"xyxy": [2922.7, 384.37, 2947.77, 443.87], "label": "person"}, {"xyxy": [2960.84, 522.25, 2986.22, 591.72], "label": "person"}, {"xyxy": [3879.99, 479.97, 3905.13, 550.71], "label": "person"}, {"xyxy": [3880.71, 479.55, 3905.01, 550.1], "label": "person"}, {"xyxy": [2959.77, 522.68, 2987.02, 592.3199999999999], "label": "person"}, {"xyxy": [3450.83, 728.12, 3498.39, 785.27], "label": "person"}, {"xyxy": [3880.88, 480.94, 3904.63, 550.23], "label": "person"}, {"xyxy": [1883.87, 1459.7, 1957.8, 1614.23], "label": "person"}]}, {"name": "verify rejected", "color": "#ef4444", "boxes": [{"xyxy": [3935.37, 480.0, 3956.31, 522.16], "label": "person"}, {"xyxy": [3984.27, 691.64, 4000.0, 770.6700000000001], "label": "person"}, {"xyxy": [6336.7, 731.87, 6358.59, 782.2], "label": "person"}]}, {"name": "find_all added", "color": "#f59e0b", "boxes": [{"xyxy": [5333.3, 2336.7, 5415.5, 2493.5], "label": "person"}, {"xyxy": [5552.1, 2396.0, 5621.7, 2527.7], "label": "person"}, {"xyxy": [3206.8, 370.6, 3219.1, 419.3], "label": "person"}, {"xyxy": [2923.9, 387.4, 2938.7, 432.7], "label": "person"}, {"xyxy": [4490.7, 443.0, 4502.2, 497.4], "label": "person"}]}, {"name": "merge removed", "color": "#64748b", "boxes": [{"xyxy": [3646.62, 614.86, 3672.3, 640.0], "label": "person"}, {"xyxy": [1920.0, 1457.27, 1956.49, 1620.82], "label": "person"}, {"xyxy": [665.48, 1408.99, 1058.5700000000002, 1599.96], "label": "mixer"}, {"xyxy": [3206.8, 370.6, 3219.1, 419.3], "label": "person"}, {"xyxy": [2923.9, 387.4, 2938.7, 432.7], "label": "person"}]}, {"name": "final", "color": "#a855f7", "boxes": [{"xyxy": [3712.13, 719.61, 3751.87, 817.9100000000001], "label": "person"}, {"xyxy": [4011.21, 647.16, 4050.31, 694.48], "label": "person"}, {"xyxy": [3646.54, 613.7, 3672.16, 709.62], "label": "person"}, {"xyxy": [3450.78, 727.96, 3498.75, 785.31], "label": "person"}, {"xyxy": [3987.78, 688.8199999999999, 4017.74, 779.9300000000001], "label": "person"}, {"xyxy": [4021.75, 690.65, 4051.73, 795.02], "label": "person"}, {"xyxy": [4051.57, 656.6800000000001, 4076.57, 749.21], "label": "person"}, {"xyxy": [3203.69, 366.13, 3224.4, 427.64], "label": "person"}, {"xyxy": [3683.63, 609.1800000000001, 3704.64, 698.3199999999999], "label": "person"}, {"xyxy": [2922.88, 384.09, 2947.94, 444.01], "label": "person"}, {"xyxy": [3751.19, 710.8, 3774.6, 803.53], "label": "person"}, {"xyxy": [916.72, 699.39, 942.98, 743.1], "label": "person"}, {"xyxy": [3694.13, 628.97, 3734.59, 728.79], "label": "person"}, {"xyxy": [3880.07, 480.9, 3905.15, 550.56], "label": "person"}, {"xyxy": [4156.04, 695.09, 4178.25, 784.3199999999999], "label": "person"}, {"xyxy": [4136.43, 673.21, 4161.46, 762.55], "label": "person"}, {"xyxy": [3622.44, 734.77, 3666.25, 832.5899999999999], "label": "person"}, {"xyxy": [2961.13, 522.91, 2986.56, 591.41], "label": "person"}, {"xyxy": [1904.8899999999999, 908.63, 1944.76, 1008.69], "label": "person"}, {"xyxy": [3684.33, 609.87, 3714.35, 640.0], "label": "person"}, {"xyxy": [4466.77, 440.06, 4480.0, 502.85], "label": "person"}, {"xyxy": [4325.09, 448.03, 4350.51, 514.65], "label": "person"}, {"xyxy": [1884.92, 1461.69, 1958.49, 1600.0], "label": "person"}, {"xyxy": [4185.29, 231.28, 4216.17, 254.32], "label": "person"}, {"xyxy": [4207.4, 239.33, 4228.66, 269.23], "label": "person"}, {"xyxy": [2961.02, 380.03, 2976.57, 434.83], "label": "person"}, {"xyxy": [667.39, 1440.23, 1060.02, 1735.8], "label": "mixer"}, {"xyxy": [5333.3, 2336.7, 5415.5, 2493.5], "label": "person"}, {"xyxy": [5552.1, 2396.0, 5621.7, 2527.7], "label": "person"}, {"xyxy": [4490.7, 443.0, 4502.2, 497.4], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260205_235023__2082487__overview.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(34)</span></label><label class="toggle"><input type="checkbox" data-layer="detect raw" checked><span class="swatch" style="background:#3b82f6"></span>detect raw <span class="count">(41)</span></label><label class="toggle"><input type="checkbox" data-layer="nms suppressed" checked><span class="swatch" style="background:#94a3b8"></span>nms suppressed <span class="count">(8)</span></label><label class="toggle"><input type="checkbox" data-layer="verify rejected" checked><span class="swatch" style="background:#ef4444"></span>verify rejected <span class="count">(3)</span></label><label class="toggle"><input type="checkbox" data-layer="find_all added" checked><span class="swatch" style="background:#f59e0b"></span>find_all added <span class="count">(5)</span></label><label class="toggle"><input type="checkbox" data-layer="merge removed" checked><span class="swatch" style="background:#64748b"></span>merge removed <span class="count">(5)</span></label><label class="toggle"><input type="checkbox" data-layer="final" checked><span class="swatch" style="background:#a855f7"></span>final <span class="count">(30)</span></label></div>
+<figcaption><b>the full chain on one frame - 20260205_235023__2082487.jpg</b><br><span class="muted">20260205_235023__2082487.jpg - </span></figcaption>
+</figure>
+<figure class="view"><img src="images/pilot-panels.jpg" alt=""><figcaption><b>the runner's own per-stage panels</b> - one panel per stage for the same frame: tile windows, raw detections, NMS survivors, verify survivors, find-all additions, final boxes.</figcaption></figure>
+<h3>Alternatives and would they help</h3>
+<ul>
+<li><b>Lower conf (0.25 -> 0.10):</b> more proposals per tile; verify + merge filter them.
+Person precision after merge is 0.90, so there is precision headroom to spend on recall.
+Cheapest experiment available.</li>
+<li><b>Raise NMS IoU (0.5 -> 0.65):</b> keeps adjacent persons that NMS currently deletes;
+same cost.</li>
+<li><b>A person-specialist detector:</b> person is 92% of the gold and 93% of the misses;
+the ensemble's person recall is the binding constraint.</li>
+<li><b>Test-time augmentation / multi-scale:</b> more boxes, more cost.</li>
+</ul>
+<p><b>My take:</b> the proposal count, not the filter, is the bottleneck - 144 persons were
+never proposed. Spend the detector's precision slack on recall first (conf and NMS), then
+consider a specialist model.</p>
+</section>
+
+<section id="verify"><h2>3. Verify - the VLM gate</h2>
+<h3>What is used</h3>
+<p>Per class, a discriminator definition (yaml) and a VLM (gemma) that answers yes/no on a padded
+crop (pad 0.5). Boxes above a protect score skip the VLM (score gate). Decisions: kept or dropped.
+In the sealed runs: <b>246 kept by score gate, 36 kept by VLM yes, 23 dropped as clear negatives</b>.</p>
+<h3>What it did</h3>
+<table class="data"><thead><tr><th>decision</th><th>count</th><th>correct</th><th>wrong</th></tr></thead>
+<tbody>
+<tr><td>kept (score gate + VLM yes)</td><td>282</td><td>224</td><td>58</td></tr>
+<tr><td>dropped</td><td>23</td><td>7</td><td>16</td></tr>
+</tbody></table>
+<ul>
+<li>The gate removed 16 wrong boxes and 7 correct ones. The 7 correct drops covered
+<b>6 gold objects, none of which was recovered later</b>.</li>
+<li>6 gold objects were thrown away only by verify; 154
+were never proposed in the first place.</li>
+</ul>
+<h3>Examples (sealed)</h3>
+<div class="gallery"><figure class="view" data-view='{"scale": 1.0, "offset": [1436.0, 970.0], "view_size": [659, 730], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [1603.3, 1132.6, 1935.2, 1547.2], "label": "mixer"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [1596.15, 1130.21, 1935.88, 1540.2], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_1436_970_2095_1700.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(1)</span></label></div>
+<figcaption><b>verify - mixer - kept-correct</b><br><span class="muted">20260206_003354__2082748.jpg - decision=kept reason=score_gate score=0.944 iou_with_gold=0.96</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [3801.0, 634.0], "view_size": [352, 421], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [3964.9, 795.5, 3990.4, 901.0], "label": "person"}, {"xyxy": [3955.3, 772.4, 3987.6, 882.5], "label": "person"}, {"xyxy": [4120.1, 739.4, 4149.2, 834.6], "label": "person"}, {"xyxy": [4144.2, 731.6, 4171.9, 829.6], "label": "person"}, {"xyxy": [4133.2, 664.1, 4163.1, 728.4], "label": "person"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [3961.21, 794.9300000000001, 3993.95, 895.87], "label": "person"}, {"xyxy": [3960.46, 770.37, 3995.62, 822.06], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_3801_634_4153_1055.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(5)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(2)</span></label></div>
+<figcaption><b>verify - person - kept-correct</b><br><span class="muted">20260206_003354__2082748.jpg - decision=kept reason=score_gate score=0.770 iou_with_gold=0.74</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [3800.0, 610.0], "view_size": [355, 372], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [3964.9, 795.5, 3990.4, 901.0], "label": "person"}, {"xyxy": [3955.3, 772.4, 3987.6, 882.5], "label": "person"}, {"xyxy": [4120.1, 739.4, 4149.2, 834.6], "label": "person"}, {"xyxy": [4144.2, 731.6, 4171.9, 829.6], "label": "person"}, {"xyxy": [4133.2, 664.1, 4163.1, 728.4], "label": "person"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [3961.21, 794.9300000000001, 3993.95, 895.87], "label": "person"}, {"xyxy": [3960.46, 770.37, 3995.62, 822.06], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_3800_610_4155_982.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(5)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(2)</span></label></div>
+<figcaption><b>verify - person - kept-wrong</b><br><span class="muted">20260206_003354__2082748.jpg - decision=kept reason=yes score=0.495 iou_with_gold=0.33</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [1691.0, 350.0], "view_size": [470, 385], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [1849.5, 512.3, 1999.3, 584.3], "label": "telehandler"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [1851.94, 510.26, 2001.72, 575.12], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_1691_350_2161_735.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(1)</span></label></div>
+<figcaption><b>verify - telehandler - kept-correct</b><br><span class="muted">20260223_031020__2157022.jpg - decision=kept reason=score_gate score=0.723 iou_with_gold=0.82</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [5120.0, 800.0], "view_size": [666, 436], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [5198.3, 771.2, 5621.9, 1070.8], "label": "mixer"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [5280.04, 778.37, 5623.08, 1077.98], "label": "mixer"}, {"xyxy": [5205.54, 770.7, 5440.0, 1048.79], "label": "mixer"}, {"xyxy": [5280.0, 960.17, 5626.53, 1076.43], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_5120_800_5786_1236.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(3)</span></label></div>
+<figcaption><b>verify - mixer - kept-wrong</b><br><span class="muted">20260223_031020__2157022.jpg - decision=kept reason=score_gate score=0.873 iou_with_gold=0.29</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [4998.0, 463.0], "view_size": [340, 337], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [5150.4, 624.1, 5178.0, 694.9], "label": "person"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [5156.07, 623.78, 5178.29, 693.72], "label": "person"}]}, {"name": "dropped", "color": "#ef4444", "boxes": [{"xyxy": [5158.63, 623.43, 5178.52, 640.0], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260224_054725__2162277__crop_4998_463_5338_800.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="dropped" checked><span class="swatch" style="background:#ef4444"></span>dropped <span class="count">(1)</span></label></div>
+<figcaption><b>verify - person - dropped-wrong</b><br><span class="muted">20260224_054725__2162277.jpg - decision=dropped reason=clear_negative score=0.495 iou_with_gold=0.16</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [6080.0, 800.0], "view_size": [451, 382], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [6142.5, 881.3, 6368.1, 1018.3], "label": "telehandler"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [6240.01, 886.54, 6371.26, 1021.76], "label": "telehandler"}, {"xyxy": [6240.0, 960.01, 6371.57, 1022.19], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260224_054725__2162277__crop_6080_800_6531_1182.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(2)</span></label></div>
+<figcaption><b>verify - telehandler - kept-wrong</b><br><span class="muted">20260224_054725__2162277.jpg - decision=kept reason=yes score=0.404 iou_with_gold=0.24</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [2720.0, 143.0], "view_size": [339, 354], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [2760.9, 274.1, 2784.7, 336.3], "label": "person"}, {"xyxy": [2833.5, 210.7, 2849.3, 261.4], "label": "person"}, {"xyxy": [2922.5, 214.5, 2943.4, 251.5], "label": "person"}, {"xyxy": [3028.6, 199.5, 3047.8, 258.0], "label": "person"}, {"xyxy": [2811.4, 307.8, 2828.0, 355.9], "label": "person"}, {"xyxy": [2790.4, 301.8, 2820.9, 350.5], "label": "person"}, {"xyxy": [2867.7, 302.1, 2899.3, 331.7], "label": "person"}, {"xyxy": [2897.1, 290.9, 2924.3, 327.9], "label": "person"}, {"xyxy": [2876.9, 269.1, 2897.4, 306.1], "label": "person"}, {"xyxy": [2818.2, 282.2, 2845.9, 331.7], "label": "person"}]}, {"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [2880.28, 270.15, 2897.87, 306.82], "label": "person"}]}, {"name": "dropped", "color": "#ef4444", "boxes": [{"xyxy": [2880.0, 303.52, 2899.95, 337.24], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260309_050322__2260015__crop_2720_143_3059_497.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(10)</span></label><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="dropped" checked><span class="swatch" style="background:#ef4444"></span>dropped <span class="count">(1)</span></label></div>
+<figcaption><b>verify - person - dropped-correct</b><br><span class="muted">20260309_050322__2260015.jpg - decision=dropped reason=clear_negative score=0.378 iou_with_gold=0.51</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [4160.0, 1760.0], "view_size": [743, 528], "layers": [{"name": "kept", "color": "#3b82f6", "boxes": [{"xyxy": [3941.95, 1920.29, 4480.0, 2185.1], "label": "mixer"}, {"xyxy": [4320.0, 1576.58, 4869.32, 2080.0], "label": "mixer"}]}, {"name": "dropped", "color": "#ef4444", "boxes": [{"xyxy": [4320.0, 1920.0, 4743.46, 2128.63], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260319_031855__2332916__crop_4160_1760_4903_2288.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="kept" checked><span class="swatch" style="background:#3b82f6"></span>kept <span class="count">(2)</span></label><label class="toggle"><input type="checkbox" data-layer="dropped" checked><span class="swatch" style="background:#ef4444"></span>dropped <span class="count">(1)</span></label></div>
+<figcaption><b>verify - telehandler - dropped-wrong</b><br><span class="muted">20260319_031855__2332916.jpg - decision=dropped reason=clear_negative score=0.475 iou_with_gold=0.00</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [11600.0, 2805.0], "view_size": [570, 464], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [11777.1, 2963.5, 12005.0, 3109.6], "label": "telehandler"}]}, {"name": "dropped", "color": "#ef4444", "boxes": [{"xyxy": [11760.75, 2965.01, 12010.38, 3109.88], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260907_010840__3391786__crop_11600_2805_12170_3269.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="dropped" checked><span class="swatch" style="background:#ef4444"></span>dropped <span class="count">(1)</span></label></div>
+<figcaption><b>verify - telehandler - dropped-correct</b><br><span class="muted">20260907_010840__3391786.jpg - decision=dropped reason=clear_negative score=0.463 iou_with_gold=0.90</span></figcaption>
+</figure></div>
+<h3>Alternatives and would they help</h3>
+<ul>
+<li><b>Deterministic decoding</b> (temperature 0 / fixed seed) or caching answers per box: the
+same A4 config scored 0.700-0.816 across pilot runs - most of that spread is verify
+nondeterminism. Without this, any +0.03 improvement is unmeasurable.</li>
+<li><b>Do not drop, demote:</b> keep VLM-rejected boxes at lower precedence and let merge decide.</li>
+<li><b>Tune protect_score:</b> the score gate kept 246 boxes without asking the VLM; its
+threshold decides how much of the work the VLM actually does.</li>
+</ul>
+<p><b>My take:</b> verify is net-positive on precision, but it is the noisiest component and
+it silently loses correct objects. Making it deterministic is a prerequisite for trusting any
+later tuning, not an optimization.</p>
+</section>
+
+<section id="findall"><h2>4. Find-all - SAM3 discovery</h2>
+<h3>What is used</h3>
+<p>SAM3 is prompted with one concept per class ("person", "telehandler", "concrete mixer truck"),
+<b>max_new 5, min_score 0.85</b>, on the whole frame. SAM3 internally works at ~1008 px, so a
+15k-wide frame is downscaled ~15x for this stage - small persons shrink to a few pixels.</p>
+<h3>What it did (sealed)</h3>
+<ul>
+<li>The final boxes contain about <b>33 boxes that no verify-kept detector box explains</b>
+(A4: 315 final vs 282 kept); the exact additions are not recorded, so this is inferred.</li>
+<li>Of the 154 gold objects the detector never proposed, find_all recovered <b>20</b>
+(person 18, mixer 2); telehandler 0 of 7.</li>
+<li>It added correct boxes and also wrong ones - see the examples.</li>
+</ul>
+<h3>Examples (sealed, inferred additions)</h3>
+<div class="gallery"><figure class="view" data-view='{"scale": 1.0, "offset": [3884.0, 1680.0], "view_size": [380, 424], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [4039.2, 1845.8, 4110.2, 1952.0], "label": "person"}]}, {"name": "sam3_added", "color": "#f59e0b", "boxes": [{"xyxy": [4044.0, 1840.9, 4104.5, 1944.0], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_3884_1680_4264_2104.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="sam3_added" checked><span class="swatch" style="background:#f59e0b"></span>sam3_added <span class="count">(1)</span></label></div>
+<figcaption><b>find_all - person - added-correct</b><br><span class="muted">20260206_003354__2082748.jpg - score=0.9451 iou_with_gold=0.76</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [2464.0, 1002.0], "view_size": [756, 736], "layers": [{"name": "sam3_added", "color": "#f59e0b", "boxes": [{"xyxy": [2624.3, 1162.7, 3060.7, 1578.1], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_2464_1002_3220_1738.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="sam3_added" checked><span class="swatch" style="background:#f59e0b"></span>sam3_added <span class="count">(1)</span></label></div>
+<figcaption><b>find_all - telehandler - added-wrong</b><br><span class="muted">20260223_031020__2157022.jpg - score=0.8645 iou_with_gold=0.00</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [2393.0, 757.0], "view_size": [342, 416], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [2542.8, 915.7, 2586.4, 1030.7], "label": "person"}]}, {"name": "sam3_added", "color": "#f59e0b", "boxes": [{"xyxy": [2553.6, 917.7, 2575.0, 1013.4], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260309_050322__2260015__crop_2393_757_2735_1173.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="sam3_added" checked><span class="swatch" style="background:#f59e0b"></span>sam3_added <span class="count">(1)</span></label></div>
+<figcaption><b>find_all - person - added-wrong</b><br><span class="muted">20260309_050322__2260015.jpg - score=0.9112 iou_with_gold=0.41</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 0.8712487899322362, "offset": [3794.0, 1616.0], "view_size": [900, 624], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [3945.6, 1579.2, 4858.6, 2173.9], "label": "mixer"}]}, {"name": "sam3_added", "color": "#f59e0b", "boxes": [{"xyxy": [3954.5, 1776.1, 4667.9, 2172.2], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260319_031855__2332916__crop_3794_1616_4827_2332.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="sam3_added" checked><span class="swatch" style="background:#f59e0b"></span>sam3_added <span class="count">(1)</span></label></div>
+<figcaption><b>find_all - mixer - added-correct</b><br><span class="muted">20260319_031855__2332916.jpg - score=0.9822 iou_with_gold=0.52</span></figcaption>
+</figure></div>
+<h3>Alternatives and would they help</h3>
+<ul>
+<li><b>Lower min_score (0.85 -> 0.70) / raise max_new:</b> more candidates; cheap to try.</li>
+<li><b>More concepts per class</b> (e.g. "worker", "human"): SAM3 is text-prompted; more prompts
+= more chances for small people.</li>
+<li><b>Run find_all on regions</b> (e.g. tiles around uncertain areas) instead of the whole
+frame: defeats the downscale, but SAM3 per tile is very expensive.</li>
+</ul>
+<p><b>My take:</b> useful but marginal - 20 recoveries against 130 objects that never got a box.
+Its ceiling is the downscale; region-wise SAM3 is the only way to really fix that, and that is
+a cost question.</p>
+</section>
+
+<section id="merge"><h2>5. Merge - duplicate cleanup</h2>
+<h3>What is used</h3>
+<p>Same-class containment merge: when the intersection covers >= 80% of the smaller box,
+the two boxes are one object; transitive clustering keeps the largest box. Runs after
+find_all, just before fuse.</p>
+<h3>What it did</h3>
+<ul>
+<li>Replaying the exact merge stage on A4's 315 final boxes removes
+<b>37 boxes, of which 1 was correct</b> - it costs at most
+1 true positive and deletes 36 wrong ones.</li>
+<li>Between the two real runs: TP 245 -> 244,
+FP 70 -> 34,
+precision 0.778 -> 0.878.</li>
+<li>On its own output merge is idempotent (0 removed).</li>
+</ul>
+<h3>Examples (sealed, removed boxes)</h3>
+<div class="gallery"><figure class="view" data-view='{"scale": 1.0, "offset": [5120.0, 800.0], "view_size": [666, 436], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [5198.3, 771.2, 5621.9, 1070.8], "label": "mixer"}]}, {"name": "removed", "color": "#64748b", "boxes": [{"xyxy": [5280.0, 960.17, 5626.53, 1076.43], "label": "mixer"}]}, {"name": "survivors", "color": "#a855f7", "boxes": [{"xyxy": [5142.01, 866.54, 5171.82, 958.25], "label": "person"}, {"xyxy": [5187.12, 857.02, 5223.76, 906.72], "label": "person"}, {"xyxy": [5483.88, 797.1600000000001, 5511.06, 856.0], "label": "person"}, {"xyxy": [5280.04, 778.37, 5623.08, 1077.98], "label": "mixer"}, {"xyxy": [5205.54, 770.7, 5440.0, 1048.79], "label": "mixer"}, {"xyxy": [5280.0, 960.17, 5626.53, 1076.43], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_5120_800_5786_1236.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="removed" checked><span class="swatch" style="background:#64748b"></span>removed <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="survivors" checked><span class="swatch" style="background:#a855f7"></span>survivors <span class="count">(6)</span></label></div>
+<figcaption><b>merge - mixer - removed-wrong</b><br><span class="muted">20260223_031020__2157022.jpg - score=0.873 iou_with_gold=0.29</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [6080.0, 800.0], "view_size": [451, 382], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [6142.5, 881.3, 6368.1, 1018.3], "label": "telehandler"}]}, {"name": "removed", "color": "#64748b", "boxes": [{"xyxy": [6240.0, 960.01, 6371.57, 1022.19], "label": "telehandler"}]}, {"name": "survivors", "color": "#a855f7", "boxes": [{"xyxy": [6240.01, 886.54, 6371.26, 1021.76], "label": "telehandler"}, {"xyxy": [6240.0, 960.01, 6371.57, 1022.19], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260224_054725__2162277__crop_6080_800_6531_1182.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="removed" checked><span class="swatch" style="background:#64748b"></span>removed <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="survivors" checked><span class="swatch" style="background:#a855f7"></span>survivors <span class="count">(2)</span></label></div>
+<figcaption><b>merge - telehandler - removed-wrong</b><br><span class="muted">20260224_054725__2162277.jpg - score=0.404 iou_with_gold=0.24</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [5026.0, 446.0], "view_size": [361, 354], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [5154.0, 698.9, 5196.2, 794.6], "label": "person"}, {"xyxy": [5187.7, 606.5, 5229.4, 698.1], "label": "person"}]}, {"name": "removed", "color": "#64748b", "boxes": [{"xyxy": [5186.72, 606.68, 5227.51, 640.0], "label": "person"}]}, {"name": "survivors", "color": "#a855f7", "boxes": [{"xyxy": [5186.86, 606.37, 5229.12, 698.04], "label": "person"}, {"xyxy": [5152.23, 699.39, 5196.9, 797.56], "label": "person"}, {"xyxy": [5186.72, 606.68, 5227.51, 640.0], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260603_064324__2917602__crop_5026_446_5387_800.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(2)</span></label><label class="toggle"><input type="checkbox" data-layer="removed" checked><span class="swatch" style="background:#64748b"></span>removed <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="survivors" checked><span class="swatch" style="background:#a855f7"></span>survivors <span class="count">(3)</span></label></div>
+<figcaption><b>merge - person - removed-wrong</b><br><span class="muted">20260603_064324__2917602.jpg - score=0.806 iou_with_gold=0.34</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [8253.0, 105.0], "view_size": [341, 369], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [8411.9, 271.1, 8443.8, 344.1], "label": "person"}, {"xyxy": [8374.2, 265.8, 8395.9, 335.4], "label": "person"}, {"xyxy": [8406.6, 268.2, 8434.1, 328.1], "label": "person"}]}, {"name": "removed", "color": "#64748b", "boxes": [{"xyxy": [8413.46, 265.58, 8434.04, 314.91], "label": "person"}]}, {"name": "survivors", "color": "#a855f7", "boxes": [{"xyxy": [8412.6, 271.91, 8442.92, 344.3], "label": "person"}, {"xyxy": [8374.32, 266.13, 8396.01, 331.66], "label": "person"}, {"xyxy": [8413.46, 265.58, 8434.04, 314.91], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260622_232402__3000207__crop_8253_105_8594_474.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(3)</span></label><label class="toggle"><input type="checkbox" data-layer="removed" checked><span class="swatch" style="background:#64748b"></span>removed <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="survivors" checked><span class="swatch" style="background:#a855f7"></span>survivors <span class="count">(3)</span></label></div>
+<figcaption><b>merge - person - removed-correct</b><br><span class="muted">20260622_232402__3000207.jpg - score=0.283 iou_with_gold=0.57</span></figcaption>
+</figure></div>
+<h3>Alternatives and would they help</h3>
+<ul>
+<li><b>Threshold 0.7 / 0.9:</b> 0.8 was chosen on pilot box pairs; 0.9 is safer for dense crowds
+(less chance of merging two people), 0.7 more aggressive on nested vehicle boxes.</li>
+<li><b>Merge before verify:</b> fewer boxes to send to the VLM (cheaper) - but verify would then
+judge merged boxes.</li>
+</ul>
+<p><b>My take:</b> the best value-per-line-of-code in the stack: +0.036 micro F1 for 3 ms.
+Worth keeping in every future config.</p>
+</section>
+
+<section id="final"><h2>6. Fuse + final output - where every box landed</h2>
+<h3>What is used</h3>
+<p>The fuse stage (rule "all") is the last step; its boxes are the run's predictions. They are
+what gets scored and what <code>predictions.jsonl</code> stores.</p>
+<h3>Final per class (A4+merge)</h3>
+<table class="data"><thead><tr><th>class</th><th>gold</th><th>correct</th><th>wrong</th><th>missed</th><th>precision</th><th>recall</th><th>F1</th></tr></thead><tbody><tr><td>person</td><td>356</td><td>224</td><td>25</td><td>132</td><td>0.90</td><td>0.63</td><td>0.74</td></tr><tr><td>telehandler</td><td>18</td><td>9</td><td>3</td><td>9</td><td>0.75</td><td>0.50</td><td>0.60</td></tr><tr><td>mixer</td><td>12</td><td>11</td><td>6</td><td>1</td><td>0.65</td><td>0.92</td><td>0.76</td></tr></tbody></table>
+<h3>Recall by object size</h3>
+<table class="data"><thead><tr><th>size bucket</th><th>gold objects</th><th>correct</th><th>recall</th></tr></thead><tbody><tr><td>small</td><td>126</td><td>61</td><td>0.48</td></tr><tr><td>medium</td><td>217</td><td>150</td><td>0.69</td></tr><tr><td>large</td><td>43</td><td>33</td><td>0.77</td></tr></tbody></table>
+<h3>Why objects are missed</h3>
+<table class="data"><thead><tr><th>class</th><th>missed</th><th>best box IoU < 0.3</th><th>best box IoU 0.3-0.5</th><th>missed small</th><th>missed medium</th><th>missed large</th></tr></thead><tbody><tr><td>person</td><td>132</td><td>124</td><td>7</td><td>65</td><td>66</td><td>1</td></tr><tr><td>telehandler</td><td>9</td><td>9</td><td>0</td><td>0</td><td>1</td><td>8</td></tr><tr><td>mixer</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr></tbody></table>
+<p>The IoU columns use the best same-class box for each missed object: most misses have no
+box near them at all (IoU < 0.3) - they are detection failures, not localization failures.</p>
+<h3>Wrong boxes</h3>
+<table class="data"><thead><tr><th>class</th><th>wrong boxes</th><th>duplicates</th><th>right box, wrong class</th><th>near miss (IoU 0.1-0.5)</th><th>background</th></tr></thead><tbody><tr><td>person</td><td>25</td><td>3</td><td>0</td><td>9</td><td>13</td></tr><tr><td>telehandler</td><td>3</td><td>0</td><td>0</td><td>1</td><td>2</td></tr><tr><td>mixer</td><td>6</td><td>2</td><td>2</td><td>1</td><td>1</td></tr></tbody></table>
+<h3>Examples (sealed)</h3>
+<div class="gallery"><figure class="view" data-view='{"scale": 1.0, "offset": [3801.0, 634.0], "view_size": [352, 421], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [3964.9, 795.5, 3990.4, 901.0], "label": "person"}, {"xyxy": [3955.3, 772.4, 3987.6, 882.5], "label": "person"}, {"xyxy": [4120.1, 739.4, 4149.2, 834.6], "label": "person"}, {"xyxy": [4144.2, 731.6, 4171.9, 829.6], "label": "person"}, {"xyxy": [4133.2, 664.1, 4163.1, 728.4], "label": "person"}]}, {"name": "tp", "color": "#22c55e", "boxes": [{"xyxy": [3961.21, 794.9300000000001, 3993.95, 895.87], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_3801_634_4153_1055.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(5)</span></label><label class="toggle"><input type="checkbox" data-layer="tp" checked><span class="swatch" style="background:#22c55e"></span>tp <span class="count">(1)</span></label></div>
+<figcaption><b>final - person - tp</b><br><span class="muted">20260206_003354__2082748.jpg - final box matched to gold</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [3200.0, 686.0], "view_size": [343, 424], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [3344.0, 848.4, 3386.6, 953.4], "label": "person"}]}, {"name": "fp", "color": "#ef4444", "boxes": [{"xyxy": [3360.11, 846.39, 3383.96, 950.13], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_3200_686_3543_1110.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="fp" checked><span class="swatch" style="background:#ef4444"></span>fp <span class="count">(1)</span></label></div>
+<figcaption><b>final - person - fp</b><br><span class="muted">20260206_003354__2082748.jpg - best iou with gold 0.54</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [1583.0, 1193.0], "view_size": [370, 373], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [1743.4, 1353.6, 1793.2, 1406.2], "label": "person"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_1583_1193_1953_1566.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label></div>
+<figcaption><b>final - person - fn</b><br><span class="muted">20260206_003354__2082748.jpg - missed gold object (no final box at IoU >= 0.5)</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [5085.0, 491.0], "view_size": [499, 438], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [5245.4, 651.2, 5424.0, 769.5], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_5085_491_5584_929.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label></div>
+<figcaption><b>final - telehandler - fn</b><br><span class="muted">20260206_003354__2082748.jpg - missed gold object (no final box at IoU >= 0.5)</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [1436.0, 970.0], "view_size": [659, 730], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [1603.3, 1132.6, 1935.2, 1547.2], "label": "mixer"}]}, {"name": "tp", "color": "#22c55e", "boxes": [{"xyxy": [1596.15, 1130.21, 1935.88, 1540.2], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260206_003354__2082748__crop_1436_970_2095_1700.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="tp" checked><span class="swatch" style="background:#22c55e"></span>tp <span class="count">(1)</span></label></div>
+<figcaption><b>final - mixer - tp</b><br><span class="muted">20260206_003354__2082748.jpg - final box matched to gold</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [1691.0, 350.0], "view_size": [470, 385], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [1849.5, 512.3, 1999.3, 584.3], "label": "telehandler"}]}, {"name": "tp", "color": "#22c55e", "boxes": [{"xyxy": [1851.94, 510.26, 2001.72, 575.12], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_1691_350_2161_735.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="tp" checked><span class="swatch" style="background:#22c55e"></span>tp <span class="count">(1)</span></label></div>
+<figcaption><b>final - telehandler - tp</b><br><span class="muted">20260223_031020__2157022.jpg - final box matched to gold</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [2464.0, 1002.0], "view_size": [756, 736], "layers": [{"name": "fp", "color": "#ef4444", "boxes": [{"xyxy": [2624.3, 1162.7, 3060.7, 1578.1], "label": "telehandler"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_2464_1002_3220_1738.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="fp" checked><span class="swatch" style="background:#ef4444"></span>fp <span class="count">(1)</span></label></div>
+<figcaption><b>final - telehandler - fp</b><br><span class="muted">20260223_031020__2157022.jpg - best iou with gold 0.00</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [5045.0, 610.0], "view_size": [555, 598], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [5198.3, 771.2, 5621.9, 1070.8], "label": "mixer"}]}, {"name": "fp", "color": "#ef4444", "boxes": [{"xyxy": [5205.54, 770.7, 5440.0, 1048.79], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260223_031020__2157022__crop_5045_610_5600_1208.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label><label class="toggle"><input type="checkbox" data-layer="fp" checked><span class="swatch" style="background:#ef4444"></span>fp <span class="count">(1)</span></label></div>
+<figcaption><b>final - mixer - fp</b><br><span class="muted">20260223_031020__2157022.jpg - best iou with gold 0.51</span></figcaption>
+</figure><figure class="view" data-view='{"scale": 1.0, "offset": [10804.0, 2597.0], "view_size": [660, 433], "layers": [{"name": "gold", "color": "#22c55e", "boxes": [{"xyxy": [10964.6, 2757.5, 11304.7, 2870.9], "label": "mixer"}]}]}'>
+<div class="canvas"><img src="images/20260907_013741__3392131__crop_10804_2597_11464_3030.jpg" alt=""><svg preserveAspectRatio="none"></svg></div>
+<div class="toggles"><label class="toggle"><input type="checkbox" data-layer="gold" checked><span class="swatch" style="background:#22c55e"></span>gold <span class="count">(1)</span></label></div>
+<figcaption><b>final - mixer - fn</b><br><span class="muted">20260907_013741__3392131.jpg - missed gold object (no final box at IoU >= 0.5)</span></figcaption>
+</figure></div>
+</section>
+
+<section id="classes"><h2>Per-class deep dive</h2>
+<h3>Person - 356 gold, the class that decides the score</h3>
+<ul>
+<li>263 proposals, 247 kept, 206 correct one-to-one; 144 persons never proposed; 18 of those recovered by find_all.</li>
+<li>Final: 224 correct, 25 wrong, 132 missed; recall 0.629.</li>
+<li>Missed persons are mostly small/medium (65 small, 66 medium); small-object recall overall is 0.48.</li>
+<li>Most wrong boxes on person are near misses (part of a person, or a box around a group), not pure background.</li>
+</ul>
+<p><b>Decision input:</b> person is a <i>proposal</i> problem - the detector does not offer enough person boxes. Same-class duplicates are rare (3). Better proposals + upscaling for small persons attack the biggest share of the error.</p>
+<h3>Telehandler - 18 gold</h3>
+<ul>
+<li>21 proposals, 14 kept, 9 correct; 7 never proposed, 2 discarded by verify, 0 recovered.</li>
+<li>Final: 9 correct, 3 wrong, 9 missed; recall 0.50 - half the objects.</li>
+<li>Missed telehandlers are mostly <b>large</b> boxes (8 of 9): the detector loses whole vehicles, not parts.</li>
+</ul>
+<p><b>Decision input:</b> large vehicles missed by the detector is exactly the "change/strengthen the detector" case you described - the tiling/merge machinery is not the issue here.</p>
+<h3>Mixer - 12 gold</h3>
+<ul>
+<li>21 proposals for 12 gold, 21 kept, only 9 correct - the proposer is noisy on mixers; final precision 0.65.</li>
+<li>Wrong boxes: duplicates and boxes on other objects (a mixer-classified box over another vehicle).</li>
+<li>Recall is not the problem: 0.92.</li>
+</ul>
+<p><b>Decision input:</b> mixer needs a stricter definition/verifier, not more proposals - the opposite of person. Merge already helps a lot here (12 -> 6 wrong boxes).</p>
+</section>
+
+<section id="next"><h2>What to do next</h2>
+<p><b>Ranked by expected gain / cost, given the sealed evidence:</b></p>
+<ul>
+<li><b>1. Deterministic verify.</b> Fix the seed or cache VLM answers; without it the pilot spread (0.700-0.816) hides every improvement.</li>
+<li><b>2. Detector recall pass:</b> conf 0.25 -> 0.10 and NMS 0.5 -> 0.65 in one pilot arm. Directly targets 144 never-proposed persons; precision headroom exists (person P 0.90 after merge).</li>
+<li><b>3. Upscale tiles 2x</b> (or a second pass only on windows containing small boxes): the direct lever for small persons, where recall is 0.48.</li>
+<li><b>4. More SAM3 discovery</b> (min_score 0.70, max_new 10, extra prompts): cheap, addresses the recovered-but-small share; ceiling is SAM3's ~1008 px input.</li>
+<li><b>5. Merge threshold 0.9</b> in a pilot: protect the one correct box it removes while keeping the 36 wrong ones it kills.</li>
+</ul>
+<div class="callout warn">None of these changes the sealed decision - it stands as no-deployment. They are the pilot matrix for a next-iteration ADR, not a rerun of the sealed split.</div>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('figure.view').forEach(fig => {
+  const data = JSON.parse(fig.dataset.view);
+  const svg = fig.querySelector('svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  const W = data.view_size[0], H = data.view_size[1];
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const groups = {};
+  data.layers.forEach(layer => {
+    const g = document.createElementNS(ns, 'g');
+    g.dataset.layer = layer.name;
+    layer.boxes.forEach(box => {
+      const [x1, y1, x2, y2] = box.xyxy;
+      const rect = document.createElementNS(ns, 'rect');
+      rect.setAttribute('x', (x1 - data.offset[0]) * data.scale);
+      rect.setAttribute('y', (y1 - data.offset[1]) * data.scale);
+      rect.setAttribute('width', Math.max((x2 - x1) * data.scale, 1));
+      rect.setAttribute('height', Math.max((y2 - y1) * data.scale, 1));
+      rect.setAttribute('fill', 'none');
+      rect.setAttribute('stroke', layer.color);
+      rect.setAttribute('stroke-width', 1.6);
+      const title = document.createElementNS(ns, 'title');
+      title.textContent = `${layer.name}: ${box.label}`;
+      rect.appendChild(title);
+      g.appendChild(rect);
+    });
+    svg.appendChild(g);
+    groups[layer.name] = g;
+  });
+  fig.querySelectorAll('input[data-layer]').forEach(input => {
+    input.addEventListener('change', () => {
+      groups[input.dataset.layer].style.display = input.checked ? '' : 'none';
+    });
+  });
+});
+</script>
+</body></html>
