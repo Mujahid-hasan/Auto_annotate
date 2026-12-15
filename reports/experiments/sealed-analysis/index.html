@@ -59,10 +59,22 @@ summary { cursor:pointer; font-weight:600; }
 code { background:var(--card); padding:1px 5px; border-radius:4px;
   font-size:13px; }
 figure.view img.zoomable { cursor:zoom-in; }
-.lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,.85);
-  z-index:50; cursor:zoom-out; align-items:center; justify-content:center; }
-.lightbox.open { display:flex; }
-.lightbox img { max-width:96vw; max-height:96vh; }
+.lightbox { display:none; position:fixed; inset:0; background:rgba(8,10,14,.94);
+  z-index:50; }
+.lightbox.open { display:block; }
+.lb-stage { position:absolute; inset:0; overflow:hidden; cursor:grab;
+  touch-action:none; }
+.lb-stage.dragging { cursor:grabbing; }
+.lightbox figure.view { position:absolute; left:0; top:0; transform-origin:0 0;
+  border:none; border-radius:0; will-change:transform; }
+.lb-toolbar { position:absolute; top:10px; right:10px; z-index:2; display:flex;
+  gap:6px; align-items:center; background:rgba(15,17,21,.92);
+  border:1px solid #2a2f3a; border-radius:8px; padding:5px 8px;
+  color:#c9d1d9; font-size:12.5px; }
+.lb-toolbar button { background:#1c212b; color:#e6edf3; border:1px solid #30363d;
+  border-radius:5px; min-width:26px; height:24px; cursor:pointer; }
+.lb-toolbar button:hover { background:#30363d; }
+.lb-hint { opacity:.75; margin:0 6px; }
 details.definition { margin-top:8px; }
 details.definition summary { font-size:13px; }
 details.definition pre { white-space:pre-wrap; font-size:12px;
@@ -745,22 +757,134 @@ document.querySelectorAll('figure.view').forEach(fig => {
   });
 });
 
-// Zoom: every report image opens full-size on click (Esc or a click closes).
+// Pan and zoom: every report image opens in a pannable, zoomable viewer.
+// The whole figure is cloned, so bounding boxes and layer toggles keep
+// working while zoomed.
 const lightbox = document.createElement('div');
 lightbox.className = 'lightbox';
-lightbox.innerHTML = '<img alt="">';
+lightbox.innerHTML = `
+  <div class="lb-toolbar">
+    <button data-lb="out" title="zoom out">-</button>
+    <button data-lb="fit" title="fit to screen">fit</button>
+    <button data-lb="in" title="zoom in">+</button>
+    <span class="lb-hint">scroll or pinch to zoom - drag to pan - Esc to close</span>
+    <button data-lb="close" title="close">&times;</button>
+  </div>
+  <div class="lb-stage"></div>`;
 document.body.appendChild(lightbox);
-const lightboxImg = lightbox.querySelector('img');
-lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+const stage = lightbox.querySelector('.lb-stage');
+let content = null, scale = 1, tx = 0, ty = 0, minScale = 0.1, maxScale = 10;
+
+function apply() {
+  content.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+}
+
+function fit() {
+  const vw = stage.clientWidth, vh = stage.clientHeight;
+  const w = content.offsetWidth, h = content.offsetHeight;
+  scale = Math.min((vw * 0.94) / w, (vh * 0.86) / h, 2);
+  tx = (vw - w * scale) / 2;
+  ty = (vh - h * scale) / 2;
+  minScale = scale * 0.4;
+  maxScale = Math.max(scale * 10, 4);
+  apply();
+}
+
+function zoomAt(cx, cy, factor) {
+  const next = Math.min(maxScale, Math.max(minScale, scale * factor));
+  const k = next / scale;
+  tx = cx - (cx - tx) * k;
+  ty = cy - (cy - ty) * k;
+  scale = next;
+  apply();
+}
+
+function openLightbox(fig) {
+  stage.innerHTML = '';
+  content = fig.cloneNode(true);
+  const img = fig.querySelector('img');
+  if (img && img.naturalWidth) content.style.width = img.naturalWidth + 'px';
+  content.querySelectorAll('img.zoomable').forEach(i => i.classList.remove('zoomable'));
+  content.querySelectorAll('input[data-layer]').forEach(input => {
+    input.addEventListener('change', () => {
+      const g = content.querySelector(`svg g[data-layer="${input.dataset.layer}"]`);
+      if (g) g.style.display = input.checked ? '' : 'none';
+    });
+  });
+  stage.appendChild(content);
+  lightbox.classList.add('open');
+  fit();
+}
+
+lightbox.querySelector('[data-lb="close"]').addEventListener('click',
+  () => lightbox.classList.remove('open'));
+lightbox.querySelector('[data-lb="in"]').addEventListener('click',
+  () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.4));
+lightbox.querySelector('[data-lb="out"]').addEventListener('click',
+  () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.4));
+lightbox.querySelector('[data-lb="fit"]').addEventListener('click', fit);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') lightbox.classList.remove('open');
 });
+
+stage.addEventListener('wheel', event => {
+  event.preventDefault();
+  const rect = stage.getBoundingClientRect();
+  zoomAt(event.clientX - rect.left, event.clientY - rect.top,
+          Math.exp(-event.deltaY * 0.0015));
+}, { passive: false });
+
+const pointers = new Map();
+let pinchDist = 0, pinchMid = null;
+stage.addEventListener('pointerdown', event => {
+  if (event.target.closest('input, label, summary, a, button')) return;
+  stage.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+    pinchMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+  stage.classList.add('dragging');
+});
+stage.addEventListener('pointermove', event => {
+  const prev = pointers.get(event.pointerId);
+  if (!prev) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pointers.size === 1) {
+    tx += event.clientX - prev.x;
+    ty += event.clientY - prev.y;
+    apply();
+  } else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const rect = stage.getBoundingClientRect();
+    if (pinchDist > 0) {
+      tx += mid.x - pinchMid.x;
+      ty += mid.y - pinchMid.y;
+      zoomAt(mid.x - rect.left, mid.y - rect.top, dist / pinchDist);
+    }
+    pinchDist = dist;
+    pinchMid = mid;
+  }
+});
+function endPointer(event) {
+  pointers.delete(event.pointerId);
+  if (pointers.size < 2) pinchDist = 0;
+  if (pointers.size === 0) stage.classList.remove('dragging');
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('dblclick', event => {
+  const rect = stage.getBoundingClientRect();
+  zoomAt(event.clientX - rect.left, event.clientY - rect.top,
+          scale < maxScale * 0.9 ? 2 : 0.5);
+});
+
 document.querySelectorAll('figure img').forEach(img => {
   img.classList.add('zoomable');
-  img.addEventListener('click', () => {
-    lightboxImg.src = img.src;
-    lightbox.classList.add('open');
-  });
+  img.addEventListener('click', () => openLightbox(img.closest('figure')));
 });
 </script>
 </body></html>
