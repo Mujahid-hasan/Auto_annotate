@@ -1,0 +1,134 @@
+# Copy-paste placement snippet — NOT merged into any config file.
+# Sources: docs/local-llm/03-setup-proof.md, docs/local-llm/05-agentic-proof.md,
+# docs/local-llm/06-opencode-live-session.md, docs/local-llm/USAGE.md §9 / §9.8.
+# Written 2026-12-29; updated with 06 live-session evidence same day.
+#
+# WARNING — SNIPPET AS WRITTEN FAILS ON THIS MACHINE WITH THE DEFAULT AGENT.
+# Measured in 06 Tables A/B (OpenCode v2.1.4, model qwen3-coder, 32,768 context):
+#  - Default build agent + this machine's global config discovery: first tool-bearing
+#    request 40,302 input tokens > 32,768 -> HTTP 400, 2/2 attempts (S1/S2), 0 tools ran.
+#  - OPENCODE_CONFIG_DIR isolation alone, still default agent: 33,896 / 33,425 tokens
+#    -> HTTP 400, 2/2 attempts (S3/S4), 0 tools ran.
+#  - Lean markdown agent + OPENCODE_CONFIG_DIR isolation +
+#    OPENCODE_DISABLE_CLAUDE_CODE=1: 8,752 first-step tokens (peak 9,036), HTTP 200,
+#    forced write -> write -> bash loop 3/3 tools parsed+executed, 2/2 sessions pass
+#    (S5 metered via proxy, S6 direct to 19412).
+# Do NOT stop at merging the two provider blocks below. Use the verbatim lean-agent
+# recipe in the APPENDIX below (also USAGE.md §9.8).
+#
+# Placement [not verified for picker/reload]: merge the "provider" object below into
+# YOUR OWN ~/.config/opencode/opencode.json (or .jsonc) — if that file already has a
+# "provider" object, add the two keys "megabeast-vllm" and "megabeast-ollama"
+# inside it (do not duplicate the outer "provider" key). No global config was
+# edited by this stage.
+#
+# Status: baseURLs, model ids and the tunnel command are [proved] in 03/05.
+# The "megabeast-vllm" block shape is [observed, 06] on OpenCode v2.1.4 ONLY with
+# the lean agent in the APPENDIX; with the default agent it is [measured fail] here.
+# The "megabeast-ollama" block shape is [not verified] as an OpenCode config shape;
+# Ollama model load/serve is [not recorded] (06 sent 0 requests / 0 loads; local
+# 19434 was free throughout 06). Client tolerance of finish_reason=stop with
+# populated tool_calls is [not recorded] (never presented to a client; S5 streaming
+# returned finish_reason=tool_calls 3/3). No API key/token exists on either endpoint;
+# use a harmless placeholder only, never a real secret.
+# Open the dual tunnel first (exact command proved in 05 §2):
+# ssh -o BatchMode=yes -o ConnectionAttempts=1 -o ExitOnForwardFailure=yes -N -L 19412:127.0.0.1:9412 -L 19434:127.0.0.1:11434 192.168.55.23
+
+{
+  "provider": {
+    "megabeast-vllm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Qwen3-Coder (megabeast vLLM)",
+      "options": {
+        "baseURL": "http://127.0.0.1:19412/v1",
+        "apiKey": "not-needed"
+      },
+      "models": {
+        "qwen3-coder": { "name": "Qwen3-Coder-30B-A3B-Instruct-AWQ" }
+      }
+    },
+    "megabeast-ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama (megabeast)",
+      "options": {
+        "baseURL": "http://127.0.0.1:19434/v1",
+        "apiKey": "not-needed"
+      },
+      "models": {
+        "qwen3:32b": { "name": "qwen3:32b" },
+        "mistral-small3.2:latest": { "name": "mistral-small3.2:latest" },
+        "gemma4:31b": { "name": "gemma4:31b" },
+        "gemma4:26b": { "name": "gemma4:26b" },
+        "gemma4:latest": { "name": "gemma4:latest" },
+        "llama3.2-vision:90b": { "name": "llama3.2-vision:90b" },
+        "gemma3:12b": { "name": "gemma3:12b" },
+        "llama3.2-vision:latest": { "name": "llama3.2-vision:latest" }
+      }
+    }
+  }
+}
+
+# ============================================================================
+# APPENDIX — Verbatim lean-agent recipe from 06 §6 (client-side only).
+# Use this with the "megabeast-vllm" block above; proved on OpenCode v2.1.4
+# (S5 metered via proxy 19413, S6 direct to 19412). No server change.
+# ============================================================================
+
+# 1) Provider block (verbatim from 06 §6, direct form; use baseURL 19412):
+
+"megabeast-vllm": {
+  "npm": "@ai-sdk/openai-compatible",
+  "name": "Qwen3-Coder (megabeast vLLM)",
+  "options": { "baseURL": "http://127.0.0.1:19412/v1", "apiKey": "not-needed", "timeout": 600000 },
+  "models": { "qwen3-coder": { "name": "Qwen3-Coder-30B-A3B-Instruct-AWQ",
+                               "limit": { "context": 32768, "output": 8192 } } }
+}
+
+# 2) Lean agent file .opencode/agent/verify.md
+#    (verbatim measured artifact cited in 06 §6:
+#     %TEMP%\opencode\verify-live\work\.opencode\agent\verify.md):
+
+---
+description: Lean coding agent for live-session verification. Creates and edits files and runs bash only.
+mode: primary
+model: megabeast-vllm/qwen3-coder
+tools:
+  write: true
+  edit: true
+  read: true
+  bash: true
+  glob: true
+  grep: true
+  list: true
+permission:
+  edit: allow
+  bash: allow
+  read: allow
+  glob: allow
+  grep: allow
+  list: allow
+  webfetch: deny
+  websearch: deny
+  task: deny
+  todowrite: deny
+  todoread: deny
+  skill: deny
+  lsp: deny
+---
+
+You are a concise coding agent. Use the provided tools to create and edit files and to run bash commands. Follow multi-step instructions in order, one step at a time, waiting for each tool result before continuing. When a tool result shows a failure, fix the cause and retry. Keep final replies short.
+
+# 3) Environment isolation and invocation (verbatim values from 06 §6):
+#    OPENCODE_CONFIG_DIR=<scratch>\oc-config3
+#    OPENCODE_DISABLE_CLAUDE_CODE=1
+#    OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1
+#    opencode run --standalone --auto --format json --agent verify -m megabeast-vllm/qwen3-coder "<prompt>"
+#
+# Boundaries (06 §6, §8): proved for OpenCode v2.1.4 on this machine's global-config
+# state, a 4-request session peaking at 9,036 prompt tokens. Attribution between the
+# markdown agent file and plural "agents" JSON is [not recorded] (S4->S5 changed both;
+# JSON-only in S4 had no measured effect). S5 offered-tool count was 10 vs 7 allowed
+# names; identities of all 10 are [not recorded]. Per-component token shares, default-
+# agent usability without this global baggage, sustained multi-turn sessions near 32,768,
+# Ollama load/serve per id, and client tolerance of finish_reason=stop with populated
+# tool_calls are [not recorded]. Detailed tables: USAGE.md §9.8 and 06 Tables A-D.
