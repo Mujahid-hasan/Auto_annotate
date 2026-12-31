@@ -13,6 +13,9 @@ two disagree, the handoff and the artifacts it cites win._
   one-to-one per class at IoU ≥ 0.5). Person recall 0.629 (bar ≥ 0.85),
   telehandler recall 0.500 (bar ≥ 0.90), mixer precision 0.647 (bar ≥ 0.80),
   tightness in range 0.857 (bar ≥ 0.900).
+- **Owner site/context rules** (people-in-groups vicinity search, ground-vs-upper-floor,
+  pump-at-mixer-rear, sky-tile exclusion, work-area identification, temporal dedupe;
+  incl. rescue/promotion **struck** 2026-12-05): registry `docs/verification/site-and-context-rules.md`.
 - **Next, in order:** P0 per-box ledger + pinned verify → P1 verify vote/cache
   fixes → P2+P4 keep all 12 raw detector classes → P3 measure tile recovery for
   missed small persons → P5 class-aware merge → P6 region-wise find-all last.

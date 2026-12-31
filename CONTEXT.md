@@ -189,6 +189,14 @@ adds 140 accepted boxes on objects nobody has looked at — which are category C
 not negatives, and need a human.
 _Avoid_: promotion, correction
 
+> **Correction 2026-12-05 (owner): the rescue/promotion above is STRUCK.** The
+> owner inspected the 40 promoted boxes: essentially none were telehandlers
+> (one partial). "44/47" is struck — do not quote it. Honest no-promotion
+> result: 47/47 detected, 42/47 named. Open owner decision: remove promotion
+> entirely or restrict it to boxes first-named `other`. Until answered: no
+> promotion. Full record: `docs/verification/site-and-context-rules.md` S12 and
+> `docs/handoffs/2026-12-05-full-image-annotation-refinement.md` §5.
+
 **Box expansion**: the pipeline step that grows every proposal box by 3% of its
 own size on every side, after NMS. A box that cuts the machine is a bad
 **training** box, not only a bad review picture. The prompt rule ("report the
@@ -253,6 +261,9 @@ _Avoid_: worker, human figure, PPE
 follows camera distance (a full person near the camera is large, far away small),
 and people tend to appear in small groups, so one person raises the expectation
 of others nearby. Held for later use; it is not part of the current bars.
+Registry of all such rules (groups/vicinity, ground-vs-floor, pump-at-mixer-rear,
+sky-tile exclusion, work-area identification, temporal dedupe): see
+`docs/verification/site-and-context-rules.md` (S1–S15, with statuses).
 _Avoid_: proximity prior, coordinate awareness
 
 ## Directory Structure

@@ -298,6 +298,13 @@ owner decision). Sealed results are the honest estimate.
 14. **GPU/SSH discipline:** GPUs 0 and 5 belong to miraz — never touch them.
     Use `scripts/launch_gpu.ps1` / `release_gpu.ps1`. At most one SSH connection
     per operation, never poll (port 22 rate-limits). Details: `CLAUDE.md`.
+15. **Site-context rules** (people in groups → search the vicinity; machinery on
+    the ground, upper floor ⇒ only forklift/scissor-lift expected; pump truck
+    docked at a mixer's rear; exclude sky-only tiles; identify the work area
+    before tiling): full registry with statuses and proof methods in
+    `docs/verification/site-and-context-rules.md` (S1–S15). Context rules
+    prioritise/search/route — never auto-delete or invent boxes until measured
+    on gold. Rescue/promotion is struck (S12).
 
 ---
 
@@ -312,7 +319,9 @@ extended with experiment pages.
 
 Not done / not recorded: A0 sealed (no adapter); A5 sealed; telehandler
 680-frame scale-run completion (307/680 rows on disk at last write, §2a);
-adjudication of the 127 rescue boxes on never-looked-at objects (category C);
+adjudication of the 127 promoted ("rescue") boxes on never-looked-at objects
+(category C) — note promotion itself was **struck by the owner on 2026-12-05**
+(`docs/verification/site-and-context-rules.md` S12; "44/47" must not be quoted);
 any field/deployment use; per-box ledger fields (P0).
 
 ## 5. Future plan — in this order (owner-chosen, `improvement-plan.md` P0–P6)
@@ -385,5 +394,10 @@ git), `ssh.json` and any credential files, raw run output
 (`reports/**/raw*.jsonl`, `inspect/`), untracked run directories and figure dumps
 under `reports/`, dashboard runtime state, and the local-only Qwen3.6 pilot folder
 under `docs/verification/qwen36-pilot/` (separate thread; push separately if wanted).
+A follow-up commit the same day adds the owner site/context rules registry
+(`docs/verification/site-and-context-rules.md`), the rescue correction in
+`CONTEXT.md`, and the sealed-experiment managerial report
+(`reports/experiments/make_managerial_report.py` + `.html`) — still only
+full-image-annotation workflow files, no local-LLM/Qwen material.
 A fresh clone therefore cannot byte-reproduce every historical number — the scored
 artifacts cited above (`results.json`, `predictions.jsonl`, gold set) are the record.
