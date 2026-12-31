@@ -61,16 +61,28 @@ until it has been measured on the gold set (frame-complete human boxes,
   nearest other gold person (denominator: all 356 sealed gold persons), and
   count how many of the 132 sealed person FNs sit near a found person. Only
   adopt if the recovery is real and the extra FP cost is measured.
+- **Warning (owner, 2026-12-31): you can still miss people in a group.** A
+  vicinity second look does not guarantee finding the rest of the group —
+  members can be occluded behind machines or too small/far to see, and
+  "nobody else found nearby" is never proof that nobody else is there. The
+  second look lowers the search threshold near a found person; it does not
+  cap the search, and it must never be used to *remove* a person candidate
+  elsewhere in the frame.
 
-## S2. Apparent size follows camera distance
+## S2. Apparent size follows distance, the specific site/camera, and viewing angle
 
-- **Record:** `CONTEXT.md` → "Site context". A full person near the camera is
-  large, far away small; the same class has very different pixel sizes in one
-  frame depending on depth.
+- **Record:** `CONTEXT.md` → "Site context" (size follows camera distance);
+  **owner correction 2026-12-31:** size also depends on the specific site —
+  some sites have a wider point of view, some narrower — and on the viewing
+  angle, so the same vehicle appears bigger or smaller from site to site and
+  angle to angle.
 - **Status:** DOCUMENTED, NOT IMPLEMENTED.
-- **Use:** expected-size priors per image row/depth when searching (S1) or when
-  judging an implausible box (e.g. a "person" the size of a truck). Measure per
-  camera; do not hard-code one global size range.
+- **Use:** expected-size priors when searching (S1) or judging an implausible
+  box. **Never** use one global pixel-size range for a class: measure the size
+  distribution **per site/camera** (and per depth band within it), and expect
+  the same machine to change apparent size and aspect ratio with angle
+  (front vs three-quarter vs side view). A size prior learned on one site does
+  not transfer to another site with a different field of view.
 
 ## S3. Machinery is on the ground; upper floors → only forklift / scissor lift expected
 
