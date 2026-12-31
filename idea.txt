@@ -1,0 +1,43 @@
+The wider shelf, grouped
+
+Detectors (stage 1) — beyond YOLO/RT-DETR:
+
+• D-FINE, RF-DETR, LW-DETR → NMS-free DETR variants; score the best two against YOLO.
+• DINO (detector), Deformable DETR, Co-DETR → accurate but slower; only if realtime fails.
+• Faster R-CNN, RetinaNet, FCOS, GFL → classic heads; RetinaNet already ships in CVAT serverless.
+• ViTDet (plain ViT + windowed attention) → the "detector built on a DINOv3 backbone" route.
+• YOLOX / YOLOv9 / YOLOv10 / YOLOv12 → more YOLO variants; pick by sealed score, not by name.
+
+Open-vocabulary / text-prompted (stage 1):
+
+• GLIP, Detic, RegionCLIP → older open-vocab detectors.
+• Grounding DINO 1.5, DINO-X → newer IDEAResearch variants.
+• OWLv2, YOLO-World v2 → fast open-vocab.
+• CountGD → text-prompted counting, useful for "how many telehandlers" sanity checks.
+• Grounded-SAM (Grounding DINO + SAM) → text → boxes → masks in one shot.
+
+Segmentation / box tightening (stage 2):
+
+• Mask2Former, OneFormer → class-agnostic mask proposals.
+• MobileSAM, EfficientSAM, FastSAM, HQ-SAM, SAM2.1, SAM3 → the SAM family by speed/quality trade-off.
+
+Embedding models for naming / re-ID / clustering (stage 3–4):
+
+• DINOv3, DINOv2, MAE, AIMv2 → visual features, kNN-ready.
+• CLIP, SigLIP2, EVA-CLIP → text-aligned features, so "telehandler" is a text query.
+• ImageNet classifiers → a free negative filter ("this is a person, not a machine").
+
+VLMs for the hard cases (stage 3):
+
+• Qwen3-VL (current), Qwen2.5-VL-3B, InternVL3, LLaVA-OneVision, MiniCPM-V, Florence-2 → naming/verification at different cost points.
+• One idea worth a line: distill the 30B VLM's decisions into a small DINOv3/CLIP classifier once enough adjudicated crops exist.
+
+Tracking & propagation (stage 4):
+
+• ByteTrack, BoT-SORT, OC-SORT, Deep OC-SORT, StrongSORT, Norfair → box trackers (BoT-SORT/Deep OC-SORT already do camera-motion compensation, which is your wind jitter).
+• SAM2 video predictor, Cutie, XMem, Track Anything, DEVA → mask propagation.
+• CoTracker / BootsTAP → point tracking, if boxes drift.
+
+Data-side methods (not models, but they change results):
+
+• SAHI tiling (already in use), test-time augmentation, pseudo-labeling / self-training, active learning (uncertainty + diversity), DINOv3 clustering for taxonomy discovery, background subtraction as a free candidate generator.

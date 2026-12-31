@@ -7,8 +7,11 @@ that experiment: class definitions, prompts, run records and scoring, for `teleh
 
 ## Start here
 
-1. `.planning/.continue-here.md` — the live thread, the next action, machine-readable.
-2. `docs/handoffs/HANDOFF-ANNOTATION.md` — the full handoff for the whole-frame annotation thread.
+1. `docs/handoffs/2026-12-31-full-image-annotation-handoff.md` — **current handoff (2026-12-31):**
+   the whole full-image annotation process in simple terms, why the experiments fell short,
+   the golden rules, and the ordered next steps (P0–P6). Start here.
+2. `.planning/.continue-here.md` — the live thread, the next action, machine-readable.
+3. `docs/handoffs/HANDOFF-ANNOTATION.md` — the full handoff for the earlier whole-frame annotation thread.
 3. `CONTEXT.md` — the vocabulary (proposal, claim, candidate, adjudication, detection vs
    naming, feature question, rescue, box expansion).
 4. `docs/adr/` and `docs/superpowers/specs/` — why the pipeline is shaped this way.

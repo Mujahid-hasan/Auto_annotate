@@ -12,6 +12,20 @@ The five canonical triage roles use their default label strings (`needs-triage`,
 
 Single-context layout with `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Reporting rules (every report, table, sentence)
+
+Owner's rule: no half-baked reporting. Every claim must be complete or explicitly bounded.
+
+- Every number names its source artifact and the rule that produced it.
+- Every table has a title, column definitions, a denominator for each count, and a total row.
+- Matching-based numbers state the matching rule and what "matched"/"unmatched" mean. Unmatched is never written as "rejected" or "wrong" without saying which.
+- Decision (kept/dropped) and correctness (matched a gold object or not) are separate columns. Never one column for both.
+- Never present an inference as a measurement. If an artifact was not recorded, write "not recorded" and stop - never reconstruct it silently.
+- When a number disagrees with an earlier report, reconcile it or state the discrepancy and its cause.
+- Every stage report names the stage number, input count, output count, removed count, and splits removals into duplicate/overlap, wrong object, and unclassifiable - saying for each split whether it is measurable from saved data.
+- Gold definitions with variants (e.g. human-drawn vs all "good" boxes) state which one is used and why.
+- Lead with the answer. No filler, no restating the question, no "high/low" without the bar it is compared to.
+
 ## GPU box SSH budget (megabeast 192.168.55.23)
 
 Port 22 silently rate-limits (about 7 connections, then minutes of timeouts; every
